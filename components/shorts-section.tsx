@@ -113,6 +113,30 @@ const shortVideos = [
     comments: "40K",
     shares: "190K",
   },
+  {
+    title: "AI special effects tutorial",
+    creator: "@effectsmaster",
+    platformId: "likee",
+    likes: "1.9M",
+    comments: "14K",
+    shares: "72K",
+  },
+  {
+    title: "Desi comedy sketch goes viral",
+    creator: "@funnybhaiya",
+    platformId: "chingari",
+    likes: "3.2M",
+    comments: "25K",
+    shares: "130K",
+  },
+  {
+    title: "Punjabi folk dance mashup",
+    creator: "@bhangra_kings",
+    platformId: "moj",
+    likes: "2.7M",
+    comments: "20K",
+    shares: "95K",
+  },
 ];
 
 const shortPlatforms = [
@@ -126,6 +150,9 @@ const shortPlatforms = [
   "kwai",
   "josh",
   "kuaishou",
+  "likee",
+  "chingari",
+  "moj",
 ];
 
 export function ShortsSection() {

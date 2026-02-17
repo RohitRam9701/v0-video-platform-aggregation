@@ -7,16 +7,17 @@ import { MainFeed } from "@/components/main-feed";
 import { ShortsSection } from "@/components/shorts-section";
 import { PlatformBrowser } from "@/components/platform-browser";
 import { OriginalPlatform } from "@/components/original-platform";
+import { LiveSection } from "@/components/live-section";
 import { UnifiedSearch } from "@/components/unified-search";
 import { ApiConfigPanel } from "@/components/api-config-panel";
 import { TopBar } from "@/components/top-bar";
 import type { Platform } from "@/lib/platforms";
 import {
-  Play,
   Flame,
   Tv,
   Sparkles,
   LayoutGrid,
+  Radio,
 } from "lucide-react";
 
 export function AppShell() {
@@ -77,6 +78,13 @@ export function AppShell() {
                 <span className="hidden sm:inline">Shorts</span>
               </TabsTrigger>
               <TabsTrigger
+                value="live"
+                className="flex items-center gap-2 data-[state=active]:bg-primary/10 data-[state=active]:text-primary"
+              >
+                <Radio className="size-4" />
+                <span className="hidden sm:inline">Live</span>
+              </TabsTrigger>
+              <TabsTrigger
                 value="browse"
                 className="flex items-center gap-2 data-[state=active]:bg-primary/10 data-[state=active]:text-primary"
               >
@@ -116,6 +124,9 @@ export function AppShell() {
           </TabsContent>
           <TabsContent value="shorts" className="flex-1 overflow-hidden">
             <ShortsSection />
+          </TabsContent>
+          <TabsContent value="live" className="flex-1 overflow-hidden">
+            <LiveSection />
           </TabsContent>
           <TabsContent value="browse" className="flex-1 overflow-hidden">
             <PlatformBrowser

@@ -8,7 +8,7 @@ const _jetbrainsMono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-je
 
 export const metadata: Metadata = {
   title: 'OmniVid - All Video Platforms, One Place',
-  description: 'The ultimate video aggregation platform. Search and browse YouTube, TikTok, Twitch, Vimeo, Dailymotion, Bilibili, and 30+ video platforms from a single interface.',
+  description: 'The ultimate video aggregation platform. Search and browse YouTube, TikTok, Twitch, Vimeo, Dailymotion, Bilibili, and 50+ video platforms from a single interface.',
   generator: 'v0.app',
   icons: {
     icon: [

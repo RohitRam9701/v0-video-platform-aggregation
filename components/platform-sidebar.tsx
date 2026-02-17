@@ -13,8 +13,10 @@ import {
 import {
   platforms,
   regions,
+  categories,
   type Platform,
   type PlatformRegion,
+  type PlatformCategory,
 } from "@/lib/platforms";
 import {
   Search,
@@ -23,6 +25,9 @@ import {
   ChevronDown,
   ChevronRight,
   Monitor,
+  Tv,
+  Play,
+  Radio,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -44,12 +49,16 @@ export function PlatformSidebar({
   const [expandedRegions, setExpandedRegions] = useState<Set<string>>(
     new Set(["global"])
   );
+  const [categoryFilter, setCategoryFilter] = useState<PlatformCategory | "all">("all");
 
-  const filteredPlatforms = platforms.filter(
-    (p) =>
+  const filteredPlatforms = platforms.filter((p) => {
+    const matchesSearch =
       p.name.toLowerCase().includes(search.toLowerCase()) ||
-      p.country.toLowerCase().includes(search.toLowerCase())
-  );
+      p.country.toLowerCase().includes(search.toLowerCase());
+    const matchesCategory =
+      categoryFilter === "all" || p.category.includes(categoryFilter as PlatformCategory);
+    return matchesSearch && matchesCategory;
+  });
 
   const toggleRegion = (region: string) => {
     const next = new Set(expandedRegions);
@@ -68,30 +77,55 @@ export function PlatformSidebar({
 
   if (!isOpen) return null;
 
+  const categoryIcons: Record<string, typeof Play> = {
+    all: Tv,
+    "long-form": Play,
+    "short-form": Radio,
+    live: Radio,
+  };
+
   return (
     <aside className="flex w-72 flex-col border-r border-sidebar-border bg-sidebar lg:w-80">
-      <div className="flex items-center gap-2 border-b border-sidebar-border p-3">
+      {/* Header */}
+      <div className="flex items-center gap-2 border-b border-sidebar-border px-4 py-3">
         <Globe className="size-4 text-sidebar-primary" />
         <span className="text-sm font-semibold text-sidebar-foreground">
-          Platforms
+          Video Platforms
         </span>
-        <Badge variant="secondary" className="ml-auto text-xs">
+        <Badge variant="secondary" className="ml-auto text-[10px] font-mono">
           {platforms.length}
         </Badge>
       </div>
 
-      <div className="p-3">
+      {/* Search */}
+      <div className="px-3 pt-3 pb-2">
         <div className="relative">
           <Search className="absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
           <Input
             placeholder="Search platforms..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="h-8 bg-sidebar-accent pl-8 text-sm"
+            className="h-8 bg-sidebar-accent pl-8 text-sm border-sidebar-border"
           />
         </div>
       </div>
 
+      {/* Category filter */}
+      <div className="flex items-center gap-1 px-3 pb-2">
+        {categories.map((cat) => (
+          <Button
+            key={cat.value}
+            variant={categoryFilter === cat.value ? "secondary" : "ghost"}
+            size="sm"
+            className="h-6 text-[10px] px-2"
+            onClick={() => setCategoryFilter(cat.value)}
+          >
+            {cat.label}
+          </Button>
+        ))}
+      </div>
+
+      {/* Platform list */}
       <ScrollArea className="flex-1">
         <div className="px-2 pb-4">
           {groupedPlatforms.map(
@@ -100,7 +134,7 @@ export function PlatformSidebar({
                 <div key={group.value} className="mb-1">
                   <button
                     onClick={() => toggleRegion(group.value)}
-                    className="flex w-full items-center gap-1.5 rounded-md px-2 py-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground"
+                    className="flex w-full items-center gap-1.5 rounded-md px-2 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground"
                   >
                     {expandedRegions.has(group.value) ? (
                       <ChevronDown className="size-3" />
@@ -108,7 +142,7 @@ export function PlatformSidebar({
                       <ChevronRight className="size-3" />
                     )}
                     {group.label}
-                    <span className="ml-auto text-[10px] font-normal">
+                    <span className="ml-auto text-[9px] font-normal opacity-60">
                       {group.platforms.length}
                     </span>
                   </button>
@@ -131,6 +165,13 @@ export function PlatformSidebar({
           )}
         </div>
       </ScrollArea>
+
+      {/* Footer */}
+      <div className="border-t border-sidebar-border px-3 py-2">
+        <p className="text-[10px] text-muted-foreground text-center leading-relaxed">
+          {filteredPlatforms.length} platforms from {new Set(filteredPlatforms.map(p => p.country)).size} countries
+        </p>
+      </div>
     </aside>
   );
 }
@@ -146,6 +187,8 @@ function PlatformItem({
   onBrowse: () => void;
   onOpenNew: () => void;
 }) {
+  const hasLive = platform.category.includes("live");
+
   return (
     <div
       className={cn(
@@ -160,18 +203,31 @@ function PlatformItem({
         className="flex flex-1 items-center gap-2 text-left"
       >
         <div
-          className="flex size-7 shrink-0 items-center justify-center rounded-md text-[10px] font-bold"
+          className="flex size-7 shrink-0 items-center justify-center rounded-md text-[10px] font-bold transition-transform group-hover:scale-105"
           style={{
             backgroundColor: platform.color + "20",
-            color: platform.color === "#010101" || platform.color === "#000000" || platform.color === "#252525" || platform.color === "#1D1D1B" ? "#888" : platform.color,
+            color:
+              platform.color === "#010101" ||
+              platform.color === "#000000" ||
+              platform.color === "#252525" ||
+              platform.color === "#1D1D1B"
+                ? "#888"
+                : platform.color,
           }}
         >
           {platform.icon}
         </div>
         <div className="min-w-0 flex-1">
-          <div className="truncate text-sm font-medium">{platform.name}</div>
-          <div className="truncate text-[10px] text-muted-foreground">
-            {platform.country}
+          <div className="flex items-center gap-1.5">
+            <span className="truncate text-sm font-medium">{platform.name}</span>
+            {hasLive && (
+              <div className="size-1 rounded-full bg-destructive shrink-0 animate-pulse" />
+            )}
+          </div>
+          <div className="flex items-center gap-1 text-[10px] text-muted-foreground">
+            <span className="truncate">{platform.country}</span>
+            <span className="opacity-40">|</span>
+            <span>{platform.apiFeatures.length} APIs</span>
           </div>
         </div>
       </button>
@@ -189,7 +245,7 @@ function PlatformItem({
               <Monitor className="size-3" />
             </Button>
           </TooltipTrigger>
-          <TooltipContent>Browse inline</TooltipContent>
+          <TooltipContent side="right">Browse inline</TooltipContent>
         </Tooltip>
         <Tooltip>
           <TooltipTrigger asChild>
@@ -203,7 +259,7 @@ function PlatformItem({
               <ExternalLink className="size-3" />
             </Button>
           </TooltipTrigger>
-          <TooltipContent>Open in new tab</TooltipContent>
+          <TooltipContent side="right">Open in new tab</TooltipContent>
         </Tooltip>
       </div>
     </div>

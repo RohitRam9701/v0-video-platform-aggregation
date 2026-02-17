@@ -128,6 +128,21 @@ export function UnifiedSearch({ open, onOpenChange }: UnifiedSearchProps) {
         case "vk-video":
           searchUrl = `https://vk.com/video?q=${encodeURIComponent(query)}`;
           break;
+        case "naver-tv":
+          searchUrl = `https://search.naver.com/search.naver?where=video&query=${encodeURIComponent(query)}`;
+          break;
+        case "afreecatv":
+          searchUrl = `https://www.afreecatv.com/search?szSearchType=total&szKeyword=${encodeURIComponent(query)}`;
+          break;
+        case "facebook-watch":
+          searchUrl = `https://www.facebook.com/watch/search/?q=${encodeURIComponent(query)}`;
+          break;
+        case "crunchyroll":
+          searchUrl = `https://www.crunchyroll.com/search?q=${encodeURIComponent(query)}`;
+          break;
+        case "trovo":
+          searchUrl = `https://trovo.live/search?q=${encodeURIComponent(query)}`;
+          break;
         default:
           searchUrl = `${p.url}/search?q=${encodeURIComponent(query)}`;
       }
