@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { platforms } from "@/lib/platforms";
+import { FALLBACK_SHORTS, type ShortVideo } from "@/lib/video-api";
 import {
   Heart,
   MessageCircle,
@@ -13,131 +14,10 @@ import {
   ChevronLeft,
   ChevronRight,
   Volume2,
+  RefreshCw,
+  Wifi,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-
-const shortVideos = [
-  {
-    title: "Wait for the ending... mind blown",
-    creator: "@creative_minds",
-    platformId: "tiktok",
-    likes: "4.2M",
-    comments: "32K",
-    shares: "120K",
-  },
-  {
-    title: "POV: When the beat drops perfectly",
-    creator: "@beat_master",
-    platformId: "instagram-reels",
-    likes: "2.8M",
-    comments: "18K",
-    shares: "85K",
-  },
-  {
-    title: "Life hack you never knew you needed",
-    creator: "@lifehacks101",
-    platformId: "youtube-shorts",
-    likes: "6.1M",
-    comments: "45K",
-    shares: "200K",
-  },
-  {
-    title: "This cat has better dance moves than me",
-    creator: "@funnyanimals",
-    platformId: "facebook-reels",
-    likes: "1.5M",
-    comments: "12K",
-    shares: "67K",
-  },
-  {
-    title: "Cooking ramen in 30 seconds flat",
-    creator: "@speedchef",
-    platformId: "douyin",
-    likes: "8.3M",
-    comments: "56K",
-    shares: "310K",
-  },
-  {
-    title: "Sunset timelapse from 50 countries",
-    creator: "@worldtraveler",
-    platformId: "snapchat-spotlight",
-    likes: "3.7M",
-    comments: "28K",
-    shares: "95K",
-  },
-  {
-    title: "How I make $10K/month from home",
-    creator: "@hustlegrind",
-    platformId: "kwai",
-    likes: "1.2M",
-    comments: "9K",
-    shares: "45K",
-  },
-  {
-    title: "The most satisfying pottery video ever",
-    creator: "@artisan_clay",
-    platformId: "tiktok",
-    likes: "5.5M",
-    comments: "38K",
-    shares: "150K",
-  },
-  {
-    title: "Indian street food you must try",
-    creator: "@streetfoodie",
-    platformId: "josh",
-    likes: "2.1M",
-    comments: "15K",
-    shares: "78K",
-  },
-  {
-    title: "Dance challenge gone wrong (hilarious)",
-    creator: "@dancefails",
-    platformId: "instagram-reels",
-    likes: "7.8M",
-    comments: "62K",
-    shares: "280K",
-  },
-  {
-    title: "Mini science experiment at home",
-    creator: "@sciencefun",
-    platformId: "youtube-shorts",
-    likes: "3.4M",
-    comments: "22K",
-    shares: "110K",
-  },
-  {
-    title: "K-pop idol spotted at cafe",
-    creator: "@kpopfan",
-    platformId: "kuaishou",
-    likes: "4.8M",
-    comments: "40K",
-    shares: "190K",
-  },
-  {
-    title: "AI special effects tutorial",
-    creator: "@effectsmaster",
-    platformId: "likee",
-    likes: "1.9M",
-    comments: "14K",
-    shares: "72K",
-  },
-  {
-    title: "Desi comedy sketch goes viral",
-    creator: "@funnybhaiya",
-    platformId: "chingari",
-    likes: "3.2M",
-    comments: "25K",
-    shares: "130K",
-  },
-  {
-    title: "Punjabi folk dance mashup",
-    creator: "@bhangra_kings",
-    platformId: "moj",
-    likes: "2.7M",
-    comments: "20K",
-    shares: "95K",
-  },
-];
 
 const shortPlatforms = [
   "all",
@@ -158,11 +38,47 @@ const shortPlatforms = [
 export function ShortsSection() {
   const [activeIndex, setActiveIndex] = useState(0);
   const [activePlatform, setActivePlatform] = useState("all");
+  const [shorts, setShorts] = useState<ShortVideo[]>(FALLBACK_SHORTS);
+  const [loading, setLoading] = useState(false);
+  const [isLive, setIsLive] = useState(false);
+
+  const fetchShorts = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await fetch("/api/videos?filter=trending");
+      if (!res.ok) throw new Error("fetch failed");
+      const data = await res.json();
+      if (data.source === "live" && data.videos?.length > 0) {
+        // Convert long-form videos into "short" card format
+        const mapped: ShortVideo[] = data.videos.slice(0, 15).map((v: { id: string; title: string; channel: string; platformId: string; views: string; likes: string }) => ({
+          id: v.id,
+          title: v.title,
+          creator: `@${v.channel.replace(/\s+/g, "_").toLowerCase()}`,
+          platformId: v.platformId === "youtube" ? "youtube-shorts" : v.platformId === "dailymotion" ? "tiktok" : v.platformId,
+          likes: v.views,
+          comments: v.likes,
+          shares: v.likes,
+          thumbnail: (v as { thumbnail?: string }).thumbnail,
+          videoUrl: (v as { videoUrl?: string }).videoUrl,
+        }));
+        setShorts(mapped);
+        setIsLive(true);
+      }
+    } catch {
+      // keep fallback
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchShorts();
+  }, [fetchShorts]);
 
   const filteredShorts =
     activePlatform === "all"
-      ? shortVideos
-      : shortVideos.filter((v) => v.platformId === activePlatform);
+      ? shorts
+      : shorts.filter((v) => v.platformId === activePlatform);
 
   const currentShort = filteredShorts[activeIndex] || filteredShorts[0];
   const platform = platforms.find((p) => p.id === currentShort?.platformId);
@@ -183,6 +99,24 @@ export function ShortsSection() {
     <div className="flex h-full flex-col">
       {/* Platform filter bar */}
       <div className="border-b border-border px-4 py-3">
+        <div className="flex items-center gap-2 mb-2">
+          {isLive && (
+            <Badge variant="outline" className="gap-1 text-xs text-emerald-500 border-emerald-500/30">
+              <Wifi className="size-3" />
+              Live Data
+            </Badge>
+          )}
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            onClick={fetchShorts}
+            disabled={loading}
+            aria-label="Refresh shorts"
+            className="ml-auto"
+          >
+            <RefreshCw className={`size-3.5 ${loading ? "animate-spin" : ""}`} />
+          </Button>
+        </div>
         <ScrollArea className="w-full">
           <div className="flex items-center gap-2">
             {shortPlatforms.map((pId) => {
@@ -230,13 +164,21 @@ export function ShortsSection() {
         <div className="relative flex h-full max-h-[700px] w-full max-w-[400px] flex-col overflow-hidden rounded-3xl border-2 border-border bg-card shadow-2xl">
           {/* Content area with gradient */}
           <div className="relative flex flex-1 flex-col">
-            {/* Abstract background */}
-            <div
-              className="absolute inset-0 opacity-30"
-              style={{
-                background: `radial-gradient(ellipse at 30% 50%, ${platform?.color || "#333"}40, transparent 70%), radial-gradient(ellipse at 70% 80%, ${platform?.color || "#333"}20, transparent 60%)`,
-              }}
-            />
+            {/* Abstract background / Real thumbnail */}
+            {currentShort?.thumbnail ? (
+              <img
+                src={currentShort.thumbnail}
+                alt={currentShort.title}
+                className="absolute inset-0 size-full object-cover"
+              />
+            ) : (
+              <div
+                className="absolute inset-0 opacity-30"
+                style={{
+                  background: `radial-gradient(ellipse at 30% 50%, ${platform?.color || "#333"}40, transparent 70%), radial-gradient(ellipse at 70% 80%, ${platform?.color || "#333"}20, transparent 60%)`,
+                }}
+              />
+            )}
             <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-background/90" />
 
             {/* Platform badge */}

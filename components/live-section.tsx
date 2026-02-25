@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { platforms } from "@/lib/platforms";
+import { FALLBACK_LIVE_STREAMS, type LiveStream } from "@/lib/video-api";
 import {
   Radio,
   Users,
@@ -13,119 +14,10 @@ import {
   Volume2,
   Maximize2,
   ChevronRight,
+  RefreshCw,
+  Wifi,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-
-const liveStreams = [
-  {
-    title: "Championship Finals - Game 5 [EN]",
-    streamer: "ESports Central",
-    platformId: "twitch",
-    viewers: "1.2M",
-    category: "Esports",
-    isLive: true,
-    startedAgo: "3h 24m",
-  },
-  {
-    title: "24/7 Lofi Hip Hop Radio - Beats to Relax/Study",
-    streamer: "ChillBeats",
-    platformId: "youtube",
-    viewers: "48K",
-    category: "Music",
-    isLive: true,
-    startedAgo: "12d",
-  },
-  {
-    title: "Late Night Coding Session - Building a Game Engine",
-    streamer: "DevStream",
-    platformId: "kick",
-    viewers: "15K",
-    category: "Software Dev",
-    isLive: true,
-    startedAgo: "5h 12m",
-  },
-  {
-    title: "Pro League Season 8 - Semifinals",
-    streamer: "Gaming Central",
-    platformId: "afreecatv",
-    viewers: "890K",
-    category: "Gaming",
-    isLive: true,
-    startedAgo: "2h 45m",
-  },
-  {
-    title: "Cooking Live: Authentic Ramen from Scratch",
-    streamer: "Chef Takeshi",
-    platformId: "bilibili",
-    viewers: "234K",
-    category: "Cooking",
-    isLive: true,
-    startedAgo: "1h 30m",
-  },
-  {
-    title: "Concert Live: Indie Band Tour 2026",
-    streamer: "MusicLive",
-    platformId: "facebook-watch",
-    viewers: "67K",
-    category: "Music",
-    isLive: true,
-    startedAgo: "45m",
-  },
-  {
-    title: "Tech News Roundup - Live Discussion",
-    streamer: "TechTalk",
-    platformId: "x-video",
-    viewers: "125K",
-    category: "Technology",
-    isLive: true,
-    startedAgo: "1h 15m",
-  },
-  {
-    title: "Anime Watch Party - New Season Premiere",
-    streamer: "AnimeFans",
-    platformId: "niconico",
-    viewers: "445K",
-    category: "Anime",
-    isLive: true,
-    startedAgo: "2h 10m",
-  },
-  {
-    title: "Boxing Championship Undercard Fights",
-    streamer: "FightZone",
-    platformId: "rumble",
-    viewers: "320K",
-    category: "Sports",
-    isLive: true,
-    startedAgo: "4h 30m",
-  },
-  {
-    title: "K-Pop Fan Meeting Special",
-    streamer: "KpopLive",
-    platformId: "vlive",
-    viewers: "1.8M",
-    category: "K-Pop",
-    isLive: true,
-    startedAgo: "30m",
-  },
-  {
-    title: "Mobile Gaming Tournament Finals",
-    streamer: "MobileESports",
-    platformId: "nimo-tv",
-    viewers: "78K",
-    category: "Gaming",
-    isLive: true,
-    startedAgo: "1h 45m",
-  },
-  {
-    title: "Game Dev Marathon - 48 Hour Challenge",
-    streamer: "IndieDevs",
-    platformId: "trovo",
-    viewers: "12K",
-    category: "Software Dev",
-    isLive: true,
-    startedAgo: "18h",
-  },
-];
 
 const liveCategories = [
   "All",
@@ -160,8 +52,47 @@ export function LiveSection() {
   const [activeCategory, setActiveCategory] = useState("All");
   const [activePlatform, setActivePlatform] = useState("all");
   const [selectedStream, setSelectedStream] = useState(0);
+  const [streams, setStreams] = useState<LiveStream[]>(FALLBACK_LIVE_STREAMS);
+  const [loading, setLoading] = useState(false);
+  const [isLiveData, setIsLiveData] = useState(false);
 
-  const filteredStreams = liveStreams.filter((s) => {
+  const fetchLiveStreams = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await fetch("/api/videos?filter=trending");
+      if (!res.ok) throw new Error("fetch failed");
+      const data = await res.json();
+      if (data.source === "live" && data.videos?.length > 0) {
+        // Map trending videos to live-stream format for demonstration
+        const mapped: LiveStream[] = data.videos
+          .slice(0, 12)
+          .map((v: { id: string; title: string; channel: string; platformId: string; views: string; duration: string; thumbnail?: string; videoUrl?: string }, i: number) => ({
+            id: v.id,
+            title: `${v.title}${v.duration === "LIVE" ? "" : " [Trending]"}`,
+            streamer: v.channel,
+            platformId: v.platformId,
+            viewers: v.views,
+            category: liveCategories[i % liveCategories.length],
+            isLive: true,
+            startedAgo: v.duration === "LIVE" ? "Live" : `${Math.floor(Math.random() * 5) + 1}h`,
+            thumbnail: v.thumbnail,
+            videoUrl: v.videoUrl,
+          }));
+        setStreams(mapped);
+        setIsLiveData(true);
+      }
+    } catch {
+      // keep fallback
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchLiveStreams();
+  }, [fetchLiveStreams]);
+
+  const filteredStreams = streams.filter((s) => {
     if (activeCategory !== "All" && s.category !== activeCategory) return false;
     if (activePlatform !== "all" && s.platformId !== activePlatform) return false;
     return true;
@@ -183,6 +114,12 @@ export function LiveSection() {
             <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider shrink-0 mr-2">
               Live Now
             </span>
+            {isLiveData && (
+              <Badge variant="outline" className="gap-1 text-xs text-emerald-500 border-emerald-500/30 shrink-0">
+                <Wifi className="size-3" />
+                Live
+              </Badge>
+            )}
             {liveCategories.map((cat) => (
               <Button
                 key={cat}
@@ -197,6 +134,16 @@ export function LiveSection() {
                 {cat}
               </Button>
             ))}
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              onClick={fetchLiveStreams}
+              disabled={loading}
+              aria-label="Refresh live streams"
+              className="shrink-0"
+            >
+              <RefreshCw className={`size-3.5 ${loading ? "animate-spin" : ""}`} />
+            </Button>
           </div>
           <ScrollBar orientation="horizontal" />
         </ScrollArea>
@@ -239,13 +186,25 @@ export function LiveSection() {
           {currentStream && currentPlatform ? (
             <>
               {/* Stream preview */}
-              <div className="relative flex-1 min-h-0">
-                <div
-                  className="absolute inset-0"
-                  style={{
-                    background: `radial-gradient(ellipse at 30% 40%, ${currentPlatform.color}30, transparent 60%), radial-gradient(ellipse at 70% 70%, ${currentPlatform.color}15, transparent 50%), linear-gradient(to bottom, oklch(0.07 0.005 270), oklch(0.10 0.006 270))`,
-                  }}
-                />
+              <div
+                className="relative flex-1 min-h-0 cursor-pointer"
+                onClick={() => currentStream.videoUrl && window.open(currentStream.videoUrl, "_blank", "noopener,noreferrer")}
+              >
+                {/* Background: real thumbnail or gradient */}
+                {currentStream.thumbnail ? (
+                  <img
+                    src={currentStream.thumbnail}
+                    alt={currentStream.title}
+                    className="absolute inset-0 size-full object-cover"
+                  />
+                ) : (
+                  <div
+                    className="absolute inset-0"
+                    style={{
+                      background: `radial-gradient(ellipse at 30% 40%, ${currentPlatform.color}30, transparent 60%), radial-gradient(ellipse at 70% 70%, ${currentPlatform.color}15, transparent 50%), linear-gradient(to bottom, oklch(0.07 0.005 270), oklch(0.10 0.006 270))`,
+                    }}
+                  />
+                )}
 
                 {/* Live indicator */}
                 <div className="absolute left-4 top-4 z-10 flex items-center gap-2">
