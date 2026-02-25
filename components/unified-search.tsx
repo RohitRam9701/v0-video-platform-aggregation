@@ -11,7 +11,9 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Skeleton } from "@/components/ui/skeleton";
 import { platforms } from "@/lib/platforms";
+import { useSearch } from "@/hooks/use-videos";
 import {
   Search,
   TrendingUp,
@@ -19,6 +21,9 @@ import {
   ExternalLink,
   ArrowRight,
   X,
+  Loader2,
+  Eye,
+  ThumbsUp,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -49,6 +54,8 @@ export function UnifiedSearch({ open, onOpenChange }: UnifiedSearchProps) {
   const [selectedPlatforms, setSelectedPlatforms] = useState<Set<string>>(
     new Set()
   );
+  const { results, loading: searchLoading, search: apiSearch, clear: clearResults } = useSearch();
+  const [debounceTimer, setDebounceTimer] = useState<ReturnType<typeof setTimeout> | null>(null);
 
   // Keyboard shortcut
   useEffect(() => {
@@ -61,6 +68,23 @@ export function UnifiedSearch({ open, onOpenChange }: UnifiedSearchProps) {
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [open, onOpenChange]);
+
+  // Debounced API search as user types
+  useEffect(() => {
+    if (debounceTimer) clearTimeout(debounceTimer);
+    if (query.trim().length >= 3) {
+      const timer = setTimeout(() => {
+        apiSearch(query.trim());
+      }, 500);
+      setDebounceTimer(timer);
+    } else {
+      clearResults();
+    }
+    return () => {
+      if (debounceTimer) clearTimeout(debounceTimer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [query]);
 
   const togglePlatform = useCallback((id: string) => {
     setSelectedPlatforms((prev) => {
@@ -218,27 +242,117 @@ export function UnifiedSearch({ open, onOpenChange }: UnifiedSearchProps) {
         {/* Results / suggestions */}
         <ScrollArea className="max-h-80">
           <div className="p-4">
-            {/* Trending */}
-            <div className="mb-4">
-              <div className="mb-2 flex items-center gap-2 text-xs font-medium text-muted-foreground">
-                <TrendingUp className="size-3" />
-                Trending Searches
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {trendingSearches.map((t) => (
-                  <button
-                    key={t}
-                    onClick={() => setQuery(t)}
-                    className="rounded-lg border border-border bg-card px-3 py-1.5 text-sm text-foreground transition-colors hover:border-primary/30 hover:bg-primary/5"
-                  >
-                    {t}
-                  </button>
+            {/* Inline API search results */}
+            {searchLoading && (
+              <div className="mb-4 space-y-3">
+                <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
+                  <Loader2 className="size-3 animate-spin" />
+                  Searching across platforms...
+                </div>
+                {Array.from({ length: 3 }).map((_, i) => (
+                  <div key={i} className="flex items-center gap-3 rounded-lg border border-border p-2">
+                    <Skeleton className="size-12 shrink-0 rounded" />
+                    <div className="flex-1 space-y-1">
+                      <Skeleton className="h-3 w-3/4" />
+                      <Skeleton className="h-2 w-1/2" />
+                    </div>
+                  </div>
                 ))}
               </div>
-            </div>
+            )}
+
+            {results.length > 0 && !searchLoading && (
+              <div className="mb-4">
+                <div className="mb-2 flex items-center gap-2 text-xs font-medium text-muted-foreground">
+                  <Search className="size-3" />
+                  {results.length} results from live APIs
+                </div>
+                <div className="space-y-1">
+                  {results.slice(0, 10).map((video) => {
+                    const p = platforms.find((pl) => pl.id === video.platformId);
+                    return (
+                      <button
+                        key={video.id}
+                        onClick={() => {
+                          if (video.videoUrl) {
+                            window.open(video.videoUrl, "_blank", "noopener,noreferrer");
+                          }
+                        }}
+                        className="flex w-full items-center gap-3 rounded-lg border border-border p-2 text-left transition-colors hover:bg-accent/50"
+                      >
+                        {/* Thumbnail */}
+                        {video.thumbnail ? (
+                          <img
+                            src={video.thumbnail}
+                            alt={video.title}
+                            className="size-12 shrink-0 rounded object-cover"
+                          />
+                        ) : (
+                          <div
+                            className="flex size-12 shrink-0 items-center justify-center rounded"
+                            style={{ background: `linear-gradient(135deg, ${p?.color ?? "#333"}30, transparent)` }}
+                          >
+                            <span className="text-lg">{p?.icon}</span>
+                          </div>
+                        )}
+                        {/* Info */}
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm font-medium text-foreground line-clamp-1">{video.title}</p>
+                          <div className="flex items-center gap-2 text-[10px] text-muted-foreground mt-0.5">
+                            <span>{video.channel}</span>
+                            {p && (
+                              <Badge
+                                variant="secondary"
+                                className="text-[8px] px-1 py-0"
+                                style={{ color: p.color }}
+                              >
+                                {p.icon} {p.name}
+                              </Badge>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-2 text-[10px] text-muted-foreground mt-0.5">
+                            <span className="flex items-center gap-0.5">
+                              <Eye className="size-2.5" />
+                              {video.views}
+                            </span>
+                            <span className="flex items-center gap-0.5">
+                              <ThumbsUp className="size-2.5" />
+                              {video.likes}
+                            </span>
+                            <span>{video.duration}</span>
+                          </div>
+                        </div>
+                        <ExternalLink className="size-3.5 shrink-0 text-muted-foreground" />
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* Trending */}
+            {results.length === 0 && !searchLoading && (
+              <div className="mb-4">
+                <div className="mb-2 flex items-center gap-2 text-xs font-medium text-muted-foreground">
+                  <TrendingUp className="size-3" />
+                  Trending Searches
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {trendingSearches.map((t) => (
+                    <button
+                      key={t}
+                      onClick={() => setQuery(t)}
+                      className="rounded-lg border border-border bg-card px-3 py-1.5 text-sm text-foreground transition-colors hover:border-primary/30 hover:bg-primary/5"
+                    >
+                      {t}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {/* Recent */}
-            {recentSearches.length > 0 && (
+            {results.length === 0 && !searchLoading && recentSearches.length > 0 && (
               <div>
                 <div className="mb-2 flex items-center gap-2 text-xs font-medium text-muted-foreground">
                   <Clock className="size-3" />
@@ -268,11 +382,18 @@ export function UnifiedSearch({ open, onOpenChange }: UnifiedSearchProps) {
             {selectedPlatforms.size > 0
               ? `Searching ${selectedPlatforms.size} platform${selectedPlatforms.size > 1 ? "s" : ""}`
               : "Searching all platforms"}
+            {results.length > 0 && ` · ${results.length} results`}
           </span>
-          <Button onClick={handleSearch} disabled={!query.trim()} className="gap-2">
-            <Search className="size-4" />
-            Search
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button onClick={handleSearch} disabled={!query.trim()} variant="outline" className="gap-2">
+              <ExternalLink className="size-4" />
+              Open in Tabs
+            </Button>
+            <Button onClick={() => apiSearch(query)} disabled={!query.trim() || searchLoading} className="gap-2">
+              {searchLoading ? <Loader2 className="size-4 animate-spin" /> : <Search className="size-4" />}
+              Search
+            </Button>
+          </div>
         </div>
       </DialogContent>
     </Dialog>

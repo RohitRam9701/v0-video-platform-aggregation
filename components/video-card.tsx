@@ -1,7 +1,8 @@
 "use client";
 
+import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
-import { Clock, Eye, ThumbsUp, Radio } from "lucide-react";
+import { Clock, Eye, ThumbsUp, Radio, ExternalLink } from "lucide-react";
 
 interface VideoCardProps {
   title: string;
@@ -14,6 +15,10 @@ interface VideoCardProps {
   likes: string;
   thumbnail: number;
   timeAgo: string;
+  /** Real thumbnail image URL */
+  thumbnailUrl?: string;
+  /** URL to watch the video on its platform */
+  videoUrl?: string;
 }
 
 export function VideoCard({
@@ -27,8 +32,11 @@ export function VideoCard({
   likes,
   thumbnail,
   timeAgo,
+  thumbnailUrl,
+  videoUrl,
 }: VideoCardProps) {
   const isLive = duration === "LIVE";
+  const [imgError, setImgError] = useState(false);
 
   const gradients = [
     "from-[#0f1923] to-[#0a1015]",
@@ -41,18 +49,47 @@ export function VideoCard({
     "from-[#131320] to-[#0d0d18]",
   ];
 
+  const showRealThumb = thumbnailUrl && !imgError;
+
+  const handleClick = () => {
+    if (videoUrl) {
+      window.open(videoUrl, "_blank", "noopener,noreferrer");
+    }
+  };
+
   return (
-    <article className="group cursor-pointer overflow-hidden rounded-xl border border-border bg-card platform-card-hover">
+    <article
+      className="group cursor-pointer overflow-hidden rounded-xl border border-border bg-card platform-card-hover"
+      onClick={handleClick}
+      role={videoUrl ? "link" : undefined}
+    >
       <div
         className={`relative aspect-video bg-gradient-to-br ${gradients[thumbnail % gradients.length]} overflow-hidden`}
       >
-        {/* Simulated thumbnail with glow */}
-        <div className="absolute inset-0 flex items-center justify-center">
-          <div
-            className="size-24 rounded-full opacity-15 blur-3xl transition-all duration-500 group-hover:opacity-25 group-hover:blur-2xl"
-            style={{ backgroundColor: platformColor }}
+        {/* Real thumbnail image */}
+        {showRealThumb && (
+          <img
+            src={thumbnailUrl}
+            alt={title}
+            className="absolute inset-0 size-full object-cover transition-transform duration-300 group-hover:scale-105"
+            loading="lazy"
+            onError={() => setImgError(true)}
           />
-          <div className="absolute flex size-11 items-center justify-center rounded-full bg-foreground/10 backdrop-blur-sm transition-all group-hover:scale-110 group-hover:bg-foreground/15">
+        )}
+
+        {/* Fallback glow when no real thumbnail */}
+        {!showRealThumb && (
+          <div className="absolute inset-0 flex items-center justify-center">
+            <div
+              className="size-24 rounded-full opacity-15 blur-3xl transition-all duration-500 group-hover:opacity-25 group-hover:blur-2xl"
+              style={{ backgroundColor: platformColor }}
+            />
+          </div>
+        )}
+
+        {/* Play button overlay */}
+        <div className="absolute inset-0 flex items-center justify-center">
+          <div className="flex size-11 items-center justify-center rounded-full bg-foreground/10 backdrop-blur-sm transition-all group-hover:scale-110 group-hover:bg-foreground/15">
             <div className="size-0 border-y-[7px] border-l-[12px] border-y-transparent border-l-foreground/80 ml-0.5" />
           </div>
         </div>
@@ -88,6 +125,15 @@ export function VideoCard({
             {platformIcon} {platform}
           </Badge>
         </div>
+
+        {/* External link indicator */}
+        {videoUrl && (
+          <div className="absolute right-2 top-2 opacity-0 transition-opacity group-hover:opacity-100">
+            <div className="flex size-6 items-center justify-center rounded-full bg-background/60 backdrop-blur-sm">
+              <ExternalLink className="size-3 text-foreground" />
+            </div>
+          </div>
+        )}
 
         {/* Hover overlay */}
         <div className="absolute inset-0 bg-primary/0 transition-colors group-hover:bg-primary/5" />
