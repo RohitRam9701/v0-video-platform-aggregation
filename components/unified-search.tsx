@@ -11,7 +11,9 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { platforms } from "@/lib/platforms";
+import { searchAllPlatforms, Video } from "@/lib/search";
 import {
   Search,
   TrendingUp,
@@ -19,6 +21,7 @@ import {
   ExternalLink,
   ArrowRight,
   X,
+  Loader2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -46,9 +49,9 @@ const recentSearches = [
 
 export function UnifiedSearch({ open, onOpenChange }: UnifiedSearchProps) {
   const [query, setQuery] = useState("");
-  const [selectedPlatforms, setSelectedPlatforms] = useState<Set<string>>(
-    new Set()
-  );
+  const [activeTab, setActiveTab] = useState("youtube");
+  const [results, setResults] = useState<any>({});
+  const [loading, setLoading] = useState(false);
 
   // Keyboard shortcut
   useEffect(() => {
@@ -62,107 +65,34 @@ export function UnifiedSearch({ open, onOpenChange }: UnifiedSearchProps) {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [open, onOpenChange]);
 
-  const togglePlatform = useCallback((id: string) => {
-    setSelectedPlatforms((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) {
-        next.delete(id);
-      } else {
-        next.add(id);
-      }
-      return next;
-    });
-  }, []);
-
-  const handleSearch = useCallback(() => {
+  const handleSearch = useCallback(async () => {
     if (!query.trim()) return;
-    const targetPlatforms =
-      selectedPlatforms.size > 0
-        ? platforms.filter((p) => selectedPlatforms.has(p.id))
-        : platforms.filter((p) => p.embedSupported);
-
-    // Open search on each selected platform
-    targetPlatforms.forEach((p) => {
-      let searchUrl = p.url;
-      switch (p.id) {
-        case "youtube":
-        case "youtube-shorts":
-          searchUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`;
-          break;
-        case "tiktok":
-          searchUrl = `https://www.tiktok.com/search?q=${encodeURIComponent(query)}`;
-          break;
-        case "twitch":
-          searchUrl = `https://www.twitch.tv/search?term=${encodeURIComponent(query)}`;
-          break;
-        case "vimeo":
-          searchUrl = `https://vimeo.com/search?q=${encodeURIComponent(query)}`;
-          break;
-        case "dailymotion":
-          searchUrl = `https://www.dailymotion.com/search/${encodeURIComponent(query)}`;
-          break;
-        case "reddit-video":
-          searchUrl = `https://www.reddit.com/search/?q=${encodeURIComponent(query)}&type=link`;
-          break;
-        case "bilibili":
-          searchUrl = `https://search.bilibili.com/all?keyword=${encodeURIComponent(query)}`;
-          break;
-        case "niconico":
-          searchUrl = `https://www.nicovideo.jp/search/${encodeURIComponent(query)}`;
-          break;
-        case "rumble":
-          searchUrl = `https://rumble.com/search/video?q=${encodeURIComponent(query)}`;
-          break;
-        case "kick":
-          searchUrl = `https://kick.com/search?query=${encodeURIComponent(query)}`;
-          break;
-        case "odysee":
-          searchUrl = `https://odysee.com/$/search?q=${encodeURIComponent(query)}`;
-          break;
-        case "peertube":
-          searchUrl = `https://search.joinpeertube.org/search?search=${encodeURIComponent(query)}`;
-          break;
-        case "rutube":
-          searchUrl = `https://rutube.ru/search/?query=${encodeURIComponent(query)}`;
-          break;
-        case "vk-video":
-          searchUrl = `https://vk.com/video?q=${encodeURIComponent(query)}`;
-          break;
-        case "naver-tv":
-          searchUrl = `https://search.naver.com/search.naver?where=video&query=${encodeURIComponent(query)}`;
-          break;
-        case "afreecatv":
-          searchUrl = `https://www.afreecatv.com/search?szSearchType=total&szKeyword=${encodeURIComponent(query)}`;
-          break;
-        case "facebook-watch":
-          searchUrl = `https://www.facebook.com/watch/search/?q=${encodeURIComponent(query)}`;
-          break;
-        case "crunchyroll":
-          searchUrl = `https://www.crunchyroll.com/search?q=${encodeURIComponent(query)}`;
-          break;
-        case "trovo":
-          searchUrl = `https://trovo.live/search?q=${encodeURIComponent(query)}`;
-          break;
-        default:
-          searchUrl = `${p.url}/search?q=${encodeURIComponent(query)}`;
-      }
-      window.open(searchUrl, "_blank", "noopener,noreferrer");
-    });
-    onOpenChange(false);
-  }, [query, selectedPlatforms, onOpenChange]);
+    setLoading(true);
+    try {
+      const searchResults = await searchAllPlatforms(query, {
+        platforms: ["youtube", "vimeo", "dailymotion"],
+      });
+      setResults(searchResults);
+      console.log("[v0] Search results:", searchResults);
+    } catch (error) {
+      console.error("[v0] Search error:", error);
+    } finally {
+      setLoading(false);
+    }
+  }, [query]);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-3xl p-0 gap-0 overflow-hidden" showCloseButton={false}>
+      <DialogContent className="max-w-5xl p-0 gap-0 overflow-hidden max-h-[90vh]" showCloseButton={false}>
         <DialogHeader className="sr-only">
           <DialogTitle>Search across all video platforms</DialogTitle>
         </DialogHeader>
 
         {/* Search input */}
-        <div className="flex items-center gap-3 border-b border-border px-4 py-3">
+        <div className="flex items-center gap-3 border-b border-border px-4 py-3 bg-card/50 sticky top-0 z-10">
           <Search className="size-5 shrink-0 text-muted-foreground" />
           <input
-            placeholder="Search across all video platforms..."
+            placeholder="Search YouTube, Vimeo, Dailymotion..."
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => {
@@ -181,99 +111,226 @@ export function UnifiedSearch({ open, onOpenChange }: UnifiedSearchProps) {
               <X className="size-4" />
             </Button>
           )}
+          <Button 
+            onClick={handleSearch} 
+            disabled={!query.trim() || loading}
+            className="gap-2"
+          >
+            {loading ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : (
+              <Search className="size-4" />
+            )}
+            {loading ? "Searching..." : "Search"}
+          </Button>
           <kbd className="rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-xs text-muted-foreground">
             ESC
           </kbd>
         </div>
 
-        {/* Platform selection */}
-        <div className="border-b border-border px-4 py-3">
-          <p className="mb-2 text-xs font-medium text-muted-foreground">
-            Search on specific platforms (leave empty for all):
-          </p>
-          <ScrollArea className="max-h-32">
-            <div className="flex flex-wrap gap-1.5">
-              {platforms.map((p) => (
-                <button
-                  key={p.id}
-                  onClick={() => togglePlatform(p.id)}
-                  className={cn(
-                    "flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition-colors",
-                    selectedPlatforms.has(p.id)
-                      ? "border-primary bg-primary/10 text-primary"
-                      : "border-border text-muted-foreground hover:border-muted-foreground hover:text-foreground"
-                  )}
-                >
-                  <div
-                    className="size-1.5 rounded-full"
-                    style={{ backgroundColor: p.color }}
-                  />
-                  {p.name}
-                </button>
-              ))}
-            </div>
-          </ScrollArea>
-        </div>
-
-        {/* Results / suggestions */}
-        <ScrollArea className="max-h-80">
-          <div className="p-4">
-            {/* Trending */}
-            <div className="mb-4">
-              <div className="mb-2 flex items-center gap-2 text-xs font-medium text-muted-foreground">
-                <TrendingUp className="size-3" />
-                Trending Searches
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {trendingSearches.map((t) => (
-                  <button
-                    key={t}
-                    onClick={() => setQuery(t)}
-                    className="rounded-lg border border-border bg-card px-3 py-1.5 text-sm text-foreground transition-colors hover:border-primary/30 hover:bg-primary/5"
+        {/* Results section */}
+        <ScrollArea className="flex-1">
+          {query && Object.keys(results).length > 0 ? (
+            <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+              <TabsList className="w-full rounded-none border-b border-border bg-card/50 p-0">
+                {[
+                  { id: "youtube", label: "YouTube", icon: "YT" },
+                  { id: "vimeo", label: "Vimeo", icon: "VM" },
+                  { id: "dailymotion", label: "Dailymotion", icon: "DM" },
+                ].map((tab) => (
+                  <TabsTrigger
+                    key={tab.id}
+                    value={tab.id}
+                    className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary"
                   >
-                    {t}
-                  </button>
+                    <span className="text-xs font-medium">{tab.label}</span>
+                    {results[tab.id]?.videos && (
+                      <span className="ml-2 text-xs text-muted-foreground">
+                        ({results[tab.id].videos.length})
+                      </span>
+                    )}
+                  </TabsTrigger>
                 ))}
-              </div>
-            </div>
+              </TabsList>
 
-            {/* Recent */}
-            {recentSearches.length > 0 && (
-              <div>
-                <div className="mb-2 flex items-center gap-2 text-xs font-medium text-muted-foreground">
-                  <Clock className="size-3" />
-                  Recent
-                </div>
-                <div className="space-y-1">
-                  {recentSearches.map((r) => (
-                    <button
-                      key={r}
-                      onClick={() => setQuery(r)}
-                      className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-foreground transition-colors hover:bg-accent"
+              {/* YouTube results */}
+              <TabsContent value="youtube" className="p-4 space-y-3">
+                {results.youtube?.loading && (
+                  <div className="flex items-center justify-center py-8">
+                    <Loader2 className="size-5 animate-spin text-primary" />
+                  </div>
+                )}
+                {results.youtube?.error && (
+                  <div className="text-sm text-destructive bg-destructive/10 p-3 rounded">
+                    {results.youtube.error}
+                  </div>
+                )}
+                {results.youtube?.videos?.length === 0 && !results.youtube?.loading && (
+                  <div className="text-sm text-muted-foreground py-8 text-center">
+                    No results found
+                  </div>
+                )}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {results.youtube?.videos?.map((video: any) => (
+                    <a
+                      key={video.id}
+                      href={video.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="group relative overflow-hidden rounded-lg border border-border hover:border-primary bg-card transition-all"
                     >
-                      <Clock className="size-3 text-muted-foreground" />
-                      {r}
-                      <ArrowRight className="ml-auto size-3 text-muted-foreground" />
-                    </button>
+                      <div className="relative aspect-video overflow-hidden bg-black">
+                        <img
+                          src={video.thumbnail}
+                          alt={video.title}
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                        />
+                        <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                          <ExternalLink className="size-6 text-white" />
+                        </div>
+                      </div>
+                      <div className="p-3">
+                        <h3 className="font-medium text-sm line-clamp-2 text-foreground">
+                          {video.title}
+                        </h3>
+                        <p className="text-xs text-muted-foreground mt-1">
+                          {video.channelTitle}
+                        </p>
+                      </div>
+                    </a>
                   ))}
                 </div>
-              </div>
-            )}
-          </div>
-        </ScrollArea>
+              </TabsContent>
 
-        {/* Search button */}
-        <div className="flex items-center justify-between border-t border-border bg-card/50 px-4 py-3">
-          <span className="text-xs text-muted-foreground">
-            {selectedPlatforms.size > 0
-              ? `Searching ${selectedPlatforms.size} platform${selectedPlatforms.size > 1 ? "s" : ""}`
-              : "Searching all platforms"}
-          </span>
-          <Button onClick={handleSearch} disabled={!query.trim()} className="gap-2">
-            <Search className="size-4" />
-            Search
-          </Button>
-        </div>
+              {/* Vimeo results */}
+              <TabsContent value="vimeo" className="p-4 space-y-3">
+                {results.vimeo?.loading && (
+                  <div className="flex items-center justify-center py-8">
+                    <Loader2 className="size-5 animate-spin text-primary" />
+                  </div>
+                )}
+                {results.vimeo?.error && (
+                  <div className="text-sm text-destructive bg-destructive/10 p-3 rounded">
+                    {results.vimeo.error}
+                  </div>
+                )}
+                {results.vimeo?.videos?.length === 0 && !results.vimeo?.loading && (
+                  <div className="text-sm text-muted-foreground py-8 text-center">
+                    No results found
+                  </div>
+                )}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {results.vimeo?.videos?.map((video: any) => (
+                    <a
+                      key={video.id}
+                      href={video.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="group relative overflow-hidden rounded-lg border border-border hover:border-primary bg-card transition-all"
+                    >
+                      <div className="relative aspect-video overflow-hidden bg-black">
+                        <img
+                          src={video.thumbnail}
+                          alt={video.title}
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                        />
+                        <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                          <ExternalLink className="size-6 text-white" />
+                        </div>
+                      </div>
+                      <div className="p-3">
+                        <h3 className="font-medium text-sm line-clamp-2 text-foreground">
+                          {video.title}
+                        </h3>
+                        <p className="text-xs text-muted-foreground mt-1">
+                          {video.creatorName}
+                        </p>
+                      </div>
+                    </a>
+                  ))}
+                </div>
+              </TabsContent>
+
+              {/* Dailymotion results */}
+              <TabsContent value="dailymotion" className="p-4 space-y-3">
+                {results.dailymotion?.loading && (
+                  <div className="flex items-center justify-center py-8">
+                    <Loader2 className="size-5 animate-spin text-primary" />
+                  </div>
+                )}
+                {results.dailymotion?.error && (
+                  <div className="text-sm text-destructive bg-destructive/10 p-3 rounded">
+                    {results.dailymotion.error}
+                  </div>
+                )}
+                {results.dailymotion?.videos?.length === 0 && !results.dailymotion?.loading && (
+                  <div className="text-sm text-muted-foreground py-8 text-center">
+                    No results found
+                  </div>
+                )}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {results.dailymotion?.videos?.map((video: any) => (
+                    <a
+                      key={video.id}
+                      href={video.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="group relative overflow-hidden rounded-lg border border-border hover:border-primary bg-card transition-all"
+                    >
+                      <div className="relative aspect-video overflow-hidden bg-black">
+                        <img
+                          src={video.thumbnail}
+                          alt={video.title}
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                        />
+                        <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                          <ExternalLink className="size-6 text-white" />
+                        </div>
+                      </div>
+                      <div className="p-3">
+                        <h3 className="font-medium text-sm line-clamp-2 text-foreground">
+                          {video.title}
+                        </h3>
+                        <p className="text-xs text-muted-foreground mt-1">
+                          {video.creatorName}
+                        </p>
+                      </div>
+                    </a>
+                  ))}
+                </div>
+              </TabsContent>
+            </Tabs>
+          ) : (
+            <div className="p-8 text-center space-y-4">
+              <div className="text-muted-foreground">
+                {loading ? (
+                  <div className="flex flex-col items-center gap-3">
+                    <Loader2 className="size-6 animate-spin" />
+                    <p>Searching across platforms...</p>
+                  </div>
+                ) : (
+                  <>
+                    <p className="text-sm">Enter a search query and press Enter or click Search</p>
+                    <div className="mt-4 space-y-2">
+                      <p className="text-xs font-medium">Popular searches:</p>
+                      <div className="flex flex-wrap justify-center gap-2">
+                        {trendingSearches.slice(0, 4).map((t) => (
+                          <button
+                            key={t}
+                            onClick={() => setQuery(t)}
+                            className="rounded-lg border border-border bg-card px-3 py-1.5 text-sm text-foreground transition-colors hover:border-primary/30 hover:bg-primary/5"
+                          >
+                            {t}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </>
+                )}
+              </div>
+            </div>
+          )}
+        </ScrollArea>
       </DialogContent>
     </Dialog>
   );

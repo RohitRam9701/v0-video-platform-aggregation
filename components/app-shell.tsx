@@ -144,7 +144,9 @@ export function AppShell() {
       <UnifiedSearch open={searchOpen} onOpenChange={setSearchOpen} />
 
       {/* API Config panel */}
-      <ApiConfigPanel open={apiConfigOpen} onOpenChange={setApiConfigOpen} />
+      {apiConfigOpen && (
+        <ApiConfigPanel onClose={() => setApiConfigOpen(false)} />
+      )}
     </div>
   );
 }
