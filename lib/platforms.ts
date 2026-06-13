@@ -8,6 +8,15 @@ export interface CountryVariant {
   flag: string;
 }
 
+export type PlayerType = 
+  | "youtube-iframe" // YouTube's native iframe player
+  | "vimeo-iframe" // Vimeo's native iframe player
+  | "dailymotion-iframe" // Dailymotion's native iframe
+  | "html5-iframe" // Standard HTML5 video in iframe
+  | "custom-embed" // Platform-specific custom embed
+  | "external-link" // Open in new tab only
+  | "none"; // No player available
+
 export interface Platform {
   id: string;
   name: string;
@@ -21,6 +30,8 @@ export interface Platform {
   embedSupported: boolean;
   icon: string; // emoji or text fallback
   countryVariants?: CountryVariant[];
+  playerType?: PlayerType; // How to embed videos from this platform
+  iframeHeaders?: Record<string, string>; // CORS/security headers if needed
 }
 
 export const platforms: Platform[] = [
@@ -37,6 +48,7 @@ export const platforms: Platform[] = [
     apiFeatures: ["Search API", "Data API v3", "Live Streaming API", "Analytics API", "Captions API", "Reporting API"],
     embedSupported: false,
     icon: "YT",
+    playerType: "youtube-iframe",
     countryVariants: [
       { code: "us", name: "USA", domain: "youtube.com", flag: "🇺🇸" },
       { code: "uk", name: "UK", domain: "youtube.co.uk", flag: "🇬🇧" },
@@ -106,6 +118,7 @@ export const platforms: Platform[] = [
     apiFeatures: ["Helix API", "EventSub", "Drops API", "Extensions API", "Chat API", "Clips API", "VOD API"],
     embedSupported: false,
     icon: "TW",
+    playerType: "custom-embed",
     countryVariants: [
       { code: "us", name: "USA", domain: "twitch.tv", flag: "🇺🇸" },
       { code: "uk", name: "UK", domain: "twitch.tv", flag: "🇬🇧" },
@@ -119,15 +132,16 @@ export const platforms: Platform[] = [
   {
     id: "vimeo",
     name: "Vimeo",
-    url: "https://vimeo.com",
+    url: "https://www.vimeo.com",
     category: ["long-form"],
     region: "global",
     country: "USA",
-    color: "#1AB7EA",
-    description: "Professional video hosting for creators and businesses",
-    apiFeatures: ["REST API", "Player SDK", "Upload API", "OTT API", "Analytics API", "Live API"],
+    color: "#1ECAD3",
+    description: "Platform for creative video professionals",
+    apiFeatures: ["Vimeo API v3.4", "Player Embed API", "Upload API", "Search API", "Analytics API"],
     embedSupported: false,
     icon: "VM",
+    playerType: "vimeo-iframe",
   },
   {
     id: "dailymotion",
@@ -136,11 +150,12 @@ export const platforms: Platform[] = [
     category: ["long-form", "short-form"],
     region: "global",
     country: "France",
-    color: "#0066DC",
-    description: "European video platform with curated content",
-    apiFeatures: ["Data API", "Player API", "Partner HQ API", "Graph API", "Upload API"],
+    color: "#0066FF",
+    description: "French video sharing platform with diverse content",
+    apiFeatures: ["REST API", "Search API", "Upload API", "Video API", "Live API"],
     embedSupported: false,
     icon: "DM",
+    playerType: "dailymotion-iframe",
   },
   {
     id: "facebook-watch",
