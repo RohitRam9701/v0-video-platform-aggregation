@@ -36,6 +36,20 @@ export function PlatformBrowser({
   const [regionFilter, setRegionFilter] = useState<PlatformRegion | null>(null);
   const [iframeKey, setIframeKey] = useState(0);
   const [showInfo, setShowInfo] = useState(false);
+  const [selectedCountry, setSelectedCountry] = useState<string | null>(
+    platform?.countryVariants?.[0]?.code ?? null
+  );
+
+  // Get current platform URL based on selected country
+  const getCurrentUrl = () => {
+    if (!platform) return "";
+    if (!selectedCountry || !platform.countryVariants) {
+      return platform.url;
+    }
+    const variant = platform.countryVariants.find(v => v.code === selectedCountry);
+    if (!variant) return platform.url;
+    return `https://${variant.domain}`;
+  };
 
   if (!platform) {
     // Platform selection grid
@@ -142,26 +156,27 @@ export function PlatformBrowser({
   return (
     <div className="flex h-full flex-col">
       {/* Browser toolbar */}
-      <div className="flex items-center gap-2 border-b border-border bg-card/50 px-4 py-2">
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          onClick={() => onSelectPlatform(null as unknown as Platform)}
-          aria-label="Back to platform list"
-        >
-          <ArrowLeft className="size-4" />
-        </Button>
+      <div className="flex flex-col gap-2 border-b border-border bg-card/50 px-4 py-2">
+        <div className="flex items-center gap-2">
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            onClick={() => onSelectPlatform(null as unknown as Platform)}
+            aria-label="Back to platform list"
+          >
+            <ArrowLeft className="size-4" />
+          </Button>
 
-        <div className="flex items-center gap-2 rounded-lg border border-border bg-background px-3 py-1.5 flex-1 max-w-2xl">
-          <Globe className="size-3.5 text-muted-foreground" />
-          <span className="truncate text-sm text-muted-foreground">
-            {platform.url}
-          </span>
-          <div
-            className="ml-auto size-2 rounded-full"
-            style={{ backgroundColor: platform.color }}
-          />
-        </div>
+          <div className="flex items-center gap-2 rounded-lg border border-border bg-background px-3 py-1.5 flex-1 max-w-2xl">
+            <Globe className="size-3.5 text-muted-foreground" />
+            <span className="truncate text-sm text-muted-foreground">
+              {getCurrentUrl()}
+            </span>
+            <div
+              className="ml-auto size-2 rounded-full"
+              style={{ backgroundColor: platform.color }}
+            />
+          </div>
 
         <div className="flex items-center gap-1">
           <Button
@@ -184,13 +199,34 @@ export function PlatformBrowser({
             variant="ghost"
             size="icon-sm"
             onClick={() =>
-              window.open(platform.url, "_blank", "noopener,noreferrer")
+              window.open(getCurrentUrl(), "_blank", "noopener,noreferrer")
             }
             aria-label="Open in new tab"
           >
             <ExternalLink className="size-4" />
           </Button>
         </div>
+        </div>
+
+        {/* Country selector */}
+        {platform.countryVariants && platform.countryVariants.length > 0 && (
+          <div className="flex items-center gap-2 overflow-x-auto pb-1">
+            <span className="text-xs font-medium text-muted-foreground whitespace-nowrap">
+              Region:
+            </span>
+            {platform.countryVariants.map((variant) => (
+              <Button
+                key={variant.code}
+                variant={selectedCountry === variant.code ? "default" : "outline"}
+                size="sm"
+                onClick={() => setSelectedCountry(variant.code)}
+                className="whitespace-nowrap text-xs"
+              >
+                {variant.flag} {variant.name}
+              </Button>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Info panel */}
@@ -249,8 +285,7 @@ export function PlatformBrowser({
               {platform.name}
             </h3>
             <p className="max-w-md text-center text-sm text-muted-foreground">
-              This platform does not support inline embedding. You can open it in
-              a new tab to browse their content directly.
+              For security and business reasons, {platform.name} does not allow inline embedding. Click the button below to open it in a new tab, or choose a country variant to see region-specific content.
             </p>
             <Button
               onClick={() =>

@@ -110,7 +110,7 @@ export function AppShell() {
                   {browsePlatform.name}
                 </span>
                 <button
-                  onClick={() => handleOpenInNewTab(browsePlatform.url)}
+                  onClick={() => handleOpenInNewTab(browsePlatform.countryVariants?.[0]?.domain ? `https://${browsePlatform.countryVariants[0].domain}` : browsePlatform.url)}
                   className="ml-2 text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
                 >
                   Open in new tab
