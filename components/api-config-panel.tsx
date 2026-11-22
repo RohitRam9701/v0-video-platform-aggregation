@@ -104,7 +104,7 @@ export function ApiConfigPanel({ open, onOpenChange }: ApiConfigPanelProps) {
   const updateConfig = (id: string, updates: Partial<PlatformApiConfig>) => {
     setConfigs((prev) => ({
       ...prev,
-      [id]: { ...prev[id], apiKey: "", enabled: false, ...prev[id], ...updates },
+      [id]: { ...(prev[id] ?? { apiKey: "", enabled: false }), ...updates },
     }));
   };
 

@@ -25,7 +25,7 @@ import { cn } from "@/lib/utils";
 
 interface PlatformBrowserProps {
   platform: Platform | null;
-  onSelectPlatform: (platform: Platform) => void;
+  onSelectPlatform: (platform: Platform | null) => void;
 }
 
 export function PlatformBrowser({
@@ -146,7 +146,7 @@ export function PlatformBrowser({
         <Button
           variant="ghost"
           size="icon-sm"
-          onClick={() => onSelectPlatform(null as unknown as Platform)}
+          onClick={() => onSelectPlatform(null)}
           aria-label="Back to platform list"
         >
           <ArrowLeft className="size-4" />

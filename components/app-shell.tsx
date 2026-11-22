@@ -27,7 +27,7 @@ export function AppShell() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [apiConfigOpen, setApiConfigOpen] = useState(false);
 
-  const handleBrowsePlatform = useCallback((platform: Platform) => {
+  const handleBrowsePlatform = useCallback((platform: Platform | null) => {
     setBrowsePlatform(platform);
     setActiveTab("browse");
   }, []);

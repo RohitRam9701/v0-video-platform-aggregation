@@ -73,8 +73,8 @@ export function LiveSection() {
             platformId: v.platformId,
             viewers: v.views,
             category: liveCategories[i % liveCategories.length],
-            isLive: true,
-            startedAgo: v.duration === "LIVE" ? "Live" : `${Math.floor(Math.random() * 5) + 1}h`,
+            isLive: v.duration === "LIVE",
+            startedAgo: "",
             thumbnail: v.thumbnail,
             videoUrl: v.videoUrl,
           }));
@@ -114,10 +114,14 @@ export function LiveSection() {
             <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider shrink-0 mr-2">
               Live Now
             </span>
-            {isLiveData && (
+            {isLiveData ? (
               <Badge variant="outline" className="gap-1 text-xs text-emerald-500 border-emerald-500/30 shrink-0">
                 <Wifi className="size-3" />
-                Live
+                Trending videos (not all live)
+              </Badge>
+            ) : (
+              <Badge variant="outline" className="gap-1 text-xs text-amber-500 border-amber-500/30 shrink-0">
+                Demo data
               </Badge>
             )}
             {liveCategories.map((cat) => (
@@ -244,7 +248,7 @@ export function LiveSection() {
                       <Users className="size-3.5" />
                       {currentStream.category}
                     </span>
-                    <span>Started {currentStream.startedAgo} ago</span>
+                    {currentStream.startedAgo && <span>Started {currentStream.startedAgo} ago</span>}
                   </div>
                 </div>
 

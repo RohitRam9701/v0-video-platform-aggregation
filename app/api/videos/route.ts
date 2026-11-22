@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
 import {
   fetchTrendingVideos,
+  fetchPopularVideos,
+  fetchLatestVideos,
   FALLBACK_FEED_VIDEOS,
   type Video,
 } from "@/lib/video-api";
-
-export const revalidate = 300; // cache for 5 minutes
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
@@ -16,7 +16,11 @@ export async function GET(request: Request) {
 
   let videos: Video[] = [];
   try {
-    if (filter === "trending" || filter === "foryou" || filter === "latest") {
+    if (filter === "popular") {
+      videos = await fetchPopularVideos(controller.signal);
+    } else if (filter === "latest") {
+      videos = await fetchLatestVideos(controller.signal);
+    } else if (filter === "trending" || filter === "foryou") {
       videos = await fetchTrendingVideos(controller.signal);
     }
   } catch {

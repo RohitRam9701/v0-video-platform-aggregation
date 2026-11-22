@@ -54,7 +54,7 @@ export function ShortsSection() {
           id: v.id,
           title: v.title,
           creator: `@${v.channel.replace(/\s+/g, "_").toLowerCase()}`,
-          platformId: v.platformId === "youtube" ? "youtube-shorts" : v.platformId === "dailymotion" ? "tiktok" : v.platformId,
+          platformId: v.platformId,
           likes: v.views,
           comments: v.likes,
           shares: v.likes,
@@ -100,10 +100,14 @@ export function ShortsSection() {
       {/* Platform filter bar */}
       <div className="border-b border-border px-4 py-3">
         <div className="flex items-center gap-2 mb-2">
-          {isLive && (
+          {isLive ? (
             <Badge variant="outline" className="gap-1 text-xs text-emerald-500 border-emerald-500/30">
               <Wifi className="size-3" />
-              Live Data
+              Trending videos (not real Shorts)
+            </Badge>
+          ) : (
+            <Badge variant="outline" className="gap-1 text-xs text-amber-500 border-amber-500/30">
+              Demo data
             </Badge>
           )}
           <Button

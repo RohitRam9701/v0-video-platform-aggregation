@@ -22,6 +22,10 @@ export interface Video {
   timeAgo: string;
   thumbnail?: string;
   videoUrl?: string;
+  /** Raw view count, used for sorting (not displayed). */
+  viewCount?: number;
+  /** Publish time in unix seconds, used for sorting (not displayed). */
+  publishedAt?: number;
 }
 
 export interface ShortVideo {
@@ -69,7 +73,7 @@ function formatDuration(seconds: number): string {
 }
 
 function timeAgo(unixSeconds: number): string {
-  const diff = Math.floor(Date.now() / 1000) - unixSeconds;
+  const diff = Math.max(0, Math.floor(Date.now() / 1000) - unixSeconds);
   if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
   if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
   if (diff < 604800) return `${Math.floor(diff / 86400)}d ago`;
@@ -129,6 +133,8 @@ function invToVideo(v: InvidiousVideo): Video {
     timeAgo: v.published ? timeAgo(v.published) : "",
     thumbnail: thumb,
     videoUrl: `https://www.youtube.com/watch?v=${v.videoId}`,
+    viewCount: v.viewCount ?? 0,
+    publishedAt: v.published || undefined,
   };
 }
 
@@ -186,6 +192,8 @@ function dmToVideo(v: DailymotionVideo): Video {
     timeAgo: v.created_time ? timeAgo(v.created_time) : "",
     thumbnail: v.thumbnail_240_url,
     videoUrl: `https://www.dailymotion.com/video/${v.id}`,
+    viewCount: v.views_total ?? 0,
+    publishedAt: v.created_time || undefined,
   };
 }
 
@@ -258,6 +266,8 @@ function ptToVideo(v: PeerTubeVideo): Video {
     timeAgo: v.publishedAt ? timeAgo(Math.floor(new Date(v.publishedAt).getTime() / 1000)) : "",
     thumbnail: thumb,
     videoUrl: `${PEERTUBE_INSTANCE}/w/${v.uuid}`,
+    viewCount: v.views ?? 0,
+    publishedAt: v.publishedAt ? Math.floor(new Date(v.publishedAt).getTime() / 1000) : undefined,
   };
 }
 
@@ -310,6 +320,24 @@ export async function fetchTrendingVideos(signal?: AbortSignal): Promise<Video[]
     return shuffleByPlatform(videos);
   }
   return [];
+}
+
+export async function fetchPopularVideos(signal?: AbortSignal): Promise<Video[]> {
+  const results = await Promise.allSettled([
+    fetchYouTubePopular(signal),
+    fetchDailymotionTrending(signal),
+    fetchPeerTubeTrending(signal),
+  ]);
+  const videos: Video[] = [];
+  for (const r of results) {
+    if (r.status === "fulfilled") videos.push(...r.value);
+  }
+  return videos.sort((a, b) => (b.viewCount ?? 0) - (a.viewCount ?? 0));
+}
+
+export async function fetchLatestVideos(signal?: AbortSignal): Promise<Video[]> {
+  const videos = await fetchTrendingVideos(signal);
+  return [...videos].sort((a, b) => (b.publishedAt ?? 0) - (a.publishedAt ?? 0));
 }
 
 export async function searchAllPlatforms(query: string, signal?: AbortSignal): Promise<Video[]> {
@@ -366,8 +394,7 @@ export const FALLBACK_FEED_VIDEOS: Video[] = [
     duration: "18:42",
     likes: "145K",
     timeAgo: "2h ago",
-    thumbnail: "https://i.ytimg.com/vi/dQw4w9WgXcQ/mqdefault.jpg",
-    videoUrl: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+    videoUrl: "https://www.youtube.com",
   },
   {
     id: "mock-dm-1",
