@@ -25,13 +25,16 @@ import { WorkspaceSettingsDialog } from "@/components/omnvid/workspace-settings-
 import { AiCustomizeDialog } from "@/components/omnvid/ai-customize-dialog";
 import { AdultModeDialog } from "@/components/omnvid/adult-mode-dialog";
 import { ProfileManagerDialog } from "@/components/omnvid/profile-manager-dialog";
+import { ProfileApiKeysDialog } from "@/components/omnvid/profile-api-keys-dialog";
 import { DEFAULT_COUNTRY, getCountry } from "@/lib/countries";
 import type { Platform } from "@/lib/platforms";
+import { useOmnvid } from "@/hooks/use-omnvid-state";
 
 const TAB_TRIGGER_CLASS =
   "flex items-center gap-2 data-[state=active]:bg-primary/10 data-[state=active]:text-primary";
 
 export function AppShell() {
+  const { activeProfile } = useOmnvid();
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [activeTab, setActiveTab] = useState("workspace");
   const [country, setCountry] = useState<string>(DEFAULT_COUNTRY);
@@ -43,6 +46,7 @@ export function AppShell() {
   const [aiOpen, setAiOpen] = useState(false);
   const [adultOpen, setAdultOpen] = useState(false);
   const [profileManagerOpen, setProfileManagerOpen] = useState(false);
+  const [apiKeysOpen, setApiKeysOpen] = useState(false);
 
   const handleSelectPlatform = useCallback((platform: Platform | null) => {
     setBrowsePlatform(platform);
@@ -77,6 +81,7 @@ export function AppShell() {
           onOpenAi={() => setAiOpen(true)}
           onOpenAdult={() => setAdultOpen(true)}
           onOpenProfileManager={() => setProfileManagerOpen(true)}
+          onOpenApiKeys={() => setApiKeysOpen(true)}
         />
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="flex flex-1 flex-col overflow-hidden">
@@ -166,6 +171,12 @@ export function AppShell() {
       <ProfileManagerDialog
         open={profileManagerOpen}
         onOpenChange={setProfileManagerOpen}
+      />
+      <ProfileApiKeysDialog
+        profile={activeProfile}
+        open={apiKeysOpen}
+        onOpenChange={setApiKeysOpen}
+        onChange={() => {}}
       />
     </div>
   );

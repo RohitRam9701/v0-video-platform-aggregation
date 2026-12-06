@@ -35,6 +35,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
 import {
+  canManageApiKeys,
   createProfile,
   deleteProfile,
   getProfile,
@@ -43,6 +44,7 @@ import {
   verifyProfilePin,
   type Profile,
 } from "@/lib/profile-store";
+import { ProfileApiKeysDialog } from "@/components/omnvid/profile-api-keys-dialog";
 
 const AVATARS = ["👤", "👑", "🐱", "🐶", "🦊", "🐼", "🦁", "🐸", "🐵", "🐰", "🦉", "🐧"];
 
@@ -71,6 +73,7 @@ export function ProfileManagerDialog({
   const [pinError, setPinError] = useState("");
 
   const [deleteTarget, setDeleteTarget] = useState<Profile | null>(null);
+  const [apiKeysTarget, setApiKeysTarget] = useState<Profile | null>(null);
 
   useEffect(() => {
     if (open) {
@@ -249,6 +252,18 @@ export function ProfileManagerDialog({
                 >
                   <KeyRound className="size-4" />
                 </Button>
+                {canManageApiKeys(profile) && (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="size-8"
+                    onClick={() => setApiKeysTarget(profile)}
+                    aria-label="API keys"
+                    title="Provider API keys"
+                  >
+                    <KeyRound className="size-4" />
+                  </Button>
+                )}
                 {profile.id !== account.ownerProfileId && (
                   <Button
                     variant="ghost"
@@ -447,6 +462,16 @@ export function ProfileManagerDialog({
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
+
+        {/* Per-profile provider API keys */}
+        <ProfileApiKeysDialog
+          profile={apiKeysTarget}
+          open={Boolean(apiKeysTarget)}
+          onOpenChange={(open) => {
+            if (!open) setApiKeysTarget(null);
+          }}
+          onChange={refreshAll}
+        />
       </DialogContent>
     </Dialog>
   );

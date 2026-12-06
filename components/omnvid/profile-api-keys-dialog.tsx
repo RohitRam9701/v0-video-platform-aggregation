@@ -1,0 +1,246 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import {
+  Check,
+  Eye,
+  EyeOff,
+  KeyRound,
+  ShieldOff,
+  Trash2,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Badge } from "@/components/ui/badge";
+import { useProviderStatus } from "@/hooks/use-feed";
+import {
+  canManageApiKeys,
+  deleteProfileApiKey,
+  getProfileApiConfig,
+  setProfileApiKey,
+  setProfileProviderEnabled,
+  type Profile,
+} from "@/lib/profile-store";
+
+interface ProfileApiKeysDialogProps {
+  profile: Profile | null;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onChange?: () => void;
+}
+
+export function ProfileApiKeysDialog({
+  profile,
+  open,
+  onOpenChange,
+  onChange,
+}: ProfileApiKeysDialogProps) {
+  const { data: statusData, isLoading } = useProviderStatus();
+  const [revealed, setRevealed] = useState<Record<string, boolean>>({});
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+
+  const providers = statusData?.providers ?? [];
+  const canManage = profile ? canManageApiKeys(profile) : false;
+
+  // Reset drafts when the dialog opens for a different profile.
+  useEffect(() => {
+    if (open) {
+      setRevealed({});
+      setDrafts({});
+    }
+  }, [open, profile?.id]);
+
+  // Pre-fill drafts from stored keys when provider list is available.
+  useEffect(() => {
+    if (!profile || !canManage) return;
+    const config = getProfileApiConfig(profile.id);
+    setDrafts((prev) => {
+      const next = { ...prev };
+      for (const provider of providers) {
+        for (const envVar of provider.requiredEnv) {
+          if (!next[envVar]) next[envVar] = config.keys[envVar] ?? "";
+        }
+      }
+      return next;
+    });
+  }, [profile, providers, canManage]);
+
+  const handleSaveKey = (providerId: string, envVar: string) => {
+    if (!profile) return;
+    setProfileApiKey(profile.id, providerId, envVar, drafts[envVar] ?? "");
+    onChange?.();
+  };
+
+  const handleClearKey = (envVar: string) => {
+    if (!profile) return;
+    deleteProfileApiKey(profile.id, envVar);
+    setDrafts((prev) => ({ ...prev, [envVar]: "" }));
+    onChange?.();
+  };
+
+  const handleToggleProvider = (providerId: string, enabled: boolean) => {
+    if (!profile) return;
+    setProfileProviderEnabled(profile.id, providerId, enabled);
+    onChange?.();
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-2xl gap-0 overflow-hidden p-0">
+        <DialogHeader className="border-b border-border px-5 py-4">
+          <DialogTitle className="flex items-center gap-2">
+            <KeyRound className="size-5" />
+            API Keys · {profile?.name ?? "Profile"}
+          </DialogTitle>
+          <DialogDescription>
+            Each profile has its own set of video-provider API keys and controls which
+            providers it can access. Changes apply only to this profile.
+          </DialogDescription>
+        </DialogHeader>
+
+        {!profile ? (
+          <p className="p-5 text-sm text-muted-foreground">No profile selected.</p>
+        ) : !canManage ? (
+          <div className="flex flex-col gap-3 p-5">
+            <div className="flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/5 p-3">
+              <ShieldOff className="size-4 mt-0.5 shrink-0 text-amber-600" />
+              <p className="text-sm text-amber-700">
+                API keys and provider access are not available for child profiles. This keeps
+                younger profiles restricted to providers that don't require configured keys.
+              </p>
+            </div>
+            <Button variant="outline" onClick={() => onOpenChange(false)}>
+              Close
+            </Button>
+          </div>
+        ) : (
+          <ScrollArea className="h-[55vh]">
+            <div className="flex flex-col gap-2 p-4">
+              {isLoading && <p className="text-sm text-muted-foreground">Loading providers…</p>}
+              {providers.map((provider) => {
+                const config = getProfileApiConfig(profile.id);
+                const enabled = config.enabledProviders.includes(provider.id);
+                const envVars = provider.requiredEnv;
+                const allSet = envVars.length > 0 && envVars.every((v) => config.keys[v]);
+                return (
+                  <div
+                    key={provider.id}
+                    className="flex flex-col gap-2 rounded-lg border border-border bg-card/40 p-3"
+                  >
+                    <div className="flex items-center gap-2">
+                      <span className="flex flex-1 flex-col">
+                        <span className="flex items-center gap-2 text-sm font-medium">
+                          {provider.name}
+                          {allSet && (
+                            <Badge variant="secondary" className="text-[10px]">
+                              <Check className="size-3" /> configured
+                            </Badge>
+                          )}
+                        </span>
+                        <span className="text-[10px] text-muted-foreground">
+                          {envVars.length > 0
+                            ? `Requires: ${envVars.join(", ")}`
+                            : "No API key required"}
+                        </span>
+                      </span>
+                      <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                        <input
+                          type="checkbox"
+                          checked={enabled}
+                          onChange={(e) => handleToggleProvider(provider.id, e.target.checked)}
+                          className="size-4 rounded"
+                        />
+                        Access
+                      </label>
+                    </div>
+
+                    {envVars.length > 0 && (
+                      <div className="flex flex-col gap-2">
+                        {envVars.map((envVar) => {
+                          const value = drafts[envVar] ?? "";
+                          const stored = Boolean(config.keys[envVar]);
+                          return (
+                            <div key={envVar} className="flex items-center gap-2">
+                              <Label className="w-44 shrink-0 text-[11px] text-muted-foreground">
+                                {envVar}
+                              </Label>
+                              <Input
+                                type={revealed[envVar] ? "text" : "password"}
+                                value={value}
+                                onChange={(e) =>
+                                  setDrafts((prev) => ({ ...prev, [envVar]: e.target.value }))
+                                }
+                                placeholder={stored ? "Stored (leave to keep)" : "Enter value"}
+                                className="h-9"
+                              />
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="size-9"
+                                onClick={() =>
+                                  setRevealed((prev) => ({ ...prev, [envVar]: !prev[envVar] }))
+                                }
+                                aria-label={revealed[envVar] ? "Hide value" : "Show value"}
+                              >
+                                {revealed[envVar] ? (
+                                  <EyeOff className="size-4" />
+                                ) : (
+                                  <Eye className="size-4" />
+                                )}
+                              </Button>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className="h-9"
+                                onClick={() => handleSaveKey(provider.id, envVar)}
+                                disabled={!value.trim()}
+                              >
+                                Save
+                              </Button>
+                              {stored && (
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  className="size-9 text-destructive hover:text-destructive"
+                                  onClick={() => handleClearKey(envVar)}
+                                  aria-label="Clear value"
+                                >
+                                  <Trash2 className="size-4" />
+                                </Button>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </ScrollArea>
+        )}
+
+        {canManage && (
+          <div className="border-t border-border px-5 py-3">
+            <p className="text-xs text-muted-foreground">
+              Keys are stored per profile and sent to the feed/search endpoints only for that
+              profile. Child profiles are blocked from managing keys.
+            </p>
+            <Button variant="outline" className="mt-2" onClick={() => onOpenChange(false)}>
+              Done
+            </Button>
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}

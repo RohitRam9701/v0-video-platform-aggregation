@@ -38,7 +38,16 @@ const {
   deactivateAdultMode,
   isAdultModeEnabled,
   setWorkspaceCategories,
+  canManageApiKeys,
+  getProfileApiConfig,
+  setProfileApiKey,
+  deleteProfileApiKey,
+  setProfileProviderEnabled,
+  listProfileApiKeys,
 } = await import("@/lib/profile-store");
+
+const { runWithEnv, getEnv, hasEnv } = await import("@/lib/aggregator/env-override");
+const { requireEnv } = await import("@/lib/aggregator/providers/base");
 
 const {
   saveVideo,
@@ -291,6 +300,90 @@ test("Natural-language prompt maps to actions", () => {
   assert.ok(fromSection.some((s) => s.kind === "section"));
   const fromReset = generateFromPrompt(profile, "education", "reset this workspace");
   assert.ok(fromReset.some((s) => s.kind === "reset"));
+});
+
+console.log("\nProvider API keys (per-profile)");
+test("canManageApiKeys: false for child, true for non-child", () => {
+  const owner = listProfiles().find((p) => p.name === "Alex") ?? listProfiles()[0];
+  const nonChild = listProfiles().find((p) => p.id === owner.id);
+  assert.equal(canManageApiKeys(nonChild), true);
+  assert.equal(canManageApiKeys({ isChild: true }), false);
+});
+await testAsync("Child profiles cannot set API keys (enforced)", async () => {
+  const owner = getAccount().ownerProfileId;
+  const child = await createProfile(owner, { name: "Little", avatar: "🐰", isChild: true });
+  assert.throws(() => setProfileApiKey(child.id, "youtube", "KEY"), /Child profiles cannot/i);
+  assert.throws(() => setProfileProviderEnabled(child.id, "youtube", true), /Child profiles cannot/i);
+});
+test("Set API key stores it by env-var name and auto-enables the provider", () => {
+  const owner = listProfiles().find((p) => p.name === "Alex") ?? listProfiles()[0];
+  setProfileApiKey(owner.id, "youtube", "YOUTUBE_API_KEY", "YT_KEY_123");
+  const config = getProfileApiConfig(owner.id);
+  assert.equal(config.keys.YOUTUBE_API_KEY, "YT_KEY_123");
+  assert.equal(config.enabledProviders.includes("youtube"), true);
+});
+test("Delete API key removes it by env-var name", () => {
+  const owner = listProfiles().find((p) => p.name === "Alex") ?? listProfiles()[0];
+  deleteProfileApiKey(owner.id, "YOUTUBE_API_KEY");
+  const config = getProfileApiConfig(owner.id);
+  assert.equal(config.keys.YOUTUBE_API_KEY, undefined);
+});
+test("Provider accessibility can be toggled independently", () => {
+  const owner = listProfiles().find((p) => p.name === "Alex") ?? listProfiles()[0];
+  setProfileApiKey(owner.id, "vimeo", "VIMEO_ACCESS_TOKEN", "V_KEY");
+  setProfileProviderEnabled(owner.id, "vimeo", false);
+  let config = getProfileApiConfig(owner.id);
+  assert.equal(config.enabledProviders.includes("vimeo"), false);
+  assert.equal(config.keys.VIMEO_ACCESS_TOKEN, "V_KEY"); // key retained but provider disabled
+  setProfileProviderEnabled(owner.id, "vimeo", true);
+  config = getProfileApiConfig(owner.id);
+  assert.equal(config.enabledProviders.includes("vimeo"), true);
+});
+test("Multi-env provider stores each required value", () => {
+  const owner = listProfiles().find((p) => p.name === "Alex") ?? listProfiles()[0];
+  setProfileApiKey(owner.id, "reddit", "REDDIT_CLIENT_ID", "RID");
+  setProfileApiKey(owner.id, "reddit", "REDDIT_CLIENT_SECRET", "RSEC");
+  const config = getProfileApiConfig(owner.id);
+  assert.equal(config.keys.REDDIT_CLIENT_ID, "RID");
+  assert.equal(config.keys.REDDIT_CLIENT_SECRET, "RSEC");
+  assert.equal(config.enabledProviders.includes("reddit"), true);
+});
+test("listProfileApiKeys returns env-var entries", () => {
+  const owner = listProfiles().find((p) => p.name === "Alex") ?? listProfiles()[0];
+  setProfileApiKey(owner.id, "twitch", "TWITCH_CLIENT_ID", "T_KEY");
+  const summary = listProfileApiKeys(owner.id);
+  const twitchEntry = summary.find((entry) => entry.envVar === "TWITCH_CLIENT_ID");
+  assert.ok(twitchEntry, "twitch value appears in summary");
+  assert.equal(twitchEntry.value, "T_KEY");
+});
+test("Each profile has an independent key set", () => {
+  const owner = getAccount().ownerProfileId;
+  const alex = listProfiles().find((p) => p.name === "Alex");
+  setProfileApiKey(alex.id, "youtube", "YOUTUBE_API_KEY", "ALEX_KEY");
+  setProfileApiKey(owner, "youtube", "YOUTUBE_API_KEY", "OWNER_KEY");
+  assert.equal(getProfileApiConfig(alex.id).keys.YOUTUBE_API_KEY, "ALEX_KEY");
+  assert.equal(getProfileApiConfig(owner).keys.YOUTUBE_API_KEY, "OWNER_KEY");
+});
+
+console.log("\nEnv override (per-profile keys injection)");
+test("runWithEnv overrides getEnv/hasEnv for the scope", () => {
+  assert.equal(getEnv("YOUTUBE_API_KEY"), undefined);
+  assert.equal(hasEnv("YOUTUBE_API_KEY"), false);
+  const result = runWithEnv({ YOUTUBE_API_KEY: "OVERRIDE" }, () => {
+    assert.equal(getEnv("YOUTUBE_API_KEY"), "OVERRIDE");
+    assert.equal(hasEnv("YOUTUBE_API_KEY"), true);
+    return "done";
+  });
+  assert.equal(result, "done");
+  // Override does not leak outside the scope.
+  assert.equal(getEnv("YOUTUBE_API_KEY"), undefined);
+});
+test("requireEnv throws when unset, returns override when set", () => {
+  assert.throws(() => requireEnv("YOUTUBE_API_KEY"), /not set/i);
+  const value = runWithEnv({ YOUTUBE_API_KEY: "REQ_OVERRIDE" }, () =>
+    requireEnv("YOUTUBE_API_KEY"),
+  );
+  assert.equal(value, "REQ_OVERRIDE");
 });
 
 console.log(`\n${passed} passed, ${failed} failed`);

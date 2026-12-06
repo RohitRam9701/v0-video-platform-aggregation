@@ -11,6 +11,7 @@ import {
   Settings2,
   BookOpen,
   Bot,
+  KeyRound,
   ShieldAlert,
   Users,
 } from "lucide-react";
@@ -34,6 +35,7 @@ interface TopBarProps {
   onOpenAi: () => void;
   onOpenAdult: () => void;
   onOpenProfileManager: () => void;
+  onOpenApiKeys: () => void;
 }
 
 export function TopBar({
@@ -46,6 +48,7 @@ export function TopBar({
   onOpenAi,
   onOpenAdult,
   onOpenProfileManager,
+  onOpenApiKeys,
 }: TopBarProps) {
   return (
     <header className="flex h-14 items-center justify-between border-b border-border bg-card/60 px-3 backdrop-blur-md md:px-4">
@@ -149,6 +152,10 @@ export function TopBar({
             <DropdownMenuItem onClick={onOpenAi}>
               <Bot className="size-4" />
               AI customization
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={onOpenApiKeys}>
+              <KeyRound className="size-4" />
+              API Keys
             </DropdownMenuItem>
             <DropdownMenuItem onClick={onOpenAdult}>
               <ShieldAlert className="size-4" />

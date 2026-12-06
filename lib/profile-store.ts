@@ -47,6 +47,13 @@ export interface ProfileWorkspaceConfig {
   adultModeEnabled: boolean;
 }
 
+export interface ProfileApiConfig {
+  /** Env-var name -> credential value (e.g. "YOUTUBE_API_KEY" -> "..."). */
+  keys: Record<string, string>;
+  /** Provider ids this profile is allowed to access (provider accessibility). */
+  enabledProviders: string[];
+}
+
 export interface Profile {
   id: string;
   name: string;
@@ -55,6 +62,8 @@ export interface Profile {
   /** PIN hash (sha-256 hex) or null. */
   pinHash: string | null;
   workspaces: ProfileWorkspaceConfig;
+  /** Per-profile video-provider API keys and provider accessibility. */
+  api: ProfileApiConfig;
   /** Per-profile preferences. */
   language: string;
   createdAt: string;
@@ -92,6 +101,11 @@ function emptyWorkspaceConfig(): ProfileWorkspaceConfig {
   };
 }
 
+/** Default provider API-key config: no keys, all providers accessible. */
+function defaultApiConfig(): ProfileApiConfig {
+  return { keys: {}, enabledProviders: [] };
+}
+
 function uid(prefix: string): string {
   return `${prefix}_${Math.random().toString(36).slice(2, 10)}${Date.now().toString(36)}`;
 }
@@ -115,6 +129,12 @@ function load(): Account {
     }
     const parsed = JSON.parse(raw) as Account;
     if (!parsed.profiles?.length) return seedAccount();
+    // Normalize profiles created before the API-key config existed.
+    for (const profile of parsed.profiles) {
+      if (!profile.api) profile.api = defaultApiConfig();
+      if (!profile.api.keys) profile.api.keys = {};
+      if (!profile.api.enabledProviders) profile.api.enabledProviders = [];
+    }
     return parsed;
   } catch {
     return seedAccount();
@@ -134,6 +154,7 @@ function seedAccount(): Account {
     isChild: false,
     pinHash: null,
     workspaces: emptyWorkspaceConfig(),
+    api: defaultApiConfig(),
     language: "en",
     createdAt: new Date().toISOString(),
   };
@@ -191,6 +212,7 @@ export async function createProfile(
     isChild: Boolean(input.isChild),
     pinHash: input.pin ? await sha256Hex(input.pin) : null,
     workspaces: emptyWorkspaceConfig(),
+    api: defaultApiConfig(),
     language: "en",
     createdAt: new Date().toISOString(),
   };
@@ -447,4 +469,97 @@ export function setWorkspaceCategories(
   if (!profile) throw new Error("Profile not found.");
   profile.workspaces.categories[workspaceId] = categoryIds;
   save(account);
+}
+
+/* ------------------------------ Provider API keys ------------------------------ */
+
+/**
+ * Child profiles cannot manage video-provider API keys or provider access.
+ * Enforced centrally so the UI cannot bypass it.
+ */
+function assertCanManageApiKeys(profile: Profile): void {
+  if (profile.isChild) {
+    throw new Error("Child profiles cannot manage video-provider API keys.");
+  }
+}
+
+/** Read-only access to a profile's provider API-key config. */
+export function getProfileApiConfig(profileId: string): ProfileApiConfig {
+  const profile = getProfile(profileId);
+  if (!profile) throw new Error("Profile not found.");
+  return {
+    keys: { ...profile.api.keys },
+    enabledProviders: [...profile.api.enabledProviders],
+  };
+}
+
+/** Whether a profile is allowed to manage its own provider API keys. */
+export function canManageApiKeys(profile: Profile): boolean {
+  return !profile.isChild;
+}
+
+/**
+ * Set (or update) a credential value for one of a provider's required env
+ * vars on a profile. Providing any value for a provider enables its
+ * accessibility for that profile.
+ */
+export function setProfileApiKey(
+  profileId: string,
+  providerId: string,
+  envVarName: string,
+  value: string,
+): void {
+  const account = load();
+  const profile = account.profiles.find((p) => p.id === profileId);
+  if (!profile) throw new Error("Profile not found.");
+  assertCanManageApiKeys(profile);
+  const trimmed = value.trim();
+  if (trimmed) {
+    profile.api.keys[envVarName] = trimmed;
+    if (!profile.api.enabledProviders.includes(providerId)) {
+      profile.api.enabledProviders.push(providerId);
+    }
+  } else {
+    delete profile.api.keys[envVarName];
+  }
+  save(account);
+}
+
+/** Remove a credential value (by env-var name) from a profile. */
+export function deleteProfileApiKey(profileId: string, envVarName: string): void {
+  const account = load();
+  const profile = account.profiles.find((p) => p.id === profileId);
+  if (!profile) throw new Error("Profile not found.");
+  assertCanManageApiKeys(profile);
+  delete profile.api.keys[envVarName];
+  save(account);
+}
+
+/**
+ * Toggle a provider's accessibility for a profile. Disabling a provider
+ * removes it from the profile's accessible set (its key may remain stored
+ * but the provider will not be used).
+ */
+export function setProfileProviderEnabled(
+  profileId: string,
+  providerId: string,
+  enabled: boolean,
+): void {
+  const account = load();
+  const profile = account.profiles.find((p) => p.id === profileId);
+  if (!profile) throw new Error("Profile not found.");
+  assertCanManageApiKeys(profile);
+  const set = new Set(profile.api.enabledProviders);
+  if (enabled) set.add(providerId);
+  else set.delete(providerId);
+  profile.api.enabledProviders = [...set];
+  save(account);
+}
+
+/** Summary of a profile's stored credential values (by env-var name). */
+export function listProfileApiKeys(
+  profileId: string,
+): Array<{ envVar: string; value: string }> {
+  const config = getProfileApiConfig(profileId);
+  return Object.entries(config.keys).map(([envVar, value]) => ({ envVar, value }));
 }

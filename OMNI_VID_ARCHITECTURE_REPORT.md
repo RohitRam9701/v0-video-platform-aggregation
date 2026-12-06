@@ -34,7 +34,8 @@ Account → Profiles[] → Workspace instances → Custom Sections → Video URL
 | File | Purpose |
 | --- | --- |
 | `lib/workspaces.ts` | 5 master workspace definitions, categories, behavior configs, platform priorities, AI personas. |
-| `lib/profile-store.ts` | Account, profiles, PIN (SHA-256), workspace activation/reorder, categories, custom sections, video URLs, Adult Mode enforcement. Central permission module. |
+| `lib/profile-store.ts` | Account, profiles, PIN (SHA-256), workspace activation/reorder, categories, custom sections, video URLs, Adult Mode enforcement, and **per-profile provider API keys + provider accessibility**. Central permission module. |
+| `lib/aggregator/env-override.ts` | Request-scoped (AsyncLocalStorage) env-var overrides so a profile's API keys are injected into providers without mutating global `process.env`. |
 | `lib/library.ts` | Per-profile shared library: saved, collections, playlists, notes, bookmarks, watch history, search history, followed platforms, recommendations. |
 | `lib/ai-customize.ts` | Local rule-based AI customization suggestion engine (natural-language → actions, review-before-apply). |
 | `hooks/use-omnvid-state.tsx` | App state: active account/profile/workspace/country, persisted to localStorage. |
@@ -45,6 +46,7 @@ Account → Profiles[] → Workspace instances → Custom Sections → Video URL
 | --- | --- |
 | `profile-switcher.tsx` | Switch active profile; open family management. |
 | `profile-manager-dialog.tsx` | Create/edit/delete profiles, set/clear PIN, child restrictions, owner protection. |
+| `profile-api-keys-dialog.tsx` | Per-profile provider API keys + provider accessibility (one field per required env var per provider). Child profiles blocked. |
 | `workspace-switcher.tsx` | Switch/activate/deactivate/reorder the 5 workspaces. |
 | `workspace-settings-dialog.tsx` | Category selection, custom section CRUD + reorder, reset customization. |
 | `workspace-sidebar.tsx` | Context-aware sidebar: workspace context + categories + sections + library link + regions directory (preserves the scrollable continents). |
@@ -63,6 +65,10 @@ Account → Profiles[] → Workspace instances → Custom Sections → Video URL
 - `components/feed-grid.tsx` — added `StaticFeedGrid` for pre-fetched lists; `VideoCard` gained an optional `actions` slot.
 - `components/video-card.tsx` — optional `actions` controls in the card footer.
 - `components/unified-search.tsx` — records search history for the active profile.
+- `hooks/use-feed.ts` — feed/search now POST the active profile's API keys + enabled providers to the routes.
+- `lib/aggregator/providers/base.ts` — `requireEnv` reads through the request-scoped env override.
+- `lib/aggregator/aggregate.ts` — `runFeed`/`runSearch` accept `envOverrides` + `enabledProviders`, run inside the env context, and filter by enabled providers.
+- `app/api/feed/route.ts`, `app/api/search/route.ts` — added POST handlers that apply per-profile keys and provider access (GET retained for backward compatibility).
 - `package.json` — added `test` script.
 
 ## Features
@@ -78,6 +84,14 @@ Account → Profiles[] → Workspace instances → Custom Sections → Video URL
 - Universal search (existing) now scoped to profile search history.
 - AI-assisted customization: default suggestions + natural-language prompt → reviewed actions.
 - Adult Mode: Entertainment-only, multi-step, PIN-gated, backend-enforced, deactivatable.
+- **Per-profile provider API keys**: a dedicated section under each profile stores its
+  own API keys (one field per required env var per provider, e.g. `YOUTUBE_API_KEY`,
+  `REDDIT_CLIENT_ID`/`REDDIT_CLIENT_SECRET`) and controls **provider accessibility**
+  (which providers that profile may use). Each profile has an independent key set; the
+  keys are injected into the aggregator per-request via AsyncLocalStorage so they don't
+  leak across profiles or concurrent requests. **Child profiles are blocked** from
+  managing keys or changing provider access (enforced in the store). The feed/search
+  endpoints apply the profile's keys and only run its enabled providers.
 - Context-aware sidebar combining workspace context with the regions/platform directory.
 - Every visible control performs its function (no decorative buttons — the old decorative bell/user were replaced with functional switchers).
 
@@ -103,10 +117,11 @@ Account → Profiles[] → Workspace instances → Custom Sections → Video URL
 - Unified search, embed player, source status panel.
 
 ## Tests
-- `test/omnvid-logic.test.mjs` — 25 functional tests covering workspace definitions,
+- `test/omnvid-logic.test.mjs` — 35 functional tests covering workspace definitions,
   account/profiles, PIN, workspace activation/reorder, sections, video URLs, categories,
-  Adult Mode enforcement, library, recommendations, and AI customization.
-- Run with `pnpm test`. **Result: 25 passed, 0 failed.**
+  Adult Mode enforcement, library, recommendations, AI customization, **per-profile API
+  keys + child enforcement**, and the **env-override** injection.
+- Run with `pnpm test`. **Result: 35 passed, 0 failed.**
 - `./node_modules/.bin/tsc --noEmit` — clean.
 - Dev server (`pnpm dev`) — `GET /` → 200; rendered HTML contains the workspace
   dashboard, categories, recommended platforms, library, family, and regions.
