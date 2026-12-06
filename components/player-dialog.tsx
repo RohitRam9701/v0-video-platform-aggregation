@@ -42,7 +42,7 @@ export function PlayerDialog({ item, onOpenChange }: PlayerDialogProps) {
                 {platform ? ` · ${platform.name}` : ""}
               </DialogDescription>
             </DialogHeader>
-            <div className="aspect-video w-full bg-muted">
+            <div className="aspect-video w-full max-h-[55vh] bg-muted">
               <VideoStage video={playable} />
             </div>
             <div className="flex items-center justify-between gap-3 px-5 py-3">

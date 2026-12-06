@@ -91,10 +91,13 @@ Account → Profiles[] → Workspace instances → Custom Sections → Video URL
 - Workspace-driven dashboards: feed filters, platform priorities, AI persona per workspace.
 - Shared library: save/unsave, collections, playlists, notes, bookmarks, watch history, search history, followed platforms, heuristic recommendations.
 - **Universal search in the main page**: search lives in the main page (no popup), searches all
-  platforms, and shows results inline. Clicking a result expands it in-page and plays it through the
-  **built-in video player**. The built-in player plays direct/uploaded video files (native `<video>`)
-  and any provider video that allows embedding (`<iframe>`); it only falls back to the provider's own
-  site/player when the provider disallows in-app playback. Search history is still recorded per profile.
+  platforms, and shows results inline. Results are paginated — **48 per page**, with the first row
+  showing **6 cards** — so browsing long result sets doesn't require endless scrolling. Clicking a
+  result expands it in-page and plays it through the **built-in video player**. The built-in player
+  plays direct/uploaded video files (native `<video>`) and any provider video that allows embedding
+  (`<iframe>`); it only falls back to the provider's own site/player when the provider disallows
+  in-app playback. The player stage is height-capped (`max-h-[55vh]`) so the embed is always fully
+  visible and never clipped. Search history is still recorded per profile.
 - AI-assisted customization: default suggestions + natural-language prompt → reviewed actions.
 - Adult Mode: Entertainment-only, multi-step, PIN-gated, backend-enforced, deactivatable.
 - **Per-profile provider API keys**: a dedicated section under each profile stores its
