@@ -17,7 +17,7 @@ const MIN_QUERY_LENGTH = 2;
 /** Results per page. */
 const PAGE_SIZE = 48;
 /** Columns at each breakpoint; the first (largest) row shows 6 cards. */
-const GRID_CLASS = "grid-cols-2 sm:grid-cols-3 lg:grid-cols-6";
+const GRID_CLASS = "grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6";
 
 interface SearchViewProps {
   initialQuery?: string;
@@ -205,7 +205,7 @@ export function SearchView({ initialQuery = "", onQueryChange }: SearchViewProps
 
       {/* Results */}
       <div className="flex-1 overflow-auto">
-        <div ref={resultsRef} className="mx-auto flex max-w-4xl flex-col gap-4 p-4 lg:p-6">
+        <div ref={resultsRef} className="mx-auto flex max-w-6xl flex-col gap-4 p-4 lg:p-6">
           {!hasQuery ? (
             <div className="flex flex-col items-center gap-3 py-16 text-center">
               <Search className="size-8 text-muted-foreground" aria-hidden="true" />
