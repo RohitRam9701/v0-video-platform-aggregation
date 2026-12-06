@@ -96,8 +96,15 @@ Account → Profiles[] → Workspace instances → Custom Sections → Video URL
   result expands it in-page and plays it through the **built-in video player**. The built-in player
   plays direct/uploaded video files (native `<video>`) and any provider video that allows embedding
   (`<iframe>`); it only falls back to the provider's own site/player when the provider disallows
-  in-app playback. The player stage is height-capped (`max-h-[55vh]`) so the embed is always fully
-  visible and never clipped. Search history is still recorded per profile.
+  in-app playback. The player stage is a centered, properly-proportioned 16:9 box
+  (`aspect-video h-[48vh] max-w-full`) so the embed is always fully visible — never stretched or
+  clipped, with blank space on the sides when narrower than the container. Search history is still
+  recorded per profile.
+- **Shorts section**: enriches the dedicated shorts feed with short-form (≤60s) items from the
+  trending feed so there is always a healthy pool of vertical videos. Navigation uses **up/down
+  arrows to move between videos within the current provider** and **left/right arrows to switch
+  between providers** (on-screen buttons + keyboard shortcuts), with a provider selector and a
+  clickable queue of the current provider's shorts.
 - AI-assisted customization: default suggestions + natural-language prompt → reviewed actions.
 - Adult Mode: Entertainment-only, multi-step, PIN-gated, backend-enforced, deactivatable.
 - **Per-profile provider API keys**: a dedicated section under each profile stores its
