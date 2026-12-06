@@ -168,8 +168,8 @@ const COUNTRY_PLATFORM_NAMES: Readonly<Record<string, readonly string[]>> = {
   TG: ["TVT Togo", "YouTube"],
   // North America
   US: ["YouTube", "Vimeo", "Dailymotion", "Twitch", "Rumble", "Kick", "Odysee", "PeerTube", "BitChute", "DTube", "Nebula", "Wistia", "Brightcove", "Instagram Reels", "TikTok", "Netflix", "Hulu", "Disney+", "Amazon Prime Video", "Max", "Paramount+", "Peacock", "Tubi", "Pluto TV", "Roku Channel"],
-  CA: ["Crave", "CBC Gem", "CTV", "Global TV", "Tubi", "StackTV", "Vimeo"],
-  MX: ["Blim TV", "ViX", "Claro video", "Canela.TV"],
+  CA: ["Crave", "CBC Gem", "STACKTV", "Tubi", "Vimeo"],
+  MX: ["ViX", "Claro video", "Canela.TV", "Mercado Play"],
   GT: ["Guatevisión"],
   CR: ["Teletica", "TDMAX"],
   PA: ["TVN Pass"],
@@ -191,8 +191,8 @@ const COUNTRY_PLATFORM_NAMES: Readonly<Record<string, readonly string[]>> = {
   LC: ["NBC Saint Lucia", "YouTube"],
   VC: ["SVG TV", "YouTube"],
   // South America
-  BR: ["Globoplay", "PlayPlus", "BandPlay", "Claro video", "Pluto TV", "Kwai", "TikTok"],
-  AR: ["Flow", "CINE.AR Play", "Mitele"],
+  BR: ["Globoplay", "PlayPlus", "BandPlay", "+SBT", "Claro video", "Pluto TV", "Kwai", "TikTok"],
+  AR: ["Flow", "CINE.AR Play", "Mercado Play"],
   CO: ["RTVCPlay", "Caracol Play", "RCN Play"],
   CL: ["TVN Play", "Zapping", "Mundo GO"],
   PE: ["Movistar TV App", "Latina Play", "América TVGO"],
