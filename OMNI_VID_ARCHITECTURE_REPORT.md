@@ -49,9 +49,12 @@ Account → Profiles[] → Workspace instances → Custom Sections → Video URL
 | `profile-api-keys-dialog.tsx` | Per-profile provider API keys + provider accessibility (one field per required env var per provider). Child profiles blocked. |
 | `workspace-switcher.tsx` | Switch/activate/deactivate/reorder the 5 workspaces. |
 | `workspace-settings-dialog.tsx` | Category selection, custom section CRUD + reorder, reset customization. |
-| `workspace-sidebar.tsx` | Context-aware sidebar: workspace context + categories + sections + library link + regions directory (preserves the scrollable continents). |
+| `workspace-sidebar.tsx` | Context-aware sidebar: workspace context + categories + sections + regions directory (preserves the scrollable continents). Simplified to regions/platforms only (workspace details + library live on the main page). |
 | `workspace-dashboard.tsx` | Per-workspace dashboard: header/AI persona, category filters, sort, custom sections, recommended platforms, feed, saved, recommendations. |
 | `library-panel.tsx` | Tabs for saved / collections / playlists / notes / bookmarks / history. |
+| `search-view.tsx` | In-page universal search: persistent search bar, results grid, click a result to expand and play in place. |
+| `video-stage.tsx` | The OmniVid built-in player: native `<video>` for direct/uploaded files, `<iframe>` for embeddable providers, honest fallback to the provider's site when embedding is disallowed. |
+| `inline-player.tsx` | Expanded in-page player (header + `VideoStage`) shown when a search result is selected. |
 | `add-video-dialog.tsx` | Custom video URL import with metadata parsing, dedup, embed preview, external fallback. |
 | `video-actions-menu.tsx` | Save, follow platform, add to collection/playlist, add note — from any card/player. |
 | `ai-customize-dialog.tsx` | Natural-language AI customization with review-before-apply. |
@@ -60,7 +63,10 @@ Account → Profiles[] → Workspace instances → Custom Sections → Video URL
 ## Modified files
 
 - `app/page.tsx` — wrap app in `OmnvidProvider`.
-- `components/app-shell.tsx` — use `WorkspaceSidebar`; add "Workspace" tab; wire all dialogs.
+- `components/app-shell.tsx` — use `WorkspaceSidebar`; add "Workspace" tab; wire all dialogs; **search now renders as an in-page view** (`SearchView`) instead of a popup sheet, with the tab bar kept visible so the user can leave search.
+- `components/player-dialog.tsx` — feed playback now uses the shared `VideoStage`, so direct/uploaded videos also play in the built-in player.
+- `components/omnvid/video-stage.tsx` — shared built-in player (direct `<video>` / embed `<iframe>` / provider fallback), used by both the in-page search player and the feed player dialog.
+- `lib/media.ts` — added `isDirectVideo` / `directVideoMime` to detect and play direct/uploaded video files in the built-in player.
 - `components/top-bar.tsx` — replace decorative bell/user with functional profile switcher, workspace switcher, library button, and a settings dropdown (workspace settings / AI / Adult / family).
 - `components/sources-panel.tsx` — renamed to **API sources**; added a **Manage API Keys** entry that opens the per-profile API-keys dialog.
 - `components/source-status-list.tsx` — provider key/access status now reflects the **active profile's** keys and provider access.
@@ -68,7 +74,6 @@ Account → Profiles[] → Workspace instances → Custom Sections → Video URL
 - `components/omnvid/workspace-sidebar.tsx` — simplified to a regions/platforms directory only; the redundant workspace-details and library sections were removed (both already available on the main page).
 - `components/feed-grid.tsx` — added `StaticFeedGrid` for pre-fetched lists; `VideoCard` gained an optional `actions` slot.
 - `components/video-card.tsx` — optional `actions` controls in the card footer.
-- `components/unified-search.tsx` — records search history for the active profile.
 - `hooks/use-feed.ts` — feed/search now POST the active profile's API keys + enabled providers to the routes.
 - `lib/aggregator/providers/base.ts` — `requireEnv` reads through the request-scoped env override.
 - `lib/aggregator/aggregate.ts` — `runFeed`/`runSearch` accept `envOverrides` + `enabledProviders`, run inside the env context, and filter by enabled providers.
@@ -85,7 +90,11 @@ Account → Profiles[] → Workspace instances → Custom Sections → Video URL
 - Custom video URL management: add, metadata parsing (YouTube/Vimeo/Dailymotion + generic), dedup, embed preview, external fallback, delete.
 - Workspace-driven dashboards: feed filters, platform priorities, AI persona per workspace.
 - Shared library: save/unsave, collections, playlists, notes, bookmarks, watch history, search history, followed platforms, heuristic recommendations.
-- Universal search (existing) now scoped to profile search history.
+- **Universal search in the main page**: search lives in the main page (no popup), searches all
+  platforms, and shows results inline. Clicking a result expands it in-page and plays it through the
+  **built-in video player**. The built-in player plays direct/uploaded video files (native `<video>`)
+  and any provider video that allows embedding (`<iframe>`); it only falls back to the provider's own
+  site/player when the provider disallows in-app playback. Search history is still recorded per profile.
 - AI-assisted customization: default suggestions + natural-language prompt → reviewed actions.
 - Adult Mode: Entertainment-only, multi-step, PIN-gated, backend-enforced, deactivatable.
 - **Per-profile provider API keys**: a dedicated section under each profile stores its
@@ -116,16 +125,17 @@ Account → Profiles[] → Workspace instances → Custom Sections → Video URL
 ## Preserved functionality
 - Global video platform directory (195 countries, per-country platforms, continents).
 - Aggregator feed/search/status API routes and all 11 providers.
-- Existing Feed / Shorts / Live / Platforms / Sources tabs.
+- Existing Feed / Shorts / Live / Platforms / API sources tabs.
 - Regions sidebar with the continent vertical slider (from the previous task).
-- Unified search, embed player, source status panel.
+- In-page universal search and the built-in video player (direct/uploaded + embeddable + provider fallback).
 
 ## Tests
-- `test/omnvid-logic.test.mjs` — 35 functional tests covering workspace definitions,
+- `test/omnvid-logic.test.mjs` — 41 functional tests covering workspace definitions,
   account/profiles, PIN, workspace activation/reorder, sections, video URLs, categories,
   Adult Mode enforcement, library, recommendations, AI customization, **per-profile API
-  keys + child enforcement**, and the **env-override** injection.
-- Run with `pnpm test`. **Result: 35 passed, 0 failed.**
+  keys + child enforcement**, the **env-override** injection, and the **built-in player's
+  playback-mode logic** (direct-video detection, MIME mapping, embed resolution).
+- Run with `pnpm test`. **Result: 41 passed, 0 failed.**
 - `./node_modules/.bin/tsc --noEmit` — clean.
 - Dev server (`pnpm dev`) — `GET /` → 200; rendered HTML contains the workspace
   dashboard, categories, recommended platforms, library, family, and regions.
@@ -148,7 +158,7 @@ Account → Profiles[] → Workspace instances → Custom Sections → Video URL
 
 ## Verification
 - TypeScript: clean.
-- Logic tests: 25/25 pass.
-- Dev server: renders all new UI; backend APIs respond.
+- Logic tests: 41/41 pass.
+- Dev server: renders all new UI (in-page search, built-in player); backend APIs respond.
 - Production build: blocked only by the sandbox Google-Fonts egress restriction
   (pre-existing, environment-specific).

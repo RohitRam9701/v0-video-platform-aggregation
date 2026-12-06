@@ -69,6 +69,8 @@ const {
 
 const { suggestCustomizations, generateFromPrompt } = await import("@/lib/ai-customize");
 
+const { canEmbed, resolveEmbedSrc, isDirectVideo, directVideoMime } = await import("@/lib/media");
+
 let passed = 0;
 let failed = 0;
 function test(name, fn) {
@@ -384,6 +386,50 @@ test("requireEnv throws when unset, returns override when set", () => {
     requireEnv("YOUTUBE_API_KEY"),
   );
   assert.equal(value, "REQ_OVERRIDE");
+});
+
+console.log("\nInbuilt video player (playback-mode logic)");
+test("isDirectVideo detects direct/uploaded video files", () => {
+  assert.equal(isDirectVideo("https://cdn.example.com/clip.mp4"), true);
+  assert.equal(isDirectVideo("https://cdn.example.com/clip.webm?token=abc"), true);
+  assert.equal(isDirectVideo("https://cdn.example.com/clip.mkv#t=10"), true);
+  assert.equal(isDirectVideo("https://www.youtube.com/watch?v=ID"), false);
+  assert.equal(isDirectVideo("https://vimeo.com/12345"), false);
+  assert.equal(isDirectVideo("https://example.com/page.html"), false);
+});
+test("directVideoMime maps known extensions", () => {
+  assert.equal(directVideoMime("https://cdn.example.com/a.mp4"), "video/mp4");
+  assert.equal(directVideoMime("https://cdn.example.com/a.webm"), "video/webm");
+  assert.equal(directVideoMime("https://cdn.example.com/a.ogg"), "video/ogg");
+  assert.equal(directVideoMime("https://www.youtube.com/watch?v=ID"), undefined);
+});
+test("canEmbed reflects embedUrl and twitchChannel", () => {
+  assert.equal(canEmbed({ embedUrl: "https://www.youtube.com/embed/ID" }), true);
+  assert.equal(canEmbed({ twitchChannel: "somechannel" }), true);
+  assert.equal(canEmbed({ url: "https://example.com/v" }), false);
+});
+test("resolveEmbedSrc builds Twitch player with channel and parent host", () => {
+  const src = resolveEmbedSrc(
+    { id: "t1", platformId: "twitch", twitchChannel: "streamer" },
+    "omnivid.example.app",
+  );
+  assert.match(src, /^https:\/\/player\.twitch\.tv\/\?/);
+  assert.match(src, /channel=streamer/);
+  assert.match(src, /parent=omnivid\.example\.app/);
+});
+test("resolveEmbedSrc passes through provider embed URL", () => {
+  const src = resolveEmbedSrc(
+    { id: "v1", platformId: "youtube", embedUrl: "https://www.youtube.com/embed/VIDEO" },
+    "omnivid.example.app",
+  );
+  assert.equal(src, "https://www.youtube.com/embed/VIDEO");
+});
+test("resolveEmbedSrc returns undefined when provider disallows embedding", () => {
+  const src = resolveEmbedSrc(
+    { id: "r1", platformId: "reddit", url: "https://reddit.com/r/x/comments/1" },
+    "omnivid.example.app",
+  );
+  assert.equal(src, undefined);
 });
 
 console.log(`\n${passed} passed, ${failed} failed`);

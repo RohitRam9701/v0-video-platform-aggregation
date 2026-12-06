@@ -18,6 +18,40 @@ export function canEmbed(item: MediaItem): boolean {
   return Boolean(item.embedUrl || item.twitchChannel);
 }
 
+const DIRECT_VIDEO_EXT = /\.(mp4|webm|ogg|ogv|m4v|mov|mkv)((\?|#).*)?$/i;
+
+/** True when the URL points to a direct, downloadable video file. */
+export function isDirectVideo(url: string): boolean {
+  try {
+    const parsed = new URL(url);
+    return DIRECT_VIDEO_EXT.test(parsed.pathname);
+  } catch {
+    return DIRECT_VIDEO_EXT.test(url);
+  }
+}
+
+/** A playable MIME type for direct video files, or undefined when not a video. */
+export function directVideoMime(url: string): string | undefined {
+  const match = /\.(mp4|webm|ogg|ogv|m4v|mov|mkv)((\?|#).*)?$/i.exec(url);
+  const ext = match?.[1]?.toLowerCase();
+  switch (ext) {
+    case "mp4":
+    case "m4v":
+      return "video/mp4";
+    case "webm":
+      return "video/webm";
+    case "ogg":
+    case "ogv":
+      return "video/ogg";
+    case "mov":
+      return "video/quicktime";
+    case "mkv":
+      return "video/x-matroska";
+    default:
+      return undefined;
+  }
+}
+
 export function resolveEmbedSrc(item: MediaItem, hostname: string): string | undefined {
   if (item.twitchChannel) {
     const params = new URLSearchParams({ channel: item.twitchChannel, parent: hostname });
