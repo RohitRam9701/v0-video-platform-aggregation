@@ -18,7 +18,7 @@ export interface ScopePlatform {
 /** Platform names per country (ISO code). Countries without an entry have no listed platforms. */
 const COUNTRY_PLATFORM_NAMES: Readonly<Record<string, readonly string[]>> = {
   // Asia
-  IN: ["YouTube", "JioHotstar", "ZEE5", "SonyLIV", "MX Player", "Moj", "Josh", "ShareChat", "Chingari", "Roposo", "Stage", "Sun NXT", "Aha", "Hoichoi", "ManoramaMAX", "Addatimes"],
+  IN: ["YouTube", "JioHotstar", "ZEE5", "SonyLIV", "MX Player", "Moj", "Josh", "ShareChat", "Chingari", "Stage", "Sun NXT", "Aha", "Hoichoi", "ManoramaMAX", "Addatimes"],
   PK: ["Tamasha", "Tapmad", "ARY ZAP", "BOL Network", "Begin Watch"],
   BD: ["Bongo", "Chorki", "Bioscope", "DeeptoPlay", "Toffee"],
   LK: ["LankaFlix", "Dialog ViU", "PEO TV"],
@@ -167,7 +167,7 @@ const COUNTRY_PLATFORM_NAMES: Readonly<Record<string, readonly string[]>> = {
   SS: ["SSBC", "YouTube"],
   TG: ["TVT Togo", "YouTube"],
   // North America
-  US: ["YouTube", "Vimeo", "Dailymotion", "Twitch", "Rumble", "Kick", "Odysee", "PeerTube", "BitChute", "DTube", "Nebula", "Wistia", "Brightcove", "Facebook Watch", "Instagram Reels", "TikTok", "Netflix", "Hulu", "Disney+", "Amazon Prime Video", "Max", "Paramount+", "Peacock", "Tubi", "Pluto TV", "Roku Channel"],
+  US: ["YouTube", "Vimeo", "Dailymotion", "Twitch", "Rumble", "Kick", "Odysee", "PeerTube", "BitChute", "DTube", "Nebula", "Wistia", "Brightcove", "Instagram Reels", "TikTok", "Netflix", "Hulu", "Disney+", "Amazon Prime Video", "Max", "Paramount+", "Peacock", "Tubi", "Pluto TV", "Roku Channel"],
   CA: ["Crave", "CBC Gem", "CTV", "Global TV", "Tubi", "StackTV", "Vimeo"],
   MX: ["Blim TV", "ViX", "Claro video", "Canela.TV"],
   GT: ["Guatevisión"],
