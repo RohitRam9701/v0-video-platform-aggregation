@@ -1,368 +1,159 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
-import { Button } from "@/components/ui/button";
+import { useState } from "react";
+import { ExternalLink, RefreshCw, Users } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
-import { platforms } from "@/lib/platforms";
-import { FALLBACK_LIVE_STREAMS, type LiveStream } from "@/lib/video-api";
-import {
-  Radio,
-  Users,
-  Eye,
-  MessageCircle,
-  Volume2,
-  Maximize2,
-  ChevronRight,
-  RefreshCw,
-  Wifi,
-} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Skeleton } from "@/components/ui/skeleton";
+import { SourceChips, describeSourceGaps } from "@/components/source-chips";
+import { useFeed } from "@/hooks/use-feed";
+import type { MediaItem } from "@/lib/aggregator/types";
+import { currentHostname, formatAgo, formatCount, resolveEmbedSrc } from "@/lib/media";
+import { platformById } from "@/lib/platforms";
 import { cn } from "@/lib/utils";
 
-const liveCategories = [
-  "All",
-  "Gaming",
-  "Esports",
-  "Music",
-  "Cooking",
-  "Technology",
-  "Sports",
-  "Anime",
-  "K-Pop",
-  "Software Dev",
-  "Just Chatting",
-];
+interface LiveSectionProps {
+  country: string;
+}
 
-const livePlatformFilters = [
-  "all",
-  "twitch",
-  "youtube",
-  "kick",
-  "bilibili",
-  "afreecatv",
-  "niconico",
-  "facebook-watch",
-  "x-video",
-  "rumble",
-  "trovo",
-  "nimo-tv",
-];
+export function LiveSection({ country }: LiveSectionProps) {
+  const { data, error, isLoading, isValidating, refresh } = useFeed({ filter: "live", country });
+  const [sourceId, setSourceId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
 
-export function LiveSection() {
-  const [activeCategory, setActiveCategory] = useState("All");
-  const [activePlatform, setActivePlatform] = useState("all");
-  const [selectedStream, setSelectedStream] = useState(0);
-  const [streams, setStreams] = useState<LiveStream[]>(FALLBACK_LIVE_STREAMS);
-  const [loading, setLoading] = useState(false);
-  const [isLiveData, setIsLiveData] = useState(false);
+  const sources = data?.sources ?? [];
+  const streams = (data?.items ?? []).filter((item) => !sourceId || item.platformId === sourceId);
+  const featured: MediaItem | undefined = streams.find((stream) => stream.id === selectedId) ?? streams[0];
+  const embedSrc = featured ? resolveEmbedSrc(featured, currentHostname()) : undefined;
+  const platform = featured ? platformById(featured.platformId) : undefined;
 
-  const fetchLiveStreams = useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await fetch("/api/videos?filter=trending");
-      if (!res.ok) throw new Error("fetch failed");
-      const data = await res.json();
-      if (data.source === "live" && data.videos?.length > 0) {
-        // Map trending videos to live-stream format for demonstration
-        const mapped: LiveStream[] = data.videos
-          .slice(0, 12)
-          .map((v: { id: string; title: string; channel: string; platformId: string; views: string; duration: string; thumbnail?: string; videoUrl?: string }, i: number) => ({
-            id: v.id,
-            title: `${v.title}${v.duration === "LIVE" ? "" : " [Trending]"}`,
-            streamer: v.channel,
-            platformId: v.platformId,
-            viewers: v.views,
-            category: liveCategories[i % liveCategories.length],
-            isLive: true,
-            startedAgo: v.duration === "LIVE" ? "Live" : `${Math.floor(Math.random() * 5) + 1}h`,
-            thumbnail: v.thumbnail,
-            videoUrl: v.videoUrl,
-          }));
-        setStreams(mapped);
-        setIsLiveData(true);
-      }
-    } catch {
-      // keep fallback
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    fetchLiveStreams();
-  }, [fetchLiveStreams]);
-
-  const filteredStreams = streams.filter((s) => {
-    if (activeCategory !== "All" && s.category !== activeCategory) return false;
-    if (activePlatform !== "all" && s.platformId !== activePlatform) return false;
-    return true;
-  });
-
-  const currentStream = filteredStreams[selectedStream] || filteredStreams[0];
-  const currentPlatform = currentStream
-    ? platforms.find((p) => p.id === currentStream.platformId)
-    : null;
+  const playerFallback = isLoading && !data
+    ? "Loading live streams..."
+    : error?.message ?? describeSourceGaps(sources) ?? "No live streams right now.";
 
   return (
-    <div className="flex h-full flex-col">
-      {/* Top filter bar */}
-      <div className="border-b border-border px-4 py-3 space-y-2">
-        {/* Category filters */}
-        <ScrollArea className="w-full">
-          <div className="flex items-center gap-2">
-            <Radio className="size-4 text-destructive shrink-0 animate-pulse" />
-            <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider shrink-0 mr-2">
-              Live Now
-            </span>
-            {isLiveData && (
-              <Badge variant="outline" className="gap-1 text-xs text-emerald-500 border-emerald-500/30 shrink-0">
-                <Wifi className="size-3" />
-                Live
-              </Badge>
-            )}
-            {liveCategories.map((cat) => (
-              <Button
-                key={cat}
-                variant={activeCategory === cat ? "default" : "outline"}
-                size="sm"
-                className="shrink-0"
-                onClick={() => {
-                  setActiveCategory(cat);
-                  setSelectedStream(0);
-                }}
-              >
-                {cat}
-              </Button>
-            ))}
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              onClick={fetchLiveStreams}
-              disabled={loading}
-              aria-label="Refresh live streams"
-              className="shrink-0"
-            >
-              <RefreshCw className={`size-3.5 ${loading ? "animate-spin" : ""}`} />
-            </Button>
-          </div>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
-
-        {/* Platform filters */}
-        <ScrollArea className="w-full">
-          <div className="flex items-center gap-2">
-            {livePlatformFilters.map((pId) => {
-              const p = pId === "all" ? null : platforms.find((x) => x.id === pId);
-              return (
-                <Button
-                  key={pId}
-                  variant={activePlatform === pId ? "secondary" : "ghost"}
-                  size="sm"
-                  className="shrink-0 gap-1.5 text-xs"
-                  onClick={() => {
-                    setActivePlatform(pId);
-                    setSelectedStream(0);
-                  }}
-                >
-                  {p && (
-                    <div
-                      className="size-2 rounded-full"
-                      style={{ backgroundColor: p.color }}
-                    />
-                  )}
-                  {pId === "all" ? "All Platforms" : p?.name || pId}
-                </Button>
-              );
-            })}
-          </div>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+    <section aria-label="Live streams" className="flex min-h-full flex-col">
+      <div className="flex items-center gap-3 border-b border-border px-4 py-3">
+        <div className="min-w-0 flex-1">
+          <SourceChips
+            sources={sources}
+            activeId={sourceId}
+            onSelect={(id) => {
+              setSourceId(id);
+              setSelectedId(null);
+            }}
+          />
+        </div>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          onClick={() => refresh()}
+          disabled={isValidating}
+          aria-label="Refresh live streams"
+        >
+          <RefreshCw className={cn("size-4", isValidating && "animate-spin")} />
+        </Button>
       </div>
 
-      {/* Main content */}
-      <div className="flex flex-1 overflow-hidden">
-        {/* Featured stream */}
-        <div className="flex-1 flex flex-col">
-          {currentStream && currentPlatform ? (
-            <>
-              {/* Stream preview */}
-              <div
-                className="relative flex-1 min-h-0 cursor-pointer"
-                onClick={() => currentStream.videoUrl && window.open(currentStream.videoUrl, "_blank", "noopener,noreferrer")}
-              >
-                {/* Background: real thumbnail or gradient */}
-                {currentStream.thumbnail ? (
-                  <img
-                    src={currentStream.thumbnail}
-                    alt={currentStream.title}
-                    className="absolute inset-0 size-full object-cover"
-                  />
-                ) : (
-                  <div
-                    className="absolute inset-0"
-                    style={{
-                      background: `radial-gradient(ellipse at 30% 40%, ${currentPlatform.color}30, transparent 60%), radial-gradient(ellipse at 70% 70%, ${currentPlatform.color}15, transparent 50%), linear-gradient(to bottom, oklch(0.07 0.005 270), oklch(0.10 0.006 270))`,
-                    }}
-                  />
-                )}
-
-                {/* Live indicator */}
-                <div className="absolute left-4 top-4 z-10 flex items-center gap-2">
-                  <Badge className="bg-destructive text-destructive-foreground border-0 gap-1.5 animate-pulse">
-                    <Radio className="size-3" />
-                    LIVE
-                  </Badge>
-                  <Badge
-                    className="border-0 text-xs font-bold backdrop-blur-sm"
-                    style={{
-                      backgroundColor: currentPlatform.color + "40",
-                      color:
-                        currentPlatform.color === "#010101" ||
-                        currentPlatform.color === "#000000"
-                          ? "#ccc"
-                          : currentPlatform.color,
-                    }}
-                  >
-                    {currentPlatform.icon} {currentPlatform.name}
-                  </Badge>
-                </div>
-
-                {/* Stream info overlay */}
-                <div className="absolute bottom-0 left-0 right-0 z-10 bg-gradient-to-t from-background via-background/80 to-transparent p-6 pt-16">
-                  <h2 className="text-xl font-bold text-foreground mb-1">
-                    {currentStream.title}
-                  </h2>
-                  <p className="text-sm text-muted-foreground mb-3">
-                    {currentStream.streamer}
-                  </p>
-                  <div className="flex items-center gap-4 text-xs text-muted-foreground">
-                    <span className="flex items-center gap-1.5">
-                      <Eye className="size-3.5" />
-                      {currentStream.viewers} watching
-                    </span>
-                    <span className="flex items-center gap-1.5">
-                      <Users className="size-3.5" />
-                      {currentStream.category}
-                    </span>
-                    <span>Started {currentStream.startedAgo} ago</span>
-                  </div>
-                </div>
-
-                {/* Center play */}
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <div className="flex size-20 items-center justify-center rounded-full border-2 border-foreground/20 bg-background/10 backdrop-blur-sm">
-                    <div className="size-0 border-y-[14px] border-l-[22px] border-y-transparent border-l-foreground/60 ml-1.5" />
-                  </div>
-                </div>
-
-                {/* Controls */}
-                <div className="absolute right-4 top-4 z-10 flex items-center gap-2">
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    className="rounded-full bg-background/20 backdrop-blur-sm"
-                    aria-label="Toggle volume"
-                  >
-                    <Volume2 className="size-4" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    className="rounded-full bg-background/20 backdrop-blur-sm"
-                    aria-label="Toggle chat"
-                  >
-                    <MessageCircle className="size-4" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    className="rounded-full bg-background/20 backdrop-blur-sm"
-                    aria-label="Fullscreen"
-                  >
-                    <Maximize2 className="size-4" />
-                  </Button>
-                </div>
+      <div className="flex flex-1 flex-col lg:flex-row">
+        <div className="flex min-w-0 flex-1 flex-col">
+          <div className="relative aspect-video w-full bg-muted">
+            {featured && embedSrc ? (
+              <iframe
+                key={featured.id}
+                src={embedSrc}
+                title={featured.title}
+                className="absolute inset-0 size-full border-0"
+                allow="autoplay; fullscreen; picture-in-picture; encrypted-media"
+                allowFullScreen
+              />
+            ) : (
+              <div className="absolute inset-0 flex items-center justify-center p-6 text-center text-sm text-muted-foreground">
+                {playerFallback}
               </div>
-            </>
-          ) : (
-            <div className="flex flex-1 items-center justify-center text-muted-foreground">
-              No live streams found for this filter
+            )}
+          </div>
+
+          {featured && (
+            <div className="flex flex-col gap-2 p-4">
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge className="gap-1 border-0 bg-destructive text-[10px] font-bold text-destructive-foreground">LIVE</Badge>
+                <span className="text-xs text-muted-foreground">{platform?.name}</span>
+              </div>
+              <h2 className="text-base font-semibold leading-snug text-foreground">{featured.title}</h2>
+              <p className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+                <span>{featured.creator}</span>
+                {featured.viewers !== undefined && (
+                  <span className="flex items-center gap-1">
+                    <Users className="size-3" aria-hidden="true" />
+                    {formatCount(featured.viewers)} watching
+                  </span>
+                )}
+                {featured.publishedAt && <span>Started {formatAgo(featured.publishedAt)}</span>}
+              </p>
+              {!embedSrc && (
+                <Button asChild variant="outline" size="sm" className="w-fit gap-1.5">
+                  <a href={featured.url} target="_blank" rel="noopener noreferrer">
+                    Watch on {platform?.name ?? "platform"}
+                    <ExternalLink className="size-3.5" aria-hidden="true" />
+                  </a>
+                </Button>
+              )}
             </div>
           )}
         </div>
 
-        {/* Stream list sidebar */}
-        <div className="hidden w-80 flex-col border-l border-border lg:flex">
-          <div className="flex items-center justify-between border-b border-border px-4 py-3">
-            <span className="text-sm font-semibold text-foreground">
-              Live Streams
-            </span>
-            <Badge variant="secondary" className="text-xs">
-              {filteredStreams.length}
-            </Badge>
-          </div>
-          <ScrollArea className="flex-1">
-            <div className="p-2 space-y-1">
-              {filteredStreams.map((stream, i) => {
-                const sp = platforms.find((p) => p.id === stream.platformId);
-                return (
-                  <button
-                    key={i}
-                    onClick={() => setSelectedStream(i)}
-                    className={cn(
-                      "flex w-full items-start gap-3 rounded-lg p-3 text-left transition-colors",
-                      i === selectedStream
-                        ? "bg-primary/10 border border-primary/20"
-                        : "hover:bg-accent/50 border border-transparent"
-                    )}
-                  >
-                    {/* Thumbnail */}
-                    <div
-                      className="relative size-14 shrink-0 rounded-lg overflow-hidden"
-                      style={{
-                        background: `linear-gradient(135deg, ${sp?.color}30, oklch(0.12 0.006 270))`,
-                      }}
-                    >
-                      <div className="absolute inset-0 flex items-center justify-center">
-                        <div className="text-[8px] font-bold" style={{ color: sp?.color }}>
-                          {sp?.icon}
-                        </div>
-                      </div>
-                      <div className="absolute bottom-0.5 left-0.5">
-                        <div className="flex items-center gap-0.5 rounded bg-destructive/90 px-1 py-0.5 text-[8px] font-bold text-destructive-foreground">
-                          <Radio className="size-1.5" />
-                          LIVE
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Info */}
-                    <div className="flex-1 min-w-0">
-                      <p className="text-xs font-medium text-foreground line-clamp-2 leading-snug">
-                        {stream.title}
-                      </p>
-                      <p className="text-[10px] text-muted-foreground mt-1">
-                        {stream.streamer}
-                      </p>
-                      <div className="flex items-center gap-2 mt-1">
-                        <span className="text-[10px] text-muted-foreground flex items-center gap-0.5">
-                          <Eye className="size-2.5" />
-                          {stream.viewers}
-                        </span>
-                        <Badge variant="secondary" className="text-[8px] px-1 py-0">
-                          {stream.category}
-                        </Badge>
-                      </div>
-                    </div>
-
-                    <ChevronRight className="size-3.5 shrink-0 text-muted-foreground mt-1" />
-                  </button>
-                );
-              })}
+        <aside className="flex min-h-0 flex-col border-t border-border lg:w-80 lg:border-l lg:border-t-0">
+          <p className="px-4 py-3 text-xs text-muted-foreground">{streams.length} live now</p>
+          {isLoading && !data ? (
+            <div className="space-y-2 px-4">
+              {Array.from({ length: 4 }, (_, index) => (
+                <Skeleton key={index} className="h-16 w-full" />
+              ))}
             </div>
-          </ScrollArea>
-        </div>
+          ) : (
+            <ScrollArea className="max-h-[60vh] lg:max-h-none lg:flex-1">
+              <ul className="space-y-1 px-2 pb-4">
+                {streams.map((stream) => {
+                  const isActive = stream.id === featured?.id;
+                  return (
+                    <li key={stream.id}>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedId(stream.id)}
+                        aria-pressed={isActive}
+                        className={cn(
+                          "flex w-full items-center gap-3 rounded-lg p-2 text-left transition-colors",
+                          isActive ? "bg-primary/10" : "hover:bg-accent/50",
+                        )}
+                      >
+                        <span className="relative aspect-video w-24 shrink-0 overflow-hidden rounded-md bg-muted">
+                          {stream.thumbnail && (
+                            <img src={stream.thumbnail} alt="" loading="lazy" className="size-full object-cover" />
+                          )}
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="line-clamp-2 block text-xs font-medium text-foreground">{stream.title}</span>
+                          <span className="mt-0.5 block truncate text-[11px] text-muted-foreground">
+                            {stream.creator} · {platformById(stream.platformId)?.name}
+                          </span>
+                          {stream.viewers !== undefined && (
+                            <span className="mt-0.5 block text-[11px] text-muted-foreground">
+                              {formatCount(stream.viewers)} watching
+                            </span>
+                          )}
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </ScrollArea>
+          )}
+        </aside>
       </div>
-    </div>
+    </section>
   );
 }

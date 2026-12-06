@@ -98,7 +98,7 @@ export function TopBar({
             size="icon"
             onClick={onOpenApiConfig}
             className="text-muted-foreground hover:text-foreground"
-            aria-label="API Configuration"
+            aria-label="Source status"
           >
             <Settings2 className="size-4.5" />
           </Button>

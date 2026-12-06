@@ -47,7 +47,7 @@ export function PlatformSidebar({
 }: PlatformSidebarProps) {
   const [search, setSearch] = useState("");
   const [expandedRegions, setExpandedRegions] = useState<Set<string>>(
-    new Set(["global"])
+    new Set(["india", "global"])
   );
   const [categoryFilter, setCategoryFilter] = useState<PlatformCategory | "all">("all");
 
@@ -56,7 +56,7 @@ export function PlatformSidebar({
       p.name.toLowerCase().includes(search.toLowerCase()) ||
       p.country.toLowerCase().includes(search.toLowerCase());
     const matchesCategory =
-      categoryFilter === "all" || p.category.includes(categoryFilter as PlatformCategory);
+      categoryFilter === "all" || p.category.includes(categoryFilter as Platform["category"][number]);
     return matchesSearch && matchesCategory;
   });
 
@@ -227,7 +227,7 @@ function PlatformItem({
           <div className="flex items-center gap-1 text-[10px] text-muted-foreground">
             <span className="truncate">{platform.country}</span>
             <span className="opacity-40">|</span>
-            <span>{platform.apiFeatures.length} APIs</span>
+            <span>{platform.access === "api" ? "Live API" : "Opens on site"}</span>
           </div>
         </div>
       </button>
@@ -240,12 +240,12 @@ function PlatformItem({
               size="icon-sm"
               className="size-6"
               onClick={onBrowse}
-              aria-label={`Browse ${platform.name} inline`}
+              aria-label={`Browse ${platform.name}`}
             >
               <Monitor className="size-3" />
             </Button>
           </TooltipTrigger>
-          <TooltipContent side="right">Browse inline</TooltipContent>
+          <TooltipContent side="right">Browse platform</TooltipContent>
         </Tooltip>
         <Tooltip>
           <TooltipTrigger asChild>

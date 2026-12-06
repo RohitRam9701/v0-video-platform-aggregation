@@ -1,0 +1,56 @@
+export const USER_AGENT = "Mozilla/5.0 (compatible; OmniVidAggregator/1.0)";
+export const REQUEST_TIMEOUT_MS = 8_000;
+
+export class ProviderError extends Error {}
+
+export type QueryParams = Record<string, string | readonly string[] | undefined>;
+
+export function buildUrl(base: string, params: QueryParams): string {
+  const url = new URL(base);
+  for (const [key, value] of Object.entries(params)) {
+    if (value === undefined) continue;
+    const values: readonly string[] = typeof value === "string" ? [value] : value;
+    for (const item of values) url.searchParams.append(key, item);
+  }
+  return url.toString();
+}
+
+export interface RequestOptions {
+  method?: "GET" | "POST";
+  headers?: Record<string, string>;
+  body?: string;
+  revalidate?: number;
+}
+
+export async function requestJson<T>(url: string, options: RequestOptions = {}): Promise<T> {
+  const { method = "GET", headers, body, revalidate = 900 } = options;
+  const response = await fetch(url, {
+    method,
+    body,
+    headers: {
+      Accept: "application/json",
+      "User-Agent": USER_AGENT,
+      ...(body ? { "Content-Type": "application/json" } : {}),
+      ...headers,
+    },
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    next: { revalidate },
+  });
+  if (!response.ok) throw new ProviderError(await describeFailure(response));
+  return (await response.json()) as T;
+}
+
+async function describeFailure(response: Response): Promise<string> {
+  const text = await response.text().catch(() => "");
+  try {
+    const parsed = JSON.parse(text) as { error?: { message?: string } | string; message?: string };
+    const message =
+      typeof parsed.error === "string"
+        ? parsed.error
+        : (parsed.error?.message ?? parsed.message);
+    if (message) return `HTTP ${response.status}: ${message}`;
+  } catch {
+    // Non-JSON error bodies fall through to the status-only message.
+  }
+  return `HTTP ${response.status}`;
+}
