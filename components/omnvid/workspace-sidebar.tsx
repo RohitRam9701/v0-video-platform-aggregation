@@ -1,15 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import {
-  ChevronDown,
-  ChevronRight,
-  Globe,
-  Library,
-  Search,
-} from "lucide-react";
+import { ChevronDown, ChevronRight, Globe, Search } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { PlatformMark, openScopePlatform } from "@/components/platform-mark";
@@ -22,9 +15,6 @@ import {
   type ContinentId,
 } from "@/lib/countries";
 import { ACCESS_LABEL, countryPlatformCount, platformsForScope } from "@/lib/country-platforms";
-import { useOmnvid } from "@/hooks/use-omnvid-state";
-import { WORKSPACES } from "@/lib/workspaces";
-import { setWorkspaceCategories } from "@/lib/profile-store";
 import type { Platform } from "@/lib/platforms";
 import { cn } from "@/lib/utils";
 
@@ -33,7 +23,6 @@ interface WorkspaceSidebarProps {
   selectedCountry: string;
   onSelectCountry: (code: string) => void;
   onBrowsePlatform: (platform: Platform) => void;
-  onOpenLibrary: () => void;
 }
 
 const ROW_BASE = "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm transition-colors";
@@ -45,24 +34,18 @@ export function WorkspaceSidebar({
   selectedCountry,
   onSelectCountry,
   onBrowsePlatform,
-  onOpenLibrary,
 }: WorkspaceSidebarProps) {
-  const { activeProfile, activeWorkspace, refresh } = useOmnvid();
-  const def = WORKSPACES[activeWorkspace];
   const [query, setQuery] = useState("");
   const [openContinents, setOpenContinents] = useState<Set<ContinentId>>(() => {
     const initial = getCountry(selectedCountry).continent;
     return new Set(initial ? [initial] : []);
   });
-  const [ctxOpen, setCtxOpen] = useState(true);
 
   if (!isOpen) return null;
 
   const needle = query.trim().toLowerCase();
   const scope = getCountry(selectedCountry);
   const scopePlatforms = platformsForScope(scope.code);
-  const selectedCategories = activeProfile.workspaces.categories[activeWorkspace] ?? [];
-  const sections = activeProfile.workspaces.sections[activeWorkspace] ?? [];
 
   const groups = CONTINENTS.map((continent) => ({
     continent,
@@ -82,97 +65,8 @@ export function WorkspaceSidebar({
   };
 
   return (
-    <aside className="flex w-72 flex-col border-r border-sidebar-border bg-sidebar lg:w-80" aria-label="Workspace and regions">
-      {/* Workspace context */}
-      <div className="border-b border-sidebar-border">
-        <button
-          type="button"
-          onClick={() => setCtxOpen((v) => !v)}
-          aria-expanded={ctxOpen}
-          className="flex w-full items-center gap-2 px-4 py-3 text-left"
-        >
-          {ctxOpen ? (
-            <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
-          ) : (
-            <ChevronRight className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
-          )}
-          <span
-            className="size-2.5 rounded-full"
-            style={{ backgroundColor: def.color }}
-            aria-hidden="true"
-          />
-          <span className="flex-1 truncate text-sm font-semibold text-sidebar-foreground">
-            {def.name}
-          </span>
-        </button>
-
-        {ctxOpen && (
-          <div className="flex flex-col gap-3 px-3 pb-3">
-            <p className="text-[11px] leading-relaxed text-muted-foreground">{def.description}</p>
-
-            <div className="flex flex-wrap gap-1">
-              {def.categories.map((category) => {
-                const selected = selectedCategories.includes(category.id);
-                return (
-                  <button
-                    key={category.id}
-                    type="button"
-                    onClick={() => {
-                      const next = selected
-                        ? selectedCategories.filter((id) => id !== category.id)
-                        : [...selectedCategories, category.id];
-                      setWorkspaceCategories(activeProfile.id, activeWorkspace, next);
-                      refresh();
-                    }}
-                    className={cn(
-                      "rounded-full border px-2 py-0.5 text-[10px] transition",
-                      selected
-                        ? "border-sidebar-primary/60 bg-sidebar-primary/15 text-sidebar-primary"
-                        : "border-sidebar-border text-muted-foreground hover:bg-sidebar-accent",
-                    )}
-                  >
-                    {category.label}
-                  </button>
-                );
-              })}
-            </div>
-
-            {sections.length > 0 && (
-              <div className="flex flex-col gap-1">
-                <span className="text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
-                  Sections
-                </span>
-                {sections.map((section) => (
-                  <button
-                    key={section.id}
-                    type="button"
-                    className={cn(ROW_BASE, ROW_IDLE, "py-1 text-xs")}
-                  >
-                    <span>{section.icon}</span>
-                    <span className="truncate">{section.name}</span>
-                    <span className="ml-auto text-[10px] text-muted-foreground">
-                      {section.videoUrls.length}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            )}
-
-            <Button
-              variant="outline"
-              size="sm"
-              className="w-full border-sidebar-border bg-sidebar-accent/40 text-sidebar-foreground hover:bg-sidebar-accent"
-              onClick={onOpenLibrary}
-            >
-              <Library className="size-3.5" />
-              Open library
-            </Button>
-          </div>
-        )}
-      </div>
-
-      {/* Regions */}
-      <div className="flex items-center gap-2 px-4 py-3">
+    <aside className="flex w-72 flex-col border-r border-sidebar-border bg-sidebar lg:w-80" aria-label="Regions and platforms">
+      <div className="flex items-center gap-2 border-b border-sidebar-border px-4 py-3">
         <Globe className="size-4 text-sidebar-primary" aria-hidden="true" />
         <span className="text-sm font-semibold text-sidebar-foreground">Regions</span>
         <Badge variant="secondary" className="ml-auto font-mono text-[10px]">
@@ -180,7 +74,7 @@ export function WorkspaceSidebar({
         </Badge>
       </div>
 
-      <div className="px-3 pb-2">
+      <div className="px-3 pt-3 pb-2">
         <div className="relative">
           <Search className="absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
           <Input
