@@ -11,7 +11,6 @@ export interface Platform {
   color: string;
   description: string;
   apiFeatures: string[];
-  embedSupported: boolean;
   icon: string; // emoji or text fallback
 }
 
@@ -27,7 +26,6 @@ export const platforms: Platform[] = [
     color: "#FF0000",
     description: "World's largest video platform with billions of users",
     apiFeatures: ["Search API", "Data API v3", "Live Streaming API", "Analytics API", "Captions API", "Reporting API"],
-    embedSupported: true,
     icon: "YT",
   },
   {
@@ -40,7 +38,6 @@ export const platforms: Platform[] = [
     color: "#FF0000",
     description: "YouTube's short-form vertical video platform",
     apiFeatures: ["Shorts Feed API", "Upload API", "Analytics API"],
-    embedSupported: true,
     icon: "YS",
   },
   {
@@ -53,7 +50,6 @@ export const platforms: Platform[] = [
     color: "#010101",
     description: "Leading short-form video platform with algorithmic discovery",
     apiFeatures: ["Display API", "Content Posting API", "Login Kit", "Sound API", "Research API", "Commercial Content API"],
-    embedSupported: true,
     icon: "TT",
   },
   {
@@ -66,7 +62,6 @@ export const platforms: Platform[] = [
     color: "#9146FF",
     description: "Live streaming platform for gaming and entertainment",
     apiFeatures: ["Helix API", "EventSub", "Drops API", "Extensions API", "Chat API", "Clips API", "VOD API"],
-    embedSupported: true,
     icon: "TW",
   },
   {
@@ -79,7 +74,6 @@ export const platforms: Platform[] = [
     color: "#1AB7EA",
     description: "Professional video hosting for creators and businesses",
     apiFeatures: ["REST API", "Player SDK", "Upload API", "OTT API", "Analytics API", "Live API"],
-    embedSupported: true,
     icon: "VM",
   },
   {
@@ -92,7 +86,6 @@ export const platforms: Platform[] = [
     color: "#0066DC",
     description: "European video platform with curated content",
     apiFeatures: ["Data API", "Player API", "Partner HQ API", "Graph API", "Upload API"],
-    embedSupported: true,
     icon: "DM",
   },
   {
@@ -105,7 +98,6 @@ export const platforms: Platform[] = [
     color: "#1877F2",
     description: "Facebook's video on demand and live streaming service",
     apiFeatures: ["Graph API", "Video API", "Live Video API", "Insights API", "Pages API"],
-    embedSupported: true,
     icon: "FW",
   },
   {
@@ -118,7 +110,6 @@ export const platforms: Platform[] = [
     color: "#1877F2",
     description: "Facebook's short-form video feature",
     apiFeatures: ["Reels Publishing API", "Graph API", "Insights API"],
-    embedSupported: true,
     icon: "FR",
   },
   {
@@ -131,7 +122,6 @@ export const platforms: Platform[] = [
     color: "#E4405F",
     description: "Instagram's short-form video platform for creative expression",
     apiFeatures: ["Instagram Graph API", "Content Publishing API", "Insights API", "Hashtag Search API"],
-    embedSupported: true,
     icon: "IR",
   },
   {
@@ -144,7 +134,6 @@ export const platforms: Platform[] = [
     color: "#FF4500",
     description: "Community-driven video content across thousands of subreddits",
     apiFeatures: ["Reddit API", "OAuth2 API", "Listings API", "Search API", "Subreddit API"],
-    embedSupported: true,
     icon: "RV",
   },
   {
@@ -157,7 +146,6 @@ export const platforms: Platform[] = [
     color: "#FFFC00",
     description: "Snapchat's short-form entertainment platform",
     apiFeatures: ["Snap Kit", "Creative Kit", "Login Kit", "Bitmoji Kit", "Story Kit"],
-    embedSupported: false,
     icon: "SC",
   },
   {
@@ -170,7 +158,6 @@ export const platforms: Platform[] = [
     color: "#000000",
     description: "Video content on X including live streams and clips",
     apiFeatures: ["X API v2", "Media Upload API", "Spaces API", "Search API", "Timeline API"],
-    embedSupported: true,
     icon: "X",
   },
   {
@@ -183,7 +170,6 @@ export const platforms: Platform[] = [
     color: "#0A66C2",
     description: "Professional video content for business and career networking",
     apiFeatures: ["Marketing API", "Video Uploads API", "Share API", "Organizations API"],
-    embedSupported: false,
     icon: "LI",
   },
   {
@@ -196,7 +182,6 @@ export const platforms: Platform[] = [
     color: "#E60023",
     description: "Visual discovery platform with video pins and idea pins",
     apiFeatures: ["Pinterest API v5", "Pins API", "Boards API", "Analytics API"],
-    embedSupported: false,
     icon: "PI",
   },
   {
@@ -209,7 +194,6 @@ export const platforms: Platform[] = [
     color: "#85C742",
     description: "Free speech video platform and cloud services",
     apiFeatures: ["Upload API", "Embed API", "Channel API", "Search API"],
-    embedSupported: true,
     icon: "RM",
   },
   {
@@ -222,7 +206,6 @@ export const platforms: Platform[] = [
     color: "#53FC18",
     description: "Creator-friendly live streaming platform",
     apiFeatures: ["Channels API", "Chat API", "Clips API", "Categories API", "Livestream API"],
-    embedSupported: true,
     icon: "KK",
   },
   // === CHINA ===
@@ -236,7 +219,6 @@ export const platforms: Platform[] = [
     color: "#00A1D6",
     description: "Chinese video platform focused on anime, gaming, and culture",
     apiFeatures: ["Video API", "Danmaku API", "Live API", "Search API", "User API", "Bangumi API"],
-    embedSupported: true,
     icon: "BL",
   },
   {
@@ -249,7 +231,6 @@ export const platforms: Platform[] = [
     color: "#010101",
     description: "Chinese version of TikTok with unique features",
     apiFeatures: ["Open Platform API", "Content API", "Data API", "Live API", "E-commerce API"],
-    embedSupported: false,
     icon: "DY",
   },
   {
@@ -262,7 +243,6 @@ export const platforms: Platform[] = [
     color: "#1B8DE2",
     description: "Alibaba-owned Chinese video streaming platform",
     apiFeatures: ["Video API", "Search API", "Upload API", "User API"],
-    embedSupported: true,
     icon: "YK",
   },
   {
@@ -275,7 +255,6 @@ export const platforms: Platform[] = [
     color: "#00BE06",
     description: "Baidu-owned streaming service, China's Netflix",
     apiFeatures: ["Content API", "User API", "VIP API", "Search API"],
-    embedSupported: true,
     icon: "IQ",
   },
   {
@@ -288,7 +267,6 @@ export const platforms: Platform[] = [
     color: "#FF4906",
     description: "Short video and live streaming platform popular in rural China",
     apiFeatures: ["Open API", "Marketing API", "Live API", "Content API"],
-    embedSupported: false,
     icon: "KS",
   },
   {
@@ -301,7 +279,6 @@ export const platforms: Platform[] = [
     color: "#E6162D",
     description: "Video content on China's largest micro-blogging platform",
     apiFeatures: ["Weibo API", "Video API", "Timeline API", "Search API"],
-    embedSupported: false,
     icon: "WB",
   },
   // === JAPAN ===
@@ -315,7 +292,6 @@ export const platforms: Platform[] = [
     color: "#252525",
     description: "Japanese video platform famous for scrolling comments overlay",
     apiFeatures: ["Nico API", "Comment API", "Search API", "Live API", "User API"],
-    embedSupported: true,
     icon: "NN",
   },
   {
@@ -328,7 +304,6 @@ export const platforms: Platform[] = [
     color: "#1ED760",
     description: "Japanese internet TV and on-demand streaming",
     apiFeatures: ["Channel API", "Schedule API", "Content API"],
-    embedSupported: false,
     icon: "AB",
   },
   // === SOUTH KOREA ===
@@ -342,7 +317,6 @@ export const platforms: Platform[] = [
     color: "#03C75A",
     description: "South Korea's leading portal video platform",
     apiFeatures: ["Naver API", "Search API", "Video API", "Channel API"],
-    embedSupported: true,
     icon: "NV",
   },
   {
@@ -355,7 +329,6 @@ export const platforms: Platform[] = [
     color: "#0056FF",
     description: "Popular Korean live streaming platform",
     apiFeatures: ["Open API", "Chat API", "BJ API", "Station API", "VOD API"],
-    embedSupported: true,
     icon: "AF",
   },
   // === INDIA ===
@@ -369,7 +342,6 @@ export const platforms: Platform[] = [
     color: "#E72281",
     description: "Indian OTT streaming platform by Reliance Jio",
     apiFeatures: ["Content API", "Search API", "User API"],
-    embedSupported: false,
     icon: "JC",
   },
   {
@@ -382,7 +354,6 @@ export const platforms: Platform[] = [
     color: "#FFD700",
     description: "Indian short video app by MX Player",
     apiFeatures: ["Content API", "User API", "Feed API"],
-    embedSupported: false,
     icon: "MX",
   },
   {
@@ -395,7 +366,6 @@ export const platforms: Platform[] = [
     color: "#FF0050",
     description: "Made in India short video app with regional content",
     apiFeatures: ["Content API", "Discovery API", "User API"],
-    embedSupported: false,
     icon: "JH",
   },
   // === RUSSIA ===
@@ -409,7 +379,6 @@ export const platforms: Platform[] = [
     color: "#1D1D1B",
     description: "Russian video platform operated by Gazprom-Media",
     apiFeatures: ["Video API", "Search API", "Upload API", "Channel API", "Live API"],
-    embedSupported: true,
     icon: "RT",
   },
   {
@@ -422,7 +391,6 @@ export const platforms: Platform[] = [
     color: "#0077FF",
     description: "Video platform integrated with Russia's largest social network",
     apiFeatures: ["VK API", "Video API", "Clips API", "Live API", "Search API"],
-    embedSupported: true,
     icon: "VK",
   },
   // === BRAZIL ===
@@ -436,7 +404,6 @@ export const platforms: Platform[] = [
     color: "#FF7B00",
     description: "Short video platform popular in Latin America and Southeast Asia",
     apiFeatures: ["Open API", "Content API", "Marketing API"],
-    embedSupported: false,
     icon: "KW",
   },
   // === TURKEY ===
@@ -450,7 +417,6 @@ export const platforms: Platform[] = [
     color: "#FF6600",
     description: "Leading Turkish video sharing platform",
     apiFeatures: ["Video API", "Search API", "Upload API"],
-    embedSupported: true,
     icon: "IZ",
   },
   // === MIDDLE EAST ===
@@ -464,7 +430,6 @@ export const platforms: Platform[] = [
     color: "#3B1F8E",
     description: "Arab world's leading video streaming platform",
     apiFeatures: ["Content API", "User API", "Search API"],
-    embedSupported: false,
     icon: "SH",
   },
   // === SOUTHEAST ASIA ===
@@ -478,7 +443,6 @@ export const platforms: Platform[] = [
     color: "#ED1B2F",
     description: "Indonesia's leading streaming platform for sports and entertainment",
     apiFeatures: ["Content API", "Live API", "User API", "Search API"],
-    embedSupported: true,
     icon: "VD",
   },
   // === AFRICA ===
@@ -492,7 +456,6 @@ export const platforms: Platform[] = [
     color: "#CF0A2C",
     description: "Leading African streaming platform",
     apiFeatures: ["Content API", "User API", "Subscription API"],
-    embedSupported: false,
     icon: "SM",
   },
   // === ADDITIONAL GLOBAL ===
@@ -506,7 +469,6 @@ export const platforms: Platform[] = [
     color: "#F1680D",
     description: "Decentralized and federated video platform",
     apiFeatures: ["REST API", "Search API", "Video API", "Channel API", "Plugin API", "Federation API"],
-    embedSupported: true,
     icon: "PT",
   },
   {
@@ -519,7 +481,6 @@ export const platforms: Platform[] = [
     color: "#F23C5D",
     description: "Blockchain-based decentralized video platform",
     apiFeatures: ["LBRY SDK", "Content API", "Channel API", "Search API", "Wallet API"],
-    embedSupported: true,
     icon: "OD",
   },
   {
@@ -532,7 +493,6 @@ export const platforms: Platform[] = [
     color: "#5539CC",
     description: "Creator-owned streaming platform for educational content",
     apiFeatures: ["Content API", "Creator API", "Subscription API"],
-    embedSupported: false,
     icon: "NB",
   },
   {
@@ -545,7 +505,6 @@ export const platforms: Platform[] = [
     color: "#EF4136",
     description: "Peer-to-peer video sharing platform",
     apiFeatures: ["Search API", "Channel API", "Video API"],
-    embedSupported: true,
     icon: "BC",
   },
   {
@@ -558,7 +517,6 @@ export const platforms: Platform[] = [
     color: "#000000",
     description: "AI-powered music video and social media platform",
     apiFeatures: ["Content API", "Music API", "User API"],
-    embedSupported: false,
     icon: "TR",
   },
   {
@@ -571,7 +529,6 @@ export const platforms: Platform[] = [
     color: "#FFE135",
     description: "ByteDance's lifestyle content platform",
     apiFeatures: ["Content API", "User API", "Discovery API"],
-    embedSupported: false,
     icon: "L8",
   },
   {
@@ -584,7 +541,6 @@ export const platforms: Platform[] = [
     color: "#FF385C",
     description: "Community-driven short video platform for authentic creators",
     apiFeatures: ["Content API", "User API", "Live API"],
-    embedSupported: false,
     icon: "CL",
   },
   // === ADDITIONAL PLATFORMS ===
@@ -598,7 +554,6 @@ export const platforms: Platform[] = [
     color: "#F47521",
     description: "World's most popular anime streaming platform",
     apiFeatures: ["Content API", "Search API", "User API", "Watchlist API"],
-    embedSupported: true,
     icon: "CR",
   },
   {
@@ -611,7 +566,6 @@ export const platforms: Platform[] = [
     color: "#FF0000",
     description: "Decentralized video platform built on blockchain",
     apiFeatures: ["Content API", "Upload API", "Voting API"],
-    embedSupported: true,
     icon: "DT",
   },
   {
@@ -624,7 +578,6 @@ export const platforms: Platform[] = [
     color: "#ED1C24",
     description: "Internet television platform for long-form content",
     apiFeatures: ["Video API", "Search API", "Channel API"],
-    embedSupported: true,
     icon: "VH",
   },
   {
@@ -637,7 +590,6 @@ export const platforms: Platform[] = [
     color: "#00E676",
     description: "Short video platform with AI special effects",
     apiFeatures: ["Content API", "User API", "Effects API"],
-    embedSupported: false,
     icon: "LK",
   },
   {
@@ -650,7 +602,6 @@ export const platforms: Platform[] = [
     color: "#FF5722",
     description: "Indian short video app with Web3 integration",
     apiFeatures: ["Content API", "User API", "Token API"],
-    embedSupported: false,
     icon: "CH",
   },
   {
@@ -663,7 +614,6 @@ export const platforms: Platform[] = [
     color: "#FF1744",
     description: "ShareChat's short video platform for Indian creators",
     apiFeatures: ["Content API", "User API", "Feed API"],
-    embedSupported: false,
     icon: "MJ",
   },
   {
@@ -676,7 +626,6 @@ export const platforms: Platform[] = [
     color: "#FF6600",
     description: "Tencent's major streaming platform in China",
     apiFeatures: ["Content API", "Search API", "User API", "VIP API"],
-    embedSupported: false,
     icon: "TX",
   },
   {
@@ -689,7 +638,6 @@ export const platforms: Platform[] = [
     color: "#FF8C00",
     description: "Chinese streaming platform by Hunan Broadcasting",
     apiFeatures: ["Content API", "Live API", "Search API"],
-    embedSupported: false,
     icon: "MG",
   },
   {
@@ -702,7 +650,6 @@ export const platforms: Platform[] = [
     color: "#EE8208",
     description: "Video sharing on Russia's Odnoklassniki social network",
     apiFeatures: ["Video API", "Upload API", "Search API"],
-    embedSupported: true,
     icon: "OK",
   },
   {
@@ -715,7 +662,6 @@ export const platforms: Platform[] = [
     color: "#6236FF",
     description: "Indian OTT platform by Viacom18",
     apiFeatures: ["Content API", "Search API", "User API"],
-    embedSupported: false,
     icon: "VT",
   },
   {
@@ -728,7 +674,6 @@ export const platforms: Platform[] = [
     color: "#8B30FF",
     description: "Indian digital entertainment platform by Zee Entertainment",
     apiFeatures: ["Content API", "Search API", "Subscription API"],
-    embedSupported: false,
     icon: "Z5",
   },
   {
@@ -741,7 +686,6 @@ export const platforms: Platform[] = [
     color: "#1F2A63",
     description: "Disney's streaming service for India with live cricket",
     apiFeatures: ["Content API", "Live API", "Search API", "User API"],
-    embedSupported: false,
     icon: "HS",
   },
   {
@@ -754,7 +698,6 @@ export const platforms: Platform[] = [
     color: "#00D764",
     description: "K-pop fan community and live streaming by HYBE",
     apiFeatures: ["Content API", "Live API", "Community API", "Artist API"],
-    embedSupported: false,
     icon: "WV",
   },
   {
@@ -767,7 +710,6 @@ export const platforms: Platform[] = [
     color: "#2E7BFF",
     description: "Popular Japanese live streaming service",
     apiFeatures: ["Live API", "User API", "Search API", "Comment API"],
-    embedSupported: true,
     icon: "TC",
   },
   {
@@ -780,7 +722,6 @@ export const platforms: Platform[] = [
     color: "#00C8FF",
     description: "Live streaming platform popular in Southeast Asia",
     apiFeatures: ["Live API", "User API", "Gift API"],
-    embedSupported: false,
     icon: "BG",
   },
   {
@@ -793,7 +734,6 @@ export const platforms: Platform[] = [
     color: "#5BEB00",
     description: "Gaming live streaming platform by Huya",
     apiFeatures: ["Live API", "Chat API", "Channel API"],
-    embedSupported: true,
     icon: "NM",
   },
   {
@@ -806,8 +746,212 @@ export const platforms: Platform[] = [
     color: "#30D158",
     description: "Tencent-backed game live streaming platform",
     apiFeatures: ["Channel API", "Chat API", "Emote API", "User API"],
-    embedSupported: true,
     icon: "TV",
+  },
+  // === Added platforms ===
+  {
+    id: "internet-archive",
+    name: "Internet Archive",
+    url: "https://archive.org/details/movies",
+    category: ["long-form"],
+    region: "global",
+    country: "USA",
+    color: "#6B7280",
+    description: "Free library of classic films, TV and community video, including vintage regional cinema",
+    apiFeatures: ["Advanced Search API, Metadata API, Embed player"],
+    icon: "IA",
+  },
+  {
+    id: "sonyliv",
+    name: "SonyLIV",
+    url: "https://www.sonyliv.com",
+    category: ["long-form", "live"],
+    region: "asia",
+    country: "India",
+    color: "#1A1AFF",
+    description: "Indian OTT with sports, originals and Sony network shows",
+    apiFeatures: ["App/Partner APIs (no public API)"],
+    icon: "SL",
+  },
+  {
+    id: "mx-player",
+    name: "MX Player",
+    url: "https://www.mxplayer.in",
+    category: ["long-form", "short-form"],
+    region: "asia",
+    country: "India",
+    color: "#3B82F6",
+    description: "Indian free streaming platform with movies, series and shorts",
+    apiFeatures: ["No public API"],
+    icon: "MX",
+  },
+  {
+    id: "sharechat",
+    name: "ShareChat",
+    url: "https://sharechat.com",
+    category: ["short-form"],
+    region: "asia",
+    country: "India",
+    color: "#F97316",
+    description: "Indian regional-language social network with video",
+    apiFeatures: ["No public API"],
+    icon: "SC",
+  },
+  {
+    id: "hoichoi",
+    name: "Hoichoi",
+    url: "https://www.hoichoi.tv",
+    category: ["long-form"],
+    region: "asia",
+    country: "India",
+    color: "#E11D48",
+    description: "Bengali-language streaming service",
+    apiFeatures: ["No public API"],
+    icon: "HC",
+  },
+  {
+    id: "sun-nxt",
+    name: "Sun NXT",
+    url: "https://www.sunnxt.com",
+    category: ["long-form", "live"],
+    region: "asia",
+    country: "India",
+    color: "#F59E0B",
+    description: "South Indian movies, series and live TV",
+    apiFeatures: ["No public API"],
+    icon: "SN",
+  },
+  {
+    id: "aha",
+    name: "aha",
+    url: "https://www.aha.video",
+    category: ["long-form"],
+    region: "asia",
+    country: "India",
+    color: "#F97316",
+    description: "Telugu and Tamil streaming service",
+    apiFeatures: ["No public API"],
+    icon: "AH",
+  },
+  {
+    id: "eros-now",
+    name: "Eros Now",
+    url: "https://erosnow.com",
+    category: ["long-form"],
+    region: "asia",
+    country: "India",
+    color: "#DC2626",
+    description: "Bollywood movies, music and originals",
+    apiFeatures: ["No public API"],
+    icon: "EN",
+  },
+  {
+    id: "viu",
+    name: "Viu",
+    url: "https://www.viu.com",
+    category: ["long-form"],
+    region: "asia",
+    country: "Hong Kong",
+    color: "#FBBF24",
+    description: "Asian drama and entertainment streaming",
+    apiFeatures: ["No public API"],
+    icon: "VU",
+  },
+  {
+    id: "tubi",
+    name: "Tubi",
+    url: "https://tubitv.com",
+    category: ["long-form", "live"],
+    region: "americas",
+    country: "USA",
+    color: "#7C3AED",
+    description: "Free ad-supported movies and TV",
+    apiFeatures: ["No public API"],
+    icon: "TB",
+  },
+  {
+    id: "pluto-tv",
+    name: "Pluto TV",
+    url: "https://pluto.tv",
+    category: ["long-form", "live"],
+    region: "americas",
+    country: "USA",
+    color: "#FACC15",
+    description: "Free live TV channels and on-demand",
+    apiFeatures: ["No public API"],
+    icon: "PL",
+  },
+  {
+    id: "vevo",
+    name: "Vevo",
+    url: "https://www.vevo.com",
+    category: ["long-form"],
+    region: "global",
+    country: "USA",
+    color: "#EF4444",
+    description: "Official music videos",
+    apiFeatures: ["No public API"],
+    icon: "VV",
+  },
+  {
+    id: "ted",
+    name: "TED",
+    url: "https://www.ted.com/talks",
+    category: ["long-form"],
+    region: "global",
+    country: "USA",
+    color: "#E62B1E",
+    description: "Talks and ideas worth spreading",
+    apiFeatures: ["No public API (RSS and oEmbed available)"],
+    icon: "TD",
+  },
+  {
+    id: "arte",
+    name: "ARTE",
+    url: "https://www.arte.tv",
+    category: ["long-form", "live"],
+    region: "europe",
+    country: "France/Germany",
+    color: "#F97316",
+    description: "European culture channel with documentaries and film",
+    apiFeatures: ["Public catalogue API (limited)"],
+    icon: "AR",
+  },
+  {
+    id: "bbc-iplayer",
+    name: "BBC iPlayer",
+    url: "https://www.bbc.co.uk/iplayer",
+    category: ["long-form", "live"],
+    region: "europe",
+    country: "UK",
+    color: "#F43F5E",
+    description: "BBC catch-up TV and live channels (UK only)",
+    apiFeatures: ["No public API"],
+    icon: "BB",
+  },
+  {
+    id: "curiosity-stream",
+    name: "CuriosityStream",
+    url: "https://curiositystream.com",
+    category: ["long-form"],
+    region: "global",
+    country: "USA",
+    color: "#22C55E",
+    description: "Documentary streaming service",
+    apiFeatures: ["No public API"],
+    icon: "CS",
+  },
+  {
+    id: "dailymotion-kids",
+    name: "Dailymotion Kids",
+    url: "https://www.dailymotion.com/kids",
+    category: ["long-form"],
+    region: "global",
+    country: "France",
+    color: "#0EA5E9",
+    description: "Kid-safe video collection on Dailymotion",
+    apiFeatures: ["Data API (family filter)"],
+    icon: "DK",
   },
 ];
 
@@ -850,3 +994,18 @@ export const categories: { value: PlatformCategory; label: string }[] = [
   { value: "short-form", label: "Short-form" },
   { value: "live", label: "Live Streaming" },
 ];
+
+export const platformById = new Map(platforms.map((p) => [p.id, p]));
+
+/** Platforms whose videos are fetched live through their official/public API (see lib/providers). */
+export const API_PLATFORM_IDS = new Set([
+  "youtube",
+  "youtube-shorts",
+  "dailymotion",
+  "peertube",
+  "twitch",
+  "vimeo",
+  "internet-archive",
+  "niconico",
+  "rutube",
+]);

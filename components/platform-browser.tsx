@@ -3,59 +3,62 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
+import { Input } from "@/components/ui/input";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { FeedView } from "@/components/feed-view";
 import {
-  platforms,
+  API_PLATFORM_IDS,
   categories,
+  platforms,
   regions,
   type Platform,
   type PlatformCategory,
   type PlatformRegion,
 } from "@/lib/platforms";
-import {
-  ExternalLink,
-  Globe,
-  RefreshCw,
-  ArrowLeft,
-  Monitor,
-  Info,
-  Zap,
-} from "lucide-react";
-import { cn } from "@/lib/utils";
+import { platformSearchUrl } from "@/lib/search-links";
+import type { FeedKind } from "@/lib/providers/types";
+import { ArrowLeft, ExternalLink, Search, Zap } from "lucide-react";
 
 interface PlatformBrowserProps {
   platform: Platform | null;
   onSelectPlatform: (platform: Platform | null) => void;
+  onOpenApiConfig?: () => void;
 }
 
-export function PlatformBrowser({
-  platform,
-  onSelectPlatform,
-}: PlatformBrowserProps) {
+/** Which feed each API platform contributes. */
+const PLATFORM_KIND: Record<string, FeedKind> = {
+  twitch: "live",
+  "internet-archive": "popular",
+  niconico: "popular",
+  "youtube-shorts": "shorts",
+};
+
+const darkColors = ["#010101", "#000000", "#252525", "#1D1D1B"];
+
+export function PlatformBrowser({ platform, onSelectPlatform, onOpenApiConfig }: PlatformBrowserProps) {
   const [categoryFilter, setCategoryFilter] = useState<PlatformCategory>("all");
   const [regionFilter, setRegionFilter] = useState<PlatformRegion | null>(null);
-  const [iframeKey, setIframeKey] = useState(0);
-  const [showInfo, setShowInfo] = useState(false);
+  const [apiOnly, setApiOnly] = useState(false);
+  const [q, setQ] = useState("");
 
   if (!platform) {
-    // Platform selection grid
     const filtered = platforms.filter((p) => {
-      if (categoryFilter !== "all" && !p.category.includes(categoryFilter))
-        return false;
+      if (categoryFilter !== "all" && !p.category.includes(categoryFilter)) return false;
       if (regionFilter && p.region !== regionFilter) return false;
+      if (apiOnly && !API_PLATFORM_IDS.has(p.id)) return false;
       return true;
     });
 
     return (
       <div className="flex h-full flex-col">
         <div className="border-b border-border p-4">
-          <h2 className="mb-3 text-lg font-semibold text-foreground">
-            Browse Video Platforms
-          </h2>
+          <h2 className="mb-1 text-lg font-semibold text-foreground">Browse Video Platforms</h2>
+          <p className="mb-3 text-xs text-muted-foreground">
+            Platforms marked <Badge variant="outline" className="mx-0.5 px-1 py-0 text-[9px] text-emerald-500">API</Badge>
+            stream their videos straight into OmniVid. For the rest, OmniVid links you to their own site.
+          </p>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-medium text-muted-foreground">
-              Category:
-            </span>
+            <span className="text-xs font-medium text-muted-foreground">Category:</span>
             {categories.map((cat) => (
               <Button
                 key={cat.value}
@@ -67,14 +70,8 @@ export function PlatformBrowser({
               </Button>
             ))}
             <div className="mx-2 h-5 w-px bg-border" />
-            <span className="text-xs font-medium text-muted-foreground">
-              Region:
-            </span>
-            <Button
-              variant={regionFilter === null ? "secondary" : "outline"}
-              size="sm"
-              onClick={() => setRegionFilter(null)}
-            >
+            <span className="text-xs font-medium text-muted-foreground">Region:</span>
+            <Button variant={regionFilter === null ? "secondary" : "outline"} size="sm" onClick={() => setRegionFilter(null)}>
               All
             </Button>
             {regions.map((r) => (
@@ -82,13 +79,16 @@ export function PlatformBrowser({
                 key={r.value}
                 variant={regionFilter === r.value ? "secondary" : "outline"}
                 size="sm"
-                onClick={() =>
-                  setRegionFilter(regionFilter === r.value ? null : r.value)
-                }
+                onClick={() => setRegionFilter(regionFilter === r.value ? null : r.value)}
               >
                 {r.label}
               </Button>
             ))}
+            <div className="mx-2 h-5 w-px bg-border" />
+            <Button variant={apiOnly ? "secondary" : "outline"} size="sm" onClick={() => setApiOnly(!apiOnly)} className="gap-1.5">
+              <Zap className="size-3.5" />
+              API only
+            </Button>
           </div>
         </div>
 
@@ -103,32 +103,27 @@ export function PlatformBrowser({
                 <div className="flex w-full items-center justify-between">
                   <div
                     className="flex size-10 items-center justify-center rounded-lg text-sm font-bold"
-                    style={{
-                      backgroundColor: p.color + "20",
-                      color: p.color === "#010101" || p.color === "#000000" || p.color === "#252525" || p.color === "#1D1D1B" ? "#888" : p.color,
-                    }}
+                    style={{ backgroundColor: p.color + "20", color: darkColors.includes(p.color) ? "#888" : p.color }}
                   >
                     {p.icon}
                   </div>
-                  <ExternalLink className="size-4 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
+                  {API_PLATFORM_IDS.has(p.id) && (
+                    <Badge variant="outline" className="px-1.5 py-0 text-[10px] text-emerald-500 border-emerald-500/30">
+                      API
+                    </Badge>
+                  )}
                 </div>
                 <div>
                   <h3 className="font-semibold text-foreground">{p.name}</h3>
                   <p className="text-xs text-muted-foreground">{p.country}</p>
                 </div>
-                <p className="line-clamp-2 text-xs text-muted-foreground/80">
-                  {p.description}
-                </p>
+                <p className="line-clamp-2 text-xs text-muted-foreground/80">{p.description}</p>
                 <div className="flex flex-wrap gap-1">
                   {p.category.map((cat) => (
                     <Badge key={cat} variant="secondary" className="text-[10px]">
                       {cat}
                     </Badge>
                   ))}
-                </div>
-                <div className="flex items-center gap-1 text-[10px] text-muted-foreground">
-                  <Zap className="size-3" />
-                  {p.apiFeatures.length} API features
                 </div>
               </button>
             ))}
@@ -138,141 +133,77 @@ export function PlatformBrowser({
     );
   }
 
-  // Iframe browser view
+  const hasApi = API_PLATFORM_IDS.has(platform.id);
+  const search = platformSearchUrl(platform, q.trim() || "trending");
+
   return (
     <div className="flex h-full flex-col">
-      {/* Browser toolbar */}
       <div className="flex items-center gap-2 border-b border-border bg-card/50 px-4 py-2">
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          onClick={() => onSelectPlatform(null)}
-          aria-label="Back to platform list"
-        >
+        <Button variant="ghost" size="icon-sm" onClick={() => onSelectPlatform(null)} aria-label="Back to platform list">
           <ArrowLeft className="size-4" />
         </Button>
-
-        <div className="flex items-center gap-2 rounded-lg border border-border bg-background px-3 py-1.5 flex-1 max-w-2xl">
-          <Globe className="size-3.5 text-muted-foreground" />
-          <span className="truncate text-sm text-muted-foreground">
-            {platform.url}
-          </span>
-          <div
-            className="ml-auto size-2 rounded-full"
-            style={{ backgroundColor: platform.color }}
-          />
-        </div>
-
-        <div className="flex items-center gap-1">
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            onClick={() => setIframeKey((k) => k + 1)}
-            aria-label="Refresh"
-          >
-            <RefreshCw className="size-4" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            onClick={() => setShowInfo(!showInfo)}
-            aria-label="Platform info"
-          >
-            <Info className="size-4" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            onClick={() =>
-              window.open(platform.url, "_blank", "noopener,noreferrer")
-            }
-            aria-label="Open in new tab"
-          >
-            <ExternalLink className="size-4" />
-          </Button>
-        </div>
+        <span className="size-2 rounded-full" style={{ backgroundColor: platform.color }} />
+        <h3 className="text-sm font-semibold text-foreground">{platform.name}</h3>
+        {hasApi && (
+          <Badge variant="outline" className="px-1.5 py-0 text-[10px] text-emerald-500 border-emerald-500/30">
+            API
+          </Badge>
+        )}
+        <Button
+          variant="ghost"
+          size="sm"
+          className="ml-auto gap-1.5 text-xs"
+          onClick={() => window.open(platform.url, "_blank", "noopener,noreferrer")}
+        >
+          <ExternalLink className="size-3.5" />
+          Open {platform.name}
+        </Button>
       </div>
 
-      {/* Info panel */}
-      {showInfo && (
-        <div className="border-b border-border bg-card/80 px-4 py-3">
-          <div className="flex items-start gap-4">
-            <div
-              className="flex size-12 shrink-0 items-center justify-center rounded-lg text-lg font-bold"
-              style={{
-                backgroundColor: platform.color + "20",
-                color: platform.color === "#010101" || platform.color === "#000000" ? "#888" : platform.color,
-              }}
-            >
-              {platform.icon}
-            </div>
-            <div className="flex-1">
-              <h3 className="font-semibold text-foreground">{platform.name}</h3>
-              <p className="mb-2 text-xs text-muted-foreground">
-                {platform.description}
-              </p>
-              <div className="flex flex-wrap gap-1">
-                {platform.apiFeatures.map((feat) => (
-                  <Badge key={feat} variant="outline" className="text-[10px]">
-                    {feat}
-                  </Badge>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Iframe */}
-      <div className="relative flex-1">
-        {platform.embedSupported ? (
-          <iframe
-            key={iframeKey}
-            src={platform.url}
-            className="size-full border-0"
-            title={`${platform.name} embedded view`}
-            sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-popups-to-escape-sandbox"
-            referrerPolicy="no-referrer"
+      <div className="flex-1 overflow-auto">
+        {hasApi ? (
+          <FeedView
+            kind={PLATFORM_KIND[platform.id] ?? "trending"}
+            platform={platform.id === "youtube-shorts" ? "youtube" : platform.id}
+            vertical={platform.id === "youtube-shorts"}
+            title={platform.name}
+            subtitle={platform.description}
+            onOpenApiConfig={onOpenApiConfig}
           />
         ) : (
-          <div className="flex h-full flex-col items-center justify-center gap-4 p-8">
+          <div className="mx-auto flex max-w-lg flex-col items-center gap-4 p-8 text-center">
             <div
               className="flex size-20 items-center justify-center rounded-2xl text-2xl font-bold"
-              style={{
-                backgroundColor: platform.color + "20",
-                color: platform.color === "#010101" || platform.color === "#000000" ? "#888" : platform.color,
-              }}
+              style={{ backgroundColor: platform.color + "20", color: darkColors.includes(platform.color) ? "#888" : platform.color }}
             >
               {platform.icon}
             </div>
-            <h3 className="text-lg font-semibold text-foreground">
-              {platform.name}
-            </h3>
-            <p className="max-w-md text-center text-sm text-muted-foreground">
-              This platform does not support inline embedding. You can open it in
-              a new tab to browse their content directly.
+            <h3 className="text-lg font-semibold text-foreground">{platform.name}</h3>
+            <p className="text-sm text-muted-foreground">{platform.description}</p>
+            <p className="text-xs text-muted-foreground">
+              {platform.name} doesn&apos;t offer a public API for fetching its videos, so its feed can&apos;t be shown inside
+              OmniVid. You can search it on its own site:
             </p>
-            <Button
-              onClick={() =>
-                window.open(platform.url, "_blank", "noopener,noreferrer")
-              }
-              className="gap-2"
+            <form
+              className="flex w-full items-center gap-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                window.open(search.url, "_blank", "noopener,noreferrer");
+              }}
             >
-              <ExternalLink className="size-4" />
-              Open {platform.name} in New Tab
-            </Button>
+              <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Search ${platform.name}...`} />
+              <Button type="submit" className="gap-2">
+                <Search className="size-4" />
+                {search.isSearch ? "Search" : "Open"}
+              </Button>
+            </form>
             {platform.apiFeatures.length > 0 && (
-              <div className="mt-4">
-                <p className="mb-2 text-center text-xs font-medium text-muted-foreground">
-                  Available API Features
-                </p>
-                <div className="flex flex-wrap justify-center gap-1">
-                  {platform.apiFeatures.map((feat) => (
-                    <Badge key={feat} variant="outline" className="text-[10px]">
-                      {feat}
-                    </Badge>
-                  ))}
-                </div>
+              <div className="flex flex-wrap justify-center gap-1">
+                {platform.apiFeatures.map((f) => (
+                  <Badge key={f} variant="outline" className="text-[10px]">
+                    {f}
+                  </Badge>
+                ))}
               </div>
             )}
           </div>

@@ -120,18 +120,19 @@ export function AppShell() {
           </div>
 
           <TabsContent value="feed" className="flex-1 overflow-auto">
-            <MainFeed onBrowsePlatform={handleBrowsePlatform} />
+            <MainFeed onOpenApiConfig={() => setApiConfigOpen(true)} />
           </TabsContent>
           <TabsContent value="shorts" className="flex-1 overflow-hidden">
-            <ShortsSection />
+            <ShortsSection onOpenApiConfig={() => setApiConfigOpen(true)} />
           </TabsContent>
           <TabsContent value="live" className="flex-1 overflow-hidden">
-            <LiveSection />
+            <LiveSection onOpenApiConfig={() => setApiConfigOpen(true)} />
           </TabsContent>
           <TabsContent value="browse" className="flex-1 overflow-hidden">
             <PlatformBrowser
               platform={browsePlatform}
               onSelectPlatform={handleBrowsePlatform}
+              onOpenApiConfig={() => setApiConfigOpen(true)}
             />
           </TabsContent>
           <TabsContent value="omnivid" className="flex-1 overflow-auto">

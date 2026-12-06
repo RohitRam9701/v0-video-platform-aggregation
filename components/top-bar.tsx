@@ -3,6 +3,7 @@
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { platforms } from "@/lib/platforms";
+import { RegionPicker } from "@/components/region-picker";
 import {
   PanelLeftClose,
   PanelLeftOpen,
@@ -72,6 +73,8 @@ export function TopBar({
             /
           </kbd>
         </Button>
+
+        <RegionPicker />
 
         <Button
           variant="ghost"

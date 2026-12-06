@@ -1,28 +1,19 @@
 import { NextResponse } from "next/server";
-import {
-  searchAllPlatforms,
-  type Video,
-} from "@/lib/video-api";
+import { aggregateSearch, resolveRegion } from "@/lib/providers";
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
-  const query = searchParams.get("q")?.trim();
-
+  const query = searchParams.get("q")?.trim().slice(0, 100);
   if (!query) {
-    return NextResponse.json({ videos: [], error: "Missing query parameter" }, { status: 400 });
+    return NextResponse.json({ videos: [], providers: [], error: "Missing query parameter" }, { status: 400 });
   }
+  const platform = searchParams.get("platform") ?? undefined;
+  const { region, source } = resolveRegion(request);
 
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 10000);
+  const { videos, providers } = await aggregateSearch(query, { region }, { platform });
 
-  let videos: Video[] = [];
-  try {
-    videos = await searchAllPlatforms(query, controller.signal);
-  } catch {
-    // empty results on failure
-  } finally {
-    clearTimeout(timeout);
-  }
-
-  return NextResponse.json({ videos, query });
+  return NextResponse.json(
+    { query, region: { code: region.code, name: region.name, flag: region.flag }, regionSource: source, videos, providers },
+    { headers: { "Cache-Control": "private, max-age=60" } },
+  );
 }
