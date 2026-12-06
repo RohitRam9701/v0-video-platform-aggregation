@@ -204,8 +204,8 @@ const COUNTRY_PLATFORM_NAMES: Readonly<Record<string, readonly string[]>> = {
   GY: ["NCN"],
   SR: ["STVS"],
   // Oceania
-  AU: ["ABC iview", "SBS On Demand", "7plus", "9Now", "10 Play", "Stan", "Binge", "Kayo Sports", "Foxtel Now"],
-  NZ: ["TVNZ+", "ThreeNow", "Sky Go", "Neon", "Māori+"],
+  AU: ["ABC iview", "SBS On Demand", "7plus", "9Now", "10", "Stan", "Binge", "Kayo Sports", "Foxtel Now", "Paramount+"],
+  NZ: ["TVNZ+", "ThreeNow", "Sky Go", "Neon", "Māori+", "HBO Max"],
   FJ: ["Fiji One", "FBC TV"],
   PG: ["EMTV", "NBC PNG"],
   WS: ["TV1 Samoa"],
