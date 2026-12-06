@@ -67,7 +67,6 @@ export function AppShell() {
         selectedCountry={country}
         onSelectCountry={setCountry}
         onBrowsePlatform={handleSelectPlatform}
-        onOpenLibrary={() => setLibraryOpen(true)}
       />
 
       <div className="flex flex-1 flex-col overflow-hidden">
@@ -109,7 +108,7 @@ export function AppShell() {
               </TabsTrigger>
               <TabsTrigger value="sources" className={TAB_TRIGGER_CLASS}>
                 <Database className="size-4" />
-                <span className="hidden sm:inline">Sources</span>
+                <span className="hidden sm:inline">API sources</span>
               </TabsTrigger>
             </TabsList>
 

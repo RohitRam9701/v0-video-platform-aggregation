@@ -62,6 +62,10 @@ Account → Profiles[] → Workspace instances → Custom Sections → Video URL
 - `app/page.tsx` — wrap app in `OmnvidProvider`.
 - `components/app-shell.tsx` — use `WorkspaceSidebar`; add "Workspace" tab; wire all dialogs.
 - `components/top-bar.tsx` — replace decorative bell/user with functional profile switcher, workspace switcher, library button, and a settings dropdown (workspace settings / AI / Adult / family).
+- `components/sources-panel.tsx` — renamed to **API sources**; added a **Manage API Keys** entry that opens the per-profile API-keys dialog.
+- `components/source-status-list.tsx` — provider key/access status now reflects the **active profile's** keys and provider access.
+- `components/api-config-panel.tsx` — title renamed to **API sources**; description updated for per-profile keys.
+- `components/omnvid/workspace-sidebar.tsx` — simplified to a regions/platforms directory only; the redundant workspace-details and library sections were removed (both already available on the main page).
 - `components/feed-grid.tsx` — added `StaticFeedGrid` for pre-fetched lists; `VideoCard` gained an optional `actions` slot.
 - `components/video-card.tsx` — optional `actions` controls in the card footer.
 - `components/unified-search.tsx` — records search history for the active profile.
