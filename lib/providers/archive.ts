@@ -2,7 +2,7 @@ import { getJSON } from "./http";
 import { formatCount, timeAgo, toUnix } from "./format";
 import type { Provider, ProviderContext, Video } from "./types";
 
-/** Internet Archive (public domain & community films, no key). Useful for classic regional cinema. */
+/** Internet Archive public-domain collections (no key). */
 
 interface IaDoc {
   identifier: string;
@@ -41,6 +41,9 @@ async function query(q: string, sort: string, rows: number, ctx: ProviderContext
   return (data.response?.docs ?? []).map(toVideo);
 }
 
+/** Curated public-domain collections only; open community uploads contain pirated recent films. */
+const CURATED = "collection:(feature_films OR classic_tv OR prelinger OR silent_films OR film_noir OR animationandcartoons OR classic_cartoons)";
+
 function langClause(ctx: ProviderContext): string {
   const langs = ctx.region.archiveLangs ?? [];
   return langs.length ? ` AND language:(${langs.map((l) => `"${l}"`).join(" OR ")})` : "";
@@ -58,11 +61,11 @@ export const archive: Provider = {
 
   async feed(kind, ctx) {
     if (kind !== "popular") return [];
-    return query(`mediatype:movies${langClause(ctx)}`, "downloads desc", 12, ctx, 3600);
+    return query(`mediatype:movies AND ${CURATED}${langClause(ctx)}`, "downloads desc", 12, ctx, 3600);
   },
 
   async search(q, ctx) {
     const safe = q.replace(/["\\]/g, " ").trim();
-    return query(`mediatype:movies AND (title:(${safe}) OR subject:(${safe}))`, "downloads desc", 10, ctx, 600);
+    return query(`mediatype:movies AND ${CURATED} AND (title:(${safe}) OR subject:(${safe}))`, "downloads desc", 10, ctx, 600);
   },
 };
