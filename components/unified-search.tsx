@@ -9,6 +9,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { PlayerDialog } from "@/components/player-dialog";
 import { describeSourceGaps } from "@/components/source-chips";
 import { useSearchFeed } from "@/hooks/use-feed";
+import { useOmnvid } from "@/hooks/use-omnvid-state";
+import { recordSearch } from "@/lib/library";
 import type { MediaItem } from "@/lib/aggregator/types";
 import { canEmbed, formatCount } from "@/lib/media";
 import { platformById, readableColor } from "@/lib/platforms";
@@ -24,6 +26,7 @@ interface UnifiedSearchProps {
 }
 
 export function UnifiedSearch({ open, onOpenChange, country }: UnifiedSearchProps) {
+  const { activeProfile } = useOmnvid();
   const [query, setQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
   const [selected, setSelected] = useState<MediaItem | null>(null);
@@ -33,6 +36,13 @@ export function UnifiedSearch({ open, onOpenChange, country }: UnifiedSearchProp
     const timer = window.setTimeout(() => setDebouncedQuery(query.trim()), DEBOUNCE_MS);
     return () => window.clearTimeout(timer);
   }, [query]);
+
+  // Record search history for the active profile.
+  useEffect(() => {
+    if (debouncedQuery.length >= MIN_QUERY_LENGTH) {
+      recordSearch(activeProfile.id, debouncedQuery);
+    }
+  }, [debouncedQuery, activeProfile.id]);
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {

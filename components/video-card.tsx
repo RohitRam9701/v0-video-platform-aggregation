@@ -10,9 +10,11 @@ import { platformById, readableColor } from "@/lib/platforms";
 interface VideoCardProps {
   item: MediaItem;
   onPlay: (item: MediaItem) => void;
+  /** Optional action controls rendered in the card footer (e.g. save menu). */
+  actions?: React.ReactNode;
 }
 
-export function VideoCard({ item, onPlay }: VideoCardProps) {
+export function VideoCard({ item, onPlay, actions }: VideoCardProps) {
   const [imageFailed, setImageFailed] = useState(false);
   const platform = platformById(item.platformId);
   const embeddable = canEmbed(item);
@@ -104,6 +106,7 @@ export function VideoCard({ item, onPlay }: VideoCardProps) {
               </span>
             )}
           </span>
+          {actions && <div className="mt-2 flex justify-end">{actions}</div>}
         </span>
       </button>
     </article>

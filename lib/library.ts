@@ -1,0 +1,541 @@
+/**
+ * OmniVid shared video library.
+ *
+ * One library per profile — accounts share the video platform directory
+ * and aggregated feeds, but saved/collection/playlist/history data is
+ * per-profile and per-workspace where relevant.
+ *
+ * Persistence: localStorage. Structured to mirror the required database
+ * separation (library → saved / collections / playlists / notes /
+ * bookmarks / watch history / search history / recommendations /
+ * followed platforms).
+ */
+
+import type { MediaItem } from "@/lib/aggregator/types";
+
+export interface SavedVideo {
+  id: string; // MediaItem.id
+  profileId: string;
+  title: string;
+  creator: string;
+  url: string;
+  platformId: string;
+  thumbnail?: string;
+  savedAt: string;
+}
+
+export interface Collection {
+  id: string;
+  profileId: string;
+  name: string;
+  description?: string;
+  videoIds: string[];
+  createdAt: string;
+}
+
+export interface Playlist {
+  id: string;
+  profileId: string;
+  name: string;
+  videoIds: string[];
+  createdAt: string;
+}
+
+export interface VideoNote {
+  id: string;
+  profileId: string;
+  videoId: string;
+  videoTitle: string;
+  content: string;
+  createdAt: string;
+}
+
+export interface Bookmark {
+  id: string;
+  profileId: string;
+  videoId: string;
+  videoTitle: string;
+  categoryIds: string[];
+  createdAt: string;
+}
+
+export interface WatchHistoryEntry {
+  id: string;
+  profileId: string;
+  videoId: string;
+  videoTitle: string;
+  watchedAt: string;
+  progressSeconds: number;
+}
+
+export interface SearchHistoryEntry {
+  id: string;
+  profileId: string;
+  query: string;
+  searchedAt: string;
+}
+
+export interface FollowedPlatform {
+  profileId: string;
+  platformId: string;
+}
+
+const KEY = "omnvid.library.v1";
+
+interface LibraryData {
+  saved: SavedVideo[];
+  collections: Collection[];
+  playlists: Playlist[];
+  notes: VideoNote[];
+  bookmarks: Bookmark[];
+  history: WatchHistoryEntry[];
+  searchHistory: SearchHistoryEntry[];
+  followed: FollowedPlatform[];
+}
+
+function emptyLibrary(): LibraryData {
+  return {
+    saved: [],
+    collections: [],
+    playlists: [],
+    notes: [],
+    bookmarks: [],
+    history: [],
+    searchHistory: [],
+    followed: [],
+  };
+}
+
+function load(): LibraryData {
+  if (typeof window === "undefined") return emptyLibrary();
+  try {
+    const raw = window.localStorage.getItem(KEY);
+    if (!raw) return emptyLibrary();
+    return { ...emptyLibrary(), ...(JSON.parse(raw) as Partial<LibraryData>) };
+  } catch {
+    return emptyLibrary();
+  }
+}
+
+function save(data: LibraryData): void {
+  if (typeof window === "undefined") return;
+  window.localStorage.setItem(KEY, JSON.stringify(data));
+}
+
+function uid(prefix: string): string {
+  return `${prefix}_${Math.random().toString(36).slice(2, 10)}${Date.now().toString(36)}`;
+}
+
+function fromMedia(profileId: string, item: MediaItem): SavedVideo {
+  return {
+    id: item.id,
+    profileId,
+    title: item.title,
+    creator: item.creator,
+    url: item.url,
+    platformId: item.platformId,
+    thumbnail: item.thumbnail,
+    savedAt: new Date().toISOString(),
+  };
+}
+
+/* --------------------------------- Saved videos -------------------------------- */
+
+export function listSaved(profileId: string): SavedVideo[] {
+  return load().saved.filter((v) => v.profileId === profileId).sort((a, b) =>
+    b.savedAt.localeCompare(a.savedAt),
+  );
+}
+
+export function isSaved(profileId: string, videoId: string): boolean {
+  return load().saved.some((v) => v.profileId === profileId && v.id === videoId);
+}
+
+export function saveVideo(profileId: string, item: MediaItem): void {
+  const data = load();
+  if (data.saved.some((v) => v.profileId === profileId && v.id === item.id)) return;
+  data.saved.push(fromMedia(profileId, item));
+  save(data);
+}
+
+export function unsaveVideo(profileId: string, videoId: string): void {
+  const data = load();
+  data.saved = data.saved.filter(
+    (v) => !(v.profileId === profileId && v.id === videoId),
+  );
+  save(data);
+}
+
+export function toggleSave(profileId: string, item: MediaItem): boolean {
+  if (isSaved(profileId, item.id)) {
+    unsaveVideo(profileId, item.id);
+    return false;
+  }
+  saveVideo(profileId, item);
+  return true;
+}
+
+/* --------------------------------- Collections -------------------------------- */
+
+export function listCollections(profileId: string): Collection[] {
+  return load()
+    .collections.filter((c) => c.profileId === profileId)
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+}
+
+export function createCollection(
+  profileId: string,
+  name: string,
+  description?: string,
+): Collection {
+  const data = load();
+  const collection: Collection = {
+    id: uid("col"),
+    profileId,
+    name: name.trim() || "New Collection",
+    description,
+    videoIds: [],
+    createdAt: new Date().toISOString(),
+  };
+  data.collections.push(collection);
+  save(data);
+  return collection;
+}
+
+export function updateCollection(
+  profileId: string,
+  collectionId: string,
+  patch: Partial<Pick<Collection, "name" | "description">>,
+): void {
+  const data = load();
+  const collection = data.collections.find(
+    (c) => c.id === collectionId && c.profileId === profileId,
+  );
+  if (!collection) throw new Error("Collection not found.");
+  Object.assign(collection, patch);
+  save(data);
+}
+
+export function deleteCollection(profileId: string, collectionId: string): void {
+  const data = load();
+  data.collections = data.collections.filter(
+    (c) => !(c.id === collectionId && c.profileId === profileId),
+  );
+  save(data);
+}
+
+export function addToCollection(profileId: string, collectionId: string, videoId: string): void {
+  const data = load();
+  const collection = data.collections.find(
+    (c) => c.id === collectionId && c.profileId === profileId,
+  );
+  if (!collection) throw new Error("Collection not found.");
+  if (!collection.videoIds.includes(videoId)) collection.videoIds.push(videoId);
+  save(data);
+}
+
+export function removeFromCollection(
+  profileId: string,
+  collectionId: string,
+  videoId: string,
+): void {
+  const data = load();
+  const collection = data.collections.find(
+    (c) => c.id === collectionId && c.profileId === profileId,
+  );
+  if (!collection) return;
+  collection.videoIds = collection.videoIds.filter((id) => id !== videoId);
+  save(data);
+}
+
+/* --------------------------------- Playlists --------------------------------- */
+
+export function listPlaylists(profileId: string): Playlist[] {
+  return load()
+    .playlists.filter((p) => p.profileId === profileId)
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+}
+
+export function createPlaylist(profileId: string, name: string): Playlist {
+  const data = load();
+  const playlist: Playlist = {
+    id: uid("pl"),
+    profileId,
+    name: name.trim() || "New Playlist",
+    videoIds: [],
+    createdAt: new Date().toISOString(),
+  };
+  data.playlists.push(playlist);
+  save(data);
+  return playlist;
+}
+
+export function updatePlaylist(
+  profileId: string,
+  playlistId: string,
+  patch: Partial<Pick<Playlist, "name">>,
+): void {
+  const data = load();
+  const playlist = data.playlists.find(
+    (p) => p.id === playlistId && p.profileId === profileId,
+  );
+  if (!playlist) throw new Error("Playlist not found.");
+  Object.assign(playlist, patch);
+  save(data);
+}
+
+export function deletePlaylist(profileId: string, playlistId: string): void {
+  const data = load();
+  data.playlists = data.playlists.filter(
+    (p) => !(p.id === playlistId && p.profileId === profileId),
+  );
+  save(data);
+}
+
+export function addToPlaylist(profileId: string, playlistId: string, videoId: string): void {
+  const data = load();
+  const playlist = data.playlists.find(
+    (p) => p.id === playlistId && p.profileId === profileId,
+  );
+  if (!playlist) throw new Error("Playlist not found.");
+  if (!playlist.videoIds.includes(videoId)) playlist.videoIds.push(videoId);
+  save(data);
+}
+
+export function removeFromPlaylist(
+  profileId: string,
+  playlistId: string,
+  videoId: string,
+): void {
+  const data = load();
+  const playlist = data.playlists.find(
+    (p) => p.id === playlistId && p.profileId === profileId,
+  );
+  if (!playlist) return;
+  playlist.videoIds = playlist.videoIds.filter((id) => id !== videoId);
+  save(data);
+}
+
+/* ----------------------------------- Notes ------------------------------------ */
+
+export function listNotes(profileId: string): VideoNote[] {
+  return load()
+    .notes.filter((n) => n.profileId === profileId)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+
+export function createNote(
+  profileId: string,
+  videoId: string,
+  videoTitle: string,
+  content: string,
+): VideoNote {
+  const data = load();
+  const note: VideoNote = {
+    id: uid("note"),
+    profileId,
+    videoId,
+    videoTitle,
+    content,
+    createdAt: new Date().toISOString(),
+  };
+  data.notes.push(note);
+  save(data);
+  return note;
+}
+
+export function updateNote(profileId: string, noteId: string, content: string): void {
+  const data = load();
+  const note = data.notes.find((n) => n.id === noteId && n.profileId === profileId);
+  if (!note) throw new Error("Note not found.");
+  note.content = content;
+  save(data);
+}
+
+export function deleteNote(profileId: string, noteId: string): void {
+  const data = load();
+  data.notes = data.notes.filter((n) => !(n.id === noteId && n.profileId === profileId));
+  save(data);
+}
+
+/* ------------------------------------ Bookmarks -------------------------------- */
+
+export function listBookmarks(profileId: string): Bookmark[] {
+  return load()
+    .bookmarks.filter((b) => b.profileId === profileId)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+
+export function createBookmark(
+  profileId: string,
+  videoId: string,
+  videoTitle: string,
+  categoryIds: string[],
+): Bookmark {
+  const data = load();
+  const bookmark: Bookmark = {
+    id: uid("bm"),
+    profileId,
+    videoId,
+    videoTitle,
+    categoryIds,
+    createdAt: new Date().toISOString(),
+  };
+  data.bookmarks.push(bookmark);
+  save(data);
+  return bookmark;
+}
+
+export function deleteBookmark(profileId: string, bookmarkId: string): void {
+  const data = load();
+  data.bookmarks = data.bookmarks.filter(
+    (b) => !(b.id === bookmarkId && b.profileId === profileId),
+  );
+  save(data);
+}
+
+/* --------------------------------- History ------------------------------------ */
+
+export function listHistory(profileId: string): WatchHistoryEntry[] {
+  return load()
+    .history.filter((h) => h.profileId === profileId)
+    .sort((a, b) => b.watchedAt.localeCompare(a.watchedAt))
+    .slice(0, 200);
+}
+
+export function recordWatch(
+  profileId: string,
+  videoId: string,
+  videoTitle: string,
+  progressSeconds: number,
+): void {
+  const data = load();
+  const existing = data.history.find(
+    (h) => h.profileId === profileId && h.videoId === videoId,
+  );
+  if (existing) {
+    existing.watchedAt = new Date().toISOString();
+    existing.progressSeconds = Math.max(existing.progressSeconds, progressSeconds);
+  } else {
+    data.history.push({
+      id: uid("hist"),
+      profileId,
+      videoId,
+      videoTitle,
+      watchedAt: new Date().toISOString(),
+      progressSeconds,
+    });
+  }
+  data.history = data.history.slice(-500);
+  save(data);
+}
+
+/* ------------------------------- Search history ------------------------------- */
+
+export function listSearchHistory(profileId: string): SearchHistoryEntry[] {
+  return load()
+    .searchHistory.filter((s) => s.profileId === profileId)
+    .sort((a, b) => b.searchedAt.localeCompare(a.searchedAt))
+    .slice(0, 50);
+}
+
+export function recordSearch(profileId: string, query: string): void {
+  const trimmed = query.trim();
+  if (!trimmed) return;
+  const data = load();
+  const existing = data.searchHistory.find(
+    (s) => s.profileId === profileId && s.query === trimmed,
+  );
+  if (existing) {
+    existing.searchedAt = new Date().toISOString();
+  } else {
+    data.searchHistory.push({
+      id: uid("sh"),
+      profileId,
+      query: trimmed,
+      searchedAt: new Date().toISOString(),
+    });
+  }
+  data.searchHistory = data.searchHistory.slice(-100);
+  save(data);
+}
+
+export function deleteSearchHistory(profileId: string, entryId: string): void {
+  const data = load();
+  data.searchHistory = data.searchHistory.filter(
+    (s) => !(s.id === entryId && s.profileId === profileId),
+  );
+  save(data);
+}
+
+/* ------------------------------ Followed platforms ------------------------------ */
+
+export function listFollowed(profileId: string): string[] {
+  return load()
+    .followed.filter((f) => f.profileId === profileId)
+    .map((f) => f.platformId);
+}
+
+export function toggleFollowPlatform(profileId: string, platformId: string): boolean {
+  const data = load();
+  const index = data.followed.findIndex(
+    (f) => f.profileId === profileId && f.platformId === platformId,
+  );
+  if (index >= 0) {
+    data.followed.splice(index, 1);
+    save(data);
+    return false;
+  }
+  data.followed.push({ profileId, platformId });
+  save(data);
+  return true;
+}
+
+export function isFollowed(profileId: string, platformId: string): boolean {
+  return load().followed.some(
+    (f) => f.profileId === profileId && f.platformId === platformId,
+  );
+}
+
+/* --------------------------------- Recommendations ----------------------------- */
+
+/**
+ * Lightweight recommendation: recent saved/history plus followed platforms.
+ * Not a trained model — labeled as a simple heuristic recommendation.
+ */
+export function recommendations(
+  profileId: string,
+  pool: MediaItem[],
+  followed: string[],
+): MediaItem[] {
+  const savedIds = new Set(listSaved(profileId).map((v) => v.id));
+  const recent = new Set(listHistory(profileId).map((h) => h.videoId));
+  const platformSet = new Set(followed);
+
+  const scored = pool
+    .filter((item) => !savedIds.has(item.id))
+    .map((item) => {
+      let score = 0;
+      if (platformSet.has(item.platformId)) score += 3;
+      if (recent.has(item.id)) score += 2;
+      score += Math.min(item.views ?? 0, 1_000_000) / 1_000_000;
+      return { item, score };
+    })
+    .sort((a, b) => b.score - a.score);
+
+  return scored.slice(0, 20).map((entry) => entry.item);
+}
+
+/** Merge all library data for display/backup. */
+export function exportLibrary(profileId: string) {
+  return {
+    saved: listSaved(profileId),
+    collections: listCollections(profileId),
+    playlists: listPlaylists(profileId),
+    notes: listNotes(profileId),
+    bookmarks: listBookmarks(profileId),
+    history: listHistory(profileId),
+    searchHistory: listSearchHistory(profileId),
+    followed: listFollowed(profileId),
+  };
+}
