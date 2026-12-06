@@ -163,7 +163,7 @@ export function PlatformSidebar({
                     (total === 0 ? (
                       <p className="ml-6 px-2 py-1 text-xs text-muted-foreground">No sovereign countries</p>
                     ) : (
-                      <ul className="ml-4 space-y-px border-l border-sidebar-border pl-2">
+                      <ul className="continent-scroll ml-4 max-h-[320px] space-y-px overflow-y-auto border-l border-sidebar-border pl-2">
                         {countries.map((country) => {
                           const active = country.code === selectedCountry;
                           const count = countryPlatformCount(country.code);
