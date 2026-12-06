@@ -92,7 +92,10 @@ Account → Profiles[] → Workspace instances → Custom Sections → Video URL
 - Shared library: save/unsave, collections, playlists, notes, bookmarks, watch history, search history, followed platforms, heuristic recommendations.
 - **Universal search in the main page**: search lives in the main page (no popup), searches all
   platforms, and shows results inline. Results are paginated — **48 per page**, with the first row
-  showing **6 cards** — so browsing long result sets doesn't require endless scrolling. Clicking a
+  showing **6 cards** (compact, square-ish cards so the dense grid looks balanced) — so browsing
+  long result sets doesn't require endless scrolling. Search uses a higher per-provider limit
+  (`SEARCH_PER_SOURCE_LIMIT = 60`) than feeds (40), so a single keyed provider returns enough
+  results to exceed the 48-per-page threshold and pagination actually appears. Clicking a
   result expands it in-page and plays it through the **built-in video player**. The built-in player
   plays direct/uploaded video files (native `<video>`) and any provider video that allows embedding
   (`<iframe>`); it only falls back to the provider's own site/player when the provider disallows
