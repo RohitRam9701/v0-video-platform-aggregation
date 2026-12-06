@@ -1,0 +1,95 @@
+"use client";
+
+import { useState } from "react";
+import { AlertCircle, RefreshCw } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { PlayerDialog } from "@/components/player-dialog";
+import { SourceChips, describeSourceGaps, summarizeSources } from "@/components/source-chips";
+import { VideoCard } from "@/components/video-card";
+import { useFeed } from "@/hooks/use-feed";
+import type { FeedFilter, MediaItem } from "@/lib/aggregator/types";
+import { cn } from "@/lib/utils";
+
+interface FeedGridProps {
+  countryCode: string;
+  filter: FeedFilter;
+  platformId?: string;
+}
+
+function FeedSkeleton() {
+  return (
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      {Array.from({ length: 4 }, (_, index) => (
+        <div key={index} className="overflow-hidden rounded-xl border border-border bg-card">
+          <Skeleton className="aspect-video w-full" />
+          <div className="space-y-2 p-3">
+            <Skeleton className="h-4 w-full" />
+            <Skeleton className="h-3 w-2/3" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function FeedGrid({ countryCode, filter, platformId }: FeedGridProps) {
+  const [sourceId, setSourceId] = useState<string | null>(null);
+  const [selected, setSelected] = useState<MediaItem | null>(null);
+  const { data, error, isLoading, isValidating, refresh } = useFeed({
+    filter,
+    country: countryCode,
+    platform: platformId,
+  });
+
+  const sources = data?.sources ?? [];
+  const items = data?.items ?? [];
+  const visible = sourceId ? items.filter((item) => item.platformId === sourceId) : items;
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-xs text-muted-foreground">{data ? summarizeSources(sources) : "Loading sources"}</p>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          onClick={() => refresh()}
+          disabled={isValidating}
+          aria-label="Refresh feed"
+        >
+          <RefreshCw className={cn("size-4", isValidating && "animate-spin")} aria-hidden="true" />
+        </Button>
+      </div>
+
+      <SourceChips sources={sources} activeId={sourceId} onSelect={setSourceId} />
+
+      {error && items.length === 0 ? (
+        <div role="alert" className="flex flex-col items-center gap-3 py-10 text-center">
+          <AlertCircle className="size-8 text-destructive/60" aria-hidden="true" />
+          <p className="text-sm font-medium text-foreground">Could not load this feed</p>
+          <p className="text-xs text-muted-foreground">{error.message}</p>
+          <Button variant="outline" size="sm" onClick={() => refresh()}>
+            Try again
+          </Button>
+        </div>
+      ) : isLoading && !data ? (
+        <FeedSkeleton />
+      ) : visible.length === 0 ? (
+        <p className="py-10 text-center text-sm text-muted-foreground">
+          {describeSourceGaps(sources) ?? "No videos returned for this view right now."}
+        </p>
+      ) : (
+        <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          {visible.map((item) => (
+            <li key={item.id}>
+              <VideoCard item={item} onPlay={setSelected} />
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <PlayerDialog item={selected} onOpenChange={(open) => !open && setSelected(null)} />
+    </div>
+  );
+}

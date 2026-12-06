@@ -1,28 +1,30 @@
 import { NextResponse } from "next/server";
-import {
-  searchAllPlatforms,
-  type Video,
-} from "@/lib/video-api";
+import { runSearch } from "@/lib/aggregator/aggregate";
+import { DEFAULT_COUNTRY, isCountryCode } from "@/lib/countries";
+
+const MIN_QUERY_LENGTH = 2;
+const MAX_QUERY_LENGTH = 100;
+const PLATFORM_ID_PATTERN = /^[a-z0-9-]{1,40}$/;
 
 export async function GET(request: Request) {
-  const { searchParams } = new URL(request.url);
-  const query = searchParams.get("q")?.trim();
+  const params = new URL(request.url).searchParams;
+  const query = params.get("q")?.trim() ?? "";
+  const country = params.get("country") ?? DEFAULT_COUNTRY;
+  const platform = params.get("platform");
 
-  if (!query) {
-    return NextResponse.json({ videos: [], error: "Missing query parameter" }, { status: 400 });
+  if (query.length < MIN_QUERY_LENGTH || query.length > MAX_QUERY_LENGTH) {
+    return NextResponse.json(
+      { error: `Search needs ${MIN_QUERY_LENGTH} to ${MAX_QUERY_LENGTH} characters` },
+      { status: 400 },
+    );
+  }
+  if (!isCountryCode(country)) {
+    return NextResponse.json({ error: "Unknown country" }, { status: 400 });
+  }
+  if (platform && !PLATFORM_ID_PATTERN.test(platform)) {
+    return NextResponse.json({ error: "Invalid platform" }, { status: 400 });
   }
 
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 10000);
-
-  let videos: Video[] = [];
-  try {
-    videos = await searchAllPlatforms(query, controller.signal);
-  } catch {
-    // empty results on failure
-  } finally {
-    clearTimeout(timeout);
-  }
-
-  return NextResponse.json({ videos, query });
+  const results = await runSearch(query, country, platform ?? undefined);
+  return NextResponse.json(results);
 }

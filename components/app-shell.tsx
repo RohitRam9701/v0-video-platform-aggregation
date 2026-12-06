@@ -1,53 +1,45 @@
 "use client";
 
-import { useState, useCallback } from "react";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { useCallback, useState } from "react";
+import { Database, Flame, Globe, LayoutGrid, Radio, Tv } from "lucide-react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PlatformSidebar } from "@/components/platform-sidebar";
 import { MainFeed } from "@/components/main-feed";
 import { ShortsSection } from "@/components/shorts-section";
 import { PlatformBrowser } from "@/components/platform-browser";
-import { OriginalPlatform } from "@/components/original-platform";
 import { LiveSection } from "@/components/live-section";
+import { SourcesPanel } from "@/components/sources-panel";
 import { UnifiedSearch } from "@/components/unified-search";
 import { ApiConfigPanel } from "@/components/api-config-panel";
 import { TopBar } from "@/components/top-bar";
+import { DEFAULT_COUNTRY, getCountry } from "@/lib/countries";
 import type { Platform } from "@/lib/platforms";
-import {
-  Flame,
-  Tv,
-  Sparkles,
-  LayoutGrid,
-  Radio,
-} from "lucide-react";
+
+const TAB_TRIGGER_CLASS =
+  "flex items-center gap-2 data-[state=active]:bg-primary/10 data-[state=active]:text-primary";
 
 export function AppShell() {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [activeTab, setActiveTab] = useState("feed");
+  const [country, setCountry] = useState<string>(DEFAULT_COUNTRY);
   const [browsePlatform, setBrowsePlatform] = useState<Platform | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [apiConfigOpen, setApiConfigOpen] = useState(false);
 
-  const handleBrowsePlatform = useCallback((platform: Platform) => {
+  const handleSelectPlatform = useCallback((platform: Platform | null) => {
     setBrowsePlatform(platform);
     setActiveTab("browse");
   }, []);
 
-  const handleOpenInNewTab = useCallback((url: string) => {
-    window.open(url, "_blank", "noopener,noreferrer");
-  }, []);
-
   return (
     <div className="flex h-screen overflow-hidden bg-background">
-      {/* Sidebar */}
       <PlatformSidebar
         isOpen={sidebarOpen}
-        onToggle={() => setSidebarOpen(!sidebarOpen)}
-        onBrowsePlatform={handleBrowsePlatform}
-        onOpenInNewTab={handleOpenInNewTab}
-        activePlatformId={browsePlatform?.id}
+        selectedCountry={country}
+        onSelectCountry={setCountry}
+        onBrowsePlatform={handleSelectPlatform}
       />
 
-      {/* Main content */}
       <div className="flex flex-1 flex-col overflow-hidden">
         <TopBar
           onToggleSidebar={() => setSidebarOpen(!sidebarOpen)}
@@ -56,94 +48,64 @@ export function AppShell() {
           sidebarOpen={sidebarOpen}
         />
 
-        <Tabs
-          value={activeTab}
-          onValueChange={setActiveTab}
-          className="flex flex-1 flex-col overflow-hidden"
-        >
-          <div className="flex items-center border-b border-border bg-card/50 px-4">
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="flex flex-1 flex-col overflow-hidden">
+          <div className="flex items-center gap-3 border-b border-border bg-card/50 px-4">
             <TabsList className="h-11 bg-transparent">
-              <TabsTrigger
-                value="feed"
-                className="flex items-center gap-2 data-[state=active]:bg-primary/10 data-[state=active]:text-primary"
-              >
+              <TabsTrigger value="feed" className={TAB_TRIGGER_CLASS}>
                 <LayoutGrid className="size-4" />
                 <span className="hidden sm:inline">Feed</span>
               </TabsTrigger>
-              <TabsTrigger
-                value="shorts"
-                className="flex items-center gap-2 data-[state=active]:bg-primary/10 data-[state=active]:text-primary"
-              >
+              <TabsTrigger value="shorts" className={TAB_TRIGGER_CLASS}>
                 <Flame className="size-4" />
                 <span className="hidden sm:inline">Shorts</span>
               </TabsTrigger>
-              <TabsTrigger
-                value="live"
-                className="flex items-center gap-2 data-[state=active]:bg-primary/10 data-[state=active]:text-primary"
-              >
+              <TabsTrigger value="live" className={TAB_TRIGGER_CLASS}>
                 <Radio className="size-4" />
                 <span className="hidden sm:inline">Live</span>
               </TabsTrigger>
-              <TabsTrigger
-                value="browse"
-                className="flex items-center gap-2 data-[state=active]:bg-primary/10 data-[state=active]:text-primary"
-              >
+              <TabsTrigger value="browse" className={TAB_TRIGGER_CLASS}>
                 <Tv className="size-4" />
-                <span className="hidden sm:inline">Browse</span>
+                <span className="hidden sm:inline">Platforms</span>
               </TabsTrigger>
-              <TabsTrigger
-                value="omnivid"
-                className="flex items-center gap-2 data-[state=active]:bg-primary/10 data-[state=active]:text-primary"
-              >
-                <Sparkles className="size-4" />
-                <span className="hidden sm:inline">OmniVid</span>
+              <TabsTrigger value="sources" className={TAB_TRIGGER_CLASS}>
+                <Database className="size-4" />
+                <span className="hidden sm:inline">Sources</span>
               </TabsTrigger>
             </TabsList>
 
-            {browsePlatform && activeTab === "browse" && (
-              <div className="ml-auto flex items-center gap-2">
-                <div
-                  className="size-2 rounded-full"
-                  style={{ backgroundColor: browsePlatform.color }}
-                />
-                <span className="text-sm font-medium text-foreground">
+            <div className="ml-auto flex items-center gap-3">
+              {browsePlatform && activeTab === "browse" && (
+                <span className="flex items-center gap-2 text-sm font-medium text-foreground">
+                  <span className="size-2 rounded-full" style={{ backgroundColor: browsePlatform.color }} aria-hidden="true" />
                   {browsePlatform.name}
                 </span>
-                <button
-                  onClick={() => handleOpenInNewTab(browsePlatform.url)}
-                  className="ml-2 text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
-                >
-                  Open in new tab
-                </button>
-              </div>
-            )}
+              )}
+              <span className="flex items-center gap-2 text-sm text-muted-foreground" aria-label={`Showing ${getCountry(country).name}`}>
+                <Globe className="size-3.5" aria-hidden="true" />
+                {getCountry(country).name}
+              </span>
+            </div>
           </div>
 
           <TabsContent value="feed" className="flex-1 overflow-auto">
-            <MainFeed onBrowsePlatform={handleBrowsePlatform} />
+            <MainFeed country={country} onBrowsePlatform={handleSelectPlatform} />
           </TabsContent>
           <TabsContent value="shorts" className="flex-1 overflow-hidden">
-            <ShortsSection />
+            <ShortsSection country={country} />
           </TabsContent>
-          <TabsContent value="live" className="flex-1 overflow-hidden">
-            <LiveSection />
+          <TabsContent value="live" className="flex-1 overflow-auto">
+            <LiveSection country={country} />
           </TabsContent>
           <TabsContent value="browse" className="flex-1 overflow-hidden">
-            <PlatformBrowser
-              platform={browsePlatform}
-              onSelectPlatform={handleBrowsePlatform}
-            />
+            <PlatformBrowser platform={browsePlatform} onSelectPlatform={handleSelectPlatform} country={country} />
           </TabsContent>
-          <TabsContent value="omnivid" className="flex-1 overflow-auto">
-            <OriginalPlatform />
+          <TabsContent value="sources" className="flex-1 overflow-auto">
+            <SourcesPanel />
           </TabsContent>
         </Tabs>
       </div>
 
-      {/* Search overlay */}
-      <UnifiedSearch open={searchOpen} onOpenChange={setSearchOpen} />
-
-      {/* API Config panel */}
+      <UnifiedSearch open={searchOpen} onOpenChange={setSearchOpen} country={country} />
       <ApiConfigPanel open={apiConfigOpen} onOpenChange={setApiConfigOpen} />
     </div>
   );

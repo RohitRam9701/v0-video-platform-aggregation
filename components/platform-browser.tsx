@@ -1,282 +1,190 @@
 "use client";
 
 import { useState } from "react";
+import { ArrowLeft, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
+import { FeedGrid } from "@/components/feed-grid";
 import {
-  platforms,
   categories,
+  platforms,
+  readableColor,
   regions,
   type Platform,
   type PlatformCategory,
   type PlatformRegion,
 } from "@/lib/platforms";
-import {
-  ExternalLink,
-  Globe,
-  RefreshCw,
-  ArrowLeft,
-  Monitor,
-  Info,
-  Zap,
-} from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface PlatformBrowserProps {
   platform: Platform | null;
-  onSelectPlatform: (platform: Platform) => void;
+  onSelectPlatform: (platform: Platform | null) => void;
+  country: string;
 }
 
-export function PlatformBrowser({
-  platform,
-  onSelectPlatform,
-}: PlatformBrowserProps) {
-  const [categoryFilter, setCategoryFilter] = useState<PlatformCategory>("all");
-  const [regionFilter, setRegionFilter] = useState<PlatformRegion | null>(null);
-  const [iframeKey, setIframeKey] = useState(0);
-  const [showInfo, setShowInfo] = useState(false);
-
+export function PlatformBrowser({ platform, onSelectPlatform, country }: PlatformBrowserProps) {
   if (!platform) {
-    // Platform selection grid
-    const filtered = platforms.filter((p) => {
-      if (categoryFilter !== "all" && !p.category.includes(categoryFilter))
-        return false;
-      if (regionFilter && p.region !== regionFilter) return false;
-      return true;
-    });
+    return <PlatformDirectory onSelectPlatform={onSelectPlatform} />;
+  }
 
+  const backButton = (
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon-sm"
+      onClick={() => onSelectPlatform(null)}
+      aria-label="Back to all platforms"
+    >
+      <ArrowLeft className="size-4" />
+    </Button>
+  );
+
+  if (platform.access === "link") {
     return (
       <div className="flex h-full flex-col">
-        <div className="border-b border-border p-4">
-          <h2 className="mb-3 text-lg font-semibold text-foreground">
-            Browse Video Platforms
-          </h2>
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-medium text-muted-foreground">
-              Category:
-            </span>
-            {categories.map((cat) => (
-              <Button
-                key={cat.value}
-                variant={categoryFilter === cat.value ? "default" : "outline"}
-                size="sm"
-                onClick={() => setCategoryFilter(cat.value)}
-              >
-                {cat.label}
-              </Button>
-            ))}
-            <div className="mx-2 h-5 w-px bg-border" />
-            <span className="text-xs font-medium text-muted-foreground">
-              Region:
-            </span>
-            <Button
-              variant={regionFilter === null ? "secondary" : "outline"}
-              size="sm"
-              onClick={() => setRegionFilter(null)}
-            >
-              All
-            </Button>
-            {regions.map((r) => (
-              <Button
-                key={r.value}
-                variant={regionFilter === r.value ? "secondary" : "outline"}
-                size="sm"
-                onClick={() =>
-                  setRegionFilter(regionFilter === r.value ? null : r.value)
-                }
-              >
-                {r.label}
-              </Button>
-            ))}
-          </div>
+        <div className="flex items-center gap-3 border-b border-border px-4 py-3">{backButton}</div>
+        <div className="flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center">
+          <span
+            className="flex size-16 items-center justify-center rounded-2xl text-lg font-bold"
+            style={{ backgroundColor: `${platform.color}26`, color: readableColor(platform.color) }}
+            aria-hidden="true"
+          >
+            {platform.icon}
+          </span>
+          <h2 className="text-lg font-semibold text-foreground">{platform.name}</h2>
+          <p className="max-w-md text-sm text-muted-foreground">
+            {platform.description} {platform.accessNote}
+          </p>
+          <Button asChild className="gap-2">
+            <a href={platform.url} target="_blank" rel="noopener noreferrer">
+              Open on {platform.name}
+              <ExternalLink className="size-4" aria-hidden="true" />
+            </a>
+          </Button>
         </div>
-
-        <ScrollArea className="flex-1">
-          <div className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {filtered.map((p) => (
-              <button
-                key={p.id}
-                onClick={() => onSelectPlatform(p)}
-                className="group flex flex-col items-start gap-3 rounded-xl border border-border bg-card p-4 text-left transition-all hover:border-primary/30 hover:shadow-lg hover:shadow-primary/5"
-              >
-                <div className="flex w-full items-center justify-between">
-                  <div
-                    className="flex size-10 items-center justify-center rounded-lg text-sm font-bold"
-                    style={{
-                      backgroundColor: p.color + "20",
-                      color: p.color === "#010101" || p.color === "#000000" || p.color === "#252525" || p.color === "#1D1D1B" ? "#888" : p.color,
-                    }}
-                  >
-                    {p.icon}
-                  </div>
-                  <ExternalLink className="size-4 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
-                </div>
-                <div>
-                  <h3 className="font-semibold text-foreground">{p.name}</h3>
-                  <p className="text-xs text-muted-foreground">{p.country}</p>
-                </div>
-                <p className="line-clamp-2 text-xs text-muted-foreground/80">
-                  {p.description}
-                </p>
-                <div className="flex flex-wrap gap-1">
-                  {p.category.map((cat) => (
-                    <Badge key={cat} variant="secondary" className="text-[10px]">
-                      {cat}
-                    </Badge>
-                  ))}
-                </div>
-                <div className="flex items-center gap-1 text-[10px] text-muted-foreground">
-                  <Zap className="size-3" />
-                  {p.apiFeatures.length} API features
-                </div>
-              </button>
-            ))}
-          </div>
-        </ScrollArea>
       </div>
     );
   }
 
-  // Iframe browser view
   return (
     <div className="flex h-full flex-col">
-      {/* Browser toolbar */}
-      <div className="flex items-center gap-2 border-b border-border bg-card/50 px-4 py-2">
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          onClick={() => onSelectPlatform(null as unknown as Platform)}
-          aria-label="Back to platform list"
-        >
-          <ArrowLeft className="size-4" />
-        </Button>
-
-        <div className="flex items-center gap-2 rounded-lg border border-border bg-background px-3 py-1.5 flex-1 max-w-2xl">
-          <Globe className="size-3.5 text-muted-foreground" />
-          <span className="truncate text-sm text-muted-foreground">
-            {platform.url}
-          </span>
-          <div
-            className="ml-auto size-2 rounded-full"
-            style={{ backgroundColor: platform.color }}
-          />
+      <div className="flex items-center gap-3 border-b border-border px-4 py-3">
+        {backButton}
+        <div className="min-w-0 flex-1">
+          <h2 className="truncate text-sm font-semibold text-foreground">{platform.name}</h2>
+          <p className="truncate text-xs text-muted-foreground">{platform.accessNote}</p>
         </div>
+        <Button asChild variant="outline" size="sm" className="gap-1.5">
+          <a href={platform.url} target="_blank" rel="noopener noreferrer">
+            Open site
+            <ExternalLink className="size-3.5" aria-hidden="true" />
+          </a>
+        </Button>
+      </div>
+      <div className="min-h-0 flex-1 overflow-auto">
+        <div className="p-4 lg:p-6">
+          <FeedGrid key={platform.id} countryCode={country} filter="trending" platformId={platform.id} />
+        </div>
+      </div>
+    </div>
+  );
+}
 
-        <div className="flex items-center gap-1">
+interface PlatformDirectoryProps {
+  onSelectPlatform: (platform: Platform) => void;
+}
+
+function PlatformDirectory({ onSelectPlatform }: PlatformDirectoryProps) {
+  const [category, setCategory] = useState<PlatformCategory>("all");
+  const [region, setRegion] = useState<PlatformRegion | "all">("all");
+
+  const visible = platforms.filter(
+    (platform) =>
+      (category === "all" || platform.category.includes(category)) &&
+      (region === "all" || platform.region === region),
+  );
+  const apiCount = visible.filter((platform) => platform.access === "api").length;
+
+  return (
+    <div className="flex h-full flex-col">
+      <div className="space-y-3 border-b border-border px-4 py-3">
+        <div className="flex flex-wrap items-center gap-2">
+          {categories.map((option) => (
+            <Button
+              key={option.value}
+              type="button"
+              size="sm"
+              variant={category === option.value ? "default" : "outline"}
+              className="h-7 text-xs"
+              aria-pressed={category === option.value}
+              onClick={() => setCategory(option.value)}
+            >
+              {option.label}
+            </Button>
+          ))}
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
           <Button
-            variant="ghost"
-            size="icon-sm"
-            onClick={() => setIframeKey((k) => k + 1)}
-            aria-label="Refresh"
+            type="button"
+            size="sm"
+            variant={region === "all" ? "secondary" : "ghost"}
+            className="h-7 text-xs"
+            aria-pressed={region === "all"}
+            onClick={() => setRegion("all")}
           >
-            <RefreshCw className="size-4" />
+            All regions
           </Button>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            onClick={() => setShowInfo(!showInfo)}
-            aria-label="Platform info"
-          >
-            <Info className="size-4" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            onClick={() =>
-              window.open(platform.url, "_blank", "noopener,noreferrer")
-            }
-            aria-label="Open in new tab"
-          >
-            <ExternalLink className="size-4" />
-          </Button>
+          {regions.map((option) => (
+            <Button
+              key={option.value}
+              type="button"
+              size="sm"
+              variant={region === option.value ? "secondary" : "ghost"}
+              className="h-7 text-xs"
+              aria-pressed={region === option.value}
+              onClick={() => setRegion(option.value)}
+            >
+              {option.label}
+            </Button>
+          ))}
         </div>
       </div>
 
-      {/* Info panel */}
-      {showInfo && (
-        <div className="border-b border-border bg-card/80 px-4 py-3">
-          <div className="flex items-start gap-4">
-            <div
-              className="flex size-12 shrink-0 items-center justify-center rounded-lg text-lg font-bold"
-              style={{
-                backgroundColor: platform.color + "20",
-                color: platform.color === "#010101" || platform.color === "#000000" ? "#888" : platform.color,
-              }}
-            >
-              {platform.icon}
-            </div>
-            <div className="flex-1">
-              <h3 className="font-semibold text-foreground">{platform.name}</h3>
-              <p className="mb-2 text-xs text-muted-foreground">
-                {platform.description}
-              </p>
-              <div className="flex flex-wrap gap-1">
-                {platform.apiFeatures.map((feat) => (
-                  <Badge key={feat} variant="outline" className="text-[10px]">
-                    {feat}
-                  </Badge>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Iframe */}
-      <div className="relative flex-1">
-        {platform.embedSupported ? (
-          <iframe
-            key={iframeKey}
-            src={platform.url}
-            className="size-full border-0"
-            title={`${platform.name} embedded view`}
-            sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-popups-to-escape-sandbox"
-            referrerPolicy="no-referrer"
-          />
-        ) : (
-          <div className="flex h-full flex-col items-center justify-center gap-4 p-8">
-            <div
-              className="flex size-20 items-center justify-center rounded-2xl text-2xl font-bold"
-              style={{
-                backgroundColor: platform.color + "20",
-                color: platform.color === "#010101" || platform.color === "#000000" ? "#888" : platform.color,
-              }}
-            >
-              {platform.icon}
-            </div>
-            <h3 className="text-lg font-semibold text-foreground">
-              {platform.name}
-            </h3>
-            <p className="max-w-md text-center text-sm text-muted-foreground">
-              This platform does not support inline embedding. You can open it in
-              a new tab to browse their content directly.
-            </p>
-            <Button
-              onClick={() =>
-                window.open(platform.url, "_blank", "noopener,noreferrer")
-              }
-              className="gap-2"
-            >
-              <ExternalLink className="size-4" />
-              Open {platform.name} in New Tab
-            </Button>
-            {platform.apiFeatures.length > 0 && (
-              <div className="mt-4">
-                <p className="mb-2 text-center text-xs font-medium text-muted-foreground">
-                  Available API Features
-                </p>
-                <div className="flex flex-wrap justify-center gap-1">
-                  {platform.apiFeatures.map((feat) => (
-                    <Badge key={feat} variant="outline" className="text-[10px]">
-                      {feat}
-                    </Badge>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-        )}
+      <div className="min-h-0 flex-1 overflow-auto p-4">
+        <p className="mb-4 text-xs text-muted-foreground">
+          {visible.length} platforms · {apiCount} with live API feeds
+        </p>
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {visible.map((platform) => (
+            <li key={platform.id}>
+              <button
+                type="button"
+                onClick={() => onSelectPlatform(platform)}
+                className="flex w-full items-start gap-3 rounded-xl border border-border bg-card p-4 text-left transition-colors hover:border-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <span
+                  className="flex size-10 shrink-0 items-center justify-center rounded-lg text-xs font-bold"
+                  style={{ backgroundColor: `${platform.color}26`, color: readableColor(platform.color) }}
+                  aria-hidden="true"
+                >
+                  {platform.icon}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-medium text-foreground">{platform.name}</span>
+                  <span className="mt-0.5 block text-xs text-muted-foreground">{platform.country}</span>
+                  <span className="mt-2 line-clamp-2 block text-xs text-muted-foreground">{platform.description}</span>
+                  <span
+                    className={cn(
+                      "mt-3 inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold",
+                      platform.access === "api" ? "bg-primary/15 text-primary" : "bg-muted text-muted-foreground",
+                    )}
+                  >
+                    {platform.access === "api" ? "Live API feed" : "Opens on site"}
+                  </span>
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
       </div>
     </div>
   );
