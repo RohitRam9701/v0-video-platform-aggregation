@@ -60,7 +60,7 @@ export function InlinePlayer({ video, onBack }: InlinePlayerProps) {
 
       {/* Player body */}
       <div className="flex flex-1 flex-col overflow-hidden">
-        <div className="relative flex aspect-video w-full shrink-0 items-center justify-center overflow-hidden bg-muted">
+        <div className="relative flex aspect-video w-full max-h-[55vh] shrink-0 items-center justify-center overflow-hidden bg-muted">
           <VideoStage video={video} />
         </div>
 
