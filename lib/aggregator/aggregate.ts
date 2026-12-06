@@ -1,4 +1,4 @@
-import { getCountry, type CountryCode, type CountryConfig } from "@/lib/countries";
+import { GLOBAL_CODE, getCountry, type CountryCode, type CountryConfig } from "@/lib/countries";
 import { ProviderError } from "./http";
 import { PROVIDERS } from "./providers";
 import { supportsCountry, type Provider } from "./providers/base";
@@ -36,6 +36,17 @@ function describeError(error: unknown): string {
   return "Request failed";
 }
 
+/** A country feed only runs on APIs that filter by country or list that country explicitly. */
+function coversCountry(provider: Provider, country: CountryConfig): boolean {
+  if (country.code === GLOBAL_CODE) return supportsCountry(provider, GLOBAL_CODE);
+  if (provider.countryAware) return true;
+  return provider.countries !== "all" && provider.countries.includes(country.code);
+}
+
+function unavailableMessage(country: CountryConfig): string {
+  return country.code === GLOBAL_CODE ? "Not available globally" : `Global only. No ${country.name} filter.`;
+}
+
 /** Runs one provider and converts every outcome, including skips, into an honest status. */
 async function runSource(
   provider: Provider,
@@ -44,10 +55,10 @@ async function runSource(
 ): Promise<SourceOutcome> {
   const base = { platformId: provider.id, name: provider.name };
 
-  if (!supportsCountry(provider, country.code)) {
+  if (!coversCountry(provider, country)) {
     return {
       items: [],
-      status: { ...base, state: "unsupported", count: 0, message: `Not available for ${country.name}` },
+      status: { ...base, state: "unsupported", count: 0, message: unavailableMessage(country) },
     };
   }
 

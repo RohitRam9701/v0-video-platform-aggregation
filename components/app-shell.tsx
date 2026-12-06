@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { Database, Flame, LayoutGrid, Radio, Tv } from "lucide-react";
+import { Database, Flame, Globe, LayoutGrid, Radio, Tv } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PlatformSidebar } from "@/components/platform-sidebar";
 import { MainFeed } from "@/components/main-feed";
@@ -11,9 +11,8 @@ import { LiveSection } from "@/components/live-section";
 import { SourcesPanel } from "@/components/sources-panel";
 import { UnifiedSearch } from "@/components/unified-search";
 import { ApiConfigPanel } from "@/components/api-config-panel";
-import { CountrySelect } from "@/components/country-select";
 import { TopBar } from "@/components/top-bar";
-import { DEFAULT_COUNTRY } from "@/lib/countries";
+import { DEFAULT_COUNTRY, getCountry } from "@/lib/countries";
 import type { Platform } from "@/lib/platforms";
 
 const TAB_TRIGGER_CLASS =
@@ -32,18 +31,13 @@ export function AppShell() {
     setActiveTab("browse");
   }, []);
 
-  const handleOpenInNewTab = useCallback((url: string) => {
-    window.open(url, "_blank", "noopener,noreferrer");
-  }, []);
-
   return (
     <div className="flex h-screen overflow-hidden bg-background">
       <PlatformSidebar
         isOpen={sidebarOpen}
-        onToggle={() => setSidebarOpen(!sidebarOpen)}
+        selectedCountry={country}
+        onSelectCountry={setCountry}
         onBrowsePlatform={handleSelectPlatform}
-        onOpenInNewTab={handleOpenInNewTab}
-        activePlatformId={browsePlatform?.id}
       />
 
       <div className="flex flex-1 flex-col overflow-hidden">
@@ -86,12 +80,15 @@ export function AppShell() {
                   {browsePlatform.name}
                 </span>
               )}
-              <CountrySelect value={country} onValueChange={setCountry} />
+              <span className="flex items-center gap-2 text-sm text-muted-foreground" aria-label={`Showing ${getCountry(country).name}`}>
+                <Globe className="size-3.5" aria-hidden="true" />
+                {getCountry(country).name}
+              </span>
             </div>
           </div>
 
           <TabsContent value="feed" className="flex-1 overflow-auto">
-            <MainFeed country={country} />
+            <MainFeed country={country} onBrowsePlatform={handleSelectPlatform} />
           </TabsContent>
           <TabsContent value="shorts" className="flex-1 overflow-hidden">
             <ShortsSection country={country} />

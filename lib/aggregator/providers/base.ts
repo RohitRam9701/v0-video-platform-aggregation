@@ -10,6 +10,8 @@ export interface Provider {
   requiredEnv: readonly string[];
   feeds: readonly FeedFilter[];
   countries: "all" | readonly CountryCode[];
+  /** True when the API filters results by country, so country feeds are real regional results. */
+  countryAware?: boolean;
   fetchFeed?: (filter: FeedFilter, country: CountryConfig) => Promise<MediaItem[]>;
   fetchSearch?: (query: string, country: CountryConfig) => Promise<MediaItem[]>;
 }

@@ -1,267 +1,205 @@
 "use client";
 
 import { useState } from "react";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
+import { ChevronDown, ChevronRight, Globe, Search } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { PlatformMark, openScopePlatform } from "@/components/platform-mark";
 import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
-import {
-  platforms,
-  regions,
-  categories,
-  type Platform,
-  type PlatformRegion,
-  type PlatformCategory,
-} from "@/lib/platforms";
-import {
-  Search,
-  ExternalLink,
-  Globe,
-  ChevronDown,
-  ChevronRight,
-  Monitor,
-  Tv,
-  Play,
-  Radio,
-} from "lucide-react";
+  CONTINENTS,
+  COUNTRIES,
+  GLOBAL_CODE,
+  countriesInContinent,
+  getCountry,
+  type ContinentId,
+} from "@/lib/countries";
+import { ACCESS_LABEL, countryPlatformCount, platformsForScope } from "@/lib/country-platforms";
+import type { Platform } from "@/lib/platforms";
 import { cn } from "@/lib/utils";
 
 interface PlatformSidebarProps {
   isOpen: boolean;
-  onToggle: () => void;
+  selectedCountry: string;
+  onSelectCountry: (code: string) => void;
   onBrowsePlatform: (platform: Platform) => void;
-  onOpenInNewTab: (url: string) => void;
-  activePlatformId?: string;
 }
+
+const ROW_BASE = "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm transition-colors";
+const ROW_IDLE = "text-sidebar-foreground hover:bg-sidebar-accent";
+const ROW_ACTIVE = "bg-sidebar-primary/10 font-medium text-sidebar-primary";
 
 export function PlatformSidebar({
   isOpen,
+  selectedCountry,
+  onSelectCountry,
   onBrowsePlatform,
-  onOpenInNewTab,
-  activePlatformId,
 }: PlatformSidebarProps) {
-  const [search, setSearch] = useState("");
-  const [expandedRegions, setExpandedRegions] = useState<Set<string>>(
-    new Set(["india", "global"])
-  );
-  const [categoryFilter, setCategoryFilter] = useState<PlatformCategory | "all">("all");
-
-  const filteredPlatforms = platforms.filter((p) => {
-    const matchesSearch =
-      p.name.toLowerCase().includes(search.toLowerCase()) ||
-      p.country.toLowerCase().includes(search.toLowerCase());
-    const matchesCategory =
-      categoryFilter === "all" || p.category.includes(categoryFilter as Platform["category"][number]);
-    return matchesSearch && matchesCategory;
+  const [query, setQuery] = useState("");
+  const [openContinents, setOpenContinents] = useState<Set<ContinentId>>(() => {
+    const initial = getCountry(selectedCountry).continent;
+    return new Set(initial ? [initial] : []);
   });
-
-  const toggleRegion = (region: string) => {
-    const next = new Set(expandedRegions);
-    if (next.has(region)) {
-      next.delete(region);
-    } else {
-      next.add(region);
-    }
-    setExpandedRegions(next);
-  };
-
-  const groupedPlatforms = regions.map((region) => ({
-    ...region,
-    platforms: filteredPlatforms.filter((p) => p.region === region.value),
-  }));
 
   if (!isOpen) return null;
 
-  const categoryIcons: Record<string, typeof Play> = {
-    all: Tv,
-    "long-form": Play,
-    "short-form": Radio,
-    live: Radio,
+  const needle = query.trim().toLowerCase();
+  const scope = getCountry(selectedCountry);
+  const scopePlatforms = platformsForScope(scope.code);
+
+  const groups = CONTINENTS.map((continent) => ({
+    continent,
+    total: countriesInContinent(continent.id).length,
+    countries: countriesInContinent(continent.id).filter((country) =>
+      country.name.toLowerCase().includes(needle),
+    ),
+  })).filter((group) => !needle || group.countries.length > 0);
+
+  const toggleContinent = (id: ContinentId) => {
+    setOpenContinents((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
   };
 
   return (
-    <aside className="flex w-72 flex-col border-r border-sidebar-border bg-sidebar lg:w-80">
-      {/* Header */}
+    <aside className="flex w-72 flex-col border-r border-sidebar-border bg-sidebar lg:w-80" aria-label="Regions and platforms">
       <div className="flex items-center gap-2 border-b border-sidebar-border px-4 py-3">
-        <Globe className="size-4 text-sidebar-primary" />
-        <span className="text-sm font-semibold text-sidebar-foreground">
-          Video Platforms
-        </span>
-        <Badge variant="secondary" className="ml-auto text-[10px] font-mono">
-          {platforms.length}
+        <Globe className="size-4 text-sidebar-primary" aria-hidden="true" />
+        <span className="text-sm font-semibold text-sidebar-foreground">Regions</span>
+        <Badge variant="secondary" className="ml-auto font-mono text-[10px]">
+          {COUNTRIES.length}
         </Badge>
       </div>
 
-      {/* Search */}
       <div className="px-3 pt-3 pb-2">
         <div className="relative">
-          <Search className="absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+          <Search className="absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
           <Input
-            placeholder="Search platforms..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="h-8 bg-sidebar-accent pl-8 text-sm border-sidebar-border"
+            aria-label="Search countries"
+            placeholder="Search countries..."
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            className="h-8 border-sidebar-border bg-sidebar-accent pl-8 text-sm"
           />
         </div>
       </div>
 
-      {/* Category filter */}
-      <div className="flex items-center gap-1 px-3 pb-2">
-        {categories.map((cat) => (
-          <Button
-            key={cat.value}
-            variant={categoryFilter === cat.value ? "secondary" : "ghost"}
-            size="sm"
-            className="h-6 text-[10px] px-2"
-            onClick={() => setCategoryFilter(cat.value)}
-          >
-            {cat.label}
-          </Button>
-        ))}
-      </div>
-
-      {/* Platform list */}
       <ScrollArea className="flex-1">
         <div className="px-2 pb-4">
-          {groupedPlatforms.map(
-            (group) =>
-              group.platforms.length > 0 && (
-                <div key={group.value} className="mb-1">
+          <button
+            type="button"
+            aria-pressed={scope.code === GLOBAL_CODE}
+            onClick={() => onSelectCountry(GLOBAL_CODE)}
+            className={cn(ROW_BASE, "mb-1", scope.code === GLOBAL_CODE ? ROW_ACTIVE : ROW_IDLE)}
+          >
+            <Globe className="size-4 shrink-0" aria-hidden="true" />
+            <span>Global</span>
+            <span className="ml-auto text-[10px] text-muted-foreground">Worldwide</span>
+          </button>
+
+          <section aria-labelledby="scope-platforms-heading" className="my-3 rounded-lg border border-sidebar-border bg-sidebar-accent/40">
+            <div className="flex items-center gap-2 px-3 pt-2.5 pb-1.5">
+              <h3 id="scope-platforms-heading" className="text-xs font-semibold text-sidebar-foreground">
+                {scope.code === GLOBAL_CODE ? "Global platforms" : `Platforms in ${scope.name}`}
+              </h3>
+              <Badge variant="secondary" className="ml-auto font-mono text-[10px]">
+                {scopePlatforms.length}
+              </Badge>
+            </div>
+
+            {scopePlatforms.length === 0 ? (
+              <p className="px-3 pb-3 text-xs leading-relaxed text-muted-foreground">
+                No platforms are listed for {scope.name} yet.
+              </p>
+            ) : (
+              <ul className="max-h-60 space-y-px overflow-y-auto px-1.5 pb-2">
+                {scopePlatforms.map((entry) => (
+                  <li key={entry.name}>
+                    <button
+                      type="button"
+                      aria-label={`${entry.access === "api" ? "Browse" : "Open"} ${entry.name}`}
+                      onClick={() => openScopePlatform(entry, onBrowsePlatform)}
+                      className={cn(ROW_BASE, ROW_IDLE)}
+                    >
+                      <PlatformMark entry={entry} />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-medium">{entry.name}</span>
+                        <span className="block text-[10px] text-muted-foreground">{ACCESS_LABEL[entry.access]}</span>
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          <nav aria-label="Continents and countries">
+            <p className="px-2 pt-1 pb-1.5 text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
+              Continents
+            </p>
+            {groups.map(({ continent, total, countries }) => {
+              const expanded = needle ? true : openContinents.has(continent.id);
+              return (
+                <div key={continent.id} className="mb-0.5">
                   <button
-                    onClick={() => toggleRegion(group.value)}
-                    className="flex w-full items-center gap-1.5 rounded-md px-2 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground"
+                    type="button"
+                    aria-expanded={expanded}
+                    onClick={() => toggleContinent(continent.id)}
+                    className={cn(ROW_BASE, ROW_IDLE, "font-medium")}
                   >
-                    {expandedRegions.has(group.value) ? (
-                      <ChevronDown className="size-3" />
+                    {expanded ? (
+                      <ChevronDown className="size-3.5 shrink-0" aria-hidden="true" />
                     ) : (
-                      <ChevronRight className="size-3" />
+                      <ChevronRight className="size-3.5 shrink-0" aria-hidden="true" />
                     )}
-                    {group.label}
-                    <span className="ml-auto text-[9px] font-normal opacity-60">
-                      {group.platforms.length}
-                    </span>
+                    <span>{continent.name}</span>
+                    <span className="ml-auto text-[10px] text-muted-foreground">{total}</span>
                   </button>
 
-                  {expandedRegions.has(group.value) && (
-                    <div className="mt-0.5 space-y-px">
-                      {group.platforms.map((platform) => (
-                        <PlatformItem
-                          key={platform.id}
-                          platform={platform}
-                          isActive={activePlatformId === platform.id}
-                          onBrowse={() => onBrowsePlatform(platform)}
-                          onOpenNew={() => onOpenInNewTab(platform.url)}
-                        />
-                      ))}
-                    </div>
-                  )}
+                  {expanded &&
+                    (total === 0 ? (
+                      <p className="ml-6 px-2 py-1 text-xs text-muted-foreground">No sovereign countries</p>
+                    ) : (
+                      <ul className="ml-4 space-y-px border-l border-sidebar-border pl-2">
+                        {countries.map((country) => {
+                          const active = country.code === selectedCountry;
+                          const count = countryPlatformCount(country.code);
+                          return (
+                            <li key={country.code}>
+                              <button
+                                type="button"
+                                aria-current={active ? "true" : undefined}
+                                onClick={() => onSelectCountry(country.code)}
+                                className={cn(ROW_BASE, "py-1", active ? ROW_ACTIVE : ROW_IDLE)}
+                              >
+                                <span className="truncate">{country.name}</span>
+                                {count > 0 && (
+                                  <span className="ml-auto shrink-0 text-[10px] text-muted-foreground">{count}</span>
+                                )}
+                              </button>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    ))}
                 </div>
-              )
-          )}
+              );
+            })}
+            {groups.length === 0 && (
+              <p className="px-2 py-4 text-xs text-muted-foreground">No countries match {`"${query}"`}.</p>
+            )}
+          </nav>
         </div>
       </ScrollArea>
 
-      {/* Footer */}
       <div className="border-t border-sidebar-border px-3 py-2">
-        <p className="text-[10px] text-muted-foreground text-center leading-relaxed">
-          {filteredPlatforms.length} platforms from {new Set(filteredPlatforms.map(p => p.country)).size} countries
+        <p className="text-center text-[10px] leading-relaxed text-muted-foreground">
+          {COUNTRIES.length} countries across {CONTINENTS.length} continents
         </p>
       </div>
     </aside>
-  );
-}
-
-function PlatformItem({
-  platform,
-  isActive,
-  onBrowse,
-  onOpenNew,
-}: {
-  platform: Platform;
-  isActive: boolean;
-  onBrowse: () => void;
-  onOpenNew: () => void;
-}) {
-  const hasLive = platform.category.includes("live");
-
-  return (
-    <div
-      className={cn(
-        "group flex items-center gap-2 rounded-md px-2 py-1.5 transition-colors",
-        isActive
-          ? "bg-sidebar-primary/10 text-sidebar-primary"
-          : "text-sidebar-foreground hover:bg-sidebar-accent"
-      )}
-    >
-      <button
-        onClick={onBrowse}
-        className="flex flex-1 items-center gap-2 text-left"
-      >
-        <div
-          className="flex size-7 shrink-0 items-center justify-center rounded-md text-[10px] font-bold transition-transform group-hover:scale-105"
-          style={{
-            backgroundColor: platform.color + "20",
-            color:
-              platform.color === "#010101" ||
-              platform.color === "#000000" ||
-              platform.color === "#252525" ||
-              platform.color === "#1D1D1B"
-                ? "#888"
-                : platform.color,
-          }}
-        >
-          {platform.icon}
-        </div>
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-1.5">
-            <span className="truncate text-sm font-medium">{platform.name}</span>
-            {hasLive && (
-              <div className="size-1 rounded-full bg-destructive shrink-0 animate-pulse" />
-            )}
-          </div>
-          <div className="flex items-center gap-1 text-[10px] text-muted-foreground">
-            <span className="truncate">{platform.country}</span>
-            <span className="opacity-40">|</span>
-            <span>{platform.access === "api" ? "Live API" : "Opens on site"}</span>
-          </div>
-        </div>
-      </button>
-
-      <div className="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100">
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              className="size-6"
-              onClick={onBrowse}
-              aria-label={`Browse ${platform.name}`}
-            >
-              <Monitor className="size-3" />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent side="right">Browse platform</TooltipContent>
-        </Tooltip>
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              className="size-6"
-              onClick={onOpenNew}
-              aria-label={`Open ${platform.name} in new tab`}
-            >
-              <ExternalLink className="size-3" />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent side="right">Open in new tab</TooltipContent>
-        </Tooltip>
-      </div>
-    </div>
   );
 }

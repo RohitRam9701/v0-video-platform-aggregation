@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ArrowLeft, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { MainFeed } from "@/components/main-feed";
+import { FeedGrid } from "@/components/feed-grid";
 import {
   categories,
   platforms,
@@ -81,7 +81,9 @@ export function PlatformBrowser({ platform, onSelectPlatform, country }: Platfor
         </Button>
       </div>
       <div className="min-h-0 flex-1 overflow-auto">
-        <MainFeed key={platform.id} country={country} platformId={platform.id} />
+        <div className="p-4 lg:p-6">
+          <FeedGrid key={platform.id} countryCode={country} filter="trending" platformId={platform.id} />
+        </div>
       </div>
     </div>
   );

@@ -71,6 +71,7 @@ export const dailymotionProvider: Provider = {
   requiredEnv: [],
   feeds: ["trending", "latest", "popular"],
   countries: "all",
+  countryAware: true,
   fetchFeed: async (filter, country) => {
     const sort = sortFor(filter);
     return sort ? list({ sort, country: countryParam(country) }) : [];

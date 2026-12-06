@@ -136,6 +136,7 @@ export const youtubeProvider: Provider = {
   requiredEnv: ["YOUTUBE_API_KEY"],
   feeds: ["trending", "latest", "popular", "shorts", "live"],
   countries: "all",
+  countryAware: true,
   fetchFeed: feed,
   fetchSearch: search,
 };
