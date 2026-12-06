@@ -1,5 +1,6 @@
 import { GLOBAL_CODE, getCountry, type CountryCode, type CountryConfig } from "@/lib/countries";
 import { ProviderError } from "./http";
+import { runWithEnv, hasEnv } from "./env-override";
 import { PROVIDERS } from "./providers";
 import { supportsCountry, type Provider } from "./providers/base";
 import type {
@@ -62,7 +63,7 @@ async function runSource(
     };
   }
 
-  const missing = provider.requiredEnv.filter((name) => !process.env[name]);
+  const missing = provider.requiredEnv.filter((name) => !hasEnv(name));
   if (missing.length > 0) {
     return {
       items: [],
@@ -118,15 +119,22 @@ export async function runFeed(
   filter: FeedFilter,
   countryCode: CountryCode,
   platformId?: string,
+  options?: { envOverrides?: Record<string, string>; enabledProviders?: string[] },
 ): Promise<FeedResponse> {
   const country = getCountry(countryCode);
+  const enabled = options?.enabledProviders;
   const providers = PROVIDERS.filter(
-    (provider) => provider.feeds.includes(filter) && (!platformId || provider.id === platformId),
+    (provider) =>
+      provider.feeds.includes(filter) &&
+      (!enabled || enabled.includes(provider.id)) &&
+      (!platformId || provider.id === platformId),
   );
 
-  const outcomes = await Promise.all(
-    providers.map((provider) =>
-      runSource(provider, country, () => provider.fetchFeed?.(filter, country) ?? Promise.resolve([])),
+  const outcomes = await runWithEnv(options?.envOverrides ?? {}, () =>
+    Promise.all(
+      providers.map((provider) =>
+        runSource(provider, country, () => provider.fetchFeed?.(filter, country) ?? Promise.resolve([])),
+      ),
     ),
   );
 
@@ -143,15 +151,22 @@ export async function runSearch(
   query: string,
   countryCode: CountryCode,
   platformId?: string,
+  options?: { envOverrides?: Record<string, string>; enabledProviders?: string[] },
 ): Promise<FeedResponse> {
   const country = getCountry(countryCode);
+  const enabled = options?.enabledProviders;
   const providers = PROVIDERS.filter(
-    (provider) => provider.fetchSearch !== undefined && (!platformId || provider.id === platformId),
+    (provider) =>
+      provider.fetchSearch !== undefined &&
+      (!enabled || enabled.includes(provider.id)) &&
+      (!platformId || provider.id === platformId),
   );
 
-  const outcomes = await Promise.all(
-    providers.map((provider) =>
-      runSource(provider, country, () => provider.fetchSearch?.(query, country) ?? Promise.resolve([])),
+  const outcomes = await runWithEnv(options?.envOverrides ?? {}, () =>
+    Promise.all(
+      providers.map((provider) =>
+        runSource(provider, country, () => provider.fetchSearch?.(query, country) ?? Promise.resolve([])),
+      ),
     ),
   );
 

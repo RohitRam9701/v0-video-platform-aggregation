@@ -2,17 +2,36 @@
 
 import useSWR from "swr";
 import type { FeedFilter, FeedResponse, ProviderStatus } from "@/lib/aggregator/types";
+import { getProfileApiConfig } from "@/lib/profile-store";
+import { useOmnvid } from "@/hooks/use-omnvid-state";
 
-async function fetchJson<T>(url: string): Promise<T> {
-  const response = await fetch(url);
+async function fetchPost<T>(url: string, body: unknown): Promise<T> {
+  const response = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
   if (!response.ok) {
-    const body = (await response.json().catch(() => null)) as { error?: string } | null;
-    throw new Error(body?.error ?? `Request failed (HTTP ${response.status})`);
+    const parsed = (await response.json().catch(() => null)) as { error?: string } | null;
+    throw new Error(parsed?.error ?? `Request failed (HTTP ${response.status})`);
   }
   return (await response.json()) as T;
 }
 
 const SWR_OPTIONS = { revalidateOnFocus: false } as const;
+
+/** Stable fingerprint of a profile's provider API-key config. */
+function apiFingerprint(profileId: string): string {
+  try {
+    const config = getProfileApiConfig(profileId);
+    return JSON.stringify({
+      k: Object.keys(config.keys).sort(),
+      e: [...config.enabledProviders].sort(),
+    });
+  } catch {
+    return "none";
+  }
+}
 
 interface FeedOptions {
   filter: FeedFilter;
@@ -21,12 +40,23 @@ interface FeedOptions {
 }
 
 export function useFeed({ filter, country, platform }: FeedOptions) {
-  const params = new URLSearchParams({ filter, country });
-  if (platform) params.set("platform", platform);
+  const { activeProfile } = useOmnvid();
+  const profileId = activeProfile.id;
+
+  const key = `/api/feed:${filter}:${country}:${platform ?? ""}:${apiFingerprint(profileId)}`;
 
   const { data, error, isLoading, isValidating, mutate } = useSWR<FeedResponse, Error>(
-    `/api/feed?${params.toString()}`,
-    (url: string) => fetchJson<FeedResponse>(url),
+    key,
+    async () => {
+      const config = getProfileApiConfig(profileId);
+      return fetchPost<FeedResponse>("/api/feed", {
+        filter,
+        country,
+        platform,
+        keys: config.keys,
+        enabledProviders: config.enabledProviders,
+      });
+    },
     { ...SWR_OPTIONS, keepPreviousData: true },
   );
 
@@ -40,12 +70,25 @@ export function useFeed({ filter, country, platform }: FeedOptions) {
 }
 
 export function useSearchFeed(query: string, country: string) {
+  const { activeProfile } = useOmnvid();
+  const profileId = activeProfile.id;
+
   const key =
-    query.length >= 2 ? `/api/search?${new URLSearchParams({ q: query, country }).toString()}` : null;
+    query.length >= 2
+      ? `/api/search:${query}:${country}:${apiFingerprint(profileId)}`
+      : null;
 
   const { data, error, isLoading } = useSWR<FeedResponse, Error>(
     key,
-    (url: string) => fetchJson<FeedResponse>(url),
+    async () => {
+      const config = getProfileApiConfig(profileId);
+      return fetchPost<FeedResponse>("/api/search", {
+        q: query,
+        country,
+        keys: config.keys,
+        enabledProviders: config.enabledProviders,
+      });
+    },
     SWR_OPTIONS,
   );
 
@@ -55,7 +98,7 @@ export function useSearchFeed(query: string, country: string) {
 export function useProviderStatus() {
   const { data, error, isLoading } = useSWR<{ providers: ProviderStatus[] }, Error>(
     "/api/status",
-    (url: string) => fetchJson<{ providers: ProviderStatus[] }>(url),
+    (url: string) => fetch(url).then((r) => r.json()) as Promise<{ providers: ProviderStatus[] }>,
     SWR_OPTIONS,
   );
 

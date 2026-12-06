@@ -1,6 +1,7 @@
 import type { CountryCode, CountryConfig } from "@/lib/countries";
 import type { FeedFilter, MediaItem } from "../types";
 import { ProviderError } from "../http";
+import { getEnv } from "../env-override";
 
 export interface Provider {
   /** Matches a platform id in lib/platforms.ts. */
@@ -21,7 +22,7 @@ export function supportsCountry(provider: Provider, code: CountryCode): boolean 
 }
 
 export function requireEnv(name: string): string {
-  const value = process.env[name];
+  const value = getEnv(name);
   if (!value) throw new ProviderError(`${name} is not set`);
   return value;
 }
