@@ -1,10 +1,13 @@
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AppShell } from "@/components/app-shell";
+import { OmnvidProvider } from "@/hooks/use-omnvid-state";
 
 export default function Home() {
   return (
     <TooltipProvider delayDuration={200}>
-      <AppShell />
+      <OmnvidProvider>
+        <AppShell />
+      </OmnvidProvider>
     </TooltipProvider>
   );
 }

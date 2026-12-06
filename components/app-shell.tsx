@@ -1,9 +1,16 @@
 "use client";
 
-import { useCallback, useState } from "react";
-import { Database, Flame, Globe, LayoutGrid, Radio, Tv } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import {
+  Database,
+  Flame,
+  Globe,
+  LayoutGrid,
+  Radio,
+  Tv,
+} from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { PlatformSidebar } from "@/components/platform-sidebar";
+import { WorkspaceSidebar } from "@/components/omnvid/workspace-sidebar";
 import { MainFeed } from "@/components/main-feed";
 import { ShortsSection } from "@/components/shorts-section";
 import { PlatformBrowser } from "@/components/platform-browser";
@@ -12,6 +19,12 @@ import { SourcesPanel } from "@/components/sources-panel";
 import { UnifiedSearch } from "@/components/unified-search";
 import { ApiConfigPanel } from "@/components/api-config-panel";
 import { TopBar } from "@/components/top-bar";
+import { WorkspaceDashboard } from "@/components/omnvid/workspace-dashboard";
+import { LibraryPanel } from "@/components/omnvid/library-panel";
+import { WorkspaceSettingsDialog } from "@/components/omnvid/workspace-settings-dialog";
+import { AiCustomizeDialog } from "@/components/omnvid/ai-customize-dialog";
+import { AdultModeDialog } from "@/components/omnvid/adult-mode-dialog";
+import { ProfileManagerDialog } from "@/components/omnvid/profile-manager-dialog";
 import { DEFAULT_COUNTRY, getCountry } from "@/lib/countries";
 import type { Platform } from "@/lib/platforms";
 
@@ -20,24 +33,37 @@ const TAB_TRIGGER_CLASS =
 
 export function AppShell() {
   const [sidebarOpen, setSidebarOpen] = useState(true);
-  const [activeTab, setActiveTab] = useState("feed");
+  const [activeTab, setActiveTab] = useState("workspace");
   const [country, setCountry] = useState<string>(DEFAULT_COUNTRY);
   const [browsePlatform, setBrowsePlatform] = useState<Platform | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [apiConfigOpen, setApiConfigOpen] = useState(false);
+  const [libraryOpen, setLibraryOpen] = useState(false);
+  const [workspaceSettingsOpen, setWorkspaceSettingsOpen] = useState(false);
+  const [aiOpen, setAiOpen] = useState(false);
+  const [adultOpen, setAdultOpen] = useState(false);
+  const [profileManagerOpen, setProfileManagerOpen] = useState(false);
 
   const handleSelectPlatform = useCallback((platform: Platform | null) => {
     setBrowsePlatform(platform);
     setActiveTab("browse");
   }, []);
 
+  // ProfileSwitcher triggers this event to open family management.
+  useEffect(() => {
+    const handler = () => setProfileManagerOpen(true);
+    window.addEventListener("omnvid:open-profile-manager", handler);
+    return () => window.removeEventListener("omnvid:open-profile-manager", handler);
+  }, []);
+
   return (
     <div className="flex h-screen overflow-hidden bg-background">
-      <PlatformSidebar
+      <WorkspaceSidebar
         isOpen={sidebarOpen}
         selectedCountry={country}
         onSelectCountry={setCountry}
         onBrowsePlatform={handleSelectPlatform}
+        onOpenLibrary={() => setLibraryOpen(true)}
       />
 
       <div className="flex flex-1 flex-col overflow-hidden">
@@ -46,13 +72,22 @@ export function AppShell() {
           onOpenSearch={() => setSearchOpen(true)}
           onOpenApiConfig={() => setApiConfigOpen(true)}
           sidebarOpen={sidebarOpen}
+          onOpenLibrary={() => setLibraryOpen(true)}
+          onOpenWorkspaceSettings={() => setWorkspaceSettingsOpen(true)}
+          onOpenAi={() => setAiOpen(true)}
+          onOpenAdult={() => setAdultOpen(true)}
+          onOpenProfileManager={() => setProfileManagerOpen(true)}
         />
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="flex flex-1 flex-col overflow-hidden">
           <div className="flex items-center gap-3 border-b border-border bg-card/50 px-4">
             <TabsList className="h-11 bg-transparent">
-              <TabsTrigger value="feed" className={TAB_TRIGGER_CLASS}>
+              <TabsTrigger value="workspace" className={TAB_TRIGGER_CLASS}>
                 <LayoutGrid className="size-4" />
+                <span className="hidden sm:inline">Workspace</span>
+              </TabsTrigger>
+              <TabsTrigger value="feed" className={TAB_TRIGGER_CLASS}>
+                <Flame className="size-4" />
                 <span className="hidden sm:inline">Feed</span>
               </TabsTrigger>
               <TabsTrigger value="shorts" className={TAB_TRIGGER_CLASS}>
@@ -76,17 +111,27 @@ export function AppShell() {
             <div className="ml-auto flex items-center gap-3">
               {browsePlatform && activeTab === "browse" && (
                 <span className="flex items-center gap-2 text-sm font-medium text-foreground">
-                  <span className="size-2 rounded-full" style={{ backgroundColor: browsePlatform.color }} aria-hidden="true" />
+                  <span
+                    className="size-2 rounded-full"
+                    style={{ backgroundColor: browsePlatform.color }}
+                    aria-hidden="true"
+                  />
                   {browsePlatform.name}
                 </span>
               )}
-              <span className="flex items-center gap-2 text-sm text-muted-foreground" aria-label={`Showing ${getCountry(country).name}`}>
+              <span
+                className="flex items-center gap-2 text-sm text-muted-foreground"
+                aria-label={`Showing ${getCountry(country).name}`}
+              >
                 <Globe className="size-3.5" aria-hidden="true" />
                 {getCountry(country).name}
               </span>
             </div>
           </div>
 
+          <TabsContent value="workspace" className="flex-1 overflow-auto">
+            <WorkspaceDashboard onOpenAi={() => setAiOpen(true)} />
+          </TabsContent>
           <TabsContent value="feed" className="flex-1 overflow-auto">
             <MainFeed country={country} onBrowsePlatform={handleSelectPlatform} />
           </TabsContent>
@@ -97,7 +142,11 @@ export function AppShell() {
             <LiveSection country={country} />
           </TabsContent>
           <TabsContent value="browse" className="flex-1 overflow-hidden">
-            <PlatformBrowser platform={browsePlatform} onSelectPlatform={handleSelectPlatform} country={country} />
+            <PlatformBrowser
+              platform={browsePlatform}
+              onSelectPlatform={handleSelectPlatform}
+              country={country}
+            />
           </TabsContent>
           <TabsContent value="sources" className="flex-1 overflow-auto">
             <SourcesPanel />
@@ -107,6 +156,17 @@ export function AppShell() {
 
       <UnifiedSearch open={searchOpen} onOpenChange={setSearchOpen} country={country} />
       <ApiConfigPanel open={apiConfigOpen} onOpenChange={setApiConfigOpen} />
+      <LibraryPanel open={libraryOpen} onOpenChange={setLibraryOpen} />
+      <WorkspaceSettingsDialog
+        open={workspaceSettingsOpen}
+        onOpenChange={setWorkspaceSettingsOpen}
+      />
+      <AiCustomizeDialog open={aiOpen} onOpenChange={setAiOpen} />
+      <AdultModeDialog open={adultOpen} onOpenChange={setAdultOpen} />
+      <ProfileManagerDialog
+        open={profileManagerOpen}
+        onOpenChange={setProfileManagerOpen}
+      />
     </div>
   );
 }

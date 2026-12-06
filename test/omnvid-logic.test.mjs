@@ -1,0 +1,297 @@
+// Functional tests for the OmniVid data layer (profiles, workspaces, sections,
+// library, adult mode, AI customization). Runs under Node with strip-types and
+// an in-memory localStorage mock.
+import { strict as assert } from "node:assert";
+import { register } from "node:module";
+
+// Register the "@/..." alias resolver before importing app modules.
+register(new URL("./alias-loader.mjs", import.meta.url));
+
+// --- Mock browser globals ---
+const store = new Map();
+const localStorageMock = {
+  getItem: (key) => (store.has(key) ? store.get(key) : null),
+  setItem: (key, value) => store.set(key, String(value)),
+  removeItem: (key) => store.delete(key),
+};
+globalThis.window = { localStorage: localStorageMock };
+
+const { WORKSPACES, WORKSPACE_ORDER } = await import("@/lib/workspaces");
+const {
+  getAccount,
+  listProfiles,
+  createProfile,
+  verifyProfilePin,
+  setProfilePin,
+  deleteProfile,
+  setWorkspaceActivated,
+  isWorkspaceActivated,
+  reorderWorkspaces,
+  createSection,
+  updateSection,
+  deleteSection,
+  reorderSections,
+  addVideoUrl,
+  deleteVideoUrl,
+  canAdultMode,
+  activateAdultMode,
+  deactivateAdultMode,
+  isAdultModeEnabled,
+  setWorkspaceCategories,
+} = await import("@/lib/profile-store");
+
+const {
+  saveVideo,
+  isSaved,
+  toggleSave,
+  createCollection,
+  addToCollection,
+  createPlaylist,
+  addToPlaylist,
+  createNote,
+  listNotes,
+  toggleFollowPlatform,
+  recordWatch,
+  listHistory,
+  recordSearch,
+  listSearchHistory,
+  recommendations,
+} = await import("@/lib/library");
+
+const { suggestCustomizations, generateFromPrompt } = await import("@/lib/ai-customize");
+
+let passed = 0;
+let failed = 0;
+function test(name, fn) {
+  try {
+    fn();
+    console.log(`  ✓ ${name}`);
+    passed++;
+  } catch (error) {
+    console.error(`  ✗ ${name}`);
+    console.error("    " + (error?.message ?? error));
+    failed++;
+  }
+}
+async function testAsync(name, fn) {
+  try {
+    await fn();
+    console.log(`  ✓ ${name}`);
+    passed++;
+  } catch (error) {
+    console.error(`  ✗ ${name}`);
+    console.error("    " + (error?.message ?? error));
+    failed++;
+  }
+}
+
+console.log("Workspace definitions");
+test("Exactly 5 master workspaces in canonical order", () => {
+  assert.equal(WORKSPACE_ORDER.length, 5);
+  assert.deepEqual([...WORKSPACE_ORDER].sort(), ["education", "entertainment", "general", "gaming-sports", "professional"].sort());
+});
+test("Each workspace has a unique id, name, icon, color and behavior", () => {
+  for (const id of WORKSPACE_ORDER) {
+    const def = WORKSPACES[id];
+    assert.ok(def.name, `${id} has a name`);
+    assert.ok(def.icon, `${id} has an icon`);
+    assert.ok(def.color, `${id} has a color`);
+    assert.ok(Array.isArray(def.categories) && def.categories.length > 0, `${id} has categories`);
+    assert.ok(Array.isArray(def.behavior.platformPriority), `${id} has platform priority`);
+    assert.ok(typeof def.behavior.aiPersona === "string", `${id} has an AI persona`);
+  }
+});
+test("Category ids are unique within each workspace", () => {
+  for (const id of WORKSPACE_ORDER) {
+    const ids = WORKSPACES[id].categories.map((c) => c.id);
+    assert.equal(new Set(ids).size, ids.length, `no duplicate category ids in ${id}`);
+  }
+});
+test("Only Entertainment allows Adult Mode", () => {
+  for (const id of WORKSPACE_ORDER) {
+    assert.equal(WORKSPACES[id].behavior.adultModeAllowed, id === "entertainment");
+  }
+});
+
+console.log("\nAccount & profiles");
+test("Seeded account has one owner profile", () => {
+  const account = getAccount();
+  assert.equal(account.profiles.length, 1);
+  assert.equal(account.ownerProfileId, account.profiles[0].id);
+});
+await testAsync("Create profile with PIN, verify PIN", async () => {
+  const owner = getAccount().ownerProfileId;
+  const profile = await createProfile(owner, { name: "Alex", avatar: "🐱", pin: "1234" });
+  assert.ok(profile.id);
+  assert.equal(profile.isChild, false);
+  assert.equal(await verifyProfilePin(profile.id, "1234"), true);
+  assert.equal(await verifyProfilePin(profile.id, "9999"), false);
+});
+await testAsync("Create child profile", async () => {
+  const owner = getAccount().ownerProfileId;
+  const child = await createProfile(owner, { name: "Kid", avatar: "🐸", isChild: true });
+  assert.equal(child.isChild, true);
+});
+await testAsync("Owner can set/change/clear PIN", async () => {
+  const profiles = listProfiles();
+  const target = profiles.find((p) => p.name === "Alex");
+  await setProfilePin(target.id, "5678");
+  assert.equal(await verifyProfilePin(target.id, "5678"), true);
+  assert.equal(await verifyProfilePin(target.id, "1234"), false);
+  await setProfilePin(target.id, null);
+  // No PIN -> any input verifies (owner path).
+  assert.equal(await verifyProfilePin(target.id, "anything"), true);
+});
+await testAsync("Non-owner cannot create profiles", async () => {
+  const profiles = listProfiles();
+  const nonOwner = profiles.find((p) => p.name === "Alex");
+  await assert.rejects(
+    () => createProfile(nonOwner.id, { name: "X", avatar: "👤" }),
+    /account owner/i,
+  );
+});
+test("Owner profile cannot be deleted", () => {
+  const owner = getAccount().ownerProfileId;
+  assert.throws(() => deleteProfile(owner), /cannot be deleted/i);
+});
+await testAsync("Child profile can be deleted", async () => {
+  const before = listProfiles().length;
+  const child = listProfiles().find((p) => p.name === "Kid");
+  deleteProfile(child.id);
+  assert.equal(listProfiles().length, before - 1);
+});
+
+console.log("\nWorkspace activation & ordering");
+test("All workspaces activated by default", () => {
+  const owner = getAccount().ownerProfileId;
+  const profile = listProfiles().find((p) => p.id === owner);
+  for (const id of WORKSPACE_ORDER) assert.ok(isWorkspaceActivated(profile, id));
+});
+test("Activate/deactivate workspace", () => {
+  const owner = getAccount().ownerProfileId;
+  setWorkspaceActivated(owner, "education", false);
+  assert.equal(isWorkspaceActivated(listProfiles().find((p) => p.id === owner), "education"), false);
+  setWorkspaceActivated(owner, "education", true);
+  assert.equal(isWorkspaceActivated(listProfiles().find((p) => p.id === owner), "education"), true);
+});
+test("Reorder workspaces preserves activation set", () => {
+  const owner = getAccount().ownerProfileId;
+  reorderWorkspaces(owner, ["general", "education", "professional", "entertainment", "gaming-sports"]);
+  const profile = listProfiles().find((p) => p.id === owner);
+  assert.deepEqual(profile.workspaces.activated, ["general", "education", "professional", "entertainment", "gaming-sports"]);
+});
+
+console.log("\nCustom sections & video URLs");
+test("Create / update / reorder / delete sections", () => {
+  const owner = getAccount().ownerProfileId;
+  const a = createSection(owner, "education", { name: "Math", icon: "Star" });
+  const b = createSection(owner, "education", { name: "Science", icon: "BookOpen" });
+  assert.ok(a.id && b.id);
+  updateSection(owner, "education", a.id, { description: "Math videos" });
+  reorderSections(owner, "education", [b.id, a.id]);
+  deleteSection(owner, "education", b.id);
+  const remaining = listProfiles().find((p) => p.id === owner).workspaces.sections.education;
+  assert.equal(remaining.length, 1);
+  assert.equal(remaining[0].id, a.id);
+});
+test("Add video URL with dedup and delete", () => {
+  const owner = getAccount().ownerProfileId;
+  const section = listProfiles().find((p) => p.id === owner).workspaces.sections.education[0];
+  addVideoUrl(owner, "education", section.id, { url: "https://youtu.be/abc", title: "Intro", tags: [] });
+  assert.throws(
+    () => addVideoUrl(owner, "education", section.id, { url: "https://youtu.be/abc", title: "Dup", tags: [] }),
+    /already in the section/i,
+  );
+  const video = listProfiles().find((p) => p.id === owner).workspaces.sections.education[0].videoUrls[0];
+  deleteVideoUrl(owner, "education", section.id, video.id);
+  assert.equal(listProfiles().find((p) => p.id === owner).workspaces.sections.education[0].videoUrls.length, 0);
+});
+
+console.log("\nCategories");
+test("Set workspace categories", () => {
+  const owner = getAccount().ownerProfileId;
+  setWorkspaceCategories(owner, "entertainment", ["movies", "music"]);
+  const profile = listProfiles().find((p) => p.id === owner);
+  assert.deepEqual(profile.workspaces.categories.entertainment, ["movies", "music"]);
+});
+
+console.log("\nAdult Mode enforcement");
+test("canAdultMode: false for children and non-entertainment", () => {
+  const owner = listProfiles().find((p) => p.name === "Alex") ?? listProfiles()[0];
+  assert.equal(canAdultMode(owner, "education"), false);
+  assert.equal(canAdultMode(owner, "entertainment"), true);
+  const child = { isChild: true };
+  assert.equal(canAdultMode(child, "entertainment"), false);
+});
+await testAsync("Activate Adult Mode requires correct PIN, Entertainment only", async () => {
+  const owner = listProfiles().find((p) => p.name === "Alex") ?? listProfiles()[0];
+  await setProfilePin(owner.id, "4321");
+  // Non-entertainment workspace is rejected outright.
+  await assert.rejects(() => activateAdultMode(owner.id, "education", "4321"), /not allowed/i);
+  // Wrong PIN is rejected.
+  await assert.rejects(() => activateAdultMode(owner.id, "entertainment", "wrong"), /PIN/i);
+  // Correct PIN activates.
+  await activateAdultMode(owner.id, "entertainment", "4321");
+  assert.equal(isAdultModeEnabled(listProfiles().find((p) => p.id === owner.id)), true);
+  deactivateAdultMode(owner.id);
+  assert.equal(isAdultModeEnabled(listProfiles().find((p) => p.id === owner.id)), false);
+});
+
+console.log("\nLibrary");
+test("Save / unsave / toggle save", () => {
+  const owner = getAccount().ownerProfileId;
+  const item = { id: "yt:1", platformId: "youtube", title: "T", creator: "C", url: "u", isLive: false, kind: "long" };
+  saveVideo(owner, item);
+  assert.equal(isSaved(owner, "yt:1"), true);
+  toggleSave(owner, item);
+  assert.equal(isSaved(owner, "yt:1"), false);
+});
+test("Collections and playlists", () => {
+  const owner = getAccount().ownerProfileId;
+  const col = createCollection(owner, "React", "courses");
+  addToCollection(owner, col.id, "yt:1");
+  assert.equal(listProfiles().length >= 1, true);
+  const pl = createPlaylist(owner, "Watch later");
+  addToPlaylist(owner, pl.id, "yt:1");
+});
+test("Notes, history, search history, followed platforms", () => {
+  const owner = getAccount().ownerProfileId;
+  createNote(owner, "yt:1", "Title", "note body");
+  assert.equal(listNotes(owner).length >= 1, true);
+  recordWatch(owner, "yt:1", "Title", 30);
+  assert.equal(listHistory(owner).length >= 1, true);
+  recordSearch(owner, "react tutorial");
+  assert.equal(listSearchHistory(owner).some((s) => s.query === "react tutorial"), true);
+  assert.equal(toggleFollowPlatform(owner, "youtube"), true);
+  assert.equal(toggleFollowPlatform(owner, "youtube"), false);
+});
+test("Recommendations are scored and exclude saved", () => {
+  const owner = getAccount().ownerProfileId;
+  const pool = [
+    { id: "a", platformId: "youtube", title: "A", creator: "", url: "u", isLive: false, kind: "long", views: 100 },
+    { id: "b", platformId: "dailymotion", title: "B", creator: "", url: "u", isLive: false, kind: "long", views: 5 },
+  ];
+  const recs = recommendations(owner, pool, ["youtube"]);
+  assert.ok(recs.length <= 2);
+  assert.equal(recs[0].id, "a", "followed platform ranks first");
+});
+
+console.log("\nAI customization");
+test("Suggestions are produced and include categories/sections", () => {
+  const owner = listProfiles().find((p) => p.name === "Alex") ?? listProfiles()[0];
+  const profile = listProfiles().find((p) => p.id === owner.id);
+  const suggestions = suggestCustomizations(profile, "education");
+  assert.ok(suggestions.length > 0);
+  assert.ok(suggestions.some((s) => s.kind === "category" || s.kind === "section"));
+});
+test("Natural-language prompt maps to actions", () => {
+  const owner = listProfiles().find((p) => p.name === "Alex") ?? listProfiles()[0];
+  const profile = listProfiles().find((p) => p.id === owner.id);
+  const fromSection = generateFromPrompt(profile, "education", "create a section called Math");
+  assert.ok(fromSection.some((s) => s.kind === "section"));
+  const fromReset = generateFromPrompt(profile, "education", "reset this workspace");
+  assert.ok(fromReset.some((s) => s.kind === "reset"));
+});
+
+console.log(`\n${passed} passed, ${failed} failed`);
+if (failed > 0) process.exit(1);

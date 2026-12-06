@@ -6,18 +6,34 @@ import { platforms } from "@/lib/platforms";
 import {
   PanelLeftClose,
   PanelLeftOpen,
+  Play,
   Search,
   Settings2,
-  Play,
-  Bell,
-  User,
+  BookOpen,
+  Bot,
+  ShieldAlert,
+  Users,
 } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { ProfileSwitcher } from "@/components/omnvid/profile-switcher";
+import { WorkspaceSwitcher } from "@/components/omnvid/workspace-switcher";
 
 interface TopBarProps {
   onToggleSidebar: () => void;
   onOpenSearch: () => void;
   onOpenApiConfig: () => void;
   sidebarOpen: boolean;
+  onOpenLibrary: () => void;
+  onOpenWorkspaceSettings: () => void;
+  onOpenAi: () => void;
+  onOpenAdult: () => void;
+  onOpenProfileManager: () => void;
 }
 
 export function TopBar({
@@ -25,10 +41,15 @@ export function TopBar({
   onOpenSearch,
   onOpenApiConfig,
   sidebarOpen,
+  onOpenLibrary,
+  onOpenWorkspaceSettings,
+  onOpenAi,
+  onOpenAdult,
+  onOpenProfileManager,
 }: TopBarProps) {
   return (
-    <header className="flex h-14 items-center justify-between border-b border-border bg-card/60 px-4 backdrop-blur-md">
-      <div className="flex items-center gap-3">
+    <header className="flex h-14 items-center justify-between border-b border-border bg-card/60 px-3 backdrop-blur-md md:px-4">
+      <div className="flex items-center gap-2">
         <Button
           variant="ghost"
           size="icon"
@@ -55,6 +76,10 @@ export function TopBar({
               {platforms.length}
             </Badge>
           </div>
+        </div>
+
+        <div className="ml-1 hidden items-center gap-2 lg:flex">
+          <WorkspaceSwitcher onOpenSettings={onOpenWorkspaceSettings} />
         </div>
       </div>
 
@@ -83,34 +108,59 @@ export function TopBar({
           <Search className="size-5" />
         </Button>
 
-        <div className="hidden items-center gap-1 md:flex">
-          <Button
-            variant="ghost"
-            size="icon"
-            className="text-muted-foreground hover:text-foreground relative"
-            aria-label="Notifications"
-          >
-            <Bell className="size-4.5" />
-            <div className="absolute top-2 right-2 size-1.5 rounded-full bg-primary" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={onOpenApiConfig}
-            className="text-muted-foreground hover:text-foreground"
-            aria-label="Source status"
-          >
-            <Settings2 className="size-4.5" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="text-muted-foreground hover:text-foreground"
-            aria-label="User profile"
-          >
-            <User className="size-4.5" />
-          </Button>
-        </div>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="text-muted-foreground hover:text-foreground"
+          onClick={onOpenLibrary}
+          aria-label="Library"
+        >
+          <BookOpen className="size-4.5" />
+        </Button>
+
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={onOpenApiConfig}
+          className="text-muted-foreground hover:text-foreground"
+          aria-label="Source status"
+        >
+          <Settings2 className="size-4.5" />
+        </Button>
+
+        <ProfileSwitcher />
+
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="text-muted-foreground hover:text-foreground"
+              aria-label="More settings"
+            >
+              <Users className="size-4.5 rotate-90" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-56">
+            <DropdownMenuItem onClick={onOpenWorkspaceSettings}>
+              <Settings2 className="size-4" />
+              Workspace settings
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={onOpenAi}>
+              <Bot className="size-4" />
+              AI customization
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={onOpenAdult}>
+              <ShieldAlert className="size-4" />
+              Adult Mode
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={onOpenProfileManager}>
+              <Users className="size-4" />
+              Family management
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
     </header>
   );
