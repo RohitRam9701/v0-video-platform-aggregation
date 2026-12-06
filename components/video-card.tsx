@@ -12,9 +12,11 @@ interface VideoCardProps {
   onPlay: (item: MediaItem) => void;
   /** Optional action controls rendered in the card footer (e.g. save menu). */
   actions?: React.ReactNode;
+  /** Compact density for dense grids (e.g. search) — tighter, more square cards. */
+  compact?: boolean;
 }
 
-export function VideoCard({ item, onPlay, actions }: VideoCardProps) {
+export function VideoCard({ item, onPlay, actions, compact }: VideoCardProps) {
   const [imageFailed, setImageFailed] = useState(false);
   const platform = platformById(item.platformId);
   const embeddable = canEmbed(item);
@@ -25,6 +27,10 @@ export function VideoCard({ item, onPlay, actions }: VideoCardProps) {
     : item.views !== undefined
       ? `${formatCount(item.views)} views`
       : "";
+
+  const titleClass = compact ? "line-clamp-1 text-xs" : "line-clamp-2 text-sm";
+  const bodyClass = compact ? "p-2.5" : "p-3";
+  const creatorClass = compact ? "text-[10px]" : "text-xs";
 
   const activate = () => {
     if (embeddable) onPlay(item);
@@ -87,25 +93,27 @@ export function VideoCard({ item, onPlay, actions }: VideoCardProps) {
           )}
         </span>
 
-        <span className="block p-3">
-          <span className="line-clamp-2 block text-sm font-medium leading-snug text-foreground transition-colors group-hover:text-primary">
+        <span className={`block ${bodyClass}`}>
+          <span className={`block font-medium leading-snug text-foreground transition-colors group-hover:text-primary ${titleClass}`}>
             {item.title}
           </span>
-          <span className="mt-1 block truncate text-xs text-muted-foreground">{item.creator}</span>
-          <span className="mt-2 flex items-center gap-3 text-[11px] text-muted-foreground">
-            {audienceText && (
-              <span className="flex items-center gap-1">
-                <Eye className="size-3" aria-hidden="true" />
-                {audienceText}
-              </span>
-            )}
-            {item.publishedAt && !item.isLive && (
-              <span className="ml-auto flex items-center gap-1">
-                <Clock className="size-3" aria-hidden="true" />
-                {formatAgo(item.publishedAt)}
-              </span>
-            )}
-          </span>
+          <span className={`mt-1 block truncate text-muted-foreground ${creatorClass}`}>{item.creator}</span>
+          {!compact && (
+            <span className="mt-2 flex items-center gap-3 text-[11px] text-muted-foreground">
+              {audienceText && (
+                <span className="flex items-center gap-1">
+                  <Eye className="size-3" aria-hidden="true" />
+                  {audienceText}
+                </span>
+              )}
+              {item.publishedAt && !item.isLive && (
+                <span className="ml-auto flex items-center gap-1">
+                  <Clock className="size-3" aria-hidden="true" />
+                  {formatAgo(item.publishedAt)}
+                </span>
+              )}
+            </span>
+          )}
           {actions && <div className="mt-2 flex justify-end">{actions}</div>}
         </span>
       </button>

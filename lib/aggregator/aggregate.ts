@@ -13,6 +13,7 @@ import type {
 } from "./types";
 
 const PER_SOURCE_LIMIT = 40;
+const SEARCH_PER_SOURCE_LIMIT = 60;
 const RESULT_LIMIT = 200;
 
 type Ordering = "interleave" | "latest" | "popular";
@@ -53,6 +54,7 @@ async function runSource(
   provider: Provider,
   country: CountryConfig,
   execute: () => Promise<MediaItem[]>,
+  limit: number = PER_SOURCE_LIMIT,
 ): Promise<SourceOutcome> {
   const base = { platformId: provider.id, name: provider.name };
 
@@ -72,7 +74,7 @@ async function runSource(
   }
 
   try {
-    const items = (await execute()).slice(0, PER_SOURCE_LIMIT);
+    const items = (await execute()).slice(0, limit);
     const state: SourceState = items.length > 0 ? "ok" : "empty";
     return { items, status: { ...base, state, count: items.length } };
   } catch (error) {
@@ -165,7 +167,12 @@ export async function runSearch(
   const outcomes = await runWithEnv(options?.envOverrides ?? {}, () =>
     Promise.all(
       providers.map((provider) =>
-        runSource(provider, country, () => provider.fetchSearch?.(query, country) ?? Promise.resolve([])),
+        runSource(
+          provider,
+          country,
+          () => provider.fetchSearch?.(query, country) ?? Promise.resolve([]),
+          SEARCH_PER_SOURCE_LIMIT,
+        ),
       ),
     ),
   );
