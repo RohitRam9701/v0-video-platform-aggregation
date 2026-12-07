@@ -34,6 +34,7 @@ import { DEFAULT_COUNTRY, getCountry } from "@/lib/countries";
 import type { Platform } from "@/lib/platforms";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
 import { cn } from "@/lib/utils";
+import { getAdultStatus, type AdultStatus } from "@/lib/adult-mode";
 
 interface TabDef {
   value: string;
@@ -102,6 +103,32 @@ export function AppShell() {
   const [profileManagerOpen, setProfileManagerOpen] = useState(false);
   const [apiKeysOpen, setApiKeysOpen] = useState(false);
 
+  // Track the separate Adult Mode state for this profile. When it is enabled AND
+  // unlocked, the whole app switches to a dedicated Adult Mode view (normal
+  // feeds/search/platforms are hidden) so it works as a true separate mode.
+  const [adultStatus, setAdultStatus] = useState<AdultStatus>(() =>
+    getAdultStatus(activeProfile.id),
+  );
+
+  const refreshAdult = useCallback(() => {
+    setAdultStatus(getAdultStatus(activeProfile.id));
+  }, [activeProfile.id]);
+
+  useEffect(() => {
+    refreshAdult();
+  }, [refreshAdult]);
+
+  useEffect(() => {
+    const handler = () => refreshAdult();
+    window.addEventListener("omnvid:adult-status-change", handler);
+    return () => window.removeEventListener("omnvid:adult-status-change", handler);
+  }, [refreshAdult]);
+
+  // Adult Mode is "active" when enabled. If unlocked it shows the sites; if
+  // locked it shows the unlock screen. Locking or disabling returns to the
+  // normal app, so this is a true separate mode.
+  const adultActive = adultStatus.enabled;
+
   const handleSelectPlatform = useCallback((platform: Platform | null) => {
     setBrowsePlatform(platform);
     setSearchMode(false);
@@ -132,14 +159,26 @@ export function AppShell() {
 
   return (
     <div className="flex h-screen overflow-hidden bg-background">
-      <WorkspaceSidebar
-        isOpen={sidebarOpen}
-        selectedCountry={country}
-        onSelectCountry={setCountry}
-        onBrowsePlatform={handleSelectPlatform}
-      />
+      {/* Sidebar hidden in Adult Mode so it is a fully separate experience. */}
+      {!adultActive && (
+        <WorkspaceSidebar
+          isOpen={sidebarOpen}
+          selectedCountry={country}
+          onSelectCountry={setCountry}
+          onBrowsePlatform={handleSelectPlatform}
+        />
+      )}
 
       <div className="flex flex-1 flex-col overflow-hidden">
+        {/* When Adult Mode is enabled and unlocked, the app switches entirely to
+            a dedicated Adult Mode view. Normal feeds, search, and platforms
+            (YouTube, Facebook, etc.) are hidden so this is a true separate mode. */}
+        {adultActive ? (
+          <div className="flex flex-1 flex-col overflow-auto bg-background">
+            <AdultModePanel />
+          </div>
+        ) : (
+        <>
         <TopBar
           onToggleSidebar={() => setSidebarOpen(!sidebarOpen)}
           onOpenSearch={() => setSearchMode(true)}
@@ -211,6 +250,8 @@ export function AppShell() {
               <AdultModePanel />
             </TabsContent>
           </Tabs>
+        )}
+        </>
         )}
       </div>
 

@@ -10,7 +10,8 @@ HOW TO FILL THIS IN
                   e.g. https://example.com/search?q={q}
   - CATEGORIES  : optional, comma-separated category ids from this list:
                     hardcore, incest-family, amateur, hentai, bdsm,
-                    lesbian, gay, milf, teen, pornstar, general
+                    general-video, studios, creators, cams, bdsm, stories, audio, education,
+                    incest, family, milf
                   (if you leave it blank, the site shows under "All" only)
 
 - Blank lines and lines starting with # are ignored.
@@ -50,7 +51,7 @@ Erotic audio
 
 Sexual-health education 
 
-Add this categories and also add the tags like incest, family. milf,  But. Please don't add any LGBTQ things.
+Add these categories and also add the tags like incest, family, milf.
 
 
 
@@ -59,7 +60,7 @@ And also provide me. Where to? Add those sites because I have to add them manual
 
 I'll verify current sites and expand each category. Let me search.
 
-Updated list — LGBTQ+ section removed, each remaining category expanded, links included. (Many of the studio and premium entries are paid; tube sites and cams are mostly free-with-upsells. Availability varies by region.)
+Updated list, each category expanded, links included. (Many of the studio and premium entries are paid; tube sites and cams are mostly free-with-upsells. Availability varies by region.)
 
 | Category | Website examples |
 |---|---|
@@ -125,8 +126,6 @@ Done. I've added a proper category taxonomy with a working filter to the Adult M
 | **Amateur** | |
 | **Animated / Hentai** | |
 | **BDSM** | |
-| **Lesbian** | |
-| **Gay / Male** | |
 | **MILF** | |
 | **Teen (18+)** | |
 | **Pornstar / Verified** | |
