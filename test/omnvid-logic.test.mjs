@@ -88,6 +88,7 @@ const { buildIdRegex } = await import("@/lib/adult-sites");
 const { scrapeHtml } = await import("@/lib/aggregator/providers/adult-tube");
 const { resolveVideoFromUrl } = await import("@/lib/adult-sites");
 const { ADULT_PROVIDERS } = await import("@/lib/aggregator/adult-providers");
+const { rankSearchResults, scoreRelevance, tokenize } = await import("@/lib/aggregator/search");
 const { PROVIDERS: NORMAL_PROVIDERS } = await import("@/lib/aggregator/providers");
 
 let passed = 0;
@@ -688,6 +689,75 @@ test("resolveVideoFromUrl turns a pasted watch URL into a playable item", () => 
   // Unknown URL -> null.
   assert.equal(resolveVideoFromUrl("https://not-a-site.example/x"), null);
   assert.equal(resolveVideoFromUrl("not a url"), null);
+});
+
+console.log("\nAdvanced search + metadata");
+
+test("tokenize splits, lowercases and drops stopwords/short terms", () => {
+  assert.deepEqual(tokenize("How to learn the Tech"), ["learn", "tech"]);
+  assert.deepEqual(tokenize("son, mom"), ["son", "mom"]);
+});
+
+test("scoreRelevance rewards title matches over description matches", () => {
+  const terms = tokenize("technical tutorial");
+  const titleHit = { id: "a", platformId: "p", title: "A technical tutorial", creator: "x", isLive: false, kind: "long" };
+  const descHit = { id: "b", platformId: "p", title: "Unrelated", creator: "x", description: "technical tutorial", isLive: false, kind: "long" };
+  assert.ok(scoreRelevance(titleHit, terms) > scoreRelevance(descHit, terms), "title match outranks description match");
+});
+
+test("rankSearchResults matches words and similar terms, no-match items last", () => {
+  const items = [
+    { id: "1", platformId: "a", title: "technical deep dive", creator: "c", isLive: false, kind: "long" },
+    { id: "2", platformId: "b", title: "sons of the desert", creator: "c", isLive: false, kind: "long" },
+    { id: "3", platformId: "c", title: "completely unrelated cooking", creator: "c", isLive: false, kind: "long" },
+    { id: "4", platformId: "d", title: "Tech overview", creator: "c", isLive: false, kind: "long" },
+  ];
+  // "tech": exact word "Tech" beats the similar/substring "technical", and both
+  // beat the unrelated item. "son": substring matches "sons".
+  const rankedTech = rankSearchResults(items, "tech");
+  assert.equal(rankedTech[0].id, "4", "exact word 'Tech' ranks first");
+  assert.equal(rankedTech[1].id, "1", "similar term 'technical' matches via substring");
+  assert.equal(rankedTech[rankedTech.length - 1].id, "3", "no-match item goes last");
+
+  const rankedSon = rankSearchResults(items, "son");
+  assert.equal(rankedSon[0].id, "2", "'son' matches 'sons' via substring");
+  // Every non-matching item comes after the matching one.
+  assert.ok(rankedSon.slice(1).every((item) => item.id !== "2"), "match ranks first");
+  assert.ok(rankedSon.slice(1).every((item) => item.id !== "2" && ["1", "3", "4"].includes(item.id)), "no-match items follow");
+});
+
+test("rankSearchResults matches via tags and description", () => {
+  const items = [
+    { id: "t", platformId: "a", title: "A clip", creator: "x", tags: ["technical", "guide"], isLive: false, kind: "long" },
+    { id: "d", platformId: "b", title: "A clip", creator: "x", description: "a technical guide", isLive: false, kind: "long" },
+    { id: "n", platformId: "c", title: "A clip", creator: "x", isLive: false, kind: "long" },
+  ];
+  const ranked = rankSearchResults(items, "technical");
+  assert.equal(ranked[0].id, "t", "tag match ranks above description match");
+  assert.equal(ranked[1].id, "d", "description match ranks above no match");
+  assert.equal(ranked[2].id, "n", "no match last");
+});
+
+test("scrapeHtml extracts duration, views, tags and description", () => {
+  const site = {
+    id: "pornhub",
+    name: "Pornhub",
+    url: "https://www.pornhub.com",
+    kind: "video",
+    categories: ["general-video"],
+    searchUrl: "https://www.pornhub.com/search?q={q}",
+    watchUrl: "https://www.pornhub.com/view_video.php?viewkey={id}",
+    embedUrl: "https://www.pornhub.com/embed/{id}",
+  };
+  const html =
+    '<a href="https://www.pornhub.com/view_video.php?viewkey=vid1" title="Cool Clip">' +
+    '<img src="https://ci.phncdn.com/thumb/vid1.jpg">' +
+    '<span class="duration">12:34</span><span class="views">1.2M views</span></a>';
+  const [item] = scrapeHtml(html, site, 20);
+  assert.equal(item.durationSeconds, 754, "12:34 -> 754 seconds");
+  assert.equal(item.views, 1200000, "1.2M views parsed");
+  assert.deepEqual(item.tags, ["general-video"], "site categories become tags");
+  assert.ok(item.description && item.description.includes("Cool Clip"), "description derived from title");
 });
 
 console.log(`\n${passed} passed, ${failed} failed`);

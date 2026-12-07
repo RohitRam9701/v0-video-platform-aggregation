@@ -3,8 +3,10 @@
 import { ArrowLeft, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { platformById, readableColor } from "@/lib/platforms";
+import { formatCount, resolvePlatformBadge } from "@/lib/media";
+import { readableColor } from "@/lib/platforms";
 import { VideoStage, type PlayableVideo } from "@/components/omnvid/video-stage";
+import { VideoDetails } from "@/components/omnvid/video-details";
 
 interface InlinePlayerProps {
   video: PlayableVideo;
@@ -13,7 +15,7 @@ interface InlinePlayerProps {
 
 /** Expanded, in-page video player shown when a search result is selected. */
 export function InlinePlayer({ video, onBack }: InlinePlayerProps) {
-  const platform = video.platformId ? platformById(video.platformId) : undefined;
+  const platform = video.platformId ? resolvePlatformBadge(video.platformId) : undefined;
 
   return (
     <div className="flex h-full flex-col">
@@ -40,9 +42,14 @@ export function InlinePlayer({ video, onBack }: InlinePlayerProps) {
           {platform && (
             <Badge
               variant="secondary"
-              className="text-[10px]"
+              className="gap-1.5 text-[10px]"
               style={{ color: readableColor(platform.color) }}
             >
+              <span
+                className="size-1.5 rounded-full"
+                style={{ backgroundColor: platform.color }}
+                aria-hidden="true"
+              />
               {platform.name}
             </Badge>
           )}
@@ -67,16 +74,22 @@ export function InlinePlayer({ video, onBack }: InlinePlayerProps) {
         </div>
 
         {/* Details */}
-        <div className="flex flex-1 flex-col gap-2 overflow-auto p-4">
+        <div className="flex flex-1 flex-col gap-3 overflow-auto p-4">
           <p className="text-xs text-muted-foreground">
             {video.embedUrl || video.twitchChannel
-              ? "Playing in OmniVid&apos;s built-in player via the provider&apos;s embed."
+              ? "Playing in OmniVid's built-in player via the provider's embed."
               : video.url.match(/\.(mp4|webm|ogg|m4v|mov|mkv)(\?|#)?$/i)
-                ? "Playing in OmniVid&apos;s built-in player from the uploaded/direct video file."
+                ? "Playing in OmniVid's built-in player from the uploaded/direct video file."
                 : "Playback is handled by the provider."}
           </p>
           {video.thumbnail && (
             <img src={video.thumbnail} alt="" className="w-full rounded-lg border border-border" />
+          )}
+          <VideoDetails video={video} />
+          {video.isLive && video.viewers !== undefined && (
+            <p className="text-xs text-destructive">
+              Live now · {formatCount(video.viewers)} watching
+            </p>
           )}
         </div>
       </div>

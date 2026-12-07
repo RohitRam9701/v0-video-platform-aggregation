@@ -5,11 +5,12 @@ import { isoFromUnix, kindFor, toCount } from "../utils";
 import type { Provider } from "./base";
 
 const API_URL = "https://api.dailymotion.com/videos";
-const FIELDS = "id,title,owner.screenname,thumbnail_480_url,duration,views_total,likes_total,created_time";
+const FIELDS = "id,title,description,owner.screenname,thumbnail_480_url,duration,views_total,likes_total,created_time";
 
 interface DailymotionVideo {
   id: string;
   title?: string;
+  description?: string;
   "owner.screenname"?: string;
   thumbnail_480_url?: string;
   duration?: number;
@@ -48,6 +49,7 @@ function toMediaItem(video: DailymotionVideo): MediaItem {
     url: `https://www.dailymotion.com/video/${video.id}`,
     thumbnail: video.thumbnail_480_url,
     embedUrl: `https://www.dailymotion.com/embed/video/${video.id}`,
+    description: video.description,
     durationSeconds: video.duration,
     views: toCount(video.views_total),
     likes: toCount(video.likes_total),

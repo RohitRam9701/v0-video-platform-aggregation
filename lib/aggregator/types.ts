@@ -22,6 +22,10 @@ export interface MediaItem {
   embedUrl?: string;
   /** Twitch player needs the embedding hostname, so it is resolved on the client. */
   twitchChannel?: string;
+  /** Short synopsis/summary of the video. Populated by providers that expose it. */
+  description?: string;
+  /** Keywords/tags describing the video. Used for richer search matching. */
+  tags?: string[];
   durationSeconds?: number;
   views?: number;
   likes?: number;

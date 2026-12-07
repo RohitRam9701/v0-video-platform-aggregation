@@ -166,6 +166,14 @@ export function SearchView({ initialQuery = "", onQueryChange }: SearchViewProps
             twitchChannel: expanded.twitchChannel,
             platformId: expanded.platformId,
             thumbnail: expanded.thumbnail,
+            description: expanded.description,
+            tags: expanded.tags,
+            durationSeconds: expanded.durationSeconds,
+            views: expanded.views,
+            likes: expanded.likes,
+            viewers: expanded.viewers,
+            publishedAt: expanded.publishedAt,
+            isLive: expanded.isLive,
           }}
           onBack={() => setExpanded(null)}
         />
