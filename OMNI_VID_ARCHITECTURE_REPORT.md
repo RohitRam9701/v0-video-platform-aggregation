@@ -38,8 +38,8 @@ Account → Profiles[] → Workspace instances → Custom Sections → Video URL
 | `lib/aggregator/env-override.ts` | Request-scoped (AsyncLocalStorage) env-var overrides so a profile's API keys are injected into providers without mutating global `process.env`. |
 | `lib/library.ts` | Per-profile shared library: saved, collections, playlists, notes, bookmarks, watch history, search history, followed platforms, recommendations. |
 | `lib/ai-customize.ts` | Local rule-based AI customization suggestion engine (natural-language → actions, review-before-apply). |
-| `lib/adult-sites.ts` | **Separate Adult Mode** site list (user-managed, ships empty). `validAdultSites()` enforces https URLs; `siteLink()` builds search URLs with `{q}`; `filterSitesByCategory()` filters by category. Sites may declare `categories?: string[]`. |
-| `lib/adult-categories.ts` | **Separate Adult Mode** category taxonomy (`ADULT_CATEGORIES`): All, Hard Core, Incest & Family, Amateur, Animated/Hentai, BDSM, Lesbian, Gay/Male, MILF, Teen (18+), Pornstar/Verified, General/Mixed — each with an accent color. |
+| `lib/adult-sites.ts` | **Separate Adult Mode** site list (user-managed, populated with 98 curated sites). `validAdultSites()` enforces https URLs; `siteLink()` builds search URLs with `{q}`; `filterSitesByCategory()` filters by category. Sites may declare `categories?: string[]`. |
+| `lib/adult-categories.ts` | **Separate Adult Mode** category taxonomy (`ADULT_CATEGORIES`): main categories General Video, Studios & Pro, Creators & Subs, Live Cams, BDSM & Fetish, Erotic Stories, Erotic Audio, Sex Education; content tags Incest, Family, MILF; plus the virtual "All". No LGBTQ categories. Each has an accent color. |
 | `lib/adult-mode.ts` | **Separate Adult Mode** store (localStorage `omnvid.adult.v1`): per-profile enable state, 18+ DOB, dedicated PIN (SHA-256), 5-attempt lockout, 30-min unlock, eligibility (non-child only). |
 | `hooks/use-omnvid-state.tsx` | App state: active account/profile/workspace/country, persisted to localStorage. |
 
@@ -129,12 +129,13 @@ Account → Profiles[] → Workspace instances → Custom Sections → Video URL
   Adult Mode. Enabled with a **date of birth confirming 18+** and a **separate 4–8 digit
   PIN**; locks for 5 minutes after 5 wrong attempts; each unlock lasts 30 minutes, with
   "Lock now" and "Disable" (which deletes the PIN + DOB). Only **eligible (non-child)
-  profiles** can enable/use it. The adult **site list ships empty** in
-  `lib/adult-sites.ts` for the owner to fill manually (each entry may declare one or more
-  **categories**); sites open on their own websites and never appear in OmniVid feeds/search.
-  The **Adult tab** includes a **category filter** (All, Hard Core, Incest & Family, Amateur,
-  Animated/Hentai, BDSM, Lesbian, Gay/Male, MILF, Teen (18+), Pornstar/Verified,
-  General/Mixed) plus a name search. Persisted client-side in localStorage
+  profiles** can enable/use it. The adult **site list** in `lib/adult-sites.ts` is
+  populated with 98 curated sites (each entry declares its category); sites open on their own
+  websites and never appear in OmniVid feeds/search.
+  The **Adult tab** includes a **category filter** plus a name search. Categories are the main
+  site types (General Video, Studios & Pro, Creators & Subs, Live Cams, BDSM & Fetish, Erotic
+  Stories, Erotic Audio, Sex Education) plus content tags (Incest, Family, MILF). No LGBTQ
+  categories are included. Persisted client-side in localStorage
   (`omnvid.adult.v1`) — no DB/auth service, matching the project's no-external-services
   constraint. (Ported from a server-side Clerk+Neon reference; reimplemented client-side.)
 
