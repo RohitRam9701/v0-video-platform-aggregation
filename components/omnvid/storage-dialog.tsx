@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Cloud, Loader2, RefreshCw, Server, CheckCircle2, XCircle, HardDrive } from "lucide-react";
+import { Cloud, Loader2, QrCode, RefreshCw, Server, CheckCircle2, XCircle, HardDrive } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -23,6 +23,8 @@ import {
   setProviderValues,
   getProvider,
 } from "@/lib/native-storage/registry";
+import { TelegramLogin } from "@/components/omnvid/telegram-login";
+import { clearMtprotoClient } from "@/lib/native-storage/telegram-mtproto";
 import type { StorageProvider, StorageTestResult } from "@/lib/native-storage/types";
 
 export function StorageDialog({
@@ -42,6 +44,7 @@ export function StorageDialog({
   );
   const [testing, setTesting] = useState(false);
   const [testResult, setTestResult] = useState<StorageTestResult | null>(null);
+  const [loginOpen, setLoginOpen] = useState(false);
 
   // Re-read the active provider when the dialog opens or profile changes.
   useEffect(() => {
@@ -70,6 +73,22 @@ export function StorageDialog({
     onOpenChange(false);
   };
 
+  const handleLoggedIn = (session: string) => {
+    setValues((prev) => ({ ...prev, session }));
+    setTestResult({ ok: true, message: "Logged in to Telegram." });
+    setLoginOpen(false);
+  };
+
+  const handleLogout = async () => {
+    await clearMtprotoClient();
+    setValues((prev) => {
+      const next = { ...prev };
+      delete next.session;
+      return next;
+    });
+    setTestResult(null);
+  };
+
   const handleTest = async () => {
     if (!provider) return;
     setTesting(true);
@@ -88,6 +107,7 @@ export function StorageDialog({
   };
 
   return (
+    <>
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-lg">
         <DialogHeader>
@@ -164,7 +184,24 @@ export function StorageDialog({
                       </div>
                     ))}
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    {provider.id === "telegram-mtproto" && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setLoginOpen(true)}
+                        disabled={!values.apiId || !values.apiHash || testing}
+                        className="gap-1.5"
+                      >
+                        <QrCode className="size-3.5" />
+                        {values.session ? "Re-login" : "Log in to Telegram"}
+                      </Button>
+                    )}
+                    {provider.id === "telegram-mtproto" && values.session && (
+                      <Button variant="ghost" size="sm" onClick={handleLogout} className="text-muted-foreground">
+                        Log out
+                      </Button>
+                    )}
                     <Button variant="outline" size="sm" onClick={handleTest} disabled={testing}>
                       {testing ? (
                         <>
@@ -209,5 +246,14 @@ export function StorageDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+
+    <TelegramLogin
+      open={loginOpen}
+      apiId={values.apiId ?? ""}
+      apiHash={values.apiHash ?? ""}
+      onLoggedIn={handleLoggedIn}
+      onOpenChange={setLoginOpen}
+    />
+    </>
   );
 }

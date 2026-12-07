@@ -944,9 +944,18 @@ test("native videos are scoped per-profile", () => {
 
 console.log("\nStorage providers");
 
-test("all storage providers are registered (local, telegram, webdav)", () => {
+test("all storage providers are registered (local, telegram, webdav, telegram-mtproto)", () => {
   const ids = listStorageProviders().map((p) => p.id).sort();
-  assert.deepEqual(ids, ["local", "telegram-bot", "webdav"]);
+  assert.deepEqual(ids, ["local", "telegram-bot", "telegram-mtproto", "webdav"]);
+});
+
+test("telegram-mtproto provider has apiId/apiHash/session config fields", () => {
+  const p = getProvider("telegram-mtproto");
+  assert.ok(p, "telegram-mtproto provider is registered");
+  assert.deepEqual(
+    p.configFields.map((f) => f.key).sort(),
+    ["apiHash", "apiId", "session"],
+  );
 });
 
 test("local storage is the default active provider", () => {

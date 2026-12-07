@@ -14,6 +14,7 @@ import type { ProviderConfig, StorageProvider } from "./types";
 import { localStorageProvider } from "./local";
 import { telegramBotProvider } from "./telegram";
 import { webdavProvider } from "./webdav";
+import { telegramMtprotoProvider } from "./telegram-mtproto";
 
 const CONFIG_KEY = "omnvid.storage.config.v1";
 const DEFAULT_PROVIDER_ID = "local";
@@ -22,6 +23,7 @@ const DEFAULT_PROVIDER_ID = "local";
 export const PROVIDERS: StorageProvider[] = [
   localStorageProvider,
   telegramBotProvider,
+  telegramMtprotoProvider,
   webdavProvider,
 ];
 

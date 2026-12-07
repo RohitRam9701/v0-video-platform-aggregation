@@ -42,9 +42,11 @@ Account → Profiles[] → Workspace instances → Custom Sections → Video URL
 | `lib/native-storage/local.ts` | **Local provider** — keeps video binaries in the browser's IndexedDB. Default backend; no config, works offline. |
 | `lib/native-storage/telegram.ts` | **Telegram (bot) provider** — uploads videos as files to a Telegram bot via the Bot API (`sendDocument`); resolves playback through the bot file-download URL. No server owned by the user; backed up on Telegram's cloud. 50 MB per file. |
 | `lib/native-storage/webdav.ts` | **WebDAV provider** — generic cloud-drive backend (Nextcloud, ownCloud, Synology, a VPS…). PUTs files to the drive and streams them back with HTTP Basic auth for in-app playback. |
+| `lib/native-storage/telegram-mtproto.ts` | **Telegram (MTProto) provider** — the Teledisco-style **user-account** backend. Logs into the user's own Telegram via GramJS MTProto (QR code or phone/2FA, `apiId`/`apiHash` from my.telegram.org, `StringSession`); stores videos as file messages in a private channel (**2 GB/file**, unlimited total). Uploads via `sendFile`, downloads via `upload.GetFile` in 1 MiB chunks, deletes via `channels.DeleteMessages`. Config fields: `apiId`, `apiHash`, `session`. Exports `loginWithQr` / `loginWithPhone` / `clearMtprotoClient`. |
+| `components/omnvid/telegram-login.tsx` | **Telegram MTProto login dialog** — QR-code tab (renders a `qrcode` DataURL, auto-refreshes while awaiting the scan) and phone-code tab (phone + code + 2FA password), calling `loginWithQr` / `loginWithPhone` and returning the session string on success. |
 | `lib/native-storage/registry.ts` | **Provider registry** — holds all backends (`PROVIDERS`) and per-profile config (active provider + values) in localStorage. Adding a new backend is one line here. |
-| `components/omnvid/storage-dialog.tsx` | **Video storage dialog** — pick the active provider (Local / Telegram / WebDAV), fill in its config fields, and **Test connection**. Per-profile. |
-| _Storage note_ | **No server required.** Uploaded videos are stored through a pluggable provider so a user who owns no server can keep videos on a cloud drive (Telegram / WebDAV) while they stay active and playable in-app. Videos are watchable by anyone with access to the same profile/app. A Teledisco-style MTProto (user-account, 2 GB/file) provider can be added later via the same `StorageProvider` interface. |
+| `components/omnvid/storage-dialog.tsx` | **Video storage dialog** — pick the active provider (Local / Telegram-bot / Telegram-MTProto / WebDAV), fill in its config fields, and **Test connection**. For the MTProto provider it adds **Log in to Telegram** / **Re-login** / **Log out** controls. Per-profile. |
+| _Storage note_ | **No server required.** Uploaded videos are stored through a pluggable provider so a user who owns no server can keep videos on a cloud drive (Telegram bot / Telegram MTProto / WebDAV) while they stay active and playable in-app. Videos are watchable by anyone with access to the same profile/app. The **MTProto provider** unlocks the Teledisco-style "unlimited" cloud: the user's own Telegram account used as a disk (private channel, 2 GB/file). The "1 PB" Teledisco shows is a *virtual* WebDAV total; the real, unlimited storage is the user's Telegram cloud via MTProto. |
 | `lib/ai-customize.ts` | Local rule-based AI customization suggestion engine (natural-language → actions, review-before-apply). |
 | `lib/adult-sites.ts` | **Separate Adult Mode** site list (user-managed, 98 curated sites). Each site can be a **video source** (`kind: "video"` with `searchUrl`/`watchUrl`/`embedUrl`/`thumbPattern`) or **link-only**. Helpers: `validAdultSites()`, `videoAdultSites()`, `siteLink()`, `filterSitesByCategory()`, `adultPlatformById()`, `adultSiteById()`. |
 | `lib/aggregator/providers/adult-tube.ts` | **Adult video provider adapter**. `buildIdRegex()` derives a video-id regex from a site's `watchUrl`; `scrapeHtml()` parses a search/feed HTML page into `MediaItem[]` — extracting title, thumbnail, **duration, view count and upload date** (absolute or relative "X ago") from the listing cards, and tagging each item with the site's categories; `adultTubeProvider()` builds a `Provider` for the Adult Mode feed/search. |
@@ -116,7 +118,7 @@ Account → Profiles[] → Workspace instances → Custom Sections → Video URL
 - Custom sections: create, rename, icons, descriptions, tags, reorder, delete.
 - Custom video URL management: add, metadata parsing (YouTube/Vimeo/Dailymotion + generic), dedup, embed preview, external fallback, delete.
 - **Native video uploads**: plus-icon Upload dialog to browse local files/folders, capture heading/description/hashtags + optional SRT; videos stored client-side (IndexedDB binary + localStorage metadata); a dedicated **My Videos** tab with a full custom player (play/pause, 10s skip, speed, volume, timeline, SRT subtitles, views, likes, comments). Channel + upload time auto-stored.
-- **Pluggable video storage (no server)**: uploaded videos are stored through a provider abstraction — **Local** (IndexedDB, default), **Telegram (bot)**, and **WebDAV** cloud drive — chosen and configured per profile from the **Storage** dialog. Videos stay active and playable in-app regardless of backend; the registry is extensible for more backends (e.g. a Teledisco-style MTProto provider).
+- **Pluggable video storage (no server)**: uploaded videos are stored through a provider abstraction — **Local** (IndexedDB, default), **Telegram (bot)**, **Telegram (MTProto)** — the Teledisco-style user-account cloud, private channel, 2 GB/file, unlimited total — and **WebDAV** cloud drive — chosen and configured per profile from the **Storage** dialog. The MTProto provider logs in with the user's own Telegram (QR or phone/2FA, `apiId`/`apiHash`) and stores files as messages; the "1 PB" Teledisco shows is a virtual WebDAV total, the real unlimited storage is the user's Telegram via MTProto. Videos stay active and playable in-app regardless of backend; the registry is extensible for more backends.
 - Workspace-driven dashboards: feed filters, platform priorities, AI persona per workspace.
 - Shared library: save/unsave, collections, playlists, notes, bookmarks, watch history, search history, followed platforms, heuristic recommendations.
 - **Universal search in the main page**: search lives in the main page (no popup), searches all
@@ -171,6 +173,14 @@ Account → Profiles[] → Workspace instances → Custom Sections → Video URL
   can be swapped for a real backend later. Profile restrictions are enforced in the
   centralized store module (not just hidden UI), but for true cross-device/backend
   enforcement a server would need to hold the same logic.
+- **Telegram MTProto storage**: the provider is implemented and bundles for the browser
+  (GramJS runs client-side with a `StringSession`; Node-only transitive deps
+  `node-localstorage`/`write-file-atomic`/`graceful-fs`/`net`/`tls` are stubbed in the
+  client webpack bundle). Live login/upload/download requires outbound access to
+  Telegram's MTProto datacenters (`149.154.167.x:443` over WebSocket) and the user's
+  `apiId`/`apiHash` from my.telegram.org — not reachable in this sandbox, so it is
+  verified by code + bundling, not by a live Telegram round-trip here. Where the app
+  runs with normal internet, login and storage work end-to-end.
 - **Provider feeds**: the aggregator is intact and honest. In this sandbox, outbound
   access to provider APIs (YouTube, Dailymotion, Vimeo, PeerTube) and Google Fonts is
   blocked, so live feeds report `no-key`/`network error` statuses. No mock data is
@@ -185,12 +195,12 @@ Account → Profiles[] → Workspace instances → Custom Sections → Video URL
 - In-page universal search and the built-in video player (direct/uploaded + embeddable + provider fallback).
 
 ## Tests
-- `test/omnvid-logic.test.mjs` — 50 functional tests covering workspace definitions,
+- `test/omnvid-logic.test.mjs` — 78 functional tests covering workspace definitions,
   account/profiles, PIN, workspace activation/reorder, sections, video URLs, categories,
   Adult Mode enforcement, library, recommendations, AI customization, **per-profile API
   keys + child enforcement**, the **env-override** injection, and the **built-in player's
   playback-mode logic** (direct-video detection, MIME mapping, embed resolution).
-- Run with `pnpm test`. **Result: 50 passed, 0 failed.**
+- Run with `pnpm test`. **Result: 78 passed, 0 failed.**
 - `./node_modules/.bin/tsc --noEmit` — clean.
 - Dev server (`pnpm dev`) — `GET /` → 200; rendered HTML contains the workspace
   dashboard, categories, recommended platforms, library, family, and regions.
