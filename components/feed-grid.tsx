@@ -4,7 +4,7 @@ import { useState } from "react";
 import { AlertCircle, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { PlayerDialog } from "@/components/player-dialog";
+import { VideoPlayer } from "@/components/video-player";
 import { SourceChips, describeSourceGaps, summarizeSources } from "@/components/source-chips";
 import { VideoCard } from "@/components/video-card";
 import { useFeed } from "@/hooks/use-feed";
@@ -80,7 +80,7 @@ export function StaticFeedGrid({
           <VideoCard item={item} onPlay={setSelected} actions={actions?.(item)} />
         </li>
       ))}
-      <PlayerDialog item={selected} onOpenChange={(open) => !open && setSelected(null)} />
+      <VideoPlayer item={selected} onOpenChange={(open) => !open && setSelected(null)} />
     </ul>
   );
 }
@@ -162,7 +162,7 @@ export function FeedGrid({
         </ul>
       )}
 
-      <PlayerDialog item={selected} onOpenChange={(open) => !open && setSelected(null)} />
+      <VideoPlayer item={selected} onOpenChange={(open) => !open && setSelected(null)} />
     </div>
   );
 }
