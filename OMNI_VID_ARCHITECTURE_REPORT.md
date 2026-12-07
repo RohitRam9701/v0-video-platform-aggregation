@@ -38,6 +38,8 @@ Account → Profiles[] → Workspace instances → Custom Sections → Video URL
 | `lib/aggregator/env-override.ts` | Request-scoped (AsyncLocalStorage) env-var overrides so a profile's API keys are injected into providers without mutating global `process.env`. |
 | `lib/library.ts` | Per-profile shared library: saved, collections, playlists, notes, bookmarks, watch history, search history, followed platforms, recommendations. |
 | `lib/ai-customize.ts` | Local rule-based AI customization suggestion engine (natural-language → actions, review-before-apply). |
+| `lib/adult-sites.ts` | **Separate Adult Mode** site list (user-managed, ships empty). `validAdultSites()` enforces https URLs; `siteLink()` builds search URLs with `{q}`. |
+| `lib/adult-mode.ts` | **Separate Adult Mode** store (localStorage `omnvid.adult.v1`): per-profile enable state, 18+ DOB, dedicated PIN (SHA-256), 5-attempt lockout, 30-min unlock, eligibility (non-child only). |
 | `hooks/use-omnvid-state.tsx` | App state: active account/profile/workspace/country, persisted to localStorage. |
 
 ## UI (new files in `components/omnvid/`)
@@ -59,6 +61,7 @@ Account → Profiles[] → Workspace instances → Custom Sections → Video URL
 | `video-actions-menu.tsx` | Save, follow platform, add to collection/playlist, add note — from any card/player. |
 | `ai-customize-dialog.tsx` | Natural-language AI customization with review-before-apply. |
 | `adult-mode-dialog.tsx` | Multi-step Adult Mode activation (Entertainment-only, PIN-gated). |
+| `adult-mode-panel.tsx` | **Separate, gated Adult Mode**: an 18+ date-of-birth + dedicated PIN gate with lockout, unlocking a user-managed list of adult sites (links open on their own websites). Only eligible (non-child) profiles see the Adult tab. |
 
 ## Modified files
 
@@ -121,6 +124,16 @@ Account → Profiles[] → Workspace instances → Custom Sections → Video URL
 - Context-aware sidebar combining workspace context with the regions/platform directory.
 - Every visible control performs its function (no decorative buttons — the old decorative bell/user were replaced with functional switchers).
 
+- **Separate Adult Mode**: a dedicated, gated area distinct from the workspace-level
+  Adult Mode. Enabled with a **date of birth confirming 18+** and a **separate 4–8 digit
+  PIN**; locks for 5 minutes after 5 wrong attempts; each unlock lasts 30 minutes, with
+  "Lock now" and "Disable" (which deletes the PIN + DOB). Only **eligible (non-child)
+  profiles** can enable/use it. The adult **site list ships empty** in
+  `lib/adult-sites.ts` for the owner to fill manually; sites open on their own websites and
+  never appear in OmniVid feeds/search. Persisted client-side in localStorage
+  (`omnvid.adult.v1`) — no DB/auth service, matching the project's no-external-services
+  constraint. (Ported from a server-side Clerk+Neon reference; reimplemented client-side.)
+
 ### Partial / awaiting real integration
 - **Persistence**: implemented as localStorage. There is no backend database in this
   project. The store is structured to mirror the required database separation
@@ -143,12 +156,12 @@ Account → Profiles[] → Workspace instances → Custom Sections → Video URL
 - In-page universal search and the built-in video player (direct/uploaded + embeddable + provider fallback).
 
 ## Tests
-- `test/omnvid-logic.test.mjs` — 41 functional tests covering workspace definitions,
+- `test/omnvid-logic.test.mjs` — 47 functional tests covering workspace definitions,
   account/profiles, PIN, workspace activation/reorder, sections, video URLs, categories,
   Adult Mode enforcement, library, recommendations, AI customization, **per-profile API
   keys + child enforcement**, the **env-override** injection, and the **built-in player's
   playback-mode logic** (direct-video detection, MIME mapping, embed resolution).
-- Run with `pnpm test`. **Result: 41 passed, 0 failed.**
+- Run with `pnpm test`. **Result: 47 passed, 0 failed.**
 - `./node_modules/.bin/tsc --noEmit` — clean.
 - Dev server (`pnpm dev`) — `GET /` → 200; rendered HTML contains the workspace
   dashboard, categories, recommended platforms, library, family, and regions.
@@ -171,7 +184,7 @@ Account → Profiles[] → Workspace instances → Custom Sections → Video URL
 
 ## Verification
 - TypeScript: clean.
-- Logic tests: 41/41 pass.
+- Logic tests: 47/47 pass.
 - Dev server: renders all new UI (in-page search, built-in player); backend APIs respond.
 - Production build: blocked only by the sandbox Google-Fonts egress restriction
   (pre-existing, environment-specific).

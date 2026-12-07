@@ -1,12 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useState, type ComponentType } from "react";
+import { useCallback, useEffect, useMemo, useState, type ComponentType } from "react";
 import {
   Database,
   Flame,
   Globe,
   LayoutGrid,
   Radio,
+  ShieldCheck,
   Tv,
   type LucideProps,
 } from "lucide-react";
@@ -28,6 +29,7 @@ import { AdultModeDialog } from "@/components/omnvid/adult-mode-dialog";
 import { ProfileManagerDialog } from "@/components/omnvid/profile-manager-dialog";
 import { ProfileApiKeysDialog } from "@/components/omnvid/profile-api-keys-dialog";
 import { SearchView } from "@/components/omnvid/search-view";
+import { AdultModePanel } from "@/components/omnvid/adult-mode-panel";
 import { DEFAULT_COUNTRY, getCountry } from "@/lib/countries";
 import type { Platform } from "@/lib/platforms";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
@@ -53,14 +55,16 @@ const TAB_BUTTON_CLASS =
 
 function TabBar({
   activeTab,
+  tabs,
   onSelect,
 }: {
   activeTab: string;
+  tabs: TabDef[];
   onSelect: (value: string) => void;
 }) {
   return (
     <div className="flex items-center gap-1" role="tablist" aria-label="Main sections">
-      {TABS.map((tab) => {
+      {tabs.map((tab) => {
         const Icon = tab.icon;
         const active = activeTab === tab.value;
         return (
@@ -117,6 +121,15 @@ export function AppShell() {
     setActiveTab(value);
   }, []);
 
+  // The separate Adult Mode tab is only available to eligible (non-child) profiles.
+  const tabs = useMemo(() => {
+    const list = [...TABS];
+    if (!activeProfile.isChild) {
+      list.push({ value: "adult", label: "Adult", icon: ShieldCheck });
+    }
+    return list;
+  }, [activeProfile.isChild]);
+
   return (
     <div className="flex h-screen overflow-hidden bg-background">
       <WorkspaceSidebar
@@ -142,7 +155,7 @@ export function AppShell() {
 
         {/* Tab bar (always visible so users can leave search) */}
         <div className="flex items-center gap-3 border-b border-border bg-card/50 px-4">
-          <TabBar activeTab={searchMode ? "search" : activeTab} onSelect={handleTabSelect} />
+          <TabBar activeTab={searchMode ? "search" : activeTab} tabs={tabs} onSelect={handleTabSelect} />
 
           <div className="ml-auto flex items-center gap-3">
             {browsePlatform && !searchMode && activeTab === "browse" && (
@@ -193,6 +206,9 @@ export function AppShell() {
             </TabsContent>
             <TabsContent value="sources" className="flex-1 overflow-auto">
               <SourcesPanel />
+            </TabsContent>
+            <TabsContent value="adult" className="flex-1 overflow-auto">
+              <AdultModePanel />
             </TabsContent>
           </Tabs>
         )}
