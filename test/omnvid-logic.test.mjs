@@ -71,6 +71,18 @@ const { suggestCustomizations, generateFromPrompt } = await import("@/lib/ai-cus
 
 const { canEmbed, resolveEmbedSrc, isDirectVideo, directVideoMime } = await import("@/lib/media");
 
+const {
+  ageOn,
+  enableAdultMode,
+  verifyAdultPin,
+  disableAdultMode,
+  lockAdultMode,
+  isAdultEligible,
+  isAdultUnlocked,
+  getAdultStatus,
+} = await import("@/lib/adult-mode");
+const { validAdultSites } = await import("@/lib/adult-sites");
+
 let passed = 0;
 let failed = 0;
 function test(name, fn) {
@@ -430,6 +442,64 @@ test("resolveEmbedSrc returns undefined when provider disallows embedding", () =
     "omnivid.example.app",
   );
   assert.equal(src, undefined);
+});
+
+console.log("\nSeparate Adult Mode (DOB + PIN, gated)");
+test("ageOn computes age and rejects invalid/over-range", () => {
+  const now = new Date();
+  const age = ageOn("2000-01-01");
+  assert.ok(age >= 18, "an adult DOB yields an age >= 18");
+  assert.ok(age === now.getFullYear() - 2000 || age === now.getFullYear() - 2001, "age matches calendar");
+  assert.ok(ageOn("2010-01-01") < 18);
+  assert.equal(ageOn("not-a-date"), null);
+  assert.equal(ageOn("2000-13-40"), null);
+});
+await testAsync("isAdultEligible: true for adults, false for children", async () => {
+  const owner = getAccount().ownerProfileId;
+  const child = await createProfile(owner, { name: "AdultTestKid", avatar: "🐸", isChild: true });
+  try {
+    assert.equal(isAdultEligible(owner), true);
+    assert.equal(isAdultEligible(child.id), false);
+  } finally {
+    deleteProfile(child.id);
+  }
+});
+await testAsync("enableAdultMode enforces eligibility, age, and PIN format", async () => {
+  const owner = getAccount().ownerProfileId;
+  const child = await createProfile(owner, { name: "AdultTestKid2", avatar: "🐸", isChild: true });
+  try {
+    await assert.rejects(enableAdultMode(child.id, "1990-01-01", "1234"), /non-child/);
+    await assert.rejects(enableAdultMode(owner, "2015-01-01", "1234"), /18 or older/);
+    await assert.rejects(enableAdultMode(owner, "1990-01-01", "12"), /4-8 digits/);
+    await enableAdultMode(owner, "1990-01-01", "1234");
+    const st = getAdultStatus(owner);
+    assert.equal(st.enabled, true);
+    assert.equal(st.unlocked, false);
+  } finally {
+    deleteProfile(child.id);
+  }
+});
+await testAsync("verifyAdultPin unlocks on correct PIN and locks after 5 wrong", async () => {
+  const owner = getAccount().ownerProfileId;
+  await enableAdultMode(owner, "1990-01-01", "4321");
+  await verifyAdultPin(owner, "4321");
+  assert.equal(isAdultUnlocked(owner), true);
+  lockAdultMode(owner);
+  assert.equal(isAdultUnlocked(owner), false);
+  for (let i = 0; i < 5; i++) {
+    await assert.rejects(verifyAdultPin(owner, "0000"), /Wrong PIN|Too many/);
+  }
+  const st = getAdultStatus(owner);
+  assert.ok(st.lockedUntil, "locked after 5 failed attempts");
+});
+test("disableAdultMode clears the config", () => {
+  const owner = getAccount().ownerProfileId;
+  disableAdultMode(owner);
+  assert.equal(getAdultStatus(owner).enabled, false);
+  assert.equal(isAdultUnlocked(owner), false);
+});
+test("validAdultSites filters out non-https entries", () => {
+  assert.deepEqual(validAdultSites(), []);
 });
 
 console.log(`\n${passed} passed, ${failed} failed`);
