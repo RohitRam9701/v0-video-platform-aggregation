@@ -518,26 +518,22 @@ test("validAdultSites returns all https entries and drops malformed ones", () =>
 });
 
 console.log("\nAdult Mode categories");
-test("Adult categories match the requested taxonomy (no LGBTQ)", () => {
-  const ids = ADULT_CATEGORIES.map((c) => c.id);
-  for (const id of [
+test("Adult categories match the requested taxonomy exactly", () => {
+  const ids = ADULT_CATEGORIES.map((c) => c.id).sort();
+  assert.deepEqual(ids, [
     "all",
-    "general-video",
-    "studios",
-    "creators",
-    "cams",
-    "bdsm",
-    "stories",
     "audio",
+    "bdsm",
+    "cams",
+    "creators",
     "education",
-    "incest",
     "family",
+    "general-video",
+    "incest",
     "milf",
-  ]) {
-    assert.ok(ids.includes(id), `has ${id}`);
-  }
-  assert.ok(!ids.includes("lesbian"), "no LGBTQ: lesbian");
-  assert.ok(!ids.includes("gay"), "no LGBTQ: gay");
+    "stories",
+    "studios",
+  ]);
 });
 test("adultCategoryById / isAdultCategory resolve ids", () => {
   assert.equal(adultCategoryById("studios")?.label, "Studios & Pro");

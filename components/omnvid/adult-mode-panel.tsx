@@ -33,6 +33,8 @@ export function AdultModePanel() {
 
   const refresh = useCallback(() => {
     setStatus(getAdultStatus(profileId));
+    // Let the shell know the mode state changed so it can switch views.
+    window.dispatchEvent(new Event("omnvid:adult-status-change"));
   }, [profileId]);
 
   // Refresh when the profile changes, and periodically so the unlock expires on time.
