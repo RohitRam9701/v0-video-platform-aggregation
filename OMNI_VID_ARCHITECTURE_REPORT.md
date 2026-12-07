@@ -62,10 +62,10 @@ Account → Profiles[] → Workspace instances → Custom Sections → Video URL
 | `workspace-sidebar.tsx` | Context-aware sidebar: workspace context + categories + sections + regions directory (preserves the scrollable continents). Simplified to regions/platforms only (workspace details + library live on the main page). |
 | `workspace-dashboard.tsx` | Per-workspace dashboard: header/AI persona, category filters, sort, custom sections, recommended platforms, feed, saved, recommendations. |
 | `library-panel.tsx` | Tabs for saved / collections / playlists / notes / bookmarks / history. |
-| `search-view.tsx` | In-page universal search: persistent search bar, **relevance-ranked** results grid, click a result to expand and play in place with full metadata. |
+| `search-view.tsx` | In-page universal search: persistent search bar, **relevance-ranked** results grid; clicking a result opens the **unified `VideoPlayer` overlay** (results stay visible behind it). |
 | `components/omnvid/video-details.tsx` | Shared metadata panel (runtime, views/likes, publish date, description, tags) shown under the player in both the in-page and dialog players. |
 | `video-stage.tsx` | The OmniVid built-in player: native `<video>` for direct/uploaded files, `<iframe>` for embeddable providers, honest fallback to the provider's site when embedding is disallowed. |
-| `inline-player.tsx` | Expanded in-page player (header + `VideoStage`) shown when a search result is selected. |
+| `video-player.tsx` | **The single unified video player** used everywhere (feed, search, Adult Mode, any provider). Opens as a full-screen overlay, YouTube-style: a large proportionate 16:9 video on the left and metadata (stats, description, tags) on the right. Closes via backdrop click, Esc, or the close button. |
 | `add-video-dialog.tsx` | Custom video URL import with metadata parsing, dedup, embed preview, external fallback. |
 | `video-actions-menu.tsx` | Save, follow platform, add to collection/playlist, add note — from any card/player. |
 | `ai-customize-dialog.tsx` | Natural-language AI customization with review-before-apply. |
@@ -76,8 +76,8 @@ Account → Profiles[] → Workspace instances → Custom Sections → Video URL
 
 - `app/page.tsx` — wrap app in `OmnvidProvider`.
 - `components/app-shell.tsx` — use `WorkspaceSidebar`; add "Workspace" tab; wire all dialogs; **search now renders as an in-page view** (`SearchView`) instead of a popup sheet, with the tab bar kept visible so the user can leave search.
-- `components/player-dialog.tsx` — feed playback now uses the shared `VideoStage`, so direct/uploaded videos also play in the built-in player.
-- `components/omnvid/video-stage.tsx` — shared built-in player (direct `<video>` / embed `<iframe>` / provider fallback), used by both the in-page search player and the feed player dialog.
+- `components/video-player.tsx` — the **single unified player** (replaces the old separate dialog + inline players). Every video click, from any source, opens the same large, proportionate YouTube-style overlay; it wraps the shared `VideoStage`.
+- `components/omnvid/video-stage.tsx` — the shared playback engine (direct `<video>` / embed `<iframe>` / provider fallback) used by the unified `VideoPlayer` and the Shorts viewer.
 - `lib/media.ts` — added `isDirectVideo` / `directVideoMime` to detect and play direct/uploaded video files in the built-in player.
 - `components/top-bar.tsx` — replace decorative bell/user with functional profile switcher, workspace switcher, library button, and a settings dropdown (workspace settings / AI / Adult / family).
 - `components/sources-panel.tsx` — renamed to **API sources**; added a **Manage API Keys** entry that opens the per-profile API-keys dialog.

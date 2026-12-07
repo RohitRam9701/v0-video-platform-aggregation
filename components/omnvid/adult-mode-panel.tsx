@@ -37,7 +37,7 @@ import {
 } from "@/lib/adult-sites";
 import type { MediaItem } from "@/lib/aggregator/types";
 import { VideoCard } from "@/components/video-card";
-import { PlayerDialog } from "@/components/player-dialog";
+import { VideoPlayer } from "@/components/video-player";
 
 export function AdultModePanel() {
   const { activeProfile } = useOmnvid();
@@ -512,7 +512,7 @@ function VideosView() {
         </ul>
       )}
 
-      <PlayerDialog item={playing} onOpenChange={(open) => !open && setPlaying(null)} />
+      <VideoPlayer item={playing} onOpenChange={(open) => !open && setPlaying(null)} />
     </div>
   );
 }

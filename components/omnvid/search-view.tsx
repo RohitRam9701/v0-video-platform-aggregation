@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { VideoCard } from "@/components/video-card";
 import { VideoActionsMenu } from "@/components/omnvid/video-actions-menu";
-import { InlinePlayer } from "@/components/omnvid/inline-player";
+import { VideoPlayer } from "@/components/video-player";
 import { useSearchFeed } from "@/hooks/use-feed";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
 import { recordSearch } from "@/lib/library";
@@ -152,35 +152,6 @@ export function SearchView({ initialQuery = "", onQueryChange }: SearchViewProps
     setExpanded(item);
   };
 
-  // Expanded in-page player.
-  if (expanded) {
-    return (
-      <div className="flex h-full flex-col overflow-hidden">
-        <InlinePlayer
-          video={{
-            id: expanded.id,
-            title: expanded.title,
-            creator: expanded.creator,
-            url: expanded.url,
-            embedUrl: expanded.embedUrl,
-            twitchChannel: expanded.twitchChannel,
-            platformId: expanded.platformId,
-            thumbnail: expanded.thumbnail,
-            description: expanded.description,
-            tags: expanded.tags,
-            durationSeconds: expanded.durationSeconds,
-            views: expanded.views,
-            likes: expanded.likes,
-            viewers: expanded.viewers,
-            publishedAt: expanded.publishedAt,
-            isLive: expanded.isLive,
-          }}
-          onBack={() => setExpanded(null)}
-        />
-      </div>
-    );
-  }
-
   return (
     <div className="flex h-full flex-col overflow-hidden">
       {/* Persistent search bar */}
@@ -289,6 +260,10 @@ export function SearchView({ initialQuery = "", onQueryChange }: SearchViewProps
           )}
         </div>
       </div>
+      <VideoPlayer
+        item={expanded}
+        onOpenChange={(open) => !open && setExpanded(null)}
+      />
     </div>
   );
 }
