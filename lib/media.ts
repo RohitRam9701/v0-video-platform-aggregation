@@ -1,4 +1,9 @@
 import type { MediaItem } from "@/lib/aggregator/types";
+import { platformById } from "@/lib/platforms";
+import { adultPlatformById, type AdultPlatformInfo } from "@/lib/adult-sites";
+
+/** Minimal platform info used to render a video card badge. */
+export type PlatformBadge = { id: string; name: string; color: string; icon: string };
 
 const compactNumber = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 });
 const RELATIVE_UNITS: [label: string, seconds: number][] = [
@@ -12,6 +17,17 @@ const RELATIVE_UNITS: [label: string, seconds: number][] = [
 
 export function currentHostname(): string {
   return typeof window === "undefined" ? "localhost" : window.location.hostname;
+}
+
+/**
+ * Resolves platform info for a video. Normal platforms are checked first; if
+ * the platform is an adult site (not in platforms.ts), the adult-site info is
+ * used so its cards render identically.
+ */
+export function resolvePlatformBadge(id: string): PlatformBadge | undefined {
+  const normal = platformById(id);
+  if (normal) return normal;
+  return adultPlatformById(id);
 }
 
 export function canEmbed(item: MediaItem): boolean {

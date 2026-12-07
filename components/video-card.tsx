@@ -4,8 +4,8 @@ import { useState } from "react";
 import { Clock, ExternalLink, Eye, Radio } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import type { MediaItem } from "@/lib/aggregator/types";
-import { canEmbed, formatAgo, formatCount, formatDuration } from "@/lib/media";
-import { platformById, readableColor } from "@/lib/platforms";
+import { canEmbed, formatAgo, formatCount, formatDuration, resolvePlatformBadge } from "@/lib/media";
+import { readableColor } from "@/lib/platforms";
 
 interface VideoCardProps {
   item: MediaItem;
@@ -18,7 +18,7 @@ interface VideoCardProps {
 
 export function VideoCard({ item, onPlay, actions, compact }: VideoCardProps) {
   const [imageFailed, setImageFailed] = useState(false);
-  const platform = platformById(item.platformId);
+  const platform = resolvePlatformBadge(item.platformId);
   const embeddable = canEmbed(item);
   const showImage = Boolean(item.thumbnail) && !imageFailed;
   const labelColor = platform ? readableColor(platform.color) : undefined;

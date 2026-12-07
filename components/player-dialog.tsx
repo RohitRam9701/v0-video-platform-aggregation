@@ -3,8 +3,7 @@
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import type { MediaItem } from "@/lib/aggregator/types";
-import { formatCount } from "@/lib/media";
-import { platformById } from "@/lib/platforms";
+import { formatCount, resolvePlatformBadge } from "@/lib/media";
 import { VideoStage } from "@/components/omnvid/video-stage";
 
 interface PlayerDialogProps {
@@ -13,7 +12,7 @@ interface PlayerDialogProps {
 }
 
 export function PlayerDialog({ item, onOpenChange }: PlayerDialogProps) {
-  const platform = item ? platformById(item.platformId) : undefined;
+  const platform = item ? resolvePlatformBadge(item.platformId) : undefined;
   const audience = item?.isLive ? item.viewers : item?.views;
 
   const playable = item

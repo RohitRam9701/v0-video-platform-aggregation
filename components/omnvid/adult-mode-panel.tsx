@@ -1,10 +1,20 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { EyeOff, Lock, Search, ShieldCheck, ShieldX, ExternalLink } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  ExternalLink,
+  EyeOff,
+  Film,
+  Link2,
+  Lock,
+  Search,
+  ShieldCheck,
+  ShieldX,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
+import { useAdultFeed, useAdultSearch } from "@/hooks/use-adult-feed";
 import {
   disableAdultMode,
   enableAdultMode,
@@ -13,8 +23,20 @@ import {
   verifyAdultPin,
   type AdultStatus,
 } from "@/lib/adult-mode";
-import { validAdultSites, siteLink, filterSitesByCategory, type AdultSite } from "@/lib/adult-sites";
-import { ADULT_CATEGORIES, adultCategoryById } from "@/lib/adult-categories";
+import {
+  ADULT_CATEGORIES,
+  adultCategoryById,
+} from "@/lib/adult-categories";
+import {
+  adultSiteById,
+  filterSitesByCategory,
+  siteLink,
+  validAdultSites,
+  type AdultSite,
+} from "@/lib/adult-sites";
+import type { MediaItem } from "@/lib/aggregator/types";
+import { VideoCard } from "@/components/video-card";
+import { PlayerDialog } from "@/components/player-dialog";
 
 export function AdultModePanel() {
   const { activeProfile } = useOmnvid();
@@ -28,8 +50,6 @@ export function AdultModePanel() {
   const [unlockPin, setUnlockPin] = useState("");
   const [unlockError, setUnlockError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [query, setQuery] = useState("");
-  const [category, setCategory] = useState("all");
 
   const refresh = useCallback(() => {
     setStatus(getAdultStatus(profileId));
@@ -37,7 +57,6 @@ export function AdultModePanel() {
     window.dispatchEvent(new Event("omnvid:adult-status-change"));
   }, [profileId]);
 
-  // Refresh when the profile changes, and periodically so the unlock expires on time.
   useEffect(() => {
     refresh();
     setDob("");
@@ -46,7 +65,6 @@ export function AdultModePanel() {
     setUnlockPin("");
     setEnableError(null);
     setUnlockError(null);
-    setCategory("all");
   }, [refresh]);
 
   useEffect(() => {
@@ -108,23 +126,15 @@ export function AdultModePanel() {
     );
   }
 
-  const sites = validAdultSites();
-  const byCategory = filterSitesByCategory(sites, category);
-  const filtered = query.trim()
-    ? byCategory.filter((site) =>
-        site.name.toLowerCase().includes(query.trim().toLowerCase()),
-      )
-    : byCategory;
-
   return (
-    <div className="mx-auto flex max-w-4xl flex-col gap-6 p-4 lg:p-6">
+    <div className="mx-auto flex max-w-6xl flex-col gap-6 p-4 lg:p-6">
       <header className="flex items-center gap-3">
         <ShieldCheck className="size-6 text-primary" aria-hidden="true" />
         <div>
           <h1 className="text-lg font-semibold text-foreground">Adult Mode</h1>
           <p className="text-xs text-muted-foreground">
-            A separate, gated area for adult sites. Requires an 18+ date of birth and a
-            dedicated PIN. Sites open on their own websites.
+            A separate, gated area for adult sites. Requires an 18+ date of birth and a dedicated
+            PIN. Videos play in OmniVid&apos;s built-in player where the site allows it.
           </p>
         </div>
       </header>
@@ -132,11 +142,17 @@ export function AdultModePanel() {
       {/* Status card */}
       <div className="rounded-xl border border-border bg-card p-4">
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
-          <span className={`flex items-center gap-2 ${status.enabled ? "text-foreground" : "text-muted-foreground"}`}>
-            <span className={`size-2 rounded-full ${status.enabled ? "bg-green-500" : "bg-muted-foreground"}`} />
+          <span
+            className={`flex items-center gap-2 ${status.enabled ? "text-foreground" : "text-muted-foreground"}`}
+          >
+            <span
+              className={`size-2 rounded-full ${status.enabled ? "bg-green-500" : "bg-muted-foreground"}`}
+            />
             {status.enabled ? "Enabled" : "Not enabled"}
           </span>
-          <span className={`flex items-center gap-2 ${status.unlocked ? "text-foreground" : "text-muted-foreground"}`}>
+          <span
+            className={`flex items-center gap-2 ${status.unlocked ? "text-foreground" : "text-muted-foreground"}`}
+          >
             <Lock className="size-3.5" />
             {status.unlocked ? "Unlocked" : status.enabled ? "Locked" : "—"}
           </span>
@@ -230,85 +246,214 @@ export function AdultModePanel() {
         </section>
       )}
 
-      {/* Unlocked: site browser */}
+      {/* Unlocked: full video experience + site directory */}
       {status.enabled && status.unlocked && (
-        <section className="rounded-xl border border-border bg-card p-4">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-sm font-semibold text-foreground">Adult sites</h2>
-            <div className="flex gap-2">
-              <Button variant="outline" size="sm" onClick={handleLock}>
-                <EyeOff className="size-3.5" />
-                Lock now
-              </Button>
-              <Button variant="destructive" size="sm" onClick={handleDisable}>
-                Disable
-              </Button>
-            </div>
-          </div>
+        <UnlockedExperience onLock={handleLock} onDisable={handleDisable} />
+      )}
+    </div>
+  );
+}
 
-          <div className="relative mb-4 max-w-md">
-            <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-            <Input
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search sites"
-              aria-label="Search adult sites"
-              className="h-10 pl-9"
+function UnlockedExperience({
+  onLock,
+  onDisable,
+}: {
+  onLock: () => void;
+  onDisable: () => void;
+}) {
+  const [view, setView] = useState<"videos" | "sites">("videos");
+  return (
+    <section className="rounded-xl border border-border bg-card p-4">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <div className="inline-flex rounded-lg border border-border p-0.5">
+          <Button
+            type="button"
+            size="sm"
+            variant={view === "videos" ? "default" : "ghost"}
+            onClick={() => setView("videos")}
+            className="gap-1.5"
+          >
+            <Film className="size-3.5" /> Videos
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant={view === "sites" ? "default" : "ghost"}
+            onClick={() => setView("sites")}
+            className="gap-1.5"
+          >
+            <Link2 className="size-3.5" /> Sites
+          </Button>
+        </div>
+        <div className="flex gap-2">
+          <Button variant="outline" size="sm" onClick={onLock}>
+            <EyeOff className="size-3.5" />
+            Lock now
+          </Button>
+          <Button variant="destructive" size="sm" onClick={onDisable}>
+            Disable
+          </Button>
+        </div>
+      </div>
+      {view === "videos" ? <VideosView /> : <SitesView />}
+    </section>
+  );
+}
+
+function CategoryChips({
+  category,
+  onSelect,
+}: {
+  category: string;
+  onSelect: (id: string) => void;
+}) {
+  return (
+    <div className="mb-4 flex flex-wrap gap-1.5" role="group" aria-label="Filter by category">
+      {ADULT_CATEGORIES.map((cat) => {
+        const active = category === cat.id;
+        return (
+          <button
+            key={cat.id}
+            type="button"
+            onClick={() => onSelect(cat.id)}
+            aria-pressed={active}
+            className={
+              "flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors " +
+              (active
+                ? "border-foreground bg-foreground text-background"
+                : "border-border bg-background text-muted-foreground hover:text-foreground")
+            }
+          >
+            <span
+              className="size-1.5 rounded-full"
+              style={{ backgroundColor: cat.color }}
+              aria-hidden="true"
             />
-          </div>
+            {cat.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
 
-          {/* Category filter */}
-          <div className="mb-4 flex flex-wrap gap-1.5" role="group" aria-label="Filter by category">
-            {ADULT_CATEGORIES.map((cat) => {
-              const active = category === cat.id;
-              return (
-                <button
-                  key={cat.id}
-                  type="button"
-                  onClick={() => setCategory(cat.id)}
-                  aria-pressed={active}
-                  className={
-                    "flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors " +
-                    (active
-                      ? "border-foreground bg-foreground text-background"
-                      : "border-border bg-background text-muted-foreground hover:text-foreground")
-                  }
-                >
-                  <span
-                    className="size-1.5 rounded-full"
-                    style={{ backgroundColor: cat.color }}
-                    aria-hidden="true"
-                  />
-                  {cat.label}
-                </button>
-              );
-            })}
-          </div>
+function VideosView() {
+  const [category, setCategory] = useState("all");
+  const [query, setQuery] = useState("");
+  const [playing, setPlaying] = useState<MediaItem | null>(null);
 
-          {sites.length === 0 ? (
-            <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-border p-8 text-center">
-              <p className="text-sm font-medium text-foreground">No sites configured</p>
-              <p className="max-w-md text-xs text-muted-foreground">
-                The adult site list is empty. Add entries to{" "}
-                <code className="rounded bg-muted px-1">lib/adult-sites.ts</code> (an{" "}
-                <code className="rounded bg-muted px-1">ADULT_SITES</code> array) and they will
-                appear here once Adult Mode is enabled and unlocked.
-              </p>
-            </div>
-          ) : filtered.length === 0 ? (
-            <p className="py-8 text-center text-sm text-muted-foreground">
-              {category !== "all"
-                ? `No sites in the “${ADULT_CATEGORIES.find((c) => c.id === category)?.label ?? category}” category.`
-                : `No sites match “${query}”.`}
-            </p>
-          ) : (
-            <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {filtered.map((site) => (
-                <SiteCard key={site.id} site={site} query={query} />
-              ))}
-            </ul>
-          )}
-        </section>
+  const feed = useAdultFeed("trending", category);
+  const search = useAdultSearch(query);
+
+  const searching = query.trim().length >= 2;
+  const allItems = searching ? search.data?.items ?? [] : feed.data?.items ?? [];
+
+  // Filter videos by the source site's category (client-side).
+  const items = useMemo(() => {
+    if (category === "all") return allItems;
+    return allItems.filter((item) =>
+      (adultSiteById(item.platformId)?.categories ?? []).includes(category),
+    );
+  }, [allItems, category]);
+
+  const sources = searching ? search.data?.sources : feed.data?.sources;
+
+  return (
+    <div>
+      <CategoryChips category={category} onSelect={setCategory} />
+
+      <div className="relative mb-4 max-w-md">
+        <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+        <Input
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder="Search adult videos"
+          aria-label="Search adult videos"
+          className="h-10 pl-9"
+        />
+      </div>
+
+      {/* Source status line */}
+      {sources && sources.length > 0 && (
+        <p className="mb-3 text-xs text-muted-foreground">
+          {sources.filter((s) => s.state === "ok").length} of {sources.length} sources loaded
+          {searching ? ` · searching "${query}"` : ""}.
+        </p>
+      )}
+
+      {feed.error && <p className="mb-3 text-xs text-destructive">{feed.error.message}</p>}
+
+      {items.length === 0 ? (
+        <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-border p-8 text-center">
+          <Film className="size-6 text-muted-foreground" aria-hidden="true" />
+          <p className="text-sm font-medium text-foreground">
+            {searching ? "No videos found" : "No videos loaded yet"}
+          </p>
+          <p className="max-w-md text-xs text-muted-foreground">
+            {searching
+              ? "Try a different search term or a different category."
+              : "Video sources load on demand from each site. Some sites may be slow, blocked, or require embedding to be allowed. Try a search or another category."}
+          </p>
+        </div>
+      ) : (
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          {items.map((item) => (
+            <li key={item.id}>
+              <VideoCard item={item} onPlay={setPlaying} compact />
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <PlayerDialog item={playing} onOpenChange={(open) => !open && setPlaying(null)} />
+    </div>
+  );
+}
+
+function SitesView() {
+  const [category, setCategory] = useState("all");
+  const [query, setQuery] = useState("");
+
+  const sites = validAdultSites();
+  const byCategory = filterSitesByCategory(sites, category);
+  const filtered = query.trim()
+    ? byCategory.filter((site) => site.name.toLowerCase().includes(query.trim().toLowerCase()))
+    : byCategory;
+
+  return (
+    <div>
+      <CategoryChips category={category} onSelect={setCategory} />
+
+      <div className="relative mb-4 max-w-md">
+        <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+        <Input
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder="Search sites"
+          aria-label="Search adult sites"
+          className="h-10 pl-9"
+        />
+      </div>
+
+      {sites.length === 0 ? (
+        <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-border p-8 text-center">
+          <p className="text-sm font-medium text-foreground">No sites configured</p>
+          <p className="max-w-md text-xs text-muted-foreground">
+            Edit <code className="rounded bg-muted px-1">lib/adult-sites.ts</code> to add entries.
+          </p>
+        </div>
+      ) : filtered.length === 0 ? (
+        <p className="py-8 text-center text-sm text-muted-foreground">
+          {category !== "all"
+            ? `No sites in the “${ADULT_CATEGORIES.find((c) => c.id === category)?.label ?? category}” category.`
+            : `No sites match “${query}”.`}
+        </p>
+      ) : (
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {filtered.map((site) => (
+            <SiteCard key={site.id} site={site} query={query} />
+          ))}
+        </ul>
       )}
     </div>
   );
@@ -319,10 +464,15 @@ function SiteCard({ site, query }: { site: AdultSite; query: string }) {
   const cats = (site.categories ?? [])
     .map((id) => adultCategoryById(id))
     .filter((c): c is NonNullable<typeof c> => Boolean(c));
+  const hasVideo = site.kind === "video" && site.embedUrl;
   return (
     <li className="flex flex-col gap-2 rounded-xl border border-border bg-background p-3">
       <div className="flex items-center gap-2">
-        <span className="size-2 rounded-full bg-destructive" aria-hidden="true" />
+        <span
+          className="size-2 rounded-full"
+          style={{ backgroundColor: hasVideo ? "#22c55e" : "#destructive" }}
+          aria-hidden="true"
+        />
         <span className="truncate text-sm font-medium text-foreground">{site.name}</span>
       </div>
       {cats.length > 0 && (
@@ -333,11 +483,7 @@ function SiteCard({ site, query }: { site: AdultSite; query: string }) {
               className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium"
               style={{ backgroundColor: `${cat.color}22`, color: cat.color }}
             >
-              <span
-                className="size-1 rounded-full"
-                style={{ backgroundColor: cat.color }}
-                aria-hidden="true"
-              />
+              <span className="size-1 rounded-full" style={{ backgroundColor: cat.color }} aria-hidden="true" />
               {cat.label}
             </span>
           ))}
@@ -346,7 +492,7 @@ function SiteCard({ site, query }: { site: AdultSite; query: string }) {
       <p className="truncate text-xs text-muted-foreground">{site.url}</p>
       <Button asChild size="sm" variant="outline" className="mt-1 justify-start gap-1.5">
         <a href={href} target="_blank" rel="noopener noreferrer">
-          Open site
+          {hasVideo ? "Browse site" : "Open site"}
           <ExternalLink className="size-3.5" aria-hidden="true" />
         </a>
       </Button>

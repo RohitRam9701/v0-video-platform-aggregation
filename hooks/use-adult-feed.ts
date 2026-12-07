@@ -1,0 +1,45 @@
+"use client";
+
+import useSWR from "swr";
+import type { FeedFilter, FeedResponse } from "@/lib/aggregator/types";
+
+const SWR_OPTIONS = { revalidateOnFocus: false } as const;
+
+/**
+ * Hooks for the separate Adult Mode. These call /api/adult/* (not /api/*), so
+ * they only return adult-site videos and never mix with normal feeds/search.
+ */
+
+export function useAdultFeed(filter: FeedFilter, category?: string) {
+  const key = `/api/adult/feed:${filter}:${category ?? "all"}`;
+  const { data, error, isLoading, isValidating, mutate } = useSWR<FeedResponse, Error>(
+    key,
+    async () => {
+      const params = new URLSearchParams({ filter });
+      return fetch(`/api/adult/feed?${params.toString()}`).then((r) => {
+        if (!r.ok) throw new Error(`Adult feed failed (HTTP ${r.status})`);
+        return r.json() as Promise<FeedResponse>;
+      });
+    },
+    { ...SWR_OPTIONS, keepPreviousData: true },
+  );
+
+  return { data, error, isLoading, isValidating, refresh: () => mutate() };
+}
+
+export function useAdultSearch(query: string) {
+  const key = query.length >= 2 ? `/api/adult/search:${query}` : null;
+  const { data, error, isLoading } = useSWR<FeedResponse, Error>(
+    key,
+    async () => {
+      const params = new URLSearchParams({ q: query });
+      return fetch(`/api/adult/search?${params.toString()}`).then((r) => {
+        if (!r.ok) throw new Error(`Adult search failed (HTTP ${r.status})`);
+        return r.json() as Promise<FeedResponse>;
+      });
+    },
+    SWR_OPTIONS,
+  );
+
+  return { data, error, isLoading };
+}
