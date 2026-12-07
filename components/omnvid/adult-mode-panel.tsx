@@ -11,6 +11,8 @@ import {
   Search,
   ShieldCheck,
   ShieldX,
+  Trash2,
+  Upload,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -38,6 +40,14 @@ import {
 import type { MediaItem } from "@/lib/aggregator/types";
 import { VideoCard } from "@/components/video-card";
 import { VideoPlayer } from "@/components/video-player";
+import { UploadVideoDialog } from "@/components/omnvid/upload-video-dialog";
+import { NativeVideoPlayer } from "@/components/native-video-player";
+import {
+  deleteNativeVideo,
+  listNativeVideos,
+  formatTimecode,
+  type NativeVideo,
+} from "@/lib/native-videos";
 
 export function AdultModePanel() {
   const { activeProfile } = useOmnvid();
@@ -326,7 +336,22 @@ function UnlockedExperience({
   onDisable: () => void;
   onRemove: () => void;
 }) {
-  const [view, setView] = useState<"videos" | "sites">("videos");
+  const { activeProfile } = useOmnvid();
+  const [view, setView] = useState<"videos" | "uploads" | "sites">("videos");
+  const [uploadOpen, setUploadOpen] = useState(false);
+  const [uploads, setUploads] = useState<NativeVideo[]>(() => listNativeVideos(activeProfile.id));
+  const [playing, setPlaying] = useState<NativeVideo | null>(null);
+
+  const refreshUploads = () => {
+    setUploads(listNativeVideos(activeProfile.id));
+  };
+
+  useEffect(() => {
+    const handler = () => refreshUploads();
+    window.addEventListener("omnvid:native-videos-changed", handler);
+    return () => window.removeEventListener("omnvid:native-videos-changed", handler);
+  }, []);
+
   return (
     <section className="rounded-xl border border-border bg-card p-4">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
@@ -343,6 +368,15 @@ function UnlockedExperience({
           <Button
             type="button"
             size="sm"
+            variant={view === "uploads" ? "default" : "ghost"}
+            onClick={() => setView("uploads")}
+            className="gap-1.5"
+          >
+            <Upload className="size-3.5" /> Uploads
+          </Button>
+          <Button
+            type="button"
+            size="sm"
             variant={view === "sites" ? "default" : "ghost"}
             onClick={() => setView("sites")}
             className="gap-1.5"
@@ -351,6 +385,9 @@ function UnlockedExperience({
           </Button>
         </div>
         <div className="flex flex-wrap gap-2">
+          <Button size="sm" onClick={() => setUploadOpen(true)} className="gap-1.5">
+            <Upload className="size-3.5" /> Upload
+          </Button>
           <Button variant="outline" size="sm" onClick={onLock}>
             <EyeOff className="size-3.5" />
             Lock now
@@ -363,7 +400,22 @@ function UnlockedExperience({
           </Button>
         </div>
       </div>
-      {view === "videos" ? <VideosView /> : <SitesView />}
+      {view === "videos" ? (
+        <VideosView />
+      ) : view === "uploads" ? (
+        <UploadsView uploads={uploads} onPlay={setPlaying} onUploaded={refreshUploads} />
+      ) : (
+        <SitesView />
+      )}
+
+      <UploadVideoDialog
+        open={uploadOpen}
+        onOpenChange={(v) => {
+          setUploadOpen(v);
+          if (!v) refreshUploads();
+        }}
+      />
+      <NativeVideoPlayer video={playing} onOpenChange={(open) => !open && setPlaying(null)} />
     </section>
   );
 }
@@ -514,6 +566,97 @@ function VideosView() {
 
       <VideoPlayer item={playing} onOpenChange={(open) => !open && setPlaying(null)} />
     </div>
+  );
+}
+
+function UploadsView({
+  uploads,
+  onPlay,
+  onUploaded,
+}: {
+  uploads: NativeVideo[];
+  onPlay: (video: NativeVideo) => void;
+  onUploaded: () => void;
+}) {
+  const [deleting, setDeleting] = useState(false);
+
+  const handleDelete = async (video: NativeVideo) => {
+    if (
+      !window.confirm(`Delete "${video.title}"? This removes the stored file and cannot be undone.`)
+    ) {
+      return;
+    }
+    setDeleting(true);
+    try {
+      await deleteNativeVideo(video.id);
+      onUploaded();
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  if (uploads.length === 0) {
+    return (
+      <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-border p-8 text-center">
+        <Upload className="size-6 text-muted-foreground" aria-hidden="true" />
+        <p className="text-sm font-medium text-foreground">No uploads yet</p>
+        <p className="max-w-md text-xs text-muted-foreground">
+          Use the Upload button above to add your own private videos. They play in the built-in
+          player with captions, speed, and full controls.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      {uploads.map((video) => (
+        <li
+          key={video.id}
+          className="group flex flex-col overflow-hidden rounded-xl border border-border bg-background"
+        >
+          <button
+            type="button"
+            onClick={() => onPlay(video)}
+            className="relative block aspect-video w-full overflow-hidden bg-muted text-left"
+            aria-label={`Play ${video.title}`}
+          >
+            <span className="absolute inset-0 flex items-center justify-center text-2xl font-bold text-violet-500/70">
+              NV
+            </span>
+            <span className="absolute left-2 top-2 rounded bg-violet-500/90 px-1.5 py-0.5 text-[10px] font-bold text-white">
+              My Videos
+            </span>
+            {video.durationSeconds ? (
+              <span className="absolute bottom-2 right-2 rounded bg-background/85 px-1.5 py-0.5 text-[11px] font-medium">
+                {formatTimecode(video.durationSeconds)}
+              </span>
+            ) : null}
+          </button>
+          <div className="flex flex-1 flex-col gap-1.5 p-3">
+            <h3 className="line-clamp-2 text-sm font-medium leading-snug">{video.title}</h3>
+            <p className="truncate text-xs text-muted-foreground">{video.channel}</p>
+            <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
+              <span>{video.views} views</span>
+              <span aria-hidden="true">·</span>
+              <span>{new Date(video.uploadedAt).toLocaleDateString()}</span>
+            </div>
+            <div className="mt-auto flex justify-end pt-1">
+              <Button
+                variant="ghost"
+                size="icon"
+                className="size-7 text-destructive hover:text-destructive"
+                onClick={() => handleDelete(video)}
+                disabled={deleting}
+                aria-label="Delete video"
+              >
+                <Trash2 className="size-3.5" />
+              </Button>
+            </div>
+          </div>
+        </li>
+      ))}
+    </ul>
   );
 }
 
