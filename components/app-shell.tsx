@@ -10,6 +10,8 @@ import { OriginalPlatform } from "@/components/original-platform";
 import { LiveSection } from "@/components/live-section";
 import { UnifiedSearch } from "@/components/unified-search";
 import { ApiConfigPanel } from "@/components/api-config-panel";
+import { MySpace } from "@/components/my-space";
+import { ProfileGate } from "@/components/profile-gate";
 import { TopBar } from "@/components/top-bar";
 import type { Platform } from "@/lib/platforms";
 import {
@@ -18,6 +20,7 @@ import {
   Sparkles,
   LayoutGrid,
   Radio,
+  FolderHeart,
 } from "lucide-react";
 
 export function AppShell() {
@@ -85,6 +88,13 @@ export function AppShell() {
                 <span className="hidden sm:inline">Live</span>
               </TabsTrigger>
               <TabsTrigger
+                value="myspace"
+                className="flex items-center gap-2 data-[state=active]:bg-primary/10 data-[state=active]:text-primary"
+              >
+                <FolderHeart className="size-4" />
+                <span className="hidden sm:inline">My Space</span>
+              </TabsTrigger>
+              <TabsTrigger
                 value="browse"
                 className="flex items-center gap-2 data-[state=active]:bg-primary/10 data-[state=active]:text-primary"
               >
@@ -128,6 +138,9 @@ export function AppShell() {
           <TabsContent value="live" className="flex-1 overflow-hidden">
             <LiveSection onOpenApiConfig={() => setApiConfigOpen(true)} />
           </TabsContent>
+          <TabsContent value="myspace" className="flex-1 overflow-auto">
+            <MySpace />
+          </TabsContent>
           <TabsContent value="browse" className="flex-1 overflow-hidden">
             <PlatformBrowser
               platform={browsePlatform}
@@ -140,6 +153,8 @@ export function AppShell() {
           </TabsContent>
         </Tabs>
       </div>
+
+      <ProfileGate />
 
       {/* Search overlay */}
       <UnifiedSearch open={searchOpen} onOpenChange={setSearchOpen} />

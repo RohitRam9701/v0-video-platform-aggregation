@@ -3,6 +3,8 @@
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { platforms } from "@/lib/platforms";
+import { WorkspaceSwitcher } from "@/components/workspace-switcher";
+import { AccountMenu } from "@/components/account-menu";
 import { RegionPicker } from "@/components/region-picker";
 import {
   PanelLeftClose,
@@ -10,8 +12,6 @@ import {
   Search,
   Settings2,
   Play,
-  Bell,
-  User,
 } from "lucide-react";
 
 interface TopBarProps {
@@ -74,6 +74,7 @@ export function TopBar({
           </kbd>
         </Button>
 
+        <WorkspaceSwitcher />
         <RegionPicker />
 
         <Button
@@ -90,30 +91,14 @@ export function TopBar({
           <Button
             variant="ghost"
             size="icon"
-            className="text-muted-foreground hover:text-foreground relative"
-            aria-label="Notifications"
-          >
-            <Bell className="size-4.5" />
-            <div className="absolute top-2 right-2 size-1.5 rounded-full bg-primary" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
             onClick={onOpenApiConfig}
             className="text-muted-foreground hover:text-foreground"
             aria-label="API Configuration"
           >
             <Settings2 className="size-4.5" />
           </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="text-muted-foreground hover:text-foreground"
-            aria-label="User profile"
-          >
-            <User className="size-4.5" />
-          </Button>
         </div>
+        <AccountMenu />
       </div>
     </header>
   );

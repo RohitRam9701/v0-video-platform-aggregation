@@ -37,3 +37,12 @@ pnpm dev
 `/api/providers` shows which providers are configured; each feed also reports per-provider status.
 
 Notes: YouTube search calls cost 100 quota units (10,000/day default), so search-based feeds are cached for 15-60 minutes.
+
+## Accounts, family profiles and workspaces
+
+Optional layer (guest mode works without it). Requires **Neon Postgres** (`DATABASE_URL`) and **Clerk** (`CLERK_SECRET_KEY`, `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`), both installable from the Vercel Marketplace.
+
+- Clerk account → family **profiles** (owner/adult, teen, child) with optional PINs (scrypt-hashed, 5 attempts then 5-minute lockout).
+- Five **workspaces** (`lib/workspaces.ts`, config-driven): Education, Professional, Entertainment, Gaming & Sports, General. Child/teen access is enforced server-side (`lib/permissions.ts`).
+- **My Space**: custom sections (create/rename/reorder/hide/delete) and videos added by URL (YouTube, Dailymotion, Vimeo, Twitch, Archive, Rutube, Niconico embed; other https links saved as links). Metadata via oEmbed/OpenGraph with SSRF protection.
+- Migrations: `npm run db:migrate` (also runs automatically before `next build` when `DATABASE_URL` is set). Tests: `npm test`.
