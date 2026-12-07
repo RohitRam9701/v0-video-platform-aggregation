@@ -11,6 +11,19 @@ const IMG_SRC = /(?:data-src|src)="(https?:\/\/[^"]+\.(?:jpg|jpeg|png|webp))"/i;
 const DURATION_RE = /\b(\d{1,3}:\d{2}(?::\d{2})?)\b/;
 /** A view/watch count such as "1.2M views", "12K watches", "1,234 watching". */
 const VIEWS_RE = /([\d.,]+)\s*([KkMm]?)\s*(?:views|watches|watching|viewers)\b/i;
+/** An absolute date like 2024-01-15 or 2024/1/5. */
+const DATE_ISO_RE = /\b(\d{4})[-/](\d{1,2})[-/](\d{1,2})\b/;
+/** A relative date like "2 days ago" or "1 week ago". */
+const DATE_RELATIVE_RE = /\b(\d+)\s+(second|minute|hour|day|week|month|year)s?\s+ago\b/i;
+const RELATIVE_UNITS_MS: Record<string, number> = {
+  second: 1_000,
+  minute: 60_000,
+  hour: 3_600_000,
+  day: 86_400_000,
+  week: 604_800_000,
+  month: 2_592_000_000,
+  year: 31_536_000_000,
+};
 
 /** Parses compact counts like "1.2M", "12K", "1,234" into a number. */
 function parseCount(text: string): number | undefined {
@@ -31,6 +44,23 @@ function parseRuntime(text: string): number | undefined {
   return parts.reduce((total, part) => total * 60 + part, 0);
 }
 
+/** Parses an upload date from an absolute date or a relative "X ago" phrase. */
+function parsePublished(text: string): string | undefined {
+  const iso = DATE_ISO_RE.exec(text);
+  if (iso) {
+    const [, year, month, day] = iso;
+    const date = new Date(`${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}T00:00:00Z`);
+    if (!Number.isNaN(date.getTime())) return date.toISOString();
+  }
+  const relative = DATE_RELATIVE_RE.exec(text);
+  if (relative) {
+    const [, count, unit] = relative;
+    const ms = Number(count) * (RELATIVE_UNITS_MS[unit.toLowerCase()] ?? 0);
+    if (ms > 0) return new Date(Date.now() - ms).toISOString();
+  }
+  return undefined;
+}
+
 /**
  * Best-effort metadata extraction from the HTML window around a video link.
  * Scraped tube sites expose duration and view counts in their listing cards, so
@@ -39,14 +69,15 @@ function parseRuntime(text: string): number | undefined {
 function extractMeta(
   html: string,
   index: number,
-): { title?: string; thumbnail?: string; durationSeconds?: number; views?: number } {
+): { title?: string; thumbnail?: string; durationSeconds?: number; views?: number; publishedAt?: string } {
   const windowStart = Math.max(0, index - 600);
   const window = html.slice(windowStart, index + 600);
   const title = TITLE_ATTR.exec(window)?.[1]?.trim() || undefined;
   const thumbnail = IMG_SRC.exec(window)?.[1] || undefined;
   const durationSeconds = parseRuntime(DURATION_RE.exec(window)?.[1] ?? "");
   const views = parseCount(VIEWS_RE.exec(window)?.[0] ?? "");
-  return { title, thumbnail, durationSeconds, views };
+  const publishedAt = parsePublished(window);
+  return { title, thumbnail, durationSeconds, views, publishedAt };
 }
 
 /** Scrapes an HTML results page and turns every video link into a MediaItem. */
@@ -61,7 +92,7 @@ export function scrapeHtml(html: string, site: AdultSite, limit = PER_PAGE): Med
     const videoId = match[1];
     if (!videoId || seen.has(videoId)) continue;
     seen.add(videoId);
-    const { title, thumbnail, durationSeconds, views } = extractMeta(html, match.index);
+    const { title, thumbnail, durationSeconds, views, publishedAt } = extractMeta(html, match.index);
     const isLive = site.kind === "live";
     items.push({
       id: `${site.id}:${videoId}`,
@@ -75,6 +106,7 @@ export function scrapeHtml(html: string, site: AdultSite, limit = PER_PAGE): Med
       tags: site.categories && site.categories.length > 0 ? [...site.categories] : undefined,
       durationSeconds,
       views,
+      publishedAt,
       isLive,
       kind: isLive ? "live" : "long",
     });

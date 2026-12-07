@@ -89,6 +89,8 @@ const { scrapeHtml } = await import("@/lib/aggregator/providers/adult-tube");
 const { resolveVideoFromUrl } = await import("@/lib/adult-sites");
 const { ADULT_PROVIDERS } = await import("@/lib/aggregator/adult-providers");
 const { rankSearchResults, scoreRelevance, tokenize } = await import("@/lib/aggregator/search");
+const { platformById } = await import("@/lib/platforms");
+const { redditProvider } = await import("@/lib/aggregator/providers/reddit");
 const { PROVIDERS: NORMAL_PROVIDERS } = await import("@/lib/aggregator/providers");
 
 let passed = 0;
@@ -758,6 +760,57 @@ test("scrapeHtml extracts duration, views, tags and description", () => {
   assert.equal(item.views, 1200000, "1.2M views parsed");
   assert.deepEqual(item.tags, ["general-video"], "site categories become tags");
   assert.ok(item.description && item.description.includes("Cool Clip"), "description derived from title");
+});
+
+console.log("\nFeed sources, metadata completeness & category search");
+
+test("Reddit is a no-key provider and is registered as a platform", () => {
+  // Reddit now works without OAuth keys (public JSON fallback), so it shows in
+  // the main feed without configuration, and has a proper platform entry.
+  assert.deepEqual(redditProvider.requiredEnv, [], "reddit needs no env keys");
+  assert.ok(redditProvider.feeds.includes("trending"), "reddit serves the trending feed");
+  assert.ok(redditProvider.fetchSearch, "reddit supports search");
+  const platform = platformById("reddit-video");
+  assert.ok(platform, "reddit-video is registered in the platform directory");
+  assert.equal(platform.access, "api");
+  assert.ok(platform.color, "reddit platform has a color for its badge");
+});
+
+test("scrapeHtml extracts the upload date (absolute + relative)", () => {
+  const site = {
+    id: "pornhub", name: "Pornhub", url: "https://www.pornhub.com", kind: "video",
+    categories: ["general-video"],
+    searchUrl: "https://www.pornhub.com/search?q={q}",
+    watchUrl: "https://www.pornhub.com/view_video.php?viewkey={id}",
+    embedUrl: "https://www.pornhub.com/embed/{id}",
+  };
+  // ISO date in the card window.
+  const isoHtml =
+    '<a href="https://www.pornhub.com/view_video.php?viewkey=v1" title="Clip">' +
+    '<img src="https://x/v1.jpg"><span>2024-03-15</span></a>';
+  const [isoItem] = scrapeHtml(isoHtml, site, 20);
+  assert.equal(isoItem.publishedAt, "2024-03-15T00:00:00.000Z", "absolute date parsed");
+
+  // Relative date in the card window.
+  const relHtml =
+    '<a href="https://www.pornhub.com/view_video.php?viewkey=v2" title="Clip2">' +
+    '<img src="https://x/v2.jpg"><span>2 days ago</span></a>';
+  const [relItem] = scrapeHtml(relHtml, site, 20);
+  assert.ok(relItem.publishedAt, "relative date parsed");
+  const ageDays = (Date.now() - Date.parse(relItem.publishedAt)) / 86_400_000;
+  assert.ok(ageDays > 1.9 && ageDays < 2.1, "relative date is ~2 days ago");
+});
+
+test("search ranks weather-related metadata (category/topic check)", () => {
+  const items = [
+    { id: "1", platformId: "a", title: "Today's weather forecast", creator: "c", isLive: false, kind: "long" },
+    { id: "2", platformId: "b", title: "Cooking pasta", creator: "c", tags: ["weather", "science"], isLive: false, kind: "long" },
+    { id: "3", platformId: "c", title: "Unrelated video", creator: "c", isLive: false, kind: "long" },
+  ];
+  const ranked = rankSearchResults(items, "weather");
+  assert.equal(ranked[0].id, "1", "title match ranks first");
+  assert.equal(ranked[1].id, "2", "tag match ranks above no match");
+  assert.equal(ranked[2].id, "3", "no match last");
 });
 
 console.log(`\n${passed} passed, ${failed} failed`);
