@@ -1,43 +1,105 @@
 /**
- * SEPARATE ADULT MODE — SITE LIST (user-managed).
+ * SEPARATE ADULT MODE — SITE LIST (user-managed) + VIDEO LOADING CONFIG.
  *
  * These sites only appear once Adult Mode is enabled AND unlocked for an
- * eligible (non-child) profile with a valid 18+ date of birth and PIN. Sites
- * open as links on their own websites — they never appear in OmniVid's feeds
- * or search.
+ * eligible (non-child) profile with a valid 18+ date of birth and PIN. They
+ * never appear in OmniVid's normal feeds or search — they live entirely in the
+ * separate Adult Mode.
  *
- * Each entry: { id, name, url, searchUrl?, categories? }
- *   - url must start with https://
- *   - searchUrl is optional; if present must also be https:// and contain {q}
- *   - categories: one main category (general-video, studios, creators, cams,
- *     bdsm, stories, audio, education) plus any tags (incest, family, milf)
+ * Each site can either be:
+ *   - a VIDEO source (kind: "video") that loads real videos into the Adult
+ *     Mode feed/search and plays them in the built-in player, OR
+ *   - a LINK-only site (no kind) that simply opens on its own website.
  *
- * To add/edit sites, edit the ADULT_SITES array below.
+ * Video-source fields:
+ *   - searchUrl   : search results page; use {q} for the query, {id} not used.
+ *   - watchUrl    : the watch page URL; use {id} for the video id. The scraper
+ *                   builds a regex from this to extract video ids from the
+ *                   search HTML, so the URL shape here defines what it finds.
+ *   - embedUrl    : iframe player URL; use {id}. If set, the video plays
+ *                   inside OmniVid's player (when the site allows cross-origin
+ *                   embedding). If a site blocks embedding, playback opens the
+ *                   watch page externally automatically.
+ *   - thumbPattern : optional thumbnail URL template with {id}.
+ *
+ * To add a site with real in-app playback, provide searchUrl + watchUrl +
+ * embedUrl. To add a site that only opens externally, just provide url.
  */
+export type AdultSiteKind = "video" | "live" | "link";
+
 export interface AdultSite {
   id: string;
   name: string;
   url: string;
+  /** Search results page URL with {q}. Also used to open search externally. */
   searchUrl?: string;
   /** Category ids from `ADULT_CATEGORIES` (excluding the virtual "all"). */
   categories?: string[];
+  /** "video" loads real videos; "live" marks live content; "link" opens externally. */
+  kind?: AdultSiteKind;
+  /** Watch page URL with {id}. Defines the video-id shape the scraper extracts. */
+  watchUrl?: string;
+  /** Iframe player URL with {id}. Enables in-app playback. */
+  embedUrl?: string;
+  /** Optional thumbnail URL template with {id}. */
+  thumbPattern?: string;
+}
+
+/** Minimal platform info so adult-site video cards render like normal ones. */
+export interface AdultPlatformInfo {
+  id: string;
+  name: string;
+  color: string;
+  icon: string;
+}
+
+/** Stable color derived from a site id, for card badges. */
+export function colorForSite(id: string): string {
+  let hash = 0;
+  for (let i = 0; i < id.length; i++) {
+    hash = (hash * 31 + id.charCodeAt(i)) >>> 0;
+  }
+  return `hsl(${hash % 360}, 65%, 45%)`;
+}
+
+/** Two-letter icon from a site name. */
+export function iconForSite(name: string): string {
+  const letters = name.replace(/[^A-Za-z0-9]/g, "").slice(0, 2).toUpperCase();
+  return letters || "AV";
+}
+
+/** Looks up adult-site platform info (for video cards that aren't in platforms.ts). */
+export function adultPlatformById(id: string): AdultPlatformInfo | undefined {
+  const site = ADULT_SITES.find((s) => s.id === id);
+  if (!site) return undefined;
+  return {
+    id: site.id,
+    name: site.name,
+    color: colorForSite(site.id),
+    icon: iconForSite(site.name),
+  };
+}
+
+/** Looks up a full adult-site entry (categories, video config, etc.) by id. */
+export function adultSiteById(id: string): AdultSite | undefined {
+  return ADULT_SITES.find((s) => s.id === id);
 }
 
 export const ADULT_SITES: AdultSite[] = [
-  { id: "pornhub", name: "Pornhub", url: "https://www.pornhub.com", categories: ["general-video"] },
-  { id: "xvideos", name: "XVideos", url: "https://www.xvideos.com", categories: ["general-video"] },
-  { id: "xnxx", name: "XNXX", url: "https://www.xnxx.com", categories: ["general-video"] },
-  { id: "xhamster", name: "XHamster", url: "https://xhamster.com", categories: ["general-video"] },
-  { id: "redtube", name: "RedTube", url: "https://www.redtube.com", categories: ["general-video"] },
-  { id: "youporn", name: "YouPorn", url: "https://www.youporn.com", categories: ["general-video"] },
-  { id: "eporner", name: "EPorner", url: "https://www.eporner.com", categories: ["general-video"] },
-  { id: "spankbang", name: "SpankBang", url: "https://spankbang.com", categories: ["general-video"] },
+  { id: "pornhub", name: "Pornhub", url: "https://www.pornhub.com", categories: ["general-video"], kind: "video", searchUrl: "https://www.pornhub.com/search?q={q}", watchUrl: "https://www.pornhub.com/view_video.php?viewkey={id}", embedUrl: "https://www.pornhub.com/embed/{id}", thumbPattern: "https://ci.phncdn.com/videos/{id}/" },
+  { id: "xvideos", name: "XVideos", url: "https://www.xvideos.com", categories: ["general-video"], kind: "video", searchUrl: "https://www.xvideos.com/?q={q}&stype=relevance", watchUrl: "https://www.xvideos.com/video{id}/", embedUrl: "https://www.xvideos.com/embedframe/{id}" },
+  { id: "xnxx", name: "XNXX", url: "https://www.xnxx.com", categories: ["general-video"], kind: "video", searchUrl: "https://www.xnxx.com/search?q={q}", watchUrl: "https://www.xnxx.com/video-{id}/" },
+  { id: "xhamster", name: "XHamster", url: "https://xhamster.com", categories: ["general-video"], kind: "video", searchUrl: "https://xhamster.com/search?q={q}", watchUrl: "https://xhamster.com/videos/{id}", embedUrl: "https://xhamster.com/xembed.php?video={id}" },
+  { id: "redtube", name: "RedTube", url: "https://www.redtube.com", categories: ["general-video"], kind: "video", searchUrl: "https://www.redtube.com/?q={q}", watchUrl: "https://www.redtube.com/{id}", embedUrl: "https://embed.redtube.com/?id={id}" },
+  { id: "youporn", name: "YouPorn", url: "https://www.youporn.com", categories: ["general-video"], kind: "video", searchUrl: "https://www.youporn.com/search/?q={q}", watchUrl: "https://www.youporn.com/watch/{id}", embedUrl: "https://www.youporn.com/embed/{id}" },
+  { id: "eporner", name: "EPorner", url: "https://www.eporner.com", categories: ["general-video"], kind: "video", searchUrl: "https://www.eporner.com/search/?q={q}", watchUrl: "https://www.eporner.com/video/{id}/", embedUrl: "https://www.eporner.com/embed/{id}/" },
+  { id: "spankbang", name: "SpankBang", url: "https://spankbang.com", categories: ["general-video"], kind: "video", searchUrl: "https://spankbang.com/s/{q}", watchUrl: "https://spankbang.com/{id}/", embedUrl: "https://spankbang.com/{id}/embed/" },
   { id: "tnaflix", name: "TNAFlix", url: "https://www.tnaflix.com", categories: ["general-video"] },
   { id: "porn300", name: "Porn300", url: "https://www.porn300.com", categories: ["general-video"] },
-  { id: "beeg", name: "Beeg", url: "https://beeg.com", categories: ["general-video"] },
-  { id: "tube8", name: "Tube8", url: "https://www.tube8.com", categories: ["general-video"] },
+  { id: "beeg", name: "Beeg", url: "https://beeg.com", categories: ["general-video"], kind: "video", searchUrl: "https://beeg.com/?q={q}", watchUrl: "https://beeg.com/?v={id}", embedUrl: "https://beeg.com/-{id}" },
+  { id: "tube8", name: "Tube8", url: "https://www.tube8.com", categories: ["general-video"], kind: "video", searchUrl: "https://www.tube8.com/search?q={q}", watchUrl: "https://www.tube8.com/{id}", embedUrl: "https://www.tube8.com/embed/{id}/" },
   { id: "pornone", name: "PornOne", url: "https://pornone.com", categories: ["general-video"] },
-  { id: "hqporner", name: "HQPorner", url: "https://hqporner.com", categories: ["general-video"] },
+  { id: "hqporner", name: "HQPorner", url: "https://hqporner.com", categories: ["general-video"], kind: "video", searchUrl: "https://hqporner.com/search?q={q}", watchUrl: "https://hqporner.com/video/{id}", embedUrl: "https://hqporner.com/embed/{id}" },
   { id: "erome", name: "Erome", url: "https://www.erome.com", categories: ["general-video"] },
   { id: "brazzers", name: "Brazzers", url: "https://www.brazzers.com", categories: ["studios"] },
   { id: "evil-angel", name: "Evil Angel", url: "https://www.evilangel.com", categories: ["studios"] },
@@ -130,7 +192,9 @@ export function validAdultSites(): AdultSite[] {
     (site) =>
       /^https:\/\//i.test(site.url) &&
       (!site.searchUrl ||
-        (/^https:\/\//i.test(site.searchUrl) && site.searchUrl.includes("{q}"))),
+        (/^https:\/\//i.test(site.searchUrl) && site.searchUrl.includes("{q}"))) &&
+      (!site.watchUrl || /^https:\/\//i.test(site.watchUrl)) &&
+      (!site.embedUrl || /^https:\/\//i.test(site.embedUrl)),
   );
 }
 
@@ -154,4 +218,9 @@ export function filterSitesByCategory(
 ): AdultSite[] {
   if (!categoryId || categoryId === "all") return sites;
   return sites.filter((site) => (site.categories ?? []).includes(categoryId));
+}
+
+/** Returns only sites that can load real videos (kind "video" with a watchUrl). */
+export function videoAdultSites(): AdultSite[] {
+  return validAdultSites().filter((site) => site.kind === "video" && site.watchUrl);
 }

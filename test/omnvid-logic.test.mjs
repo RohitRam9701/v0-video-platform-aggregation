@@ -83,7 +83,10 @@ const {
 } = await import("@/lib/adult-mode");
 const { validAdultSites, ADULT_SITES } = await import("@/lib/adult-sites");
 const { ADULT_CATEGORIES, adultCategoryById, isAdultCategory } = await import("@/lib/adult-categories");
-const { filterSitesByCategory } = await import("@/lib/adult-sites");
+const { filterSitesByCategory, videoAdultSites, adultSiteById } = await import("@/lib/adult-sites");
+const { buildIdRegex, scrapeHtml } = await import("@/lib/aggregator/providers/adult-tube");
+const { ADULT_PROVIDERS } = await import("@/lib/aggregator/adult-providers");
+const { PROVIDERS: NORMAL_PROVIDERS } = await import("@/lib/aggregator/providers");
 
 let passed = 0;
 let failed = 0;
@@ -556,6 +559,89 @@ test("filterSitesByCategory filters by category, 'all' returns everything", () =
   assert.deepEqual(filterSitesByCategory(sites, "incest").map((s) => s.id), ["a"]);
   assert.deepEqual(filterSitesByCategory(sites, "cams").map((s) => s.id), ["b"]);
   assert.deepEqual(filterSitesByCategory(sites, "nope"), []);
+});
+
+console.log("\nAdult Mode video loading (embed + scraper)");
+test("buildIdRegex extracts video ids from absolute and relative hrefs", () => {
+  const idsFrom = (re, html) => {
+    const out = [];
+    let m;
+    re.lastIndex = 0;
+    while ((m = re.exec(html)) !== null) out.push(m[1]);
+    return out;
+  };
+  // xvideos: /video<id>/
+  const xv = buildIdRegex("https://www.xvideos.com/video{id}/");
+  const html =
+    "https://www.xvideos.com/video12345/ /video999/ www.xvideos.com/video77/ https://www.xvideos.com/video12345/";
+  assert.deepEqual([...new Set(idsFrom(xv, html))].sort(), ["12345", "77", "999"]);
+  // Pornhub viewkey
+  const ph = buildIdRegex("https://www.pornhub.com/view_video.php?viewkey={id}");
+  assert.deepEqual(idsFrom(ph, "https://www.pornhub.com/view_video.php?viewkey=abc123XYZ"), ["abc123XYZ"]);
+});
+test("scrapeHtml builds MediaItems with embed + watch URLs", () => {
+  const site = {
+    id: "pornhub",
+    name: "Pornhub",
+    url: "https://www.pornhub.com",
+    kind: "video",
+    searchUrl: "https://www.pornhub.com/search?q={q}",
+    watchUrl: "https://www.pornhub.com/view_video.php?viewkey={id}",
+    embedUrl: "https://www.pornhub.com/embed/{id}",
+  };
+  const html =
+    '<a href="https://www.pornhub.com/view_video.php?viewkey=vid1" title="Cool Clip">' +
+    '<img src="https://ci.phncdn.com/thumb/vid1.jpg"></a>' +
+    '<a href="https://www.pornhub.com/view_video.php?viewkey=vid2" title="Another">x</a>' +
+    '<a href="https://www.pornhub.com/view_video.php?viewkey=vid1" title="dupe">x</a>';
+  const items = scrapeHtml(html, site, 20);
+  assert.equal(items.length, 2, "dedupes repeated ids");
+  const first = items[0];
+  assert.equal(first.id, "pornhub:vid1");
+  assert.equal(first.platformId, "pornhub");
+  assert.equal(first.title, "Cool Clip");
+  assert.equal(first.url, "https://www.pornhub.com/view_video.php?viewkey=vid1");
+  assert.equal(first.embedUrl, "https://www.pornhub.com/embed/vid1");
+  assert.equal(first.thumbnail, "https://ci.phncdn.com/thumb/vid1.jpg");
+  assert.equal(first.isLive, false);
+  assert.equal(first.kind, "long");
+  assert.equal(items[1].id, "pornhub:vid2");
+});
+test("scrapeHtml respects the per-page limit", () => {
+  const site = {
+    id: "site",
+    name: "Site",
+    url: "https://s.com",
+    kind: "video",
+    watchUrl: "https://s.com/v/{id}",
+  };
+  const html = Array.from({ length: 10 }, (_, i) => `<a href="https://s.com/v/${i}">x</a>`).join("");
+  assert.equal(scrapeHtml(html, site, 3).length, 3);
+});
+test("videoAdultSites returns only configured video sources", () => {
+  const videoSites = videoAdultSites();
+  assert.ok(videoSites.length > 0, "at least one video source is configured");
+  for (const site of videoSites) {
+    assert.equal(site.kind, "video");
+    assert.ok(site.watchUrl, "video source has a watchUrl");
+  }
+  // A link-only site (stories) is not a video source.
+  assert.equal(videoAdultSites().some((s) => s.id === "literotica"), false);
+});
+test("ADULT_PROVIDERS are built from video sites and kept separate", () => {
+  assert.ok(ADULT_PROVIDERS.length > 0);
+  for (const provider of ADULT_PROVIDERS) {
+    assert.equal(provider.requiredEnv.length, 0, "adult providers need no API keys");
+    assert.equal(provider.countries, "all");
+    assert.equal(provider.countryAware, true);
+    assert.ok(provider.fetchSearch, "adult provider supports search");
+    assert.ok(provider.fetchFeed, "adult provider supports feed");
+  }
+  // Adult providers never overlap the normal provider set.
+  const normalIds = new Set(NORMAL_PROVIDERS.map((p) => p.id));
+  for (const p of ADULT_PROVIDERS) {
+    assert.equal(normalIds.has(p.id), false, `${p.id} stays out of normal feeds`);
+  }
 });
 
 console.log(`\n${passed} passed, ${failed} failed`);

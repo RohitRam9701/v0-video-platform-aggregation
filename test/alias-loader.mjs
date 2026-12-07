@@ -13,6 +13,11 @@ export async function resolve(specifier, context, nextResolve) {
     if (existsSync(target)) {
       return nextResolve(pathToFileURL(target).href, context);
     }
+    // Directory import: resolve to its index.ts (e.g. @/lib/aggregator/providers).
+    const dirTarget = `${process.cwd()}/${specifier.slice(2)}/index.ts`;
+    if (existsSync(dirTarget)) {
+      return nextResolve(pathToFileURL(dirTarget).href, context);
+    }
   }
 
   // 2. Relative imports without an extension -> append .ts if needed.

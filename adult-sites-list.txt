@@ -1,26 +1,48 @@
 ADULT SITE LIST — fill this in, then tell me you're done.
 ===========================================================
 
-HOW TO FILL THIS IN
-- One site per line.
-- Format:  NAME | URL | SEARCHURL | CATEGORIES
-  - NAME        : the site's display name (required)
-  - URL         : the site's base URL, must start with https:// (required)
-  - SEARCHURL   : optional search URL; use {q} where the search text goes,
-                  e.g. https://example.com/search?q={q}
-  - CATEGORIES  : optional, comma-separated category ids from this list:
-                    hardcore, incest-family, amateur, hentai, bdsm,
-                    general-video, studios, creators, cams, bdsm, stories, audio, education,
-                    incest, family, milf
-                  (if you leave it blank, the site shows under "All" only)
+HOW VIDEO LOADING WORKS
+Adult Mode now loads REAL videos (feeds, search, in-app player) — not just a
+link directory. Each site is added as a video source in lib/adult-sites.ts.
 
-- Blank lines and lines starting with # are ignored.
-- You can also just give NAME | URL and leave the rest blank — I'll add the
-  site with no search URL and no category.
+Two methods make this work:
+1. EMBED (default, works for most tube sites): the site exposes an iframe
+   player URL. We set embedUrl and the video plays inside OmniVid's player.
+2. API: if a site has a JSON API, you can provide the API base + search path +
+   field names and videos load from JSON (more reliable than scraping).
 
-EXAMPLES (do NOT copy these — replace with your real sites):
-  Example Site | https://example.com | https://example.com/search?q={q} | hardcore, general
-  Another Site | https://another.example.com | | amateur
+If a site blocks embedding or has no API, the app still lists/searches it and
+opens the watch page externally when you click — no breakage.
+
+HOW TO ADD VIDEO CONFIG (in lib/adult-sites.ts)
+Give a site these fields to make it load videos:
+  kind: "video"
+  searchUrl: "...{q}..."      // search results page; {q} = query
+  watchUrl:  "...{id}..."     // watch page; {id} = video id. Its shape defines
+                             //   the regex used to extract ids from the search HTML.
+  embedUrl:  "...{id}..."     // iframe player URL (omit if the site blocks embedding)
+  thumbPattern: "...{id}..."  // optional thumbnail template
+
+To load a site via a JSON API instead of scraping, tell me the API base URL,
+search endpoint, and JSON field names, and I'll add an api config.
+
+Known embed URL formats (verify/adjust if a site changes them):
+  Pornhub     https://www.pornhub.com/embed/{id}        search: .../search?q={q}
+  XVideos     https://www.xvideos.com/embedframe/{id}  search: .../?q={q}
+  XHamster    https://xhamster.com/xembed.php?video={id}
+  RedTube     https://embed.redtube.com/?id={id}
+  YouPorn     https://www.youporn.com/embed/{id}
+  SpankBang   https://spankbang.com/{id}/embed/
+  EPorner     https://www.eporner.com/embed/{id}/
+  HQPorner    https://hqporner.com/embed/{id}
+  Tube8       https://www.tube8.com/embed/{id}/
+  Beeg        https://beeg.com/-{id}
+  XNXX        blocks embedding -> opens externally (search only)
+
+For sites with no embed and no API (stories, audio, education, premium studios,
+cams), leave them link-only — they open on their own website.
+
+For a link-only site, NAME | URL is enough (added in lib/adult-sites.ts).
 
 YOUR SITES — put each one on its own line below this line:
 
