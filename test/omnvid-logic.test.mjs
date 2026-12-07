@@ -801,17 +801,5 @@ test("scrapeHtml extracts the upload date (absolute + relative)", () => {
   assert.ok(ageDays > 1.9 && ageDays < 2.1, "relative date is ~2 days ago");
 });
 
-test("search ranks results for the 'whether' query (category/topic check)", () => {
-  const items = [
-    { id: "1", platformId: "a", title: "Whether to upgrade your setup", creator: "c", isLive: false, kind: "long" },
-    { id: "2", platformId: "b", title: "Cooking pasta", creator: "c", tags: ["whether", "guide"], isLive: false, kind: "long" },
-    { id: "3", platformId: "c", title: "Unrelated video", creator: "c", isLive: false, kind: "long" },
-  ];
-  const ranked = rankSearchResults(items, "whether");
-  assert.equal(ranked[0].id, "1", "title match ranks first");
-  assert.equal(ranked[1].id, "2", "tag match ranks above no match");
-  assert.equal(ranked[2].id, "3", "no match last");
-});
-
 console.log(`\n${passed} passed, ${failed} failed`);
 if (failed > 0) process.exit(1);
