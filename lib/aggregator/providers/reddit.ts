@@ -61,6 +61,11 @@ async function appToken(): Promise<string> {
   });
 }
 
+/** Builds Reddit's official media-embed iframe URL for a post permalink. */
+export function redditEmbedUrl(permalink: string): string {
+  return `https://www.reddit.com/media/embed/?url=${encodeURIComponent(`https://www.reddit.com${permalink}`)}`;
+}
+
 function toMediaItem(post: RedditPost): MediaItem | null {
   const video = post.media?.reddit_video;
   if (!post.is_video || !video || post.over_18) return null;
@@ -75,6 +80,7 @@ function toMediaItem(post: RedditPost): MediaItem | null {
     title: post.title,
     creator,
     url: `https://www.reddit.com${post.permalink}`,
+    embedUrl: redditEmbedUrl(post.permalink),
     thumbnail,
     description: post.title,
     tags: post.subreddit_name_prefixed

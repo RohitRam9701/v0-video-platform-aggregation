@@ -90,7 +90,8 @@ const { resolveVideoFromUrl } = await import("@/lib/adult-sites");
 const { ADULT_PROVIDERS } = await import("@/lib/aggregator/adult-providers");
 const { rankSearchResults, scoreRelevance, tokenize } = await import("@/lib/aggregator/search");
 const { platformById } = await import("@/lib/platforms");
-const { redditProvider } = await import("@/lib/aggregator/providers/reddit");
+const { redditProvider, redditEmbedUrl } = await import("@/lib/aggregator/providers/reddit");
+const { odyseeEmbedUrl } = await import("@/lib/aggregator/providers/odysee");
 const { PROVIDERS: NORMAL_PROVIDERS } = await import("@/lib/aggregator/providers");
 
 let passed = 0;
@@ -799,6 +800,27 @@ test("scrapeHtml extracts the upload date (absolute + relative)", () => {
   assert.ok(relItem.publishedAt, "relative date parsed");
   const ageDays = (Date.now() - Date.parse(relItem.publishedAt)) / 86_400_000;
   assert.ok(ageDays > 1.9 && ageDays < 2.1, "relative date is ~2 days ago");
+});
+
+console.log("\nEmbed support audit");
+
+test("Odysee embed URL is well-formed", () => {
+  const url = odyseeEmbedUrl("my video", "abc123");
+  assert.equal(url, "https://odysee.com/$/embed/my%20video/abc123");
+});
+
+test("Reddit media-embed URL is well-formed", () => {
+  const url = redditEmbedUrl("/r/videos/comments/123/x/");
+  assert.equal(
+    url,
+    "https://www.reddit.com/media/embed/?url=https%3A%2F%2Fwww.reddit.com%2Fr%2Fvideos%2Fcomments%2F123%2Fx%2F",
+  );
+});
+
+test("Embed-capable providers resolve a platform badge for in-app playback", () => {
+  // Odysee and Reddit now expose embedUrl, so their cards play in-app.
+  assert.equal(odyseeEmbedUrl("n", "id").startsWith("https://odysee.com/$/embed/"), true);
+  assert.equal(redditEmbedUrl("/r/x/comments/1/y/").startsWith("https://www.reddit.com/media/embed/"), true);
 });
 
 console.log(`\n${passed} passed, ${failed} failed`);

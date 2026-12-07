@@ -25,6 +25,11 @@ interface OdyseeResponse {
   error?: { message?: string };
 }
 
+/** Builds Odysee's official embed iframe URL from a claim's name and id. */
+export function odyseeEmbedUrl(name: string, claimId: string): string {
+  return `https://odysee.com/$/embed/${encodeURIComponent(name)}/${claimId}`;
+}
+
 function toMediaItem(claim: OdyseeClaim): MediaItem | null {
   if (claim.value?.tags?.includes("mature")) return null;
   const durationSeconds = claim.value?.video?.duration;
@@ -36,6 +41,7 @@ function toMediaItem(claim: OdyseeClaim): MediaItem | null {
     creator: claim.signing_channel?.name ?? "Odysee",
     url: `https://odysee.com/${slug}`,
     thumbnail: claim.value?.thumbnail?.url,
+    embedUrl: odyseeEmbedUrl(claim.name, claim.claim_id),
     description: claim.value?.tags ? claim.value.tags.join(" ") : undefined,
     tags: claim.value?.tags?.length ? claim.value.tags : undefined,
     durationSeconds,
