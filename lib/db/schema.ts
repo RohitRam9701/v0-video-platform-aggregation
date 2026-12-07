@@ -20,6 +20,11 @@ export const profiles = pgTable("profiles", {
   failedPinAttempts: integer("failed_pin_attempts").notNull().default(0),
   lockedUntil: timestamp("locked_until"),
   activeWorkspace: text("active_workspace").notNull().default("general"),
+  adultEnabled: boolean("adult_enabled").notNull().default(false),
+  adultPinHash: text("adult_pin_hash"),
+  adultFailedAttempts: integer("adult_failed_attempts").notNull().default(0),
+  adultLockedUntil: timestamp("adult_locked_until"),
+  adultBirthDate: text("adult_birth_date"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 }, (t) => [index("profiles_account_idx").on(t.accountId)])
 

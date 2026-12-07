@@ -6,10 +6,10 @@ import { PermissionError, assertManageProfiles, assertWorkspace, type ActorProfi
 import { allowedWorkspaces, type ProfileKind } from "../workspaces"
 
 export type Profile = typeof profiles.$inferSelect
-export type PublicProfile = Omit<Profile, "pinHash" | "failedPinAttempts" | "lockedUntil"> & { hasPin: boolean }
+export type PublicProfile = Omit<Profile, "pinHash" | "failedPinAttempts" | "lockedUntil" | "adultPinHash" | "adultFailedAttempts" | "adultLockedUntil" | "adultBirthDate"> & { hasPin: boolean }
 
 export const toPublic = (p: Profile): PublicProfile => {
-  const { pinHash, failedPinAttempts: _f, lockedUntil: _l, ...rest } = p
+  const { pinHash, failedPinAttempts: _f, lockedUntil: _l, adultPinHash: _a, adultFailedAttempts: _b, adultLockedUntil: _c, adultBirthDate: _d, ...rest } = p
   return { ...rest, hasPin: !!pinHash }
 }
 

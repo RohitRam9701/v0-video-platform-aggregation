@@ -11,6 +11,8 @@ import { LiveSection } from "@/components/live-section";
 import { UnifiedSearch } from "@/components/unified-search";
 import { ApiConfigPanel } from "@/components/api-config-panel";
 import { MySpace } from "@/components/my-space";
+import { AdultMode } from "@/components/adult-mode";
+import { useProfile } from "@/components/profile-provider";
 import { ProfileGate } from "@/components/profile-gate";
 import { TopBar } from "@/components/top-bar";
 import type { Platform } from "@/lib/platforms";
@@ -21,9 +23,12 @@ import {
   LayoutGrid,
   Radio,
   FolderHeart,
+  ShieldAlert,
 } from "lucide-react";
 
 export function AppShell() {
+  const { me } = useProfile();
+  const showAdult = me?.mode === "account" && me.activeProfile?.kind === "adult";
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [activeTab, setActiveTab] = useState("feed");
   const [browsePlatform, setBrowsePlatform] = useState<Platform | null>(null);
@@ -94,6 +99,15 @@ export function AppShell() {
                 <FolderHeart className="size-4" />
                 <span className="hidden sm:inline">My Space</span>
               </TabsTrigger>
+              {showAdult && (
+                <TabsTrigger
+                  value="adult"
+                  className="flex items-center gap-2 data-[state=active]:bg-primary/10 data-[state=active]:text-primary"
+                >
+                  <ShieldAlert className="size-4" />
+                  <span className="hidden sm:inline">Adult</span>
+                </TabsTrigger>
+              )}
               <TabsTrigger
                 value="browse"
                 className="flex items-center gap-2 data-[state=active]:bg-primary/10 data-[state=active]:text-primary"
@@ -141,6 +155,11 @@ export function AppShell() {
           <TabsContent value="myspace" className="flex-1 overflow-auto">
             <MySpace />
           </TabsContent>
+          {showAdult && (
+            <TabsContent value="adult" className="flex-1 overflow-auto">
+              <AdultMode />
+            </TabsContent>
+          )}
           <TabsContent value="browse" className="flex-1 overflow-hidden">
             <PlatformBrowser
               platform={browsePlatform}

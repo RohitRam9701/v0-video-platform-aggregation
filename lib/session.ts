@@ -28,3 +28,22 @@ export function verifyProfileCookie(value: string | undefined, accountId: string
   if (aid !== accountId || Number(exp) < Math.floor(now / 1000)) return null
   return pid
 }
+
+// Adult Mode unlock: short-lived, bound to profile + account, separate cookie.
+export const ADULT_COOKIE = "omnivid_adult"
+export const ADULT_TTL_SEC = 30 * 60
+
+export function signAdultCookie(profileId: string, accountId: string, now = Date.now()) {
+  const data = `adult.${profileId}.${accountId}.${Math.floor(now / 1000) + ADULT_TTL_SEC}`
+  return `${data}.${sign(data)}`
+}
+
+export function verifyAdultCookie(value: string | undefined, profileId: string, accountId: string, now = Date.now()): boolean {
+  if (!value) return false
+  const parts = value.split(".")
+  if (parts.length !== 5 || parts[0] !== "adult") return false
+  const data = parts.slice(0, 4).join(".")
+  const a = Buffer.from(parts[4]), b = Buffer.from(sign(data))
+  if (a.length !== b.length || !timingSafeEqual(a, b)) return false
+  return parts[1] === profileId && parts[2] === accountId && Number(parts[3]) >= Math.floor(now / 1000)
+}
