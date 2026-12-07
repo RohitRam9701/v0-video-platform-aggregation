@@ -505,31 +505,47 @@ test("validAdultSites filters out non-https entries", () => {
 });
 
 console.log("\nAdult Mode categories");
-test("Adult categories include the requested core categories", () => {
+test("Adult categories match the requested taxonomy (no LGBTQ)", () => {
   const ids = ADULT_CATEGORIES.map((c) => c.id);
-  assert.ok(ids.includes("all"), "has an 'all' filter");
-  assert.ok(ids.includes("hardcore"), "has Hard Core");
-  assert.ok(ids.includes("incest-family"), "has Incest & Family");
-  assert.ok(ids.includes("general"), "has a General/Mixed fallback");
-  assert.ok(ADULT_CATEGORIES.length >= 8, "has a broad set of categories");
+  for (const id of [
+    "all",
+    "general-video",
+    "studios",
+    "creators",
+    "cams",
+    "bdsm",
+    "stories",
+    "audio",
+    "education",
+    "incest",
+    "family",
+    "milf",
+  ]) {
+    assert.ok(ids.includes(id), `has ${id}`);
+  }
+  assert.ok(!ids.includes("lesbian"), "no LGBTQ: lesbian");
+  assert.ok(!ids.includes("gay"), "no LGBTQ: gay");
 });
 test("adultCategoryById / isAdultCategory resolve ids", () => {
-  assert.equal(adultCategoryById("hardcore")?.label, "Hard Core");
+  assert.equal(adultCategoryById("studios")?.label, "Studios & Pro");
+  assert.equal(adultCategoryById("incest")?.label, "Incest");
   assert.equal(adultCategoryById("nope"), undefined);
-  assert.equal(isAdultCategory("hardcore"), true);
+  assert.equal(isAdultCategory("studios"), true);
+  assert.equal(isAdultCategory("incest"), true);
   assert.equal(isAdultCategory("all"), false, "'all' is not a real site category");
   assert.equal(isAdultCategory("nope"), false);
 });
 test("filterSitesByCategory filters by category, 'all' returns everything", () => {
   const sites = [
-    { id: "a", name: "A", url: "https://a.com", categories: ["hardcore", "general"] },
-    { id: "b", name: "B", url: "https://b.com", categories: ["lesbian"] },
+    { id: "a", name: "A", url: "https://a.com", categories: ["studios", "incest"] },
+    { id: "b", name: "B", url: "https://b.com", categories: ["cams"] },
     { id: "c", name: "C", url: "https://c.com" },
   ];
   assert.equal(filterSitesByCategory(sites, "all").length, 3);
   assert.equal(filterSitesByCategory(sites, undefined).length, 3);
-  assert.deepEqual(filterSitesByCategory(sites, "hardcore").map((s) => s.id), ["a"]);
-  assert.deepEqual(filterSitesByCategory(sites, "lesbian").map((s) => s.id), ["b"]);
+  assert.deepEqual(filterSitesByCategory(sites, "studios").map((s) => s.id), ["a"]);
+  assert.deepEqual(filterSitesByCategory(sites, "incest").map((s) => s.id), ["a"]);
+  assert.deepEqual(filterSitesByCategory(sites, "cams").map((s) => s.id), ["b"]);
   assert.deepEqual(filterSitesByCategory(sites, "nope"), []);
 });
 

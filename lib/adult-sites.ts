@@ -7,8 +7,13 @@
  * and PIN. Sites open as links on their own websites — they never appear in
  * OmniVid's feeds or search.
  *
- * Example entry (categories are optional, ids from lib/adult-categories.ts):
- *   { id: "example", name: "Example Site", url: "https://example.com", searchUrl: "https://example.com/search?q={q}", categories: ["hardcore", "general"] }
+ * Category ids (from lib/adult-categories.ts) — pick a main category and any
+ * content tags:
+ *   main: general-video, studios, creators, cams, bdsm, stories, audio, education
+ *   tags: incest, family, milf
+ *
+ * Example entry:
+ *   { id: "example", name: "Example Site", url: "https://example.com", searchUrl: "https://example.com/search?q={q}", categories: ["studios", "milf"] }
  *
  * Rules enforced by `validAdultSites`:
  *   - `url` must start with https://
@@ -25,8 +30,9 @@ export interface AdultSite {
 }
 
 export const ADULT_SITES: AdultSite[] = [
-  // Add your own adult sites here, e.g.:
-  // { id: "mysite", name: "My Site", url: "https://example.com", searchUrl: "https://example.com/search?q={q}" }
+  // Add your own adult sites here (you add these manually), e.g.:
+  // { id: "mysite", name: "My Site", url: "https://example.com", searchUrl: "https://example.com/search?q={q}", categories: ["general-video", "milf"] }
+  // { id: "mystudio", name: "My Studio", url: "https://studio.example.com", categories: ["studios", "incest"] }
 ];
 
 /** Returns only well-formed site entries (https URLs, valid searchUrl). */
