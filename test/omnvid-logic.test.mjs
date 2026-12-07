@@ -801,13 +801,13 @@ test("scrapeHtml extracts the upload date (absolute + relative)", () => {
   assert.ok(ageDays > 1.9 && ageDays < 2.1, "relative date is ~2 days ago");
 });
 
-test("search ranks weather-related metadata (category/topic check)", () => {
+test("search ranks wether-related metadata (category/topic check)", () => {
   const items = [
-    { id: "1", platformId: "a", title: "Today's weather forecast", creator: "c", isLive: false, kind: "long" },
-    { id: "2", platformId: "b", title: "Cooking pasta", creator: "c", tags: ["weather", "science"], isLive: false, kind: "long" },
+    { id: "1", platformId: "a", title: "Wether care and breeding guide", creator: "c", isLive: false, kind: "long" },
+    { id: "2", platformId: "b", title: "Cooking pasta", creator: "c", tags: ["wether", "livestock"], isLive: false, kind: "long" },
     { id: "3", platformId: "c", title: "Unrelated video", creator: "c", isLive: false, kind: "long" },
   ];
-  const ranked = rankSearchResults(items, "weather");
+  const ranked = rankSearchResults(items, "wether");
   assert.equal(ranked[0].id, "1", "title match ranks first");
   assert.equal(ranked[1].id, "2", "tag match ranks above no match");
   assert.equal(ranked[2].id, "3", "no match last");
