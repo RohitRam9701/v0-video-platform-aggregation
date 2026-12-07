@@ -13,6 +13,7 @@ import {
   Bot,
   KeyRound,
   ShieldAlert,
+  Upload,
   Users,
 } from "lucide-react";
 import {
@@ -36,6 +37,7 @@ interface TopBarProps {
   onOpenAdult: () => void;
   onOpenProfileManager: () => void;
   onOpenApiKeys: () => void;
+  onOpenUpload: () => void;
 }
 
 export function TopBar({
@@ -49,6 +51,7 @@ export function TopBar({
   onOpenAdult,
   onOpenProfileManager,
   onOpenApiKeys,
+  onOpenUpload,
 }: TopBarProps) {
   return (
     <header className="flex h-14 items-center justify-between border-b border-border bg-card/60 px-3 backdrop-blur-md md:px-4">
@@ -87,6 +90,16 @@ export function TopBar({
       </div>
 
       <div className="flex items-center gap-2">
+        <Button
+          variant="outline"
+          className="gap-2 h-9 bg-background/50 border-border/80 hover:bg-accent"
+          onClick={onOpenUpload}
+          aria-label="Upload video"
+        >
+          <Upload className="size-3.5 text-primary" />
+          <span className="hidden sm:inline text-sm font-medium">Upload</span>
+        </Button>
+
         <Button
           variant="outline"
           className="hidden gap-2 md:flex h-9 bg-background/50 border-border/80 hover:bg-accent"

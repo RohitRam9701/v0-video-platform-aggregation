@@ -27,7 +27,14 @@ export function currentHostname(): string {
 export function resolvePlatformBadge(id: string): PlatformBadge | undefined {
   const normal = platformById(id);
   if (normal) return normal;
-  return adultPlatformById(id);
+  const adult = adultPlatformById(id);
+  if (adult) return adult;
+  // Uploaded (native) videos are not an external platform, but they need a
+  // badge so cards/player render identically to provider videos.
+  if (id === "native") {
+    return { id: "native", name: "My Videos", color: "#8b5cf6", icon: "NV" };
+  }
+  return undefined;
 }
 
 export function canEmbed(item: MediaItem): boolean {

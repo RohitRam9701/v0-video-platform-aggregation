@@ -9,6 +9,7 @@ import {
   Radio,
   ShieldCheck,
   Tv,
+  Upload,
   type LucideProps,
 } from "lucide-react";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
@@ -29,6 +30,8 @@ import { AdultModeDialog } from "@/components/omnvid/adult-mode-dialog";
 import { ProfileManagerDialog } from "@/components/omnvid/profile-manager-dialog";
 import { ProfileApiKeysDialog } from "@/components/omnvid/profile-api-keys-dialog";
 import { SearchView } from "@/components/omnvid/search-view";
+import { MyVideosPanel } from "@/components/omnvid/my-videos-panel";
+import { UploadVideoDialog } from "@/components/omnvid/upload-video-dialog";
 import { AdultModePanel } from "@/components/omnvid/adult-mode-panel";
 import { DEFAULT_COUNTRY, getCountry } from "@/lib/countries";
 import type { Platform } from "@/lib/platforms";
@@ -49,6 +52,7 @@ const TABS: TabDef[] = [
   { value: "live", label: "Live", icon: Radio },
   { value: "browse", label: "Platforms", icon: Tv },
   { value: "sources", label: "API sources", icon: Database },
+  { value: "my-videos", label: "My Videos", icon: Upload },
 ];
 
 const TAB_BUTTON_CLASS =
@@ -102,6 +106,7 @@ export function AppShell() {
   const [adultOpen, setAdultOpen] = useState(false);
   const [profileManagerOpen, setProfileManagerOpen] = useState(false);
   const [apiKeysOpen, setApiKeysOpen] = useState(false);
+  const [uploadOpen, setUploadOpen] = useState(false);
 
   // Track the separate Adult Mode state for this profile. When it is enabled AND
   // unlocked, the whole app switches to a dedicated Adult Mode view (normal
@@ -190,6 +195,7 @@ export function AppShell() {
           onOpenAdult={() => setAdultOpen(true)}
           onOpenProfileManager={() => setProfileManagerOpen(true)}
           onOpenApiKeys={() => setApiKeysOpen(true)}
+          onOpenUpload={() => setUploadOpen(true)}
         />
 
         {/* Tab bar (always visible so users can leave search) */}
@@ -246,6 +252,9 @@ export function AppShell() {
             <TabsContent value="sources" className="flex-1 overflow-auto">
               <SourcesPanel />
             </TabsContent>
+            <TabsContent value="my-videos" className="flex-1 overflow-hidden">
+              <MyVideosPanel />
+            </TabsContent>
             <TabsContent value="adult" className="flex-1 overflow-auto">
               <AdultModePanel />
             </TabsContent>
@@ -273,6 +282,7 @@ export function AppShell() {
         onOpenChange={setApiKeysOpen}
         onChange={() => {}}
       />
+      <UploadVideoDialog open={uploadOpen} onOpenChange={setUploadOpen} />
     </div>
   );
 }
