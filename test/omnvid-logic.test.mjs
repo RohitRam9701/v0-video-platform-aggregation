@@ -103,6 +103,15 @@ const {
   addComment,
   deleteComment,
 } = await import("@/lib/native-videos");
+const {
+  listStorageProviders,
+  getProvider,
+  getActiveProviderId,
+  setActiveProvider,
+  getProviderValues,
+  setProviderValues,
+  getActiveProvider,
+} = await import("@/lib/native-storage/registry");
 const { PROVIDERS: NORMAL_PROVIDERS } = await import("@/lib/aggregator/providers");
 
 let passed = 0;
@@ -931,6 +940,49 @@ test("native videos are scoped per-profile", () => {
   assert.equal(listNativeVideos("p2").map((v) => v.id).join(","), "up_b");
   // Cleanup so this doesn't leak into other tests.
   window.localStorage.removeItem("omnvid.native-videos.v1");
+});
+
+console.log("\nStorage providers");
+
+test("all storage providers are registered (local, telegram, webdav)", () => {
+  const ids = listStorageProviders().map((p) => p.id).sort();
+  assert.deepEqual(ids, ["local", "telegram-bot", "webdav"]);
+});
+
+test("local storage is the default active provider", () => {
+  // Use a unique profile id so this is independent of other tests.
+  const pid = "storage-test-default";
+  assert.equal(getActiveProviderId(pid), "local");
+});
+
+test("active provider can be switched and config persists", () => {
+  const pid = "storage-test-switch";
+  setProviderValues(pid, "telegram-bot", { botToken: "123:abc", chatId: "-1001" });
+  setActiveProvider(pid, "telegram-bot");
+
+  assert.equal(getActiveProviderId(pid), "telegram-bot");
+  assert.deepEqual(getProviderValues(pid, "telegram-bot"), { botToken: "123:abc", chatId: "-1001" });
+
+  const { provider, config } = getActiveProvider(pid);
+  assert.equal(provider.id, "telegram-bot");
+  assert.equal(config.botToken, "123:abc");
+
+  // Cleanup.
+  window.localStorage.removeItem("omnvid.storage.config.v1");
+});
+
+test("provider config is scoped per profile", () => {
+  const pidA = "storage-a";
+  const pidB = "storage-b";
+  setActiveProvider(pidA, "webdav");
+  setProviderValues(pidB, "webdav", { url: "https://cloud.example/" });
+
+  assert.equal(getActiveProviderId(pidA), "webdav");
+  assert.equal(getActiveProviderId(pidB), "local"); // untouched
+  assert.equal(getProviderValues(pidB, "webdav").url, "https://cloud.example/");
+  assert.deepEqual(getProviderValues(pidA, "webdav"), {});
+
+  window.localStorage.removeItem("omnvid.storage.config.v1");
 });
 
 console.log(`\n${passed} passed, ${failed} failed`);

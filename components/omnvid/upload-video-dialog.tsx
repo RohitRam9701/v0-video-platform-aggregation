@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useRef, useState } from "react";
-import { Cloud, FileUp, FolderUp, Hash, Loader2, Plus, Subtitles, Video } from "lucide-react";
+import { Cloud, FileUp, FolderUp, Hash, Loader2, Plus, Server, Subtitles, Video } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -16,6 +16,8 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
+import { StorageDialog } from "@/components/omnvid/storage-dialog";
+import { getActiveProviderId, getProvider } from "@/lib/native-storage/registry";
 import {
   normalizeTags,
   probeDuration,
@@ -43,6 +45,7 @@ export function UploadVideoDialog({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [dragOver, setDragOver] = useState(false);
+  const [storageOpen, setStorageOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const folderInputRef = useRef<HTMLInputElement>(null);
   const srtInputRef = useRef<HTMLInputElement>(null);
@@ -132,6 +135,7 @@ export function UploadVideoDialog({
   );
 
   return (
+    <>
     <Dialog open={open} onOpenChange={(v) => { if (!v) close(); else onOpenChange(v); }}>
       <DialogContent className="flex max-w-lg max-h-[92vh] flex-col">
         <DialogHeader>
@@ -296,13 +300,31 @@ export function UploadVideoDialog({
             />
           </div>
 
-          {/* Channel note */}
-          <div className="flex items-center gap-2 rounded-lg border border-border bg-card/40 p-3 text-xs text-muted-foreground">
-            <Cloud className="size-4 shrink-0 text-primary" />
-            <span>
-              Channel: <span className="font-medium text-foreground">{activeProfile.name}</span>
-              — auto-stored, not editable. Upload time is recorded automatically.
-            </span>
+          {/* Channel + storage note */}
+          <div className="flex flex-col gap-2 rounded-lg border border-border bg-card/40 p-3 text-xs text-muted-foreground">
+            <div className="flex items-center gap-2">
+              <Cloud className="size-4 shrink-0 text-primary" />
+              <span>
+                Channel: <span className="font-medium text-foreground">{activeProfile.name}</span>
+                — auto-stored, not editable. Upload time is recorded automatically.
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="inline-flex items-center gap-1.5">
+                <Server className="size-3.5 text-muted-foreground" />
+                Storage:{" "}
+                <span className="font-medium text-foreground">
+                  {getProvider(getActiveProviderId(activeProfile.id))?.displayName ?? "Local"}
+                </span>
+              </span>
+              <button
+                type="button"
+                onClick={() => setStorageOpen(true)}
+                className="ml-auto rounded bg-primary/15 px-2 py-0.5 font-medium text-primary hover:bg-primary/25"
+              >
+                Change storage
+              </button>
+            </div>
           </div>
 
           {error && <p className="text-sm text-destructive">{error}</p>}
@@ -327,5 +349,8 @@ export function UploadVideoDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+
+    <StorageDialog open={storageOpen} onOpenChange={setStorageOpen} />
+    </>
   );
 }
