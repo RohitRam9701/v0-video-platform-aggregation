@@ -45,7 +45,7 @@ Account → Profiles[] → Workspace instances → Custom Sections → Video URL
 | `hooks/use-adult-feed.ts` | `useAdultFeed` / `useAdultSearch` — client hooks for the Adult Mode that call `/api/adult/*`. |
 | `lib/media.ts` `resolvePlatformBadge()` | Resolves platform info for a video: normal platforms first, then adult sites, so adult video cards render like normal ones. |
 | `lib/adult-categories.ts` | **Separate Adult Mode** category taxonomy (`ADULT_CATEGORIES`): main categories General Video, Studios & Pro, Creators & Subs, Live Cams, BDSM & Fetish, Erotic Stories, Erotic Audio, Sex Education; content tags Incest, Family, MILF; plus the virtual "All". Each has an accent color. |
-| `lib/adult-mode.ts` | **Separate Adult Mode** store (localStorage `omnvid.adult.v1`): per-profile enable state, 18+ DOB, dedicated PIN (SHA-256), 5-attempt lockout, 30-min unlock, eligibility (non-child only). |
+| `lib/adult-mode.ts` | **Separate Adult Mode** store (localStorage `omnvid.adult.v1`). `MIN_ADULT_AGE=18`; `ageOn()`; `enableAdultMode` (DOB 18+ + PIN, sha-256 `pinHash`); `verifyAdultPin` (30-min unlock, 5-attempt → 5-min lockout); `lockAdultMode`; **`disableAdultMode` keeps the saved DOB+PIN** (turns the mode off); **`reEnableAdultMode`** re-enables with PIN only; **`removeAdultMode`** fully deletes data; `hasSavedAdultCredentials()`. |
 | `hooks/use-omnvid-state.tsx` | App state: active account/profile/workspace/country, persisted to localStorage. |
 
 ## UI (new files in `components/omnvid/`)

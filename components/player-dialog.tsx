@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import type { MediaItem } from "@/lib/aggregator/types";
 import { formatCount, resolvePlatformBadge } from "@/lib/media";
@@ -35,11 +36,26 @@ export function PlayerDialog({ item, onOpenChange }: PlayerDialogProps) {
         {item && playable && (
           <>
             <DialogHeader className="border-b border-border px-5 py-4">
+              <div className="flex items-center gap-2">
+                {platform && (
+                  <Badge
+                    className="border-0 gap-1.5 font-semibold"
+                    style={{
+                      backgroundColor: `${platform.color}22`,
+                      color: platform.color,
+                    }}
+                  >
+                    <span
+                      className="size-1.5 rounded-full"
+                      style={{ backgroundColor: platform.color }}
+                      aria-hidden="true"
+                    />
+                    {platform.name}
+                  </Badge>
+                )}
+              </div>
               <DialogTitle className="line-clamp-2 text-base">{item.title}</DialogTitle>
-              <DialogDescription>
-                {item.creator}
-                {platform ? ` · ${platform.name}` : ""}
-              </DialogDescription>
+              <DialogDescription>{item.creator}</DialogDescription>
             </DialogHeader>
             <div className="flex w-full items-center justify-center bg-muted">
               <div className="relative aspect-video h-[48vh] max-w-full overflow-hidden">
