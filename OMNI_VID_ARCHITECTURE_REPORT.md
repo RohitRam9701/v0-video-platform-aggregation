@@ -174,13 +174,20 @@ Account → Profiles[] → Workspace instances → Custom Sections → Video URL
   centralized store module (not just hidden UI), but for true cross-device/backend
   enforcement a server would need to hold the same logic.
 - **Telegram MTProto storage**: the provider is implemented and bundles for the browser
-  (GramJS runs client-side with a `StringSession`; Node-only transitive deps
-  `node-localstorage`/`write-file-atomic`/`graceful-fs`/`net`/`tls` are stubbed in the
-  client webpack bundle). Live login/upload/download requires outbound access to
-  Telegram's MTProto datacenters (`149.154.167.x:443` over WebSocket) and the user's
-  `apiId`/`apiHash` from my.telegram.org — not reachable in this sandbox, so it is
-  verified by code + bundling, not by a live Telegram round-trip here. Where the app
-  runs with normal internet, login and storage work end-to-end.
+  (GramJS runs client-side with a `StringSession`). GramJS's client entry unconditionally
+  imports Node-only modules (`net`, `fs`, `os`, `util`, and
+  `node-localstorage` → `write-file-atomic` → `graceful-fs` → `fs`). These are stubbed
+  **client-only** in a webpack config (`resolve.alias`/`resolve.fallback` scoped with
+  `if (!isServer)`) — they cannot be aliased globally because Next's server runtime uses
+  `fs`/`util`/`os`. Turbopack's `resolveAlias` is global and can't be scoped per-target,
+  so the build runs with `--webpack`: `package.json` dev/build scripts use
+  `next dev --webpack` / `next build --webpack`, and `vercel.json` sets
+  `buildCommand: "next build --webpack"` so the Vercel preview build passes too.
+  Live login/upload/download requires outbound access to Telegram's MTProto
+  datacenters (`149.154.167.x:443` over WebSocket) and the user's `apiId`/`apiHash`
+  from my.telegram.org — not reachable in this sandbox, so it is verified by code +
+  bundling, not by a live Telegram round-trip here. Where the app runs with normal
+  internet, login and storage work end-to-end.
 - **Provider feeds**: the aggregator is intact and honest. In this sandbox, outbound
   access to provider APIs (YouTube, Dailymotion, Vimeo, PeerTube) and Google Fonts is
   blocked, so live feeds report `no-key`/`network error` statuses. No mock data is
