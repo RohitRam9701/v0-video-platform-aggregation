@@ -1,11 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { FolderOpen, Loader2, Trash2, Upload } from "lucide-react";
+import { Cloud, FolderOpen, Loader2, Trash2, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { UploadVideoDialog } from "@/components/omnvid/upload-video-dialog";
+import { StorageDialog } from "@/components/omnvid/storage-dialog";
 import { NativeVideoPlayer } from "@/components/native-video-player";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
 import {
@@ -14,6 +15,7 @@ import {
   listNativeVideos,
   type NativeVideo,
 } from "@/lib/native-videos";
+import { getProvider } from "@/lib/native-storage/registry";
 import { formatAgo, formatCount } from "@/lib/media";
 
 export function MyVideosPanel() {
@@ -21,6 +23,7 @@ export function MyVideosPanel() {
   const [videos, setVideos] = useState<NativeVideo[]>([]);
   const [loading, setLoading] = useState(false);
   const [uploadOpen, setUploadOpen] = useState(false);
+  const [storageOpen, setStorageOpen] = useState(false);
   const [playing, setPlaying] = useState<NativeVideo | null>(null);
 
   const refresh = useCallback(() => {
@@ -61,10 +64,16 @@ export function MyVideosPanel() {
             </p>
           </div>
         </div>
-        <Button onClick={() => setUploadOpen(true)} className="gap-1.5">
-          <Upload className="size-4" />
-          Upload video
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" size="sm" onClick={() => setStorageOpen(true)} className="gap-1.5">
+            <Cloud className="size-3.5" />
+            Storage
+          </Button>
+          <Button onClick={() => setUploadOpen(true)} size="sm" className="gap-1.5">
+            <Upload className="size-4" />
+            Upload video
+          </Button>
+        </div>
       </div>
 
       <div className="flex-1 overflow-auto p-4">
@@ -113,6 +122,14 @@ export function MyVideosPanel() {
                   <Badge className="absolute left-2 top-2 border-0 bg-violet-500/90 text-[10px] font-bold text-white">
                     My Videos
                   </Badge>
+                  {(() => {
+                    const prov = getProvider(video.storageProviderId);
+                    return prov && prov.id !== "local" ? (
+                      <span className="absolute right-2 top-2 rounded bg-black/70 px-1.5 py-0.5 text-[9px] font-medium text-white">
+                        {prov.displayName}
+                      </span>
+                    ) : null;
+                  })()}
                   {video.durationSeconds ? (
                     <span className="absolute bottom-2 right-2 rounded-md bg-background/85 px-1.5 py-0.5 text-[11px] font-medium">
                       {formatTimecode(video.durationSeconds)}
@@ -158,6 +175,7 @@ export function MyVideosPanel() {
       </div>
 
       <UploadVideoDialog open={uploadOpen} onOpenChange={setUploadOpen} />
+      <StorageDialog open={storageOpen} onOpenChange={setStorageOpen} />
       <NativeVideoPlayer video={playing} onOpenChange={(open) => !open && setPlaying(null)} />
     </div>
   );

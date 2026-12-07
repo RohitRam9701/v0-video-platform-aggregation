@@ -11,6 +11,7 @@ import {
   Search,
   ShieldCheck,
   ShieldX,
+  Cloud,
   Trash2,
   Upload,
 } from "lucide-react";
@@ -41,7 +42,9 @@ import type { MediaItem } from "@/lib/aggregator/types";
 import { VideoCard } from "@/components/video-card";
 import { VideoPlayer } from "@/components/video-player";
 import { UploadVideoDialog } from "@/components/omnvid/upload-video-dialog";
+import { StorageDialog } from "@/components/omnvid/storage-dialog";
 import { NativeVideoPlayer } from "@/components/native-video-player";
+import { getProvider } from "@/lib/native-storage/registry";
 import {
   deleteNativeVideo,
   listNativeVideos,
@@ -339,6 +342,7 @@ function UnlockedExperience({
   const { activeProfile } = useOmnvid();
   const [view, setView] = useState<"videos" | "uploads" | "sites">("videos");
   const [uploadOpen, setUploadOpen] = useState(false);
+  const [storageOpen, setStorageOpen] = useState(false);
   const [uploads, setUploads] = useState<NativeVideo[]>(() => listNativeVideos(activeProfile.id));
   const [playing, setPlaying] = useState<NativeVideo | null>(null);
 
@@ -385,6 +389,9 @@ function UnlockedExperience({
           </Button>
         </div>
         <div className="flex flex-wrap gap-2">
+          <Button variant="outline" size="sm" onClick={() => setStorageOpen(true)} className="gap-1.5">
+            <Cloud className="size-3.5" /> Storage
+          </Button>
           <Button size="sm" onClick={() => setUploadOpen(true)} className="gap-1.5">
             <Upload className="size-3.5" /> Upload
           </Button>
@@ -415,6 +422,7 @@ function UnlockedExperience({
           if (!v) refreshUploads();
         }}
       />
+      <StorageDialog open={storageOpen} onOpenChange={setStorageOpen} />
       <NativeVideoPlayer video={playing} onOpenChange={(open) => !open && setPlaying(null)} />
     </section>
   );

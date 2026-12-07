@@ -1,14 +1,24 @@
 /**
  * OmniVid native (uploaded) videos.
  *
- * Lets a profile upload its own private videos directly into OmniVid. Each
- * video's binary is stored client-side in IndexedDB (localStorage cannot hold
- * large blobs), while the metadata — heading, description, hashtags, upload
- * time, channel, view count, likes and comments — lives in localStorage,
+ * Lets a profile upload its own private videos directly into OmniVid. The
+ * video binary is stored through a pluggable **storage provider** (local
+ * IndexedDB, Telegram, WebDAV, … — see `lib/native-storage`), so a user who
+ * owns no server can keep their videos on a cloud drive while they stay
+ * active and playable in the app. Metadata — heading, description, hashtags,
+ * upload time, channel, view count, likes and comments — lives in localStorage,
  * consistent with the rest of the app's local-only persistence.
  *
- * No backend, no external service: everything stays in this browser.
+ * No backend, no external service owned by the user: the storage backend is
+ * chosen per profile and configured in-app.
  */
+
+import {
+  getActiveProvider,
+  getProviderValues,
+  resolveProvider,
+} from "@/lib/native-storage/registry";
+import type { StoredAsset } from "@/lib/native-storage/types";
 
 export interface NativeComment {
   id: string;
@@ -18,7 +28,7 @@ export interface NativeComment {
 }
 
 export interface NativeVideo {
-  /** Locally unique id (uploads- are not shared globally). */
+  /** Locally unique id (uploads are not shared globally). */
   id: string;
   /** Profile that owns the upload. */
   ownerProfileId: string;
@@ -48,66 +58,16 @@ export interface NativeVideo {
   comments: NativeComment[];
   /** Present when the user attached an SRT subtitle file. */
   srt?: string;
+  /* --------------------------- storage provider --------------------------- */
+  /** Which storage provider holds the binary. */
+  storageProviderId: string;
+  /** Provider-specific asset id (bot file id, WebDAV path, local db key…). */
+  assetId: string;
+  /** Stable remote URL, if the provider exposes one (e.g. Telegram). */
+  assetUrl?: string;
 }
 
 const META_KEY = "omnvid.native-videos.v1";
-const DB_NAME = "omnvid-native-videos";
-const DB_VERSION = 1;
-const BLOB_STORE = "blobs";
-
-/* --------------------------------- IndexedDB ---------------------------------- */
-
-let dbPromise: Promise<IDBDatabase> | null = null;
-
-function openDb(): Promise<IDBDatabase> {
-  if (dbPromise) return dbPromise;
-  dbPromise = new Promise((resolve, reject) => {
-    if (typeof indexedDB === "undefined") {
-      reject(new Error("IndexedDB is not available in this browser."));
-      return;
-    }
-    const request = indexedDB.open(DB_NAME, DB_VERSION);
-    request.onupgradeneeded = () => {
-      const db = request.result;
-      if (!db.objectStoreNames.contains(BLOB_STORE)) {
-        db.createObjectStore(BLOB_STORE);
-      }
-    };
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error ?? new Error("Failed to open IndexedDB."));
-  });
-  return dbPromise;
-}
-
-async function putBlob(id: string, blob: Blob): Promise<void> {
-  const db = await openDb();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(BLOB_STORE, "readwrite");
-    tx.objectStore(BLOB_STORE).put(blob, id);
-    tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error);
-  });
-}
-
-async function getBlob(id: string): Promise<Blob | undefined> {
-  const db = await openDb();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(BLOB_STORE, "readonly");
-    const request = tx.objectStore(BLOB_STORE).get(id);
-    request.onsuccess = () => resolve(request.result as Blob | undefined);
-    request.onerror = () => reject(request.error);
-  });
-}
-
-async function deleteBlob(id: string): Promise<void> {
-  const db = await openDb();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(BLOB_STORE, "readwrite");
-    tx.objectStore(BLOB_STORE).delete(id);
-    tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error);
-  });
-}
 
 /* ------------------------------ localStorage meta ----------------------------- */
 
@@ -233,11 +193,22 @@ export function getNativeVideo(id: string): NativeVideo | undefined {
   return loadMeta().find((v) => v.id === id);
 }
 
-/** Resolves an object URL for a stored video's binary (caller must revoke). */
+/**
+ * Resolves a playable URL for a stored video's binary by routing through its
+ * storage provider. The caller must revoke the URL when done (for providers
+ * that return a blob URL).
+ */
 export async function getNativeVideoUrl(id: string): Promise<string | null> {
-  const blob = await getBlob(id);
-  if (!blob) return null;
-  return URL.createObjectURL(blob);
+  const video = getNativeVideo(id);
+  if (!video) return null;
+  const { provider, config } = resolveProvider(video.storageProviderId);
+  const asset: StoredAsset = {
+    assetId: video.assetId,
+    url: video.assetUrl,
+    size: video.fileSize,
+    providerId: video.storageProviderId,
+  };
+  return provider.resolveUrl(asset, config);
 }
 
 export interface UploadDetails {
@@ -248,8 +219,9 @@ export interface UploadDetails {
 }
 
 /**
- * Stores a video file and its metadata. The channel is taken from the
- * owning profile (the user cannot set it). The upload time is recorded.
+ * Stores a video file through the profile's active storage provider and
+ * records its metadata. The channel is taken from the owning profile (the
+ * user cannot set it). The upload time is recorded.
  */
 export async function saveNativeVideo(
   profileId: string,
@@ -257,6 +229,9 @@ export async function saveNativeVideo(
   file: File,
   details: UploadDetails,
 ): Promise<NativeVideo> {
+  const { provider, config } = getActiveProvider(profileId);
+  const asset = await provider.save(file, config);
+
   const id = uid("up");
   const duration = await probeDuration(file);
   const video: NativeVideo = {
@@ -267,7 +242,7 @@ export async function saveNativeVideo(
     tags: normalizeTags(details.tags),
     channel: channel.trim() || "My Channel",
     fileName: file.name,
-    fileSize: file.size,
+    fileSize: asset.size,
     mimeType: file.type || "video/mp4",
     durationSeconds: duration,
     uploadedAt: new Date().toISOString(),
@@ -276,9 +251,10 @@ export async function saveNativeVideo(
     liked: false,
     comments: [],
     srt: details.srt?.trim() ? details.srt : undefined,
+    storageProviderId: asset.providerId,
+    assetId: asset.assetId,
+    assetUrl: asset.url,
   };
-
-  await putBlob(id, file);
 
   const videos = loadMeta();
   videos.push(video);
@@ -287,7 +263,23 @@ export async function saveNativeVideo(
 }
 
 export async function deleteNativeVideo(id: string): Promise<void> {
-  await deleteBlob(id);
+  const video = getNativeVideo(id);
+  if (!video) return;
+  // Use the profile's stored config for that provider so cloud deletions work.
+  const config = getProviderValues(video.ownerProfileId, video.storageProviderId);
+  const { provider } = resolveProvider(video.storageProviderId);
+  const asset: StoredAsset = {
+    assetId: video.assetId,
+    url: video.assetUrl,
+    size: video.fileSize,
+    providerId: video.storageProviderId,
+  };
+  try {
+    await provider.delete(asset, config);
+  } catch {
+    // Deletion on the backend may fail (e.g. no message id); still remove the
+    // local metadata so the video disappears from the app.
+  }
   saveMeta(loadMeta().filter((v) => v.id !== id));
 }
 
@@ -339,15 +331,4 @@ export function deleteComment(id: string, commentId: string): void {
   if (!video) return;
   video.comments = video.comments.filter((c) => c.id !== commentId);
   saveMeta(videos);
-}
-
-/** Total storage size (bytes) of all stored video blobs. */
-export async function totalStorageBytes(): Promise<number> {
-  const videos = loadMeta();
-  let total = 0;
-  for (const video of videos) {
-    const blob = await getBlob(video.id);
-    if (blob) total += blob.size;
-  }
-  return total;
 }
