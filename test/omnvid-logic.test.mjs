@@ -81,7 +81,7 @@ const {
   isAdultUnlocked,
   getAdultStatus,
 } = await import("@/lib/adult-mode");
-const { validAdultSites } = await import("@/lib/adult-sites");
+const { validAdultSites, ADULT_SITES } = await import("@/lib/adult-sites");
 const { ADULT_CATEGORIES, adultCategoryById, isAdultCategory } = await import("@/lib/adult-categories");
 const { filterSitesByCategory } = await import("@/lib/adult-sites");
 
@@ -500,8 +500,21 @@ test("disableAdultMode clears the config", () => {
   assert.equal(getAdultStatus(owner).enabled, false);
   assert.equal(isAdultUnlocked(owner), false);
 });
-test("validAdultSites filters out non-https entries", () => {
-  assert.deepEqual(validAdultSites(), []);
+test("validAdultSites returns all https entries and drops malformed ones", () => {
+  const sites = validAdultSites();
+  assert.ok(sites.length > 0, "the curated site list is populated");
+  for (const site of sites) {
+    assert.match(site.url, /^https:\/\//i, `${site.name} has an https url`);
+    if (site.searchUrl) {
+      assert.match(site.searchUrl, /^https:\/\//i);
+      assert.ok(site.searchUrl.includes("{q}"), "searchUrl uses {q}");
+    }
+    for (const cat of site.categories ?? []) {
+      assert.equal(isAdultCategory(cat), true, `${site.name} uses a known category: ${cat}`);
+    }
+  }
+  // Every ADULT_SITES entry is well-formed, so the valid count equals the total.
+  assert.equal(sites.length, ADULT_SITES.length);
 });
 
 console.log("\nAdult Mode categories");
