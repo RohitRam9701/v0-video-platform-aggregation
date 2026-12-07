@@ -84,7 +84,9 @@ const {
 const { validAdultSites, ADULT_SITES } = await import("@/lib/adult-sites");
 const { ADULT_CATEGORIES, adultCategoryById, isAdultCategory } = await import("@/lib/adult-categories");
 const { filterSitesByCategory, videoAdultSites, adultSiteById } = await import("@/lib/adult-sites");
-const { buildIdRegex, scrapeHtml } = await import("@/lib/aggregator/providers/adult-tube");
+const { buildIdRegex } = await import("@/lib/adult-sites");
+const { scrapeHtml } = await import("@/lib/aggregator/providers/adult-tube");
+const { resolveVideoFromUrl } = await import("@/lib/adult-sites");
 const { ADULT_PROVIDERS } = await import("@/lib/aggregator/adult-providers");
 const { PROVIDERS: NORMAL_PROVIDERS } = await import("@/lib/aggregator/providers");
 
@@ -642,6 +644,50 @@ test("ADULT_PROVIDERS are built from video sites and kept separate", () => {
   for (const p of ADULT_PROVIDERS) {
     assert.equal(normalIds.has(p.id), false, `${p.id} stays out of normal feeds`);
   }
+});
+
+
+console.log("\nAdult Mode persistence + URL playback");
+test("disable keeps DOB + PIN; re-enable works with PIN only", async () => {
+  const { getAdultConfig, disableAdultMode, reEnableAdultMode, hasSavedAdultCredentials } =
+    await import("@/lib/adult-mode");
+  const { createProfile, deleteProfile, getAccount } = await import("@/lib/profile-store");
+  const p = await createProfile(getAccount().ownerProfileId, {
+    name: "PersistTest",
+    avatar: "🎬",
+    isChild: false,
+  });
+  // First-time enable needs DOB + PIN.
+  await enableAdultMode(p.id, "1990-01-01", "1234");
+  assert.equal(getAdultConfig(p.id)?.enabled, true);
+  // Disable keeps the saved data.
+  disableAdultMode(p.id);
+  assert.equal(getAdultConfig(p.id)?.enabled, false);
+  assert.equal(hasSavedAdultCredentials(p.id), true, "DOB + PIN are retained");
+  assert.equal(getAdultConfig(p.id)?.birthDate, "1990-01-01");
+  assert.ok(getAdultConfig(p.id)?.pinHash, "PIN hash retained");
+  // Re-enable with PIN only (no DOB).
+  await reEnableAdultMode(p.id, "1234");
+  assert.equal(getAdultConfig(p.id)?.enabled, true);
+  assert.equal(hasSavedAdultCredentials(p.id), true);
+  // Wrong PIN does not re-enable.
+  disableAdultMode(p.id);
+  await assert.rejects(() => reEnableAdultMode(p.id, "9999"), /Wrong PIN/);
+  assert.equal(getAdultConfig(p.id)?.enabled, false);
+  deleteProfile(p.id);
+});
+test("resolveVideoFromUrl turns a pasted watch URL into a playable item", () => {
+  const item = resolveVideoFromUrl(
+    "https://www.pornhub.com/view_video.php?viewkey=abc123XYZ",
+  );
+  assert.ok(item, "recognises a Pornhub watch URL");
+  assert.equal(item.id, "pornhub:abc123XYZ");
+  assert.equal(item.platformId, "pornhub");
+  assert.equal(item.url, "https://www.pornhub.com/view_video.php?viewkey=abc123XYZ");
+  assert.equal(item.embedUrl, "https://www.pornhub.com/embed/abc123XYZ");
+  // Unknown URL -> null.
+  assert.equal(resolveVideoFromUrl("https://not-a-site.example/x"), null);
+  assert.equal(resolveVideoFromUrl("not a url"), null);
 });
 
 console.log(`\n${passed} passed, ${failed} failed`);

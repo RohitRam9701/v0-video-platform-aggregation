@@ -7,6 +7,7 @@ import {
   Film,
   Link2,
   Lock,
+  Play,
   Search,
   ShieldCheck,
   ShieldX,
@@ -20,16 +21,16 @@ import {
   enableAdultMode,
   getAdultStatus,
   lockAdultMode,
+  reEnableAdultMode,
+  removeAdultMode,
   verifyAdultPin,
   type AdultStatus,
 } from "@/lib/adult-mode";
-import {
-  ADULT_CATEGORIES,
-  adultCategoryById,
-} from "@/lib/adult-categories";
+import { ADULT_CATEGORIES, adultCategoryById } from "@/lib/adult-categories";
 import {
   adultSiteById,
   filterSitesByCategory,
+  resolveVideoFromUrl,
   siteLink,
   validAdultSites,
   type AdultSite,
@@ -74,6 +75,20 @@ export function AdultModePanel() {
 
   const handleEnable = async () => {
     setEnableError(null);
+    // If credentials were saved before (mode was disabled), only the PIN is
+    // needed — the date of birth is reused. Otherwise set up DOB + PIN.
+    if (status.hasSavedCredentials) {
+      setBusy(true);
+      try {
+        await reEnableAdultMode(profileId, pin);
+        refresh();
+      } catch (error) {
+        setEnableError(error instanceof Error ? error.message : "Could not enable Adult Mode.");
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
     if (pin !== confirm) {
       setEnableError("PINs do not match.");
       return;
@@ -103,8 +118,24 @@ export function AdultModePanel() {
   };
 
   const handleDisable = () => {
-    if (!window.confirm("Disable Adult Mode? This deletes the PIN and date of birth.")) return;
+    if (
+      !window.confirm(
+        "Turn off Adult Mode? Your date of birth and PIN are kept, so you can re-enable with your PIN anytime.",
+      )
+    )
+      return;
     disableAdultMode(profileId);
+    refresh();
+  };
+
+  const handleRemove = () => {
+    if (
+      !window.confirm(
+        "Delete all saved Adult Mode data (date of birth and PIN)? You will need to set it up again.",
+      )
+    )
+      return;
+    removeAdultMode(profileId);
     refresh();
   };
 
@@ -148,7 +179,7 @@ export function AdultModePanel() {
             <span
               className={`size-2 rounded-full ${status.enabled ? "bg-green-500" : "bg-muted-foreground"}`}
             />
-            {status.enabled ? "Enabled" : "Not enabled"}
+            {status.enabled ? "Enabled" : status.hasSavedCredentials ? "Off (data saved)" : "Not enabled"}
           </span>
           <span
             className={`flex items-center gap-2 ${status.unlocked ? "text-foreground" : "text-muted-foreground"}`}
@@ -164,52 +195,84 @@ export function AdultModePanel() {
         </div>
       </div>
 
-      {/* Enable flow */}
+      {/* Enable / re-enable flow */}
       {!status.enabled && (
         <section className="rounded-xl border border-border bg-card p-4">
-          <h2 className="mb-3 text-sm font-semibold text-foreground">Enable Adult Mode</h2>
-          <p className="mb-4 text-xs text-muted-foreground">
-            Confirm you are 18 or older and choose a 4–8 digit PIN. The date of birth is a
-            self-declaration, not a real age check.
-          </p>
-          <div className="grid gap-4 sm:grid-cols-3">
-            <label className="flex flex-col gap-1.5">
-              <span className="text-xs font-medium text-foreground">Date of birth</span>
-              <Input
-                type="date"
-                value={dob}
-                onChange={(event) => setDob(event.target.value)}
-                max={new Date().toISOString().slice(0, 10)}
-                className="h-10"
-              />
-            </label>
-            <label className="flex flex-col gap-1.5">
-              <span className="text-xs font-medium text-foreground">PIN (4–8 digits)</span>
-              <Input
-                type="password"
-                inputMode="numeric"
-                value={pin}
-                onChange={(event) => setPin(event.target.value.replace(/\D/g, "").slice(0, 8))}
-                className="h-10"
-              />
-            </label>
-            <label className="flex flex-col gap-1.5">
-              <span className="text-xs font-medium text-foreground">Confirm PIN</span>
-              <Input
-                type="password"
-                inputMode="numeric"
-                value={confirm}
-                onChange={(event) => setConfirm(event.target.value.replace(/\D/g, "").slice(0, 8))}
-                className="h-10"
-              />
-            </label>
-          </div>
-          {enableError && <p className="mt-3 text-xs text-destructive">{enableError}</p>}
-          <div className="mt-4">
-            <Button onClick={handleEnable} disabled={busy || !dob || !pin}>
-              Enable Adult Mode
-            </Button>
-          </div>
+          {status.hasSavedCredentials ? (
+            <>
+              <h2 className="mb-3 text-sm font-semibold text-foreground">Re-enable Adult Mode</h2>
+              <p className="mb-4 text-xs text-muted-foreground">
+                Your date of birth and PIN are already saved. Enter your PIN to turn Adult Mode back
+                on — no need to re-enter the date of birth.
+              </p>
+              <div className="flex max-w-xs gap-2">
+                <Input
+                  type="password"
+                  inputMode="numeric"
+                  placeholder="Enter PIN"
+                  value={pin}
+                  onChange={(event) => setPin(event.target.value.replace(/\D/g, "").slice(0, 8))}
+                  className="h-10"
+                  onKeyDown={(event) => event.key === "Enter" && handleEnable()}
+                />
+                <Button onClick={handleEnable} disabled={busy || !pin}>
+                  Re-enable
+                </Button>
+              </div>
+              {enableError && <p className="mt-3 text-xs text-destructive">{enableError}</p>}
+              <div className="mt-4">
+                <Button variant="destructive" size="sm" onClick={handleRemove}>
+                  Delete saved data instead
+                </Button>
+              </div>
+            </>
+          ) : (
+            <>
+              <h2 className="mb-3 text-sm font-semibold text-foreground">Enable Adult Mode</h2>
+              <p className="mb-4 text-xs text-muted-foreground">
+                Confirm you are 18 or older and choose a 4–8 digit PIN. The date of birth is a
+                self-declaration, not a real age check. It is saved once so you only enter it now.
+              </p>
+              <div className="grid gap-4 sm:grid-cols-3">
+                <label className="flex flex-col gap-1.5">
+                  <span className="text-xs font-medium text-foreground">Date of birth</span>
+                  <Input
+                    type="date"
+                    value={dob}
+                    onChange={(event) => setDob(event.target.value)}
+                    max={new Date().toISOString().slice(0, 10)}
+                    className="h-10"
+                  />
+                </label>
+                <label className="flex flex-col gap-1.5">
+                  <span className="text-xs font-medium text-foreground">PIN (4–8 digits)</span>
+                  <Input
+                    type="password"
+                    inputMode="numeric"
+                    value={pin}
+                    onChange={(event) => setPin(event.target.value.replace(/\D/g, "").slice(0, 8))}
+                    className="h-10"
+                  />
+                </label>
+                <label className="flex flex-col gap-1.5">
+                  <span className="text-xs font-medium text-foreground">Confirm PIN</span>
+                  <Input
+                    type="password"
+                    inputMode="numeric"
+                    value={confirm}
+                    onChange={(event) => setConfirm(event.target.value.replace(/\D/g, "").slice(0, 8))}
+                    className="h-10"
+                  />
+                </label>
+              </div>
+              {enableError && <p className="mt-3 text-xs text-destructive">{enableError}</p>}
+              <div className="mt-4">
+                <Button onClick={handleEnable} disabled={busy || !dob || !pin}>
+                  Enable Adult Mode
+                </Button>
+              </div>
+            </>
+          )}
         </section>
       )}
 
@@ -240,7 +303,7 @@ export function AdultModePanel() {
               Lock now
             </Button>
             <Button variant="destructive" size="sm" onClick={handleDisable}>
-              Disable
+              Turn off
             </Button>
           </div>
         </section>
@@ -248,7 +311,7 @@ export function AdultModePanel() {
 
       {/* Unlocked: full video experience + site directory */}
       {status.enabled && status.unlocked && (
-        <UnlockedExperience onLock={handleLock} onDisable={handleDisable} />
+        <UnlockedExperience onLock={handleLock} onDisable={handleDisable} onRemove={handleRemove} />
       )}
     </div>
   );
@@ -257,9 +320,11 @@ export function AdultModePanel() {
 function UnlockedExperience({
   onLock,
   onDisable,
+  onRemove,
 }: {
   onLock: () => void;
   onDisable: () => void;
+  onRemove: () => void;
 }) {
   const [view, setView] = useState<"videos" | "sites">("videos");
   return (
@@ -285,13 +350,16 @@ function UnlockedExperience({
             <Link2 className="size-3.5" /> Sites
           </Button>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button variant="outline" size="sm" onClick={onLock}>
             <EyeOff className="size-3.5" />
             Lock now
           </Button>
           <Button variant="destructive" size="sm" onClick={onDisable}>
-            Disable
+            Turn off
+          </Button>
+          <Button variant="ghost" size="sm" onClick={onRemove} className="text-muted-foreground">
+            Delete data
           </Button>
         </div>
       </div>
@@ -341,6 +409,8 @@ function VideosView() {
   const [category, setCategory] = useState("all");
   const [query, setQuery] = useState("");
   const [playing, setPlaying] = useState<MediaItem | null>(null);
+  const [urlInput, setUrlInput] = useState("");
+  const [urlError, setUrlError] = useState<string | null>(null);
 
   const feed = useAdultFeed("trending", category);
   const search = useAdultSearch(query);
@@ -358,9 +428,46 @@ function VideosView() {
 
   const sources = searching ? search.data?.sources : feed.data?.sources;
 
+  const playFromUrl = () => {
+    setUrlError(null);
+    const item = resolveVideoFromUrl(urlInput);
+    if (!item) {
+      setUrlError("Couldn't recognise that URL. Paste a video page URL from a configured site.");
+      return;
+    }
+    setPlaying(item);
+    setUrlInput("");
+  };
+
   return (
     <div>
       <CategoryChips category={category} onSelect={setCategory} />
+
+      {/* Play a video directly from a URL */}
+      <div className="mb-4 rounded-lg border border-border bg-background p-3">
+        <label className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-foreground">
+          <Play className="size-3.5" aria-hidden="true" />
+          Play a video by URL
+        </label>
+        <div className="flex gap-2">
+          <Input
+            value={urlInput}
+            onChange={(event) => setUrlInput(event.target.value)}
+            placeholder="https://www.pornhub.com/view_video.php?viewkey=..."
+            aria-label="Video URL"
+            className="h-10"
+            onKeyDown={(event) => event.key === "Enter" && playFromUrl()}
+          />
+          <Button onClick={playFromUrl} disabled={!urlInput.trim()}>
+            Play
+          </Button>
+        </div>
+        {urlError && <p className="mt-1.5 text-xs text-destructive">{urlError}</p>}
+        <p className="mt-1.5 text-[11px] text-muted-foreground">
+          Paste any video page URL from a configured site to play it instantly in the built-in
+          player.
+        </p>
+      </div>
 
       <div className="relative mb-4 max-w-md">
         <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
@@ -392,7 +499,7 @@ function VideosView() {
           <p className="max-w-md text-xs text-muted-foreground">
             {searching
               ? "Try a different search term or a different category."
-              : "Video sources load on demand from each site. Some sites may be slow, blocked, or require embedding to be allowed. Try a search or another category."}
+              : "Feeds load on demand from each site. If a site can't be reached or blocks access, use “Play a video by URL” above to play a specific video directly, or browse a site from the Sites tab."}
           </p>
         </div>
       ) : (

@@ -1,3 +1,5 @@
+import type { MediaItem } from "@/lib/aggregator/types";
+
 /**
  * SEPARATE ADULT MODE — SITE LIST (user-managed) + VIDEO LOADING CONFIG.
  *
@@ -53,13 +55,18 @@ export interface AdultPlatformInfo {
   icon: string;
 }
 
-/** Stable color derived from a site id, for card badges. */
+/** Stable hex color derived from a site id, for card badges. */
 export function colorForSite(id: string): string {
   let hash = 0;
   for (let i = 0; i < id.length; i++) {
     hash = (hash * 31 + id.charCodeAt(i)) >>> 0;
   }
-  return `hsl(${hash % 360}, 65%, 45%)`;
+  const r = (hash >> 16) & 255;
+  const g = (hash >> 8) & 255;
+  const b = hash & 255;
+  return `#${r.toString(16).padStart(2, "0")}${g.toString(16).padStart(2, "0")}${b
+    .toString(16)
+    .padStart(2, "0")}`;
 }
 
 /** Two-letter icon from a site name. */
@@ -223,4 +230,69 @@ export function filterSitesByCategory(
 /** Returns only sites that can load real videos (kind "video" with a watchUrl). */
 export function videoAdultSites(): AdultSite[] {
   return validAdultSites().filter((site) => site.kind === "video" && site.watchUrl);
+}
+
+const HTML_ESCAPE = /[.*+?^${}()|[\]\\]/g;
+
+/**
+ * Builds a regex that matches a site's watch-page URL and captures the video
+ * id. The `watchUrl` template defines the shape: `{id}` becomes a capture
+ * group, the rest is escaped. The optional scheme/host prefix lets it match
+ * both absolute and relative hrefs. Pure — safe to use on the client.
+ */
+export function buildIdRegex(watchUrl: string): RegExp {
+  const [before, after = ""] = watchUrl.split("{id}");
+  const path = before.replace(/^https?:\/\/[^/]+/i, "");
+  const escapedPath = path.replace(HTML_ESCAPE, "\\$&");
+  const escapedAfter = after.replace(HTML_ESCAPE, "\\$&");
+  const pattern = String.raw`(?:https?:\/\/[^/\s"'<>]+)?${escapedPath}([\w-]+)${escapedAfter}`;
+  return new RegExp(pattern, "gi");
+}
+
+/** Normalised hostname of a site (www. stripped), for matching pasted URLs. */
+function siteHostname(site: AdultSite): string {
+  try {
+    return new URL(site.url).hostname.replace(/^www\./, "");
+  } catch {
+    return "";
+  }
+}
+
+/**
+ * Resolves a pasted video-page URL to a playable MediaItem by matching it
+ * against each configured video site's watchUrl. Used to play a video directly
+ * from a link (works client-side, no server fetch needed for playback). The
+ * URL's hostname must match the site's own domain.
+ */
+export function resolveVideoFromUrl(url: string): MediaItem | null {
+  const trimmed = url.trim();
+  if (!/^https?:\/\//i.test(trimmed)) return null;
+  let parsed: URL;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    return null;
+  }
+  const host = parsed.hostname.replace(/^www\./, "");
+  for (const site of videoAdultSites()) {
+    if (!site.watchUrl) continue;
+    const siteHost = siteHostname(site);
+    if (siteHost && host !== siteHost && !host.endsWith("." + siteHost)) continue;
+    const re = buildIdRegex(site.watchUrl);
+    const match = re.exec(trimmed);
+    if (match?.[1]) {
+      const videoId = match[1];
+      return {
+        id: `${site.id}:${videoId}`,
+        platformId: site.id,
+        title: `${site.name} video`,
+        creator: site.name,
+        url: site.watchUrl.replace("{id}", videoId),
+        embedUrl: site.embedUrl?.replace("{id}", videoId),
+        isLive: site.kind === "live",
+        kind: site.kind === "live" ? "live" : "long",
+      };
+    }
+  }
+  return null;
 }

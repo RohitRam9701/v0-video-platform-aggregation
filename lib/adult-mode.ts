@@ -183,11 +183,96 @@ export function lockAdultMode(profileId: string): void {
   writeStore(store);
 }
 
-/** Disables Adult Mode: deletes the PIN and date of birth entirely. */
+/**
+ * Turns Adult Mode OFF but KEEPS the saved date of birth and PIN. The user can
+ * re-enable later with just the PIN — no need to re-enter the date of birth.
+ * Use removeAdultMode to fully delete the saved data instead.
+ */
 export function disableAdultMode(profileId: string): void {
+  const config = getAdultConfig(profileId);
+  if (!config) return;
+  const store = readStore();
+  store[profileId] = {
+    ...config,
+    enabled: false,
+    unlockedUntil: null,
+    failedAttempts: 0,
+    lockedUntil: null,
+  };
+  writeStore(store);
+}
+
+/**
+ * Fully deletes the saved date of birth and PIN. Use only when the user wants
+ * to wipe the Adult Mode data entirely (e.g. removing a profile's access).
+ */
+export function removeAdultMode(profileId: string): void {
   const store = readStore();
   delete store[profileId];
   writeStore(store);
+}
+
+/** True when the profile has saved Adult Mode credentials (DOB + PIN), even if
+ * the mode is currently turned off. */
+export function hasSavedAdultCredentials(profileId: string): boolean {
+  const config = getAdultConfig(profileId);
+  return Boolean(config?.birthDate && config?.pinHash);
+}
+
+/**
+ * Re-enables Adult Mode using ONLY the PIN — the date of birth was saved
+ * earlier and is reused. On success the mode is unlocked immediately.
+ */
+export async function reEnableAdultMode(profileId: string, pin: string): Promise<void> {
+  if (!isAdultEligible(profileId)) {
+    throw new Error("Adult Mode is only available to adult (non-child) profiles.");
+  }
+  const config = getAdultConfig(profileId);
+  if (!config?.birthDate || !config?.pinHash) {
+    throw new Error("No saved Adult Mode data. Set it up first.");
+  }
+  if (config.enabled) {
+    // Already enabled — just unlock with the PIN.
+    await verifyAdultPin(profileId, pin);
+    return;
+  }
+  const now = new Date();
+  if (config.lockedUntil && new Date(config.lockedUntil).getTime() > now.getTime()) {
+    throw new Error("Too many attempts. Try again later.");
+  }
+  if (!PIN_RE.test(pin)) {
+    throw new Error("PIN must be 4-8 digits.");
+  }
+  if ((await sha256Hex(pin)) === config.pinHash) {
+    const store = readStore();
+    store[profileId] = {
+      ...config,
+      enabled: true,
+      failedAttempts: 0,
+      lockedUntil: null,
+      unlockedUntil: new Date(now.getTime() + UNLOCK_MINUTES * 60_000).toISOString(),
+    };
+    writeStore(store);
+    return;
+  }
+  const attempts =
+    config.lockedUntil && new Date(config.lockedUntil).getTime() <= now.getTime()
+      ? 0
+      : config.failedAttempts;
+  const nextAttempts = attempts + 1;
+  const store = readStore();
+  if (nextAttempts >= MAX_PIN_ATTEMPTS) {
+    store[profileId] = {
+      ...config,
+      failedAttempts: 0,
+      lockedUntil: new Date(now.getTime() + LOCK_MINUTES * 60_000).toISOString(),
+    };
+    writeStore(store);
+    throw new Error("Too many attempts. Try again later.");
+  }
+  store[profileId] = { ...config, failedAttempts: nextAttempts };
+  writeStore(store);
+  throw new Error("Wrong PIN.");
 }
 
 /** Summary used by the UI to decide which screen to show. */
@@ -195,6 +280,8 @@ export interface AdultStatus {
   eligible: boolean;
   enabled: boolean;
   unlocked: boolean;
+  /** True when DOB + PIN are saved (even if the mode is currently off). */
+  hasSavedCredentials: boolean;
   lockedUntil: string | null;
   unlockedUntil: string | null;
 }
@@ -205,6 +292,7 @@ export function getAdultStatus(profileId: string, now: Date = new Date()): Adult
     eligible: isAdultEligible(profileId),
     enabled: Boolean(config?.enabled),
     unlocked: isAdultUnlocked(profileId, now),
+    hasSavedCredentials: Boolean(config?.birthDate && config?.pinHash),
     lockedUntil: config?.lockedUntil ?? null,
     unlockedUntil: config?.unlockedUntil ?? null,
   };

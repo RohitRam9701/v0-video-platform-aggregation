@@ -1,26 +1,9 @@
-import type { AdultSite } from "@/lib/adult-sites";
+import { buildIdRegex, type AdultSite } from "@/lib/adult-sites";
 import { requestText } from "../http";
 import type { FeedFilter, MediaItem } from "../types";
 import type { Provider } from "./base";
 
 const PER_PAGE = 30;
-
-const HTML_ESCAPE = /[.*+?^${}()|[\]\\]/g;
-
-/**
- * Builds a regex that matches the site's watch-page URL (with the video id
- * captured). The `watchUrl` template defines the shape: `{id}` is replaced by
- * a capture group, the rest is escaped. The optional scheme/host prefix lets it
- * match both absolute and relative hrefs in the scraped HTML.
- */
-export function buildIdRegex(watchUrl: string): RegExp {
-  const [before, after = ""] = watchUrl.split("{id}");
-  const path = before.replace(/^https?:\/\/[^/]+/i, "");
-  const escapedPath = path.replace(HTML_ESCAPE, "\\$&");
-  const escapedAfter = after.replace(HTML_ESCAPE, "\\$&");
-  const pattern = `(?:https?:\\/\\/[^/\\s"'<>]+)?${escapedPath}([\\w-]+)${escapedAfter}`;
-  return new RegExp(pattern, "gi");
-}
 
 const TITLE_ATTR = /title="([^"]{1,200})"/i;
 const IMG_SRC = /(?:data-src|src)="(https?:\/\/[^"]+\.(?:jpg|jpeg|png|webp))"/i;
