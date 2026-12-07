@@ -37,6 +37,7 @@ Account → Profiles[] → Workspace instances → Custom Sections → Video URL
 | `lib/profile-store.ts` | Account, profiles, PIN (SHA-256), workspace activation/reorder, categories, custom sections, video URLs, Adult Mode enforcement, and **per-profile provider API keys + provider accessibility**. Central permission module. |
 | `lib/aggregator/env-override.ts` | Request-scoped (AsyncLocalStorage) env-var overrides so a profile's API keys are injected into providers without mutating global `process.env`. |
 | `lib/library.ts` | Per-profile shared library: saved, collections, playlists, notes, bookmarks, watch history, search history, followed platforms, recommendations. |
+| `lib/native-videos.ts` | **Native (uploaded) videos** — lets a profile upload its own private videos. The video binary is stored in **IndexedDB** (localStorage can't hold large blobs); metadata (heading, description, hashtags, channel, upload time, view count, likes, comments, optional SRT) lives in localStorage. API: `saveNativeVideo`, `listNativeVideos`, `getNativeVideo`, `getNativeVideoUrl`, `deleteNativeVideo`, `incrementViews`, `toggleLike`, `addComment`/`deleteComment`, `probeDuration`, `parseSrt`, `formatTimecode`, `normalizeTags`. Channel is auto-stored from the profile (not user-created). |
 | `lib/ai-customize.ts` | Local rule-based AI customization suggestion engine (natural-language → actions, review-before-apply). |
 | `lib/adult-sites.ts` | **Separate Adult Mode** site list (user-managed, 98 curated sites). Each site can be a **video source** (`kind: "video"` with `searchUrl`/`watchUrl`/`embedUrl`/`thumbPattern`) or **link-only**. Helpers: `validAdultSites()`, `videoAdultSites()`, `siteLink()`, `filterSitesByCategory()`, `adultPlatformById()`, `adultSiteById()`. |
 | `lib/aggregator/providers/adult-tube.ts` | **Adult video provider adapter**. `buildIdRegex()` derives a video-id regex from a site's `watchUrl`; `scrapeHtml()` parses a search/feed HTML page into `MediaItem[]` — extracting title, thumbnail, **duration, view count and upload date** (absolute or relative "X ago") from the listing cards, and tagging each item with the site's categories; `adultTubeProvider()` builds a `Provider` for the Adult Mode feed/search. |
@@ -67,6 +68,9 @@ Account → Profiles[] → Workspace instances → Custom Sections → Video URL
 | `video-stage.tsx` | The OmniVid built-in player: native `<video>` for direct/uploaded files, `<iframe>` for embeddable providers, honest fallback to the provider's site when embedding is disallowed. |
 | _Embed support_ | **Embedding works for**: YouTube, Dailymotion, Vimeo, PeerTube, Internet Archive, Bilibili, Niconico, Twitch (live), Odysee (`odyseeEmbedUrl()`), Reddit (`redditEmbedUrl()`), and the 11 adult tube sites with `embedUrl`. **Opens externally** (no iframe embed available): **X/Twitter** (X's policy is "no iframes" — it requires their `widgets.js` blockquote script) and **XNXX** (blocks cross-origin framing). |
 | `video-player.tsx` | **The single unified video player** used everywhere (feed, search, Adult Mode, any provider). Opens as a full-screen overlay, YouTube-style: a large proportionate 16:9 video on the left and metadata (stats, description, tags) on the right. Closes via backdrop click, Esc, or the close button. |
+| `components/omnvid/upload-video-dialog.tsx` | **Upload dialog** (plus-icon popup from the TopBar / My Videos tab). Browse local files or a whole folder (drag-drop + file/folder pickers), then capture **video heading**, description, **hashtags**, and an optional **SRT** subtitle file. Channel + upload time are recorded automatically. |
+| `components/omnvid/my-videos-panel.tsx` | **My Videos** tab — a gallery grid of this profile's uploaded videos with thumbnail/duration/views/upload-time/tags, play, and delete. |
+| `components/native-video-player.tsx` | **Custom player for uploaded videos** — full-screen overlay (16:9) with a complete control bar: **play/pause**, **10s back/forward**, **speed controller** (0.5×–2×), **volume controller** (mute + slider), a **timeline/seek bar** with timecode, and **SRT subtitle** overlay (toggle + cue sync). Also records a view on first play, with **like** and a **comment section**. |
 | `add-video-dialog.tsx` | Custom video URL import with metadata parsing, dedup, embed preview, external fallback. |
 | `video-actions-menu.tsx` | Save, follow platform, add to collection/playlist, add note — from any card/player. |
 | `ai-customize-dialog.tsx` | Natural-language AI customization with review-before-apply. |
@@ -80,6 +84,9 @@ Account → Profiles[] → Workspace instances → Custom Sections → Video URL
 - `components/video-player.tsx` — the **single unified player** (replaces the old separate dialog + inline players). Every video click, from any source, opens the same large, proportionate YouTube-style overlay; it wraps the shared `VideoStage`.
 - `components/omnvid/video-stage.tsx` — the shared playback engine (direct `<video>` / embed `<iframe>` / provider fallback) used by the unified `VideoPlayer` and the Shorts viewer.
 - `lib/media.ts` — added `isDirectVideo` / `directVideoMime` to detect and play direct/uploaded video files in the built-in player.
+- `lib/media.ts` `resolvePlatformBadge()` — now also resolves the **`native`** platform badge ("My Videos", violet) for uploaded videos.
+- `components/app-shell.tsx` — added a **"My Videos"** tab rendering `MyVideosPanel`, plus the `UploadVideoDialog`.
+- `components/top-bar.tsx` — added an **Upload** button (plus icon) that opens the upload dialog.
 - `components/top-bar.tsx` — replace decorative bell/user with functional profile switcher, workspace switcher, library button, and a settings dropdown (workspace settings / AI / Adult / family).
 - `components/sources-panel.tsx` — renamed to **API sources**; added a **Manage API Keys** entry that opens the per-profile API-keys dialog.
 - `components/source-status-list.tsx` — provider key/access status now reflects the **active profile's** keys and provider access.
@@ -101,6 +108,7 @@ Account → Profiles[] → Workspace instances → Custom Sections → Video URL
 - 5 master workspaces with default categories, activation, deactivation, reordering.
 - Custom sections: create, rename, icons, descriptions, tags, reorder, delete.
 - Custom video URL management: add, metadata parsing (YouTube/Vimeo/Dailymotion + generic), dedup, embed preview, external fallback, delete.
+- **Native video uploads**: plus-icon Upload dialog to browse local files/folders, capture heading/description/hashtags + optional SRT; videos stored client-side (IndexedDB binary + localStorage metadata); a dedicated **My Videos** tab with a full custom player (play/pause, 10s skip, speed, volume, timeline, SRT subtitles, views, likes, comments). Channel + upload time auto-stored.
 - Workspace-driven dashboards: feed filters, platform priorities, AI persona per workspace.
 - Shared library: save/unsave, collections, playlists, notes, bookmarks, watch history, search history, followed platforms, heuristic recommendations.
 - **Universal search in the main page**: search lives in the main page (no popup), searches all

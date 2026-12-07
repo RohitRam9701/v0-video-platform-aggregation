@@ -92,6 +92,17 @@ const { rankSearchResults, scoreRelevance, tokenize } = await import("@/lib/aggr
 const { platformById } = await import("@/lib/platforms");
 const { redditProvider, redditEmbedUrl } = await import("@/lib/aggregator/providers/reddit");
 const { odyseeEmbedUrl } = await import("@/lib/aggregator/providers/odysee");
+const {
+  normalizeTags,
+  parseSrt,
+  formatTimecode,
+  listNativeVideos,
+  getNativeVideo,
+  incrementViews,
+  toggleLike,
+  addComment,
+  deleteComment,
+} = await import("@/lib/native-videos");
 const { PROVIDERS: NORMAL_PROVIDERS } = await import("@/lib/aggregator/providers");
 
 let passed = 0;
@@ -821,6 +832,105 @@ test("Embed-capable providers resolve a platform badge for in-app playback", () 
   // Odysee and Reddit now expose embedUrl, so their cards play in-app.
   assert.equal(odyseeEmbedUrl("n", "id").startsWith("https://odysee.com/$/embed/"), true);
   assert.equal(redditEmbedUrl("/r/x/comments/1/y/").startsWith("https://www.reddit.com/media/embed/"), true);
+});
+
+console.log("\nNative video uploads");
+
+test("normalizeTags strips leading #, trims, and dedupes case-insensitively", () => {
+  assert.deepEqual(normalizeTags(["#tutorial", "cooking", "Tutorial", "  ", "#4k"]), [
+    "tutorial",
+    "cooking",
+    "4k",
+  ]);
+});
+
+test("parseSrt parses standard SRT cues", () => {
+  const srt = `1
+00:00:01,000 --> 00:00:03,500
+Hello world
+
+2
+00:00:04,000 --> 00:00:06,000
+Second line
+`;
+  const cues = parseSrt(srt);
+  assert.equal(cues.length, 2);
+  assert.equal(cues[0].start, 1);
+  assert.equal(cues[0].end, 3.5);
+  assert.equal(cues[0].text, "Hello world");
+  assert.equal(cues[1].text, "Second line");
+});
+
+test("parseSrt handles CRLF and HTML tags", () => {
+  const srt = "1\r\n00:00:00,500 --> 00:00:02,000\r\n<b>Hi</b> there";
+  const cues = parseSrt(srt);
+  assert.equal(cues.length, 1);
+  assert.equal(cues[0].start, 0.5);
+  assert.equal(cues[0].text, "Hi there");
+});
+
+test("formatTimecode formats seconds correctly", () => {
+  assert.equal(formatTimecode(0), "0:00");
+  assert.equal(formatTimecode(65), "1:05");
+  assert.equal(formatTimecode(3725), "1:02:05");
+});
+
+test("native video CRUD: store metadata, increment views, like, comment", () => {
+  const profileId = "owner";
+  // saveNativeVideo needs IndexedDB; emulate the meta-only path by pushing
+  // directly through the public helpers via a manually-seeded record using
+  // toggleLike/incrementViews/addComment which operate on loadMeta().
+  // Seed via a tiny helper through localStorage to mirror saveNativeVideo.
+  const seeded = {
+    id: "up_test",
+    ownerProfileId: profileId,
+    title: "Test clip",
+    description: "A test",
+    tags: ["a"],
+    channel: "Owner",
+    fileName: "clip.mp4",
+    fileSize: 1024,
+    mimeType: "video/mp4",
+    durationSeconds: 10,
+    uploadedAt: new Date().toISOString(),
+    views: 0,
+    likes: 0,
+    liked: false,
+    comments: [],
+  };
+  window.localStorage.setItem("omnvid.native-videos.v1", JSON.stringify([seeded]));
+
+  assert.equal(listNativeVideos(profileId).length, 1);
+  assert.equal(getNativeVideo("up_test").title, "Test clip");
+
+  incrementViews("up_test");
+  incrementViews("up_test");
+  assert.equal(getNativeVideo("up_test").views, 2);
+
+  assert.equal(toggleLike("up_test"), true);
+  assert.equal(getNativeVideo("up_test").likes, 1);
+  assert.equal(toggleLike("up_test"), false);
+  assert.equal(getNativeVideo("up_test").likes, 0);
+
+  const comment = addComment("up_test", "Owner", "Nice");
+  assert.ok(comment);
+  assert.equal(getNativeVideo("up_test").comments.length, 1);
+  deleteComment("up_test", comment.id);
+  assert.equal(getNativeVideo("up_test").comments.length, 0);
+});
+
+test("native videos are scoped per-profile", () => {
+  window.localStorage.setItem(
+    "omnvid.native-videos.v1",
+    JSON.stringify([
+      { id: "up_a", ownerProfileId: "p1", title: "A", channel: "A", tags: [], uploadedAt: "2024-01-01T00:00:00.000Z", views: 0, likes: 0, liked: false, comments: [] },
+      { id: "up_b", ownerProfileId: "p2", title: "B", channel: "B", tags: [], uploadedAt: "2024-01-01T00:00:00.000Z", views: 0, likes: 0, liked: false, comments: [] },
+    ]),
+  );
+  assert.equal(listNativeVideos("p1").map((v) => v.id).join(","), "up_a");
+  assert.equal(listNativeVideos("p2").map((v) => v.id).join(","), "up_b");
+  // Cleanup so this doesn't leak into other tests.
+  window.localStorage.removeItem("omnvid.native-videos.v1");
 });
 
 console.log(`\n${passed} passed, ${failed} failed`);
