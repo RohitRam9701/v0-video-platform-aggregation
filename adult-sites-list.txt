@@ -154,3 +154,223 @@ If you tell me which category each site belongs to (or let me know the categorie
 - **PR #14** — https://github.com/RohitRam9701/v0-video-platform-aggregation/pull/14 — *"Add category taxonomy and filter to the separate Adult Mode"* (head `arena/45aeacab-v0-video-platform-aggregation` → base `main`, **OPEN**)
 
 The categories are in place and the filter works. Whenever you're ready, paste your site list and I'll add the entries (with categories if you tell me which apply).
+
+
+
+
+
+
+
+
+
+new instructions:
+
+use these details to mke adult mode useful
+
+Let me verify the actual technical specifics rather than guess at them.
+
+Below is the technical layer under each site: what's an actual documented API, what's just an embeddable player URL, and what's affiliate-link-only. Nothing here is an official endorsement, and all of it sits behind each site's ToS — most allow embedding the player, almost none allow proxying the video files.
+
+**Ground rules before the table**
+
+| Tier | What it means | Which sites |
+|---|---|---|
+| A — Documented public API | Real endpoint docs, JSON/XML, callable server-side | RedTube (only tube site with one), Literotica (stories), Flirt4Free + MyFreeCams (cam lists), Stripchat (broadcaster API) |
+| B — Embeddable player URL | Stable iframe pattern you construct from the content ID; no key, no docs | Pornhub, XVideos, XNXX, YouPorn, Tube8, EPorner, SpankBang, TNAFlix, Beeg, Porn300, HQPorner, PornOne, Chaturbate, Stripchat, BongaCams, CamSoda, CAM4, XLoveCam |
+| C — Affiliate / whitelabel only | No iframe for third parties; you get tracking links, JS widgets, or a full white-label domain | Studios, creator platforms, Kink/fetish studios, DATING-style BDSM sites, audio apps |
+
+If you need content *inside your own page*, Tier A + B is the only combination that actually works. Tier C means linking out.
+
+---
+
+## 1. General adult video platforms
+
+**Embed URL patterns (Tier B).** `<id>` is the site's native content id — the slug after `view_video.php?viewkey=` on Pornhub, the 10-char code in an XVideos URL, the numeric id elsewhere.
+
+| Site | Iframe src | Notes |
+|---|---|---|
+| Pornhub | `https://www.pornhub.com/embed/<viewkey>` | viewkey = 16-char token from `view_video.php?viewkey=XXXX` |
+| XVideos | `https://www.xvideos.com/embedframe/<id>` | also accepts `?dopart=1` for partials |
+| XNXX | `https://www.xnxx.com/embedframe/<id>` | same engine as XVideos |
+| YouPorn | `https://www.youporn.com/embed/<id>` | |
+| Tube8 | `https://www.tube8.com/embed/<id>` | |
+| EPorner | `https://www.eporner.com/embed/<id>` | |
+| SpankBang | `https://spankbang.com/<id>/embed` | |
+| TNAFlix | `https://www.tnaflix.com/embed/<id>` | |
+| Beeg | `https://beeg.com/<id>?embed=1` | |
+| Porn300 | `https://www.porn300.com/embed/<id>` | |
+| HQPorner | `https://hqporner.com/embed/<id>` | |
+| PornOne | `https://pornone.com/embed/<id>` | |
+| Erome | none | albums only; hotlink the `i.erome.com` JPEGs |
+
+Canonical wrapper:
+
+```html
+<div class="ratio-16x9">
+  <iframe src="https://www.xvideos.com/embedframe/XXXXXXX"
+          loading="lazy" referrerpolicy="strict-origin-when-cross-origin"
+          allow="autoplay; fullscreen; encrypted-media"
+          allowfullscreen frameborder="0" scrolling="no"></iframe>
+</div>
+```
+
+```css
+.ratio-16x9{position:relative;padding-top:56.25%;overflow:hidden}
+.ratio-16x9 iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+```
+
+**RedTube is the exception — it has a real API (Tier A).** Full documented surface at `https://api.redtube.com/`:
+
+```
+GET https://api.redtube.com/?data=<method>&output=json|<xml>&...
+```
+
+Methods: `redtube.Videos.searchVideos` (params `category`, `page`, `search`, `tags[]`, `stars[]`, `thumbsize`, `ordering`, `period`), `redtube.Videos.getVideoById` (`video_id`), `redtube.Videos.isVideoActive` (`video_id`), `redtube.Videos.getVideoEmbedCode` (`video_id`, returns base64 HTML), `redtube.Videos.getDeletedVideos` (`page`), plus `redtube.Categories.getCategoriesList`, `redtube.Tags.getTagList`, `redtube.Stars.getStarList`, `redtube.Stars.getStarDetailedList`.
+
+Error codes are documented: `1001` no such method, `1003` no input parameters, `1004` invalid parameter, `2001` no videos found, `2002` no video with this ID, `2003` video no longer active, `3001`–`3003` empty category/tag/star sets. `isVideoActive` exists precisely so you can prune dead embeds — the JSON payload returns `{"active":{"video_id":"38560","is_active":true}}`, and `getVideoById` returns an `embed_url` of the form `https://embed.redtube.com/?id=<video_id>`, which is the URL you actually iframe.
+
+```js
+// 1. check the video still exists, 2. render it
+async function redtube(id){
+  const check = await fetch(`https://api.redtube.com/?data=redtube.Videos.isVideoActive&output=json&video_id=${id}`)
+    .then(r=>r.json());
+  if(!check.active.is_active) return null;
+  const { video } = await fetch(`https://api.redtube.com/?data=redtube.Videos.getVideoById&output=json&video_id=${id}`)
+    .then(r=>r.json());
+  return video.embed_url; // https://embed.redtube.com/?id=...
+}
+```
+
+Caveats: no API key, but it is CORS-restricted — call it from a server or through your own proxy. `searchVideos` returns only straight content unless you pass `category` (get the list from `getCategoriesList` first). No documented rate limit, so back off on `2001`/empty pages.
+
+Pornhub's old `pornhub.com/api` is effectively retired; treat it as Tier B with community-maintained scrapers.
+
+---
+
+## 2. Studios and professionally produced videos
+
+No public APIs anywhere in this category. All of it is Tier C, run through affiliate networks — the Aylo properties (Brazzers, Reality Kings, Digital Playground) via the Aylo/TrafficJunky affiliate program, BangBros and Vixen Media Group and Adult Time via their own in-house programs. You get:
+
+- deep-link tracking URLs with `?aff=<id>` style parameters,
+- hosted free trailers/hosted galleries you can iframe or hotlink,
+- some programs expose a JSON feed of scenes *only to approved affiliates*.
+
+Member-area iframes are referrer-gated: a bare `brazzers.com/video/...` iframe will show a join wall for anyone without a session cookie. Practical pattern is a link-out card with an affiliate-tagged URL and a hotlinked 16:9 preview image.
+
+Vixen Media Group is one domain covering `vixen`, `tushy`, `deeper`, `blacked`, `slayed`, `milfy`, `wifey` — one affiliate account, per-brand URL paths. Adult Time is the same structure at scale (60k+ episodes, 55+ channels under one pass), which is why it's the usual single-signup alternative to running a dozen studio accounts.
+
+---
+
+## 3. Creator subscriptions and clips
+
+No official public API on any of them. Reality:
+
+- **OnlyFans** — no API. Everything working is reverse-engineered (`api.onlyfans.com/api2/v2/...`, needs `sess` cookie + `x-bc` header + a browser UA). Embeds: only the profile-level "fan page" widget, gated.
+- **Fansly** — unofficial JSON API (`apiv3.fansly.com/api/v1/...`) requiring the `signature`/`timestamp` header pair and a UA; breaks periodically.
+- **ManyVids** — affiliate program; per-video affiliate links, no iframe.
+- **Clips4Sale** — affiliate program (long-established), per-clip tracking links and gallery embeds.
+- **LoyalFans, FanCentro, JustFor.fans, Fanvue, MYM, AdmireMe, iWantClips, Passes** — affiliate/tracking links only; a few (Fanvue, Passes) have creator-side APIs for payouts/analytics, not for public content listings.
+
+So for a creator directory: store `{platform, handle, affiliate_url, avatar_url}` and link out.
+
+---
+
+## 4. Live cams
+
+Two real things exist here: iframe players with affiliate params, and per-site "model list" APIs.
+
+**Chaturbate** (Tier B). Room embed:
+
+```html
+<iframe src="https://chaturbate.com/embed/ROOMNAME/?tour=TOURCODE&campaign=CAMPAIGN&disable_sound=0&bgcolor=white"
+        width="640" height="360" frameborder="0" allowfullscreen
+        allow="autoplay; fullscreen; encrypted-media" loading="lazy"></iframe>
+```
+
+`ROOMNAME` is the username from `chaturbate.com/<roomname>/`. `tour` and `campaign` come from your affiliate account (Linking Codes / Promo Tools); drop them and the embed still works, just untracked. There is also a full whitelabel program (entire site on your own domain) — that is the only way to get real listing data, since there is no public JSON API. `https://chaturbate.com/in/?tour=...&campaign=...` is the non-iframe link form.
+
+**Stripchat** (Tier B + a broadcaster API). Embed:
+
+```html
+<iframe src="https://stripchat.com/MODELNAME?embed=true" width="640" height="360"
+        frameborder="0" allowfullscreen loading="lazy"></iframe>
+```
+
+`embed=true` strips chrome; the same flag works on category URLs. Stripchat's documented API is the *broadcaster* API (RTMP ingest + WebSocket control at `wss://ws.stripchat.com/ws3`) — useful only if you're pushing your own stream, not for listing other models.
+
+**BongaCams** — `https://bongacams.com/<model>` with `?embed=true`; cheapest tokens, most aggressive geo-redirects.
+
+**CamSoda** — affiliate embed iframe (`camsoda.com/<model>` plus affiliate params), bills as "securelive".
+
+**CAM4** — `https://www.cam4.com/<user>` + affiliate params; iframe variant in the affiliate panel.
+
+**XLoveCam** — `https://www.xlovecam.com/?embed=1&...` model-scoped.
+
+**Flirt4Free** — documented affiliate REST API (`https://api.flirt4free.com/`, calls like `GetModels`, `GetSites`, `GetRoomCounts`), plus `flirt4free.com/?model=<id>&embed=1`. This is the one cam site where you can build a real directory from an API.
+
+**MyFreeCams** — documented developer API at `https://api.myfreecams.com/` for online-model data (the community `mfc_api` libraries wrap it). Embeds via their model-iframe.
+
+**LiveJasmin** — AWEmpire white-label/embed program; iframe through `livejasmin.com/en/embed/...` with your `prm`/`psid` tracking pair.
+
+**Streamate** — affiliate JS widget rather than a plain iframe; the script injects the player.
+
+**ImLive**, **NiteFlirt** — affiliate links only. **SextPanther** — creator-side widget, no public API.
+
+Universal cam caveat: embeds are per-model and go dead when the model is offline, so always pair the iframe with an "open room" link and swap to a poster image on `offline`.
+
+---
+
+## 5. BDSM and fetish
+
+Same as studios — Tier C, affiliate-driven. Kink.com runs its own affiliate program (per-channel deep links across the 20+ sites in the network); Clips4Sale's affiliate program covers the clip side and gives per-store tracking links.
+
+**FetLife** — long-rumoured API, in practice effectively closed; the reliable integration is scraping public profile/group pages, or linking out. **Alt.com** — FriendFinder-affiliate links. **Femdom Empire**, **Bound Gods**, **House of Gord**, **PascalsSubSluts**, **LoveHerFeet** — hosted trailers you can hotlink, no iframe, no API. **Bondage.com** — affiliate. **TheBestFetishSites** — a directory; useful as a link source, not an integration target.
+
+---
+
+## 6. Erotic stories
+
+Mixed. **Literotica is Tier A** — it runs a documented API (`https://www.literotica.com/api`) with an `api_key` query parameter and JSON responses. Read endpoints include `/api/v2/stories/limited`, `/api/v2/stories/new`, `/api/v2/stories/top`, `/api/v2/stories/hot`, `/api/v2/stories/<id>`, `/api/v2/authors/<username>`, `/api/v2/categories`, `/api/v2/tags`, plus search. Write endpoints (submit/edit story) need a user-scoped key. Bare calls 404 without the key, which is why the endpoints look dead if you paste them in a browser — append `?api_key=YOUR_KEY`.
+
+**AO3 has no API but does have Atom feeds**, which are perfectly good for syndication:
+
+```
+https://archiveofourown.org/tags/Original%20Work/feed?page=1
+https://archiveofourown.org/users/USERNAME/pseuds/USERNAME/works/feed
+```
+
+Filter with normal query params (`&rating_id=`, `&word_count=`, `&sort_column=`) on the search URL, then take the `feed` variant. There's also an unofficial `ao3_api` Python package that wraps the search HTML — the only way to get structured work metadata.
+
+Everything else is static or JS-rendered: **Nifty** (flat HTML directories per category), **Kristen Archives** (flat HTML directories), **StoriesOnline** (own reader, per-story URLs), **BDSM Cafe** (static), **MCStories** (static index), **ASSTR** (static), **Bellesa** (JS app), **SmutLib** (JS app). **Lush Stories** still publishes section RSS. For these you scrape and cache; strip the story body into your own DB and link the canonical URL.
+
+---
+
+## 7. Erotic audio
+
+Worst category for integration — zero public APIs across the board.
+
+- **Quinn / Dipsea / Bloom / Audiodesires / Ferly** — mobile-first apps (Quinn has a web player at `tryquinn.com`, but it's a SPA behind login). Deep links to app store listings or specific story pages only.
+- **Bellesa Audio** — web pages under `bellesa.co`, JS-rendered, no feed.
+- **r/GoneWildAudio** — Reddit's JSON endpoints are the only structured route: `https://www.reddit.com/r/gonewildaudio/new.json?limit=100` (send a descriptive `User-Agent`, respect the 60 req/min OAuth-less ceiling). Posts give you title, permalink and the Soundgasm link.
+- **Soundgasm** — no API. Scrape the page, extract `https://soundgasm.net/sounds/<id>.m4a` from the `<source>` tag, hotlink that file directly; it's plain static hosting with no referrer check.
+- **Literotica audio** rides on the Literotica API above.
+
+---
+
+## 8. Sexual-health education
+
+No APIs. **Planned Parenthood** and **Scarleteen** are static-ish content sites with predictable URL structures — scrape article paths, cache, link canonically. **Bedsider**, **Sex, Etc.**, **AMAZE**, **Go Ask Alice!**, **I Wanna Know**, **Power to Decide**, **Guerrilla Sex Ed**, **Sex Positive Families**, **Kinsey Institute** are all static article/Q&A pages, several with section RSS. AMAZE is video-led, so YouTube oEmbed (`https://www.youtube.com/oembed?url=<video_url>&format=json`) is the useful hook there.
+
+---
+
+## Implementation notes that save you pain
+
+1. **CORS.** Only `api.redtube.com` is remotely API-shaped and it still fights you — proxy it. Everything Tier B is an iframe, so CORS is irrelevant.
+2. **Lazy-load and poster.** `loading="lazy"` plus a hotlinked thumbnail behind the iframe; 20 embedded players on one page will otherwise pull ~20 heavy JS bundles.
+3. **`referrerpolicy="strict-origin-when-cross-origin"`** — several players behave better with a referrer, a few studio players break without one. Test both.
+4. **Never proxy video bytes.** Tube players serve signed, expiring CDN URLs; extraction breaks within hours.
+5. **Cache ids, not players.** Store `{site, id, title, thumb, duration}` and rebuild the iframe on render. Add a weekly liveness sweep — `isVideoActive` on RedTube, HTTP 200 + title-match everywhere else — and hide dead ones.
+6. **Dead-embed UX.** Model-offline and video-removed are normal, not errors. Fall back to thumbnail + link rather than an empty box.
+7. **Labeling.** If you host embeds, carry the RTA label and a link to each site's 2257 page; the tube and cam players above all expose `/2257/` paths.
+8. **Rate limits and politeness.** No site publishes numbers. Back off on 429/403, cache aggressively, and put a real contact in your `User-Agent`.
+9. **Affiliate params everywhere.** `tour`/`campaign` on Chaturbate, `prm`/`psid` on LiveJasmin, `aff`-style on the studio networks — drop them during development, add them before launch, and keep them out of your cached markup so you can rotate them centrally.
