@@ -6,6 +6,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import type { MediaItem } from "@/lib/aggregator/types";
 import { formatCount, resolvePlatformBadge } from "@/lib/media";
 import { VideoStage } from "@/components/omnvid/video-stage";
+import { VideoDetails } from "@/components/omnvid/video-details";
 
 interface PlayerDialogProps {
   item: MediaItem | null;
@@ -27,6 +28,14 @@ export function PlayerDialog({ item, onOpenChange }: PlayerDialogProps) {
         platformId: item.platformId,
         platformName: platform?.name,
         thumbnail: item.thumbnail,
+        description: item.description,
+        tags: item.tags,
+        durationSeconds: item.durationSeconds,
+        views: item.views,
+        likes: item.likes,
+        viewers: item.viewers,
+        publishedAt: item.publishedAt,
+        isLive: item.isLive,
       }
     : null;
 
@@ -62,18 +71,21 @@ export function PlayerDialog({ item, onOpenChange }: PlayerDialogProps) {
                 <VideoStage video={playable} />
               </div>
             </div>
-            <div className="flex items-center justify-between gap-3 px-5 py-3">
-              <span className="text-xs text-muted-foreground">
-                {audience !== undefined ? `${formatCount(audience)} ${item.isLive ? "watching" : "views"}` : ""}
-              </span>
-              <Button
-                variant="outline"
-                size="sm"
-                className="gap-1.5"
-                onClick={() => window.open(item.url, "_blank", "noopener,noreferrer")}
-              >
-                Open on {platform?.name ?? "platform"}
-              </Button>
+            <div className="flex flex-col gap-3 px-5 py-3">
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-xs text-muted-foreground">
+                  {audience !== undefined ? `${formatCount(audience)} ${item.isLive ? "watching" : "views"}` : ""}
+                </span>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="gap-1.5"
+                  onClick={() => window.open(item.url, "_blank", "noopener,noreferrer")}
+                >
+                  Open on {platform?.name ?? "platform"}
+                </Button>
+              </div>
+              <VideoDetails video={playable} />
             </div>
           </>
         )}

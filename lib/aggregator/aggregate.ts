@@ -3,6 +3,7 @@ import { ProviderError } from "./http";
 import { runWithEnv, hasEnv } from "./env-override";
 import { PROVIDERS } from "./providers";
 import { supportsCountry, type Provider } from "./providers/base";
+import { rankSearchResults } from "./search";
 import type {
   FeedFilter,
   FeedResponse,
@@ -192,8 +193,12 @@ export async function runSearch(
     ),
   );
 
+  // Merge + de-duplicate first, then rank by how well each video's metadata
+  // matches the query — the same way YouTube orders search results.
+  const merged = mergeItems(outcomes.map((outcome) => outcome.items), "interleave");
+
   return {
-    items: mergeItems(outcomes.map((outcome) => outcome.items), "interleave"),
+    items: rankSearchResults(merged, query),
     sources: outcomes.map((outcome) => outcome.status),
     country: country.code,
     filter: "search",

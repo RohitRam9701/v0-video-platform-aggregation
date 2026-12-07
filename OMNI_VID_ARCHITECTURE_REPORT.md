@@ -39,8 +39,9 @@ Account → Profiles[] → Workspace instances → Custom Sections → Video URL
 | `lib/library.ts` | Per-profile shared library: saved, collections, playlists, notes, bookmarks, watch history, search history, followed platforms, recommendations. |
 | `lib/ai-customize.ts` | Local rule-based AI customization suggestion engine (natural-language → actions, review-before-apply). |
 | `lib/adult-sites.ts` | **Separate Adult Mode** site list (user-managed, 98 curated sites). Each site can be a **video source** (`kind: "video"` with `searchUrl`/`watchUrl`/`embedUrl`/`thumbPattern`) or **link-only**. Helpers: `validAdultSites()`, `videoAdultSites()`, `siteLink()`, `filterSitesByCategory()`, `adultPlatformById()`, `adultSiteById()`. |
-| `lib/aggregator/providers/adult-tube.ts` | **Adult video provider adapter**. `buildIdRegex()` derives a video-id regex from a site's `watchUrl`; `scrapeHtml()` parses a search/feed HTML page into `MediaItem[]` (with `embedUrl` for in-app playback); `adultTubeProvider()` builds a `Provider` for the Adult Mode feed/search. |
+| `lib/aggregator/providers/adult-tube.ts` | **Adult video provider adapter**. `buildIdRegex()` derives a video-id regex from a site's `watchUrl`; `scrapeHtml()` parses a search/feed HTML page into `MediaItem[]` — extracting title, thumbnail, **duration + view count** from the listing cards, and tagging each item with the site's categories; `adultTubeProvider()` builds a `Provider` for the Adult Mode feed/search. |
 | `lib/aggregator/adult-providers.ts` | `ADULT_PROVIDERS` — the adult-site providers, kept **separate** from the normal `PROVIDERS` so adult content never mixes with normal feeds/search. |
+| `lib/aggregator/search.ts` | **Advanced search engine**. `tokenize()` splits a query into terms (stopwords/short terms dropped); `scoreRelevance()` ranks a video by how well its **title, tags, creator and description** match the query (word-boundary + substring, so "tech" matches "technical" and "son" matches "sons"); `rankSearchResults()` orders results by relevance with deterministic tie-breaking. Used by `runSearch` for both normal and Adult Mode. |
 | `app/api/adult/feed/route.ts`, `app/api/adult/search/route.ts` | **Adult Mode API routes**. Serve ONLY adult-site videos via `runFeed`/`runSearch` with `ADULT_PROVIDERS`. Separate from `/api/feed` and `/api/search`. |
 | `hooks/use-adult-feed.ts` | `useAdultFeed` / `useAdultSearch` — client hooks for the Adult Mode that call `/api/adult/*`. |
 | `lib/media.ts` `resolvePlatformBadge()` | Resolves platform info for a video: normal platforms first, then adult sites, so adult video cards render like normal ones. |
@@ -60,7 +61,8 @@ Account → Profiles[] → Workspace instances → Custom Sections → Video URL
 | `workspace-sidebar.tsx` | Context-aware sidebar: workspace context + categories + sections + regions directory (preserves the scrollable continents). Simplified to regions/platforms only (workspace details + library live on the main page). |
 | `workspace-dashboard.tsx` | Per-workspace dashboard: header/AI persona, category filters, sort, custom sections, recommended platforms, feed, saved, recommendations. |
 | `library-panel.tsx` | Tabs for saved / collections / playlists / notes / bookmarks / history. |
-| `search-view.tsx` | In-page universal search: persistent search bar, results grid, click a result to expand and play in place. |
+| `search-view.tsx` | In-page universal search: persistent search bar, **relevance-ranked** results grid, click a result to expand and play in place with full metadata. |
+| `components/omnvid/video-details.tsx` | Shared metadata panel (runtime, views/likes, publish date, description, tags) shown under the player in both the in-page and dialog players. |
 | `video-stage.tsx` | The OmniVid built-in player: native `<video>` for direct/uploaded files, `<iframe>` for embeddable providers, honest fallback to the provider's site when embedding is disallowed. |
 | `inline-player.tsx` | Expanded in-page player (header + `VideoStage`) shown when a search result is selected. |
 | `add-video-dialog.tsx` | Custom video URL import with metadata parsing, dedup, embed preview, external fallback. |
@@ -85,7 +87,7 @@ Account → Profiles[] → Workspace instances → Custom Sections → Video URL
 - `components/video-card.tsx` — optional `actions` controls in the card footer.
 - `hooks/use-feed.ts` — feed/search now POST the active profile's API keys + enabled providers to the routes.
 - `lib/aggregator/providers/base.ts` — `requireEnv` reads through the request-scoped env override.
-- `lib/aggregator/aggregate.ts` — `runFeed`/`runSearch` accept `envOverrides` + `enabledProviders`, run inside the env context, and filter by enabled providers.
+- `lib/aggregator/aggregate.ts` — `runFeed`/`runSearch` accept `envOverrides` + `enabledProviders`, run inside the env context, and filter by enabled providers. `runSearch` merges results then **ranks them with the advanced search engine** (`lib/aggregator/search.ts`).
 - `app/api/feed/route.ts`, `app/api/search/route.ts` — added POST handlers that apply per-profile keys and provider access (GET retained for backward compatibility).
 - `package.json` — added `test` script.
 

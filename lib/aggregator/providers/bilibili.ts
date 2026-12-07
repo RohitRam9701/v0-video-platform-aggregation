@@ -11,6 +11,7 @@ interface BilibiliVideo {
   pic?: string;
   duration?: number;
   owner?: { name?: string };
+  desc?: string;
   stat?: { view?: number; like?: number };
   pubdate?: number;
 }
@@ -30,6 +31,7 @@ function toMediaItem(video: BilibiliVideo): MediaItem {
     url: `https://www.bilibili.com/video/${video.bvid}`,
     thumbnail: video.pic?.replace(/^http:/, "https:"),
     embedUrl: `https://player.bilibili.com/player.html?bvid=${video.bvid}&high_quality=1`,
+    description: video.desc,
     durationSeconds: video.duration,
     views: video.stat?.view,
     likes: video.stat?.like,

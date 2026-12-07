@@ -36,6 +36,8 @@ function toMediaItem(claim: OdyseeClaim): MediaItem | null {
     creator: claim.signing_channel?.name ?? "Odysee",
     url: `https://odysee.com/${slug}`,
     thumbnail: claim.value?.thumbnail?.url,
+    description: claim.value?.tags ? claim.value.tags.join(" ") : undefined,
+    tags: claim.value?.tags?.length ? claim.value.tags : undefined,
     durationSeconds,
     publishedAt: toCount(claim.timestamp)
       ? new Date(Number(claim.timestamp) * 1000).toISOString()

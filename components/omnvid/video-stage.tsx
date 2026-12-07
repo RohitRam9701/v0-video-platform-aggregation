@@ -21,6 +21,15 @@ export interface PlayableVideo {
   platformId?: string;
   platformName?: string;
   thumbnail?: string;
+  /** Full metadata shown in the detail panel under the player. */
+  description?: string;
+  tags?: string[];
+  durationSeconds?: number;
+  views?: number;
+  likes?: number;
+  viewers?: number;
+  publishedAt?: string;
+  isLive?: boolean;
 }
 
 interface VideoStageProps {

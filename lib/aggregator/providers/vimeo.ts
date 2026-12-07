@@ -15,6 +15,7 @@ interface VimeoPicture {
 interface VimeoVideo {
   uri: string;
   name?: string;
+  description?: string;
   link?: string;
   duration?: number;
   release_time?: string;
@@ -53,6 +54,7 @@ function toMediaItem(video: VimeoVideo): MediaItem {
     url: video.link ?? `https://vimeo.com/${id}`,
     thumbnail,
     embedUrl: `https://player.vimeo.com/video/${id}`,
+    description: video.description,
     durationSeconds: video.duration,
     views: toCount(video.stats?.plays),
     likes: toCount(video.metadata?.connections?.likes?.total),

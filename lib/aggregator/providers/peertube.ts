@@ -10,6 +10,8 @@ const INSTANCES = ["framatube.org", "peertube.tv", "tube.tchncs.de", "video.blen
 interface PeerTubeVideo {
   uuid: string;
   name: string;
+  description?: string;
+  tags?: string[];
   url: string;
   thumbnailPath?: string;
   embedPath?: string;
@@ -48,6 +50,8 @@ function toMediaItem(video: PeerTubeVideo): MediaItem {
     url: video.url,
     thumbnail: video.thumbnailPath ? `${origin}${video.thumbnailPath}` : undefined,
     embedUrl: video.embedPath ? `${origin}${video.embedPath}` : undefined,
+    description: video.description,
+    tags: video.tags?.length ? video.tags : undefined,
     durationSeconds: video.duration,
     views: video.views,
     likes: video.likes,

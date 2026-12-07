@@ -31,6 +31,7 @@ export function VideoCard({ item, onPlay, actions, compact }: VideoCardProps) {
   const titleClass = compact ? "line-clamp-1 text-xs" : "line-clamp-2 text-sm";
   const bodyClass = compact ? "p-2.5" : "p-3";
   const creatorClass = compact ? "text-[10px]" : "text-xs";
+  const metaClass = compact ? "mt-1 gap-2 text-[10px]" : "mt-2 gap-3 text-[11px]";
 
   const activate = () => {
     if (embeddable) onPlay(item);
@@ -98,22 +99,20 @@ export function VideoCard({ item, onPlay, actions, compact }: VideoCardProps) {
             {item.title}
           </span>
           <span className={`mt-1 block truncate text-muted-foreground ${creatorClass}`}>{item.creator}</span>
-          {!compact && (
-            <span className="mt-2 flex items-center gap-3 text-[11px] text-muted-foreground">
-              {audienceText && (
-                <span className="flex items-center gap-1">
-                  <Eye className="size-3" aria-hidden="true" />
-                  {audienceText}
-                </span>
-              )}
-              {item.publishedAt && !item.isLive && (
-                <span className="ml-auto flex items-center gap-1">
-                  <Clock className="size-3" aria-hidden="true" />
-                  {formatAgo(item.publishedAt)}
-                </span>
-              )}
-            </span>
-          )}
+          <span className={`mt-1 flex items-center text-muted-foreground ${metaClass}`}>
+            {audienceText && (
+              <span className="flex items-center gap-1">
+                <Eye className="size-3" aria-hidden="true" />
+                {audienceText}
+              </span>
+            )}
+            {item.publishedAt && !item.isLive && (
+              <span className={`flex items-center gap-1 ${audienceText ? "ml-auto" : ""}`}>
+                <Clock className="size-3" aria-hidden="true" />
+                {formatAgo(item.publishedAt)}
+              </span>
+            )}
+          </span>
           {actions && <div className="mt-2 flex justify-end">{actions}</div>}
         </span>
       </button>
