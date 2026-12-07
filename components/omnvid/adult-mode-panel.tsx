@@ -13,7 +13,8 @@ import {
   verifyAdultPin,
   type AdultStatus,
 } from "@/lib/adult-mode";
-import { validAdultSites, siteLink, type AdultSite } from "@/lib/adult-sites";
+import { validAdultSites, siteLink, filterSitesByCategory, type AdultSite } from "@/lib/adult-sites";
+import { ADULT_CATEGORIES, adultCategoryById } from "@/lib/adult-categories";
 
 export function AdultModePanel() {
   const { activeProfile } = useOmnvid();
@@ -28,6 +29,7 @@ export function AdultModePanel() {
   const [unlockError, setUnlockError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [query, setQuery] = useState("");
+  const [category, setCategory] = useState("all");
 
   const refresh = useCallback(() => {
     setStatus(getAdultStatus(profileId));
@@ -42,6 +44,7 @@ export function AdultModePanel() {
     setUnlockPin("");
     setEnableError(null);
     setUnlockError(null);
+    setCategory("all");
   }, [refresh]);
 
   useEffect(() => {
@@ -104,11 +107,12 @@ export function AdultModePanel() {
   }
 
   const sites = validAdultSites();
+  const byCategory = filterSitesByCategory(sites, category);
   const filtered = query.trim()
-    ? sites.filter((site) =>
+    ? byCategory.filter((site) =>
         site.name.toLowerCase().includes(query.trim().toLowerCase()),
       )
-    : sites;
+    : byCategory;
 
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-6 p-4 lg:p-6">
@@ -251,6 +255,34 @@ export function AdultModePanel() {
             />
           </div>
 
+          {/* Category filter */}
+          <div className="mb-4 flex flex-wrap gap-1.5" role="group" aria-label="Filter by category">
+            {ADULT_CATEGORIES.map((cat) => {
+              const active = category === cat.id;
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => setCategory(cat.id)}
+                  aria-pressed={active}
+                  className={
+                    "flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors " +
+                    (active
+                      ? "border-foreground bg-foreground text-background"
+                      : "border-border bg-background text-muted-foreground hover:text-foreground")
+                  }
+                >
+                  <span
+                    className="size-1.5 rounded-full"
+                    style={{ backgroundColor: cat.color }}
+                    aria-hidden="true"
+                  />
+                  {cat.label}
+                </button>
+              );
+            })}
+          </div>
+
           {sites.length === 0 ? (
             <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-border p-8 text-center">
               <p className="text-sm font-medium text-foreground">No sites configured</p>
@@ -263,7 +295,9 @@ export function AdultModePanel() {
             </div>
           ) : filtered.length === 0 ? (
             <p className="py-8 text-center text-sm text-muted-foreground">
-              No sites match “{query}”.
+              {category !== "all"
+                ? `No sites in the “${ADULT_CATEGORIES.find((c) => c.id === category)?.label ?? category}” category.`
+                : `No sites match “${query}”.`}
             </p>
           ) : (
             <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -280,12 +314,33 @@ export function AdultModePanel() {
 
 function SiteCard({ site, query }: { site: AdultSite; query: string }) {
   const href = siteLink(site, query);
+  const cats = (site.categories ?? [])
+    .map((id) => adultCategoryById(id))
+    .filter((c): c is NonNullable<typeof c> => Boolean(c));
   return (
     <li className="flex flex-col gap-2 rounded-xl border border-border bg-background p-3">
       <div className="flex items-center gap-2">
         <span className="size-2 rounded-full bg-destructive" aria-hidden="true" />
         <span className="truncate text-sm font-medium text-foreground">{site.name}</span>
       </div>
+      {cats.length > 0 && (
+        <div className="flex flex-wrap gap-1">
+          {cats.map((cat) => (
+            <span
+              key={cat.id}
+              className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium"
+              style={{ backgroundColor: `${cat.color}22`, color: cat.color }}
+            >
+              <span
+                className="size-1 rounded-full"
+                style={{ backgroundColor: cat.color }}
+                aria-hidden="true"
+              />
+              {cat.label}
+            </span>
+          ))}
+        </div>
+      )}
       <p className="truncate text-xs text-muted-foreground">{site.url}</p>
       <Button asChild size="sm" variant="outline" className="mt-1 justify-start gap-1.5">
         <a href={href} target="_blank" rel="noopener noreferrer">

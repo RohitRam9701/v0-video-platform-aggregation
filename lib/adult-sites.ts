@@ -7,8 +7,8 @@
  * and PIN. Sites open as links on their own websites — they never appear in
  * OmniVid's feeds or search.
  *
- * Example entry:
- *   { id: "example", name: "Example Site", url: "https://example.com", searchUrl: "https://example.com/search?q={q}" }
+ * Example entry (categories are optional, ids from lib/adult-categories.ts):
+ *   { id: "example", name: "Example Site", url: "https://example.com", searchUrl: "https://example.com/search?q={q}", categories: ["hardcore", "general"] }
  *
  * Rules enforced by `validAdultSites`:
  *   - `url` must start with https://
@@ -20,6 +20,8 @@ export interface AdultSite {
   name: string;
   url: string;
   searchUrl?: string;
+  /** Category ids from `ADULT_CATEGORIES` (excluding the virtual "all"). */
+  categories?: string[];
 }
 
 export const ADULT_SITES: AdultSite[] = [
@@ -44,4 +46,17 @@ export function siteLink(site: AdultSite, query?: string): string {
     return site.searchUrl.replace("{q}", encodeURIComponent(q));
   }
   return site.url;
+}
+
+/**
+ * Returns sites matching the given category id. The virtual "all" (or an
+ * empty/undefined id) returns every site; otherwise a site matches if its
+ * `categories` array includes the id.
+ */
+export function filterSitesByCategory(
+  sites: AdultSite[],
+  categoryId?: string,
+): AdultSite[] {
+  if (!categoryId || categoryId === "all") return sites;
+  return sites.filter((site) => (site.categories ?? []).includes(categoryId));
 }
