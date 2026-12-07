@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Clock, ExternalLink, Eye, Radio } from "lucide-react";
+import { Clock, ExternalLink, Eye, Radio, Tag } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import type { MediaItem } from "@/lib/aggregator/types";
 import { canEmbed, formatAgo, formatCount, formatDuration, resolvePlatformBadge } from "@/lib/media";
@@ -32,6 +32,8 @@ export function VideoCard({ item, onPlay, actions, compact }: VideoCardProps) {
   const bodyClass = compact ? "p-2.5" : "p-3";
   const creatorClass = compact ? "text-[10px]" : "text-xs";
   const metaClass = compact ? "mt-1 gap-2 text-[10px]" : "mt-2 gap-3 text-[11px]";
+  const tagClass = compact ? "mt-1.5 text-[9px]" : "mt-2 text-[11px]";
+  const visibleTags = (item.tags ?? []).filter(Boolean).slice(0, compact ? 3 : 5);
 
   const activate = () => {
     if (embeddable) onPlay(item);
@@ -113,6 +115,19 @@ export function VideoCard({ item, onPlay, actions, compact }: VideoCardProps) {
               </span>
             )}
           </span>
+          {visibleTags.length > 0 && (
+            <span className={`mt-1 flex items-center gap-1 text-muted-foreground ${tagClass}`}>
+              <Tag className="size-3 shrink-0" aria-hidden="true" />
+              {visibleTags.map((tag) => (
+                <span
+                  key={tag}
+                  className="rounded bg-muted/70 px-1 py-0.5 leading-tight"
+                >
+                  {tag}
+                </span>
+              ))}
+            </span>
+          )}
           {actions && <div className="mt-2 flex justify-end">{actions}</div>}
         </span>
       </button>
