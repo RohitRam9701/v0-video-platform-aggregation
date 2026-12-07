@@ -1,0 +1,33 @@
+ADULT SITE LIST — fill this in, then tell me you're done.
+===========================================================
+
+HOW TO FILL THIS IN
+- One site per line.
+- Format:  NAME | URL | SEARCHURL | CATEGORIES
+  - NAME        : the site's display name (required)
+  - URL         : the site's base URL, must start with https:// (required)
+  - SEARCHURL   : optional search URL; use {q} where the search text goes,
+                  e.g. https://example.com/search?q={q}
+  - CATEGORIES  : optional, comma-separated category ids from this list:
+                    hardcore, incest-family, amateur, hentai, bdsm,
+                    lesbian, gay, milf, teen, pornstar, general
+                  (if you leave it blank, the site shows under "All" only)
+
+- Blank lines and lines starting with # are ignored.
+- You can also just give NAME | URL and leave the rest blank — I'll add the
+  site with no search URL and no category.
+
+EXAMPLES (do NOT copy these — replace with your real sites):
+  Example Site | https://example.com | https://example.com/search?q={q} | hardcore, general
+  Another Site | https://another.example.com | | amateur
+
+YOUR SITES — put each one on its own line below this line:
+
+
+
+
+
+
+(When you're done, save the file and let me know. I'll read it, build the
+entries into lib/adult-sites.ts, validate the URLs, tag the categories, and
+commit + push.)
