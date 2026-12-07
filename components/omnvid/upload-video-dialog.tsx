@@ -133,7 +133,7 @@ export function UploadVideoDialog({
 
   return (
     <Dialog open={open} onOpenChange={(v) => { if (!v) close(); else onOpenChange(v); }}>
-      <DialogContent className="max-w-lg">
+      <DialogContent className="flex max-w-lg max-h-[92vh] flex-col">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Plus className="size-5 text-primary" />
@@ -145,7 +145,8 @@ export function UploadVideoDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex flex-col gap-4">
+        <div className="flex-1 overflow-y-auto pr-1">
+          <div className="flex flex-col gap-4">
           {/* Source — local file or folder */}
           <div className="flex flex-col gap-1.5">
             <Label>Video file</Label>
@@ -305,6 +306,7 @@ export function UploadVideoDialog({
           </div>
 
           {error && <p className="text-sm text-destructive">{error}</p>}
+          </div>
         </div>
 
         <DialogFooter>
