@@ -77,10 +77,36 @@ function loadMeta(): NativeVideo[] {
     const raw = window.localStorage.getItem(META_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw) as NativeVideo[];
-    return Array.isArray(parsed) ? parsed : [];
+    if (!Array.isArray(parsed)) return [];
+    return migrateMeta(parsed);
   } catch {
     return [];
   }
+}
+
+/**
+ * Backfill storage-provider fields for videos uploaded before the pluggable
+ * storage provider refactor. Those older uploads stored the binary in the
+ * browser's IndexedDB under key = the video `id` (with no `assetId` /
+ * `storageProviderId` in the metadata). Without this, `getNativeVideoUrl`
+ * would route to the local provider with `assetId = undefined`, and IndexedDB
+ * throws "Failed to execute 'get' on 'IDBObjectStore': No key or key range
+ * specified" — the video shows in the list but won't play. Pointing
+ * `assetId` at the video id (where the old binary already lives) and marking
+ * the provider as `local` makes those uploads playable again. Idempotent.
+ */
+function migrateMeta(videos: NativeVideo[]): NativeVideo[] {
+  let changed = false;
+  for (const video of videos) {
+    if (!video.storageProviderId || !video.assetId) {
+      // Old uploads: binary is in IndexedDB under the video id, local backend.
+      if (!video.storageProviderId) video.storageProviderId = "local";
+      if (!video.assetId) video.assetId = video.id;
+      changed = true;
+    }
+  }
+  if (changed) saveMeta(videos);
+  return videos;
 }
 
 function saveMeta(videos: NativeVideo[]): void {
@@ -201,6 +227,11 @@ export function getNativeVideo(id: string): NativeVideo | undefined {
 export async function getNativeVideoUrl(id: string): Promise<string | null> {
   const video = getNativeVideo(id);
   if (!video) return null;
+  // Defensive: never call a provider's resolveUrl with an empty assetId —
+  // the local provider's IndexedDB `get(undefined)` throws
+  // "No key or key range specified". (Old uploads are migrated to have an
+  // assetId in loadMeta, but guard anyway.)
+  if (!video.assetId) return null;
   const { provider, config } = resolveProvider(video.storageProviderId);
   const asset: StoredAsset = {
     assetId: video.assetId,
@@ -208,7 +239,11 @@ export async function getNativeVideoUrl(id: string): Promise<string | null> {
     size: video.fileSize,
     providerId: video.storageProviderId,
   };
-  return provider.resolveUrl(asset, config);
+  try {
+    return await provider.resolveUrl(asset, config);
+  } catch {
+    return null;
+  }
 }
 
 export interface UploadDetails {

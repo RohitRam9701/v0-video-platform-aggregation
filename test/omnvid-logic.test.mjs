@@ -942,6 +942,39 @@ test("native videos are scoped per-profile", () => {
   window.localStorage.removeItem("omnvid.native-videos.v1");
 });
 
+test("legacy uploads (no assetId/provider) are migrated to local with assetId=id", () => {
+  // Videos uploaded before the storage-provider refactor have no
+  // storageProviderId/assetId in their metadata, and their binary was stored
+  // in IndexedDB under key = video id. The migration must backfill those so
+  // getNativeVideoUrl looks up the right key instead of throwing
+  // "No key or key range specified".
+  window.localStorage.setItem(
+    "omnvid.native-videos.v1",
+    JSON.stringify([
+      // Legacy record (no storage fields).
+      { id: "up_legacy", ownerProfileId: "p1", title: "Old", channel: "C", tags: [], uploadedAt: "2024-01-01T00:00:00.000Z", views: 0, likes: 0, liked: false, comments: [] },
+      // Already-migrated record (fields present, must be left untouched).
+      { id: "up_new", ownerProfileId: "p1", title: "New", channel: "C", tags: [], uploadedAt: "2024-01-01T00:00:00.000Z", views: 0, likes: 0, liked: false, comments: [], storageProviderId: "telegram-mtproto", assetId: "123:45", assetUrl: "https://x" },
+    ]),
+  );
+
+  const migrated = listNativeVideos("p1");
+  const legacy = migrated.find((v) => v.id === "up_legacy");
+  const fresh = migrated.find((v) => v.id === "up_new");
+
+  assert.equal(legacy.storageProviderId, "local");
+  assert.equal(legacy.assetId, "up_legacy");
+  // The already-migrated record is preserved as-is.
+  assert.equal(fresh.storageProviderId, "telegram-mtproto");
+  assert.equal(fresh.assetId, "123:45");
+
+  // Migration is persisted (not just in-memory).
+  const stored = JSON.parse(window.localStorage.getItem("omnvid.native-videos.v1"));
+  assert.equal(stored.find((v) => v.id === "up_legacy").assetId, "up_legacy");
+
+  window.localStorage.removeItem("omnvid.native-videos.v1");
+});
+
 console.log("\nStorage providers");
 
 test("all storage providers are registered (local, telegram, webdav, telegram-mtproto)", () => {

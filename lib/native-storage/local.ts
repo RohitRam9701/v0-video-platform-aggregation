@@ -43,6 +43,7 @@ async function putBlob(id: string, blob: Blob): Promise<void> {
 }
 
 async function getBlob(id: string): Promise<Blob | undefined> {
+  if (!id) return undefined; // never call IDBStore.get with an empty key
   const db = await openDb();
   return new Promise((resolve, reject) => {
     const tx = db.transaction(BLOB_STORE, "readonly");
