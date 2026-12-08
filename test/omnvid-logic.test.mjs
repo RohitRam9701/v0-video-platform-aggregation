@@ -1027,5 +1027,136 @@ test("provider config is scoped per profile", () => {
   window.localStorage.removeItem("omnvid.storage.config.v1");
 });
 
+// --------- Atlas Discovery Agent ---------
+const {
+  AGENT_NAME,
+  discoverWebsites,
+  listDiscoveredSites,
+  addDiscoveredSite,
+  removeDiscoveredSite,
+  getSearchEnginesForCountry,
+  SEARCH_ENGINES,
+} = await import("@/lib/discovery-agent");
+
+await testAsync("Atlas has a name and a populated search-engine registry", async () => {
+  assert.equal(AGENT_NAME, "Atlas");
+  assert.ok(SEARCH_ENGINES.length >= 5, "should define several search engines");
+  // Includes country-specific engines.
+  const ids = SEARCH_ENGINES.map((e) => e.id);
+  assert.ok(ids.includes("google"));
+  assert.ok(ids.includes("bing"));
+  assert.ok(ids.includes("baidu"), "regional Asian engine");
+  assert.ok(ids.includes("yandex"), "regional European engine");
+});
+
+await testAsync("search engines are personalised per country", async () => {
+  const cnEngines = getSearchEnginesForCountry("CN");
+  const ids = cnEngines.map((e) => e.id);
+  assert.ok(ids.includes("baidu"), "China gets Baidu");
+  assert.ok(ids.includes("google"), "China still gets global Google");
+
+  const usEngines = getSearchEnginesForCountry("US");
+  const usIds = usEngines.map((e) => e.id);
+  assert.ok(usIds.includes("google"));
+  assert.ok(!usIds.includes("baidu"), "US should not get China's Baidu");
+
+  // A country's engine set differs from another's.
+  assert.notDeepEqual(
+    cnEngines.map((e) => e.id).sort(),
+    usEngines.map((e) => e.id).sort(),
+  );
+});
+
+await testAsync("discovery searches normal mode across categories", async () => {
+  const { results, summary } = discoverWebsites({
+    mode: "normal",
+    category: "all",
+    countryCode: "US",
+  });
+  assert.ok(results.length > 0, "should return normal-mode platforms");
+  assert.ok(results.every((r) => r.mode === "normal"));
+  assert.equal(summary.agent, "Atlas");
+  assert.equal(summary.countryCode, "US");
+  assert.ok(summary.enginesUsed.length > 0, "records which engines were used");
+});
+
+await testAsync("discovery searches adult mode across categories", async () => {
+  const { results } = discoverWebsites({
+    mode: "adult",
+    category: "all",
+    countryCode: "US",
+  });
+  assert.ok(results.length > 0, "should return adult-mode platforms");
+  assert.ok(results.every((r) => r.mode === "adult"));
+});
+
+await testAsync("discovery covers all countries/continents with region-appropriate results", async () => {
+  // Asia (China) -> Bilibili is a strong region match.
+  const asian = discoverWebsites({ mode: "normal", countryCode: "CN" });
+  assert.ok(
+    asian.results.some((r) => r.id === "bilibili"),
+    "China search surfaces Bilibili",
+  );
+  // Japan -> NicoNico.
+  const jp = discoverWebsites({ mode: "normal", countryCode: "JP" });
+  assert.ok(jp.results.some((r) => r.id === "niconico"), "Japan surfaces NicoNico");
+  // India -> Josh/Moj short-form.
+  const india = discoverWebsites({ mode: "normal", countryCode: "IN" });
+  assert.ok(
+    india.results.some((r) => r.id === "josh" || r.id === "moj"),
+    "India surfaces regional short-form platforms",
+  );
+  // South America (Brazil) -> Globoplay.
+  const br = discoverWebsites({ mode: "normal", countryCode: "BR" });
+  assert.ok(br.results.some((r) => r.id === "globoplay"), "Brazil surfaces Globoplay");
+});
+
+await testAsync("discovered sites can be added, listed, and removed", async () => {
+  window.localStorage.removeItem("omnvid.discovery.v1");
+  window.localStorage.removeItem("omnvid.platforms.runtime.v1");
+  window.localStorage.removeItem("omnvid.adult-sites.runtime.v1");
+
+  const { results } = discoverWebsites({ mode: "normal", countryCode: "IN" });
+  const target = results.find((r) => r.id === "josh");
+  assert.ok(target, "found Josh in India results");
+  addDiscoveredSite(target);
+
+  const listed = listDiscoveredSites();
+  assert.ok(listed.some((s) => s.id === "josh"), "Josh is in discovered list");
+
+  // Added normal platform is wired into the live platform list.
+  const { getAllPlatforms } = await import("@/lib/platforms");
+  assert.ok(
+    getAllPlatforms().some((p) => p.id === "disc_josh"),
+    "discovered platform appears in live list",
+  );
+
+  removeDiscoveredSite("josh");
+  assert.ok(
+    !listDiscoveredSites().some((s) => s.id === "josh"),
+    "Josh removed from discovered list",
+  );
+  assert.ok(
+    !getAllPlatforms().some((p) => p.id === "disc_josh"),
+    "removed platform gone from live list",
+  );
+});
+
+await testAsync("adult discovered sites wire into the live adult-site list", async () => {
+  window.localStorage.removeItem("omnvid.discovery.v1");
+  window.localStorage.removeItem("omnvid.adult-sites.runtime.v1");
+
+  const { results } = discoverWebsites({ mode: "adult", countryCode: "US" });
+  const target = results.find((r) => r.id === "pornhub");
+  assert.ok(target);
+  addDiscoveredSite(target);
+
+  const { validAdultSites } = await import("@/lib/adult-sites");
+  assert.ok(
+    validAdultSites().some((s) => s.id === "pornhub"),
+    "adult discovered site appears in Adult Mode",
+  );
+});
+
 console.log(`\n${passed} passed, ${failed} failed`);
 if (failed > 0) process.exit(1);

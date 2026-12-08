@@ -150,6 +150,23 @@ Account → Profiles[] → Workspace instances → Custom Sections → Video URL
   managing keys or changing provider access (enforced in the store). The feed/search
   endpoints apply the profile's keys and only run its enabled providers.
 - Context-aware sidebar combining workspace context with the regions/platform directory.
+- **Atlas Discovery Agent**: an in-app agent (**"Atlas"**) that searches for **new
+  video-platform websites** in **both Normal Mode and Adult Mode, across all
+  categories**. It searches through **all relevant search engines, personalised per
+  country and continent** — each country has its own set of engines (Google country
+  TLD, Bing country market, regional engines such as Baidu / Yandex / Naver / Yahoo
+  Japan, plus global engines like DuckDuckGo, Ecosia, Brave, Mojeek); the same
+  engine can surface different results for different countries. Atlas builds
+  **country-code-personalised queries** and scores a built-in catalog of video
+  platforms by country/continent/category/mode match to produce region-appropriate
+  results across the whole world. A **Discover** tab lets you pick a country, mode
+  (Normal/Adult) and category, run a search, and see which engines were used and the
+  ranked matches. Discovered sites can be **added** to the live list — normal
+  platforms appear in the Platform directory (link-access, browsable) and adult
+  sites appear in Adult Mode — and **removed**. It is a client-side stand-in (like
+  the rule-based AI customization): no external services or API keys; discovered
+  sites persist in localStorage. (`lib/discovery-agent.ts`,
+  `components/discovery-agent-panel.tsx`.)
 - Every visible control performs its function (no decorative buttons — the old decorative bell/user were replaced with functional switchers).
 
 - **Separate Adult Mode (same framework)**: a gated area distinct from the workspace-level

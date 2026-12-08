@@ -195,14 +195,60 @@ export const ADULT_SITES: AdultSite[] = [
 
 /** Returns only well-formed site entries (https URLs, valid searchUrl). */
 export function validAdultSites(): AdultSite[] {
-  return ADULT_SITES.filter(
-    (site) =>
-      /^https:\/\//i.test(site.url) &&
-      (!site.searchUrl ||
-        (/^https:\/\//i.test(site.searchUrl) && site.searchUrl.includes("{q}"))) &&
-      (!site.watchUrl || /^https:\/\//i.test(site.watchUrl)) &&
-      (!site.embedUrl || /^https:\/\//i.test(site.embedUrl)),
-  );
+  const valid = (site: AdultSite) =>
+    /^https:\/\//i.test(site.url) &&
+    (!site.searchUrl ||
+      (/^https:\/\//i.test(site.searchUrl) && site.searchUrl.includes("{q}"))) &&
+    (!site.watchUrl || /^https:\/\//i.test(site.watchUrl)) &&
+    (!site.embedUrl || /^https:\/\//i.test(site.embedUrl));
+
+  // Merge the static list with sites the user discovered and added at runtime
+  // (via the Atlas Discovery Agent), so discovered adult sites appear in
+  // Adult Mode immediately.
+  return [...ADULT_SITES, ...getRuntimeAdultSites()].filter(valid);
+}
+
+/* --------------------------- runtime discovered sites --------------------------- */
+/*
+ * Sites discovered by the Atlas Discovery Agent and added by the user.
+ * Persisted in localStorage so they survive across sessions. These merge into
+ * the Adult Mode site list (see validAdultSites) so discovered adult sites are
+ * usable in Adult Mode without editing code.
+ */
+
+const RUNTIME_ADULT_KEY = "omnvid.adult-sites.runtime.v1";
+
+function readRuntimeAdult(): AdultSite[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = window.localStorage.getItem(RUNTIME_ADULT_KEY);
+    const parsed = raw ? (JSON.parse(raw) as AdultSite[]) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeRuntimeAdult(sites: AdultSite[]): void {
+  if (typeof window === "undefined") return;
+  window.localStorage.setItem(RUNTIME_ADULT_KEY, JSON.stringify(sites));
+}
+
+/** Sites discovered and added by the user at runtime. */
+export function getRuntimeAdultSites(): AdultSite[] {
+  return readRuntimeAdult();
+}
+
+/** Adds a discovered adult site (idempotent on id). */
+export function addRuntimeAdultSite(site: AdultSite): void {
+  const sites = readRuntimeAdult().filter((s) => s.id !== site.id);
+  sites.push(site);
+  writeRuntimeAdult(sites);
+}
+
+/** Removes a runtime-discovered adult site by id. */
+export function removeRuntimeAdultSite(id: string): void {
+  writeRuntimeAdult(readRuntimeAdult().filter((s) => s.id !== id));
 }
 
 /** Builds a site's URL for the given (optional) search query, or its base url. */

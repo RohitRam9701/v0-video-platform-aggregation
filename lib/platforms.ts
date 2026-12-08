@@ -110,7 +110,56 @@ export const platforms: Platform[] = [
 ];
 
 export function platformById(id: string): Platform | undefined {
-  return platforms.find((platform) => platform.id === id);
+  return getAllPlatforms().find((platform) => platform.id === id);
+}
+
+/* --------------------------- runtime discovered platforms --------------------------- */
+/*
+ * Video platforms discovered by the Atlas Discovery Agent and added by the
+ * user. Persisted in localStorage. Discovered platforms are "link" access
+ * (they open on their own site — no public discovery API), so they appear in
+ * the Platform directory as browsable entries. They merge into the platform
+ * list via getAllPlatforms() so the PlatformBrowser shows them too.
+ */
+
+const RUNTIME_PLATFORMS_KEY = "omnvid.platforms.runtime.v1";
+
+function readRuntimePlatforms(): Platform[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = window.localStorage.getItem(RUNTIME_PLATFORMS_KEY);
+    const parsed = raw ? (JSON.parse(raw) as Platform[]) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeRuntimePlatforms(items: Platform[]): void {
+  if (typeof window === "undefined") return;
+  window.localStorage.setItem(RUNTIME_PLATFORMS_KEY, JSON.stringify(items));
+}
+
+/** Runtime-discovered platforms added by the user. */
+export function getRuntimePlatforms(): Platform[] {
+  return readRuntimePlatforms();
+}
+
+/** Adds a discovered platform (idempotent on id). */
+export function addRuntimePlatform(platform: Platform): void {
+  const items = readRuntimePlatforms().filter((p) => p.id !== platform.id);
+  items.push(platform);
+  writeRuntimePlatforms(items);
+}
+
+/** Removes a runtime-discovered platform by id. */
+export function removeRuntimePlatform(id: string): void {
+  writeRuntimePlatforms(readRuntimePlatforms().filter((p) => p.id !== id));
+}
+
+/** All platforms: the built-in list merged with user-discovered ones. */
+export function getAllPlatforms(): Platform[] {
+  return [...platforms, ...getRuntimePlatforms()];
 }
 
 /** Returns a text color that stays readable on a dark background for very dark brand colors. */

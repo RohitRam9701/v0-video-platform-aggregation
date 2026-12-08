@@ -8,6 +8,7 @@ import {
   LayoutGrid,
   Radio,
   ShieldCheck,
+  Satellite,
   Tv,
   Upload,
   type LucideProps,
@@ -32,6 +33,7 @@ import { ProfileApiKeysDialog } from "@/components/omnvid/profile-api-keys-dialo
 import { SearchView } from "@/components/omnvid/search-view";
 import { MyVideosPanel } from "@/components/omnvid/my-videos-panel";
 import { UploadVideoDialog } from "@/components/omnvid/upload-video-dialog";
+import { DiscoveryAgentPanel } from "@/components/discovery-agent-panel";
 import { AdultModePanel } from "@/components/omnvid/adult-mode-panel";
 import {
   AdultFeedTab,
@@ -63,6 +65,7 @@ const TABS: TabDef[] = [
   { value: "live", label: "Live", icon: Radio },
   { value: "browse", label: "Platforms", icon: Tv },
   { value: "sources", label: "API sources", icon: Database },
+  { value: "discover", label: "Discover", icon: Satellite },
   { value: "my-videos", label: "My Videos", icon: Upload },
 ];
 
@@ -174,6 +177,7 @@ export function AppShell() {
     { value: "workspace", label: "Workspace", icon: LayoutGrid },
     { value: "feed", label: "Feed", icon: Flame },
     { value: "browse", label: "Platforms", icon: Tv },
+    { value: "discover", label: "Discover", icon: Satellite },
     { value: "my-videos", label: "My Videos", icon: Upload },
   ];
 
@@ -302,6 +306,9 @@ export function AppShell() {
                 <TabsContent value="browse" className="flex-1 overflow-hidden">
                   <AdultPlatformsTab />
                 </TabsContent>
+                <TabsContent value="discover" className="flex-1 overflow-hidden">
+                  <DiscoveryAgentPanel country={country} setCountry={setCountry} />
+                </TabsContent>
                 <TabsContent value="my-videos" className="flex-1 overflow-hidden">
                   <MyVideosPanel />
                 </TabsContent>
@@ -327,8 +334,11 @@ export function AppShell() {
                     country={country}
                   />
                 </TabsContent>
-                <TabsContent value="sources" className="flex-1 overflow-auto">
+                            <TabsContent value="sources" className="flex-1 overflow-auto">
                   <SourcesPanel />
+                </TabsContent>
+                <TabsContent value="discover" className="flex-1 overflow-hidden">
+                  <DiscoveryAgentPanel country={country} setCountry={setCountry} />
                 </TabsContent>
                 <TabsContent value="my-videos" className="flex-1 overflow-hidden">
                   <MyVideosPanel />

@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { FeedGrid } from "@/components/feed-grid";
 import {
   categories,
-  platforms,
+  getAllPlatforms,
   readableColor,
   regions,
   type Platform,
@@ -97,12 +97,14 @@ function PlatformDirectory({ onSelectPlatform }: PlatformDirectoryProps) {
   const [category, setCategory] = useState<PlatformCategory>("all");
   const [region, setRegion] = useState<PlatformRegion | "all">("all");
 
-  const visible = platforms.filter(
+  const allPlatforms = getAllPlatforms();
+  const visible = allPlatforms.filter(
     (platform) =>
       (category === "all" || platform.category.includes(category)) &&
       (region === "all" || platform.region === region),
   );
   const apiCount = visible.filter((platform) => platform.access === "api").length;
+  const discoveredCount = visible.filter((platform) => platform.id.startsWith("disc_")).length;
 
   return (
     <div className="flex h-full flex-col">
@@ -152,6 +154,7 @@ function PlatformDirectory({ onSelectPlatform }: PlatformDirectoryProps) {
       <div className="min-h-0 flex-1 overflow-auto p-4">
         <p className="mb-4 text-xs text-muted-foreground">
           {visible.length} platforms · {apiCount} with live API feeds
+          {discoveredCount > 0 ? ` · ${discoveredCount} discovered` : ""}
         </p>
         <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {visible.map((platform) => (
