@@ -1,11 +1,15 @@
 "use client";
 
 /**
- * OmniVid application state: account, active profile, active workspace,
+ * OmniVid application state: account, active profile, active category,
  * active country, and PIN-lock state.
  *
  * All mutations go through lib/profile-store so permissions are enforced
  * centrally. This hook is only a state/sync layer.
+ *
+ * The former workspace system is removed: browsing is done through the
+ * category navigation (lib/categories.ts), so the active "context" is now
+ * the selected category id (or "all" for the general feed).
  */
 
 import {
@@ -19,23 +23,23 @@ import {
 } from "react";
 import {
   getAccount,
-  getProfile,
   type Profile,
 } from "@/lib/profile-store";
-import { WORKSPACE_ORDER, type WorkspaceId } from "@/lib/workspaces";
 import { DEFAULT_COUNTRY } from "@/lib/countries";
+import { getCategories } from "@/lib/categories";
 
 const ACTIVE_PROFILE_KEY = "omnvid.activeProfileId";
-const ACTIVE_WORKSPACE_KEY = "omnvid.activeWorkspaceId";
+const ACTIVE_CATEGORY_KEY = "omnvid.activeCategory";
 const ACTIVE_COUNTRY_KEY = "omnvid.activeCountry";
 
 interface OmnvidState {
   account: ReturnType<typeof getAccount>;
   activeProfile: Profile;
-  activeWorkspace: WorkspaceId;
+  /** The selected category id, or "all" for the general feed. */
+  activeCategory: string;
   country: string;
   setActiveProfile: (profileId: string) => void;
-  setActiveWorkspace: (workspaceId: WorkspaceId) => void;
+  setActiveCategory: (categoryId: string) => void;
   setCountry: (country: string) => void;
   refresh: () => void;
 }
@@ -47,25 +51,14 @@ function readLocalStorage(key: string): string | null {
   return window.localStorage.getItem(key);
 }
 
-function firstActivated(profile: Profile): WorkspaceId {
-  const order = WORKSPACE_ORDER;
-  for (const id of order) {
-    if (profile.workspaces.activated.includes(id)) return id;
-  }
-  return "general";
-}
-
 export function OmnvidProvider({ children }: { children: ReactNode }) {
   const [account, setAccount] = useState(() => getAccount());
   const [activeProfileId, setActiveProfileId] = useState<string>(() => {
     const stored = readLocalStorage(ACTIVE_PROFILE_KEY);
     return stored ?? account.ownerProfileId;
   });
-  const [activeWorkspace, setActiveWorkspaceState] = useState<WorkspaceId>(() => {
-    const stored = readLocalStorage(ACTIVE_WORKSPACE_KEY);
-    if (stored && WORKSPACE_ORDER.includes(stored as WorkspaceId)) return stored as WorkspaceId;
-    const first = account.profiles[0];
-    return first ? firstActivated(first) : "general";
+  const [activeCategory, setActiveCategoryState] = useState<string>(() => {
+    return readLocalStorage(ACTIVE_CATEGORY_KEY) ?? "all";
   });
   const [country, setCountryState] = useState<string>(() => {
     return readLocalStorage(ACTIVE_COUNTRY_KEY) ?? DEFAULT_COUNTRY;
@@ -88,15 +81,12 @@ export function OmnvidProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const setActiveWorkspace = useCallback(
-    (workspaceId: WorkspaceId) => {
-      setActiveWorkspaceState(workspaceId);
-      if (typeof window !== "undefined") {
-        window.localStorage.setItem(ACTIVE_WORKSPACE_KEY, workspaceId);
-      }
-    },
-    [],
-  );
+  const setActiveCategory = useCallback((categoryId: string) => {
+    setActiveCategoryState(categoryId);
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem(ACTIVE_CATEGORY_KEY, categoryId);
+    }
+  }, []);
 
   const setCountry = useCallback((next: string) => {
     setCountryState(next);
@@ -105,27 +95,27 @@ export function OmnvidProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  // Ensure the active workspace is activated for the active profile.
+  // Ensure the active category is valid for the active profile (reset to
+  // "all" when the stored category no longer exists).
   useEffect(() => {
     if (!activeProfile) return;
-    if (!activeProfile.workspaces.activated.includes(activeWorkspace)) {
-      const next = firstActivated(activeProfile);
-      setActiveWorkspace(next);
-    }
-  }, [activeProfile, activeWorkspace, setActiveWorkspace]);
+    if (activeCategory === "all") return;
+    const exists = getCategories(activeProfile.id).some((c) => c.id === activeCategory);
+    if (!exists) setActiveCategory("all");
+  }, [activeProfile, activeCategory, setActiveCategory]);
 
   const value = useMemo<OmnvidState>(
     () => ({
       account,
       activeProfile,
-      activeWorkspace,
+      activeCategory,
       country,
       setActiveProfile,
-      setActiveWorkspace,
+      setActiveCategory,
       setCountry,
       refresh,
     }),
-    [account, activeProfile, activeWorkspace, country, setActiveProfile, setActiveWorkspace, setCountry, refresh],
+    [account, activeProfile, activeCategory, country, setActiveProfile, setActiveCategory, setCountry, refresh],
   );
 
   return <OmnvidContext.Provider value={value}>{children}</OmnvidContext.Provider>;

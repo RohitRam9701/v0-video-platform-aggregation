@@ -3,38 +3,45 @@
 Branch: `arena/45aeacab-v0-video-platform-aggregation`
 Date: 2026-12-06
 
-This report covers the extension of the existing Omni Vid app into a family-based,
-multi-profile, purpose-adaptive video platform with **5 master workspaces**, built on
-top of (not replacing) the existing aggregator and platform-directory functionality.
+This report covers the Omni Vid app: a family-based, multi-profile, subject-driven
+video platform with **category-navigation** as the single workspace, built on top of
+(not replacing) the existing aggregator and platform-directory functionality.
 
 ## Architecture
 
 ```
-Account → Profiles[] → Workspace instances → Custom Sections → Video URLs
+Account → Profiles[] → Category Navigation (single workspace) → Custom Sections → Video URLs
                      │
                      └── Shared Library (saved / collections / playlists / notes /
                           bookmarks / history / search history / followed / recommendations)
 ```
 
 - **One account** owns multiple **family profiles** (name, avatar, child flag, PIN,
-  language, workspace config).
-- Each profile has **5 master workspaces** (Education & Learning, Professional &
-  Business, Entertainment & Media, Gaming & Sports, General & Discovery). Music,
-  movies, sports, gaming, coding, etc. are **categories inside** the workspaces, not
-  separate workspaces.
-- Each workspace is activatable, deactivatable, reorderable and customizable, with a
-  behavior config (feeds, platform priorities, AI persona, adult-mode flag).
-- **Custom sections** (name, icon, description, tags, video URLs, order) live per
-  profile per workspace.
-- All permission enforcement (PIN, child restrictions, Adult Mode) is centralized in
-  `lib/profile-store.ts` so the UI cannot bypass it.
+  language, profile-level custom sections, per-profile API keys).
+- **The category navigation is the workspace.** A single subject rail of **17
+  built-in categories** (Education & Learning, Science & Technology, Entertainment &
+  Media, Gaming & Sports, Food & Cooking, etc.), each with **subcategories** and
+  **related topics**, replaces the old 5-workspace system. The user browses by
+  subject — there is no workspace switching.
+- Categories are **per-profile customizable**: add/remove custom categories,
+  subcategories and topics; they merge with the built-ins in the rail.
+- **Custom sections** (name, icon, description, tags, video URLs, order) live at the
+  **profile level** (not per-workspace).
+- **Adult Mode** is a **global, profile-scoped toggle** (DOB 18+ + PIN) in
+  `lib/adult-mode.ts`, not tied to any workspace or category.
+- **AI customization** is a **single global AI assistant persona** in
+  `lib/ai-customize.ts`, not per-workspace.
+- All permission enforcement (PIN, child restrictions) is centralized in
+  `lib/profile-store.ts` so the UI cannot bypass it. The workspace data model has been
+  **fully removed** (`lib/workspaces.ts` deleted); `load()` migrates legacy
+  per-workspace data to profile-level sections.
 
 ## Data layer (new files)
 
 | File | Purpose |
 | --- | --- |
-| `lib/workspaces.ts` | 5 master workspace definitions, categories, behavior configs, platform priorities, AI personas. |
-| `lib/profile-store.ts` | Account, profiles, PIN (SHA-256), workspace activation/reorder, categories, custom sections, video URLs, Adult Mode enforcement, and **per-profile provider API keys + provider accessibility**. Central permission module. |
+| `lib/categories.ts` | **17 built-in subject categories** (`CATEGORIES`) with subcategories + related topics, lookups (`categoryById`), and a **per-profile custom-category store** (`omnvid.categories.v1`): `getCustomCategories` / `getCategories` / `resolveCategory` / `addCustomCategory` / `addCustomSubcategory` / `addCustomTopic` / `removeCustomCategory`. The category rail merges built-ins + custom. |
+| `lib/profile-store.ts` | Account, profiles, PIN (SHA-256), **profile-level custom sections**, video URLs, and **per-profile provider API keys + provider accessibility**. Central permission module. **Workspace model fully removed** — `load()` migrates legacy `Profile.workspaces.sections` to flat profile-level sections (preserving video URLs) and drops `workspaces`. Adult Mode moved to `lib/adult-mode.ts`. |
 | `lib/aggregator/env-override.ts` | Request-scoped (AsyncLocalStorage) env-var overrides so a profile's API keys are injected into providers without mutating global `process.env`. |
 | `lib/library.ts` | Per-profile shared library: saved, collections, playlists, notes, bookmarks, watch history, search history, followed platforms, recommendations. |
 | `lib/native-videos.ts` | **Native (uploaded) videos** — lets a profile upload its own private videos. The video binary is stored in **IndexedDB** (localStorage can't hold large blobs); metadata (heading, description, hashtags, channel, upload time, view count, likes, comments, optional SRT) lives in localStorage. API: `saveNativeVideo`, `listNativeVideos`, `getNativeVideo`, `getNativeVideoUrl`, `deleteNativeVideo`, `incrementViews`, `toggleLike`, `addComment`/`deleteComment`, `probeDuration`, `parseSrt`, `formatTimecode`, `normalizeTags`. Channel is auto-stored from the profile (not user-created). |
@@ -47,7 +54,7 @@ Account → Profiles[] → Workspace instances → Custom Sections → Video URL
 | `lib/native-storage/registry.ts` | **Provider registry** — holds all backends (`PROVIDERS`) and per-profile config (active provider + values) in localStorage. Adding a new backend is one line here. |
 | `components/omnvid/storage-dialog.tsx` | **Video storage dialog** — pick the active provider (Local / Telegram-bot / Telegram-MTProto / WebDAV), fill in its config fields, and **Test connection**. For the MTProto provider it adds **Log in to Telegram** / **Re-login** / **Log out** controls. Per-profile. |
 | _Storage note_ | **No server required.** Uploaded videos are stored through a pluggable provider so a user who owns no server can keep videos on a cloud drive (Telegram bot / Telegram MTProto / WebDAV) while they stay active and playable in-app. Videos are watchable by anyone with access to the same profile/app. The **MTProto provider** unlocks the Teledisco-style "unlimited" cloud: the user's own Telegram account used as a disk (private channel, 2 GB/file). The "1 PB" Teledisco shows is a *virtual* WebDAV total; the real, unlimited storage is the user's Telegram cloud via MTProto. |
-| `lib/ai-customize.ts` | Local rule-based AI customization suggestion engine (natural-language → actions, review-before-apply). |
+| `lib/ai-customize.ts` | Local rule-based AI customization suggestion engine (natural-language → actions, review-before-apply). **Global persona** (`GLOBAL_AI_PERSONA`); `suggestCustomizations` / `generateFromPrompt` / `applySuggestion` take the profile only (no workspace). |
 | `lib/adult-sites.ts` | **Separate Adult Mode** site list (user-managed, 98 curated sites). Each site can be a **video source** (`kind: "video"` with `searchUrl`/`watchUrl`/`embedUrl`/`thumbPattern`) or **link-only**. Helpers: `validAdultSites()`, `videoAdultSites()`, `siteLink()`, `filterSitesByCategory()`, `adultPlatformById()`, `adultSiteById()`. |
 | `lib/aggregator/providers/adult-tube.ts` | **Adult video provider adapter**. `buildIdRegex()` derives a video-id regex from a site's `watchUrl`; `scrapeHtml()` parses a search/feed HTML page into `MediaItem[]` — extracting title, thumbnail, **duration, view count and upload date** (absolute or relative "X ago") from the listing cards, and tagging each item with the site's categories; `adultTubeProvider()` builds a `Provider` for the Adult Mode feed/search. |
 | `lib/aggregator/adult-providers.ts` | `ADULT_PROVIDERS` — the adult-site providers, kept **separate** from the normal `PROVIDERS` so adult content never mixes with normal feeds/search. |
@@ -58,7 +65,7 @@ Account → Profiles[] → Workspace instances → Custom Sections → Video URL
 | `lib/media.ts` `resolvePlatformBadge()` | Resolves platform info for a video: normal platforms first, then adult sites, so adult video cards render like normal ones. |
 | `lib/adult-categories.ts` | **Separate Adult Mode** category taxonomy (`ADULT_CATEGORIES`): main categories General Video, Studios & Pro, Creators & Subs, Live Cams, BDSM & Fetish, Erotic Stories, Erotic Audio, Sex Education; content tags Incest, Family, MILF; plus the virtual "All". Each has an accent color. |
 | `lib/adult-mode.ts` | **Separate Adult Mode** store (localStorage `omnvid.adult.v1`). `MIN_ADULT_AGE=18`; `ageOn()`; `enableAdultMode` (DOB 18+ + PIN, sha-256 `pinHash`); `verifyAdultPin` (30-min unlock, 5-attempt → 5-min lockout); `lockAdultMode`; **`disableAdultMode` keeps the saved DOB+PIN** (turns the mode off); **`reEnableAdultMode`** re-enables with PIN only; **`removeAdultMode`** fully deletes data; `hasSavedAdultCredentials()`. |
-| `hooks/use-omnvid-state.tsx` | App state: active account/profile/workspace/country, persisted to localStorage. |
+| `hooks/use-omnvid-state.tsx` | App state: active account/profile/category/country, persisted to localStorage. Exports `useOmnvid()` / `useActiveProfile()`. Dropped `activeWorkspace`; added `activeCategory` (`omnvid.activeCategory`, default `"all"`) validated against the profile's categories. |
 
 ## UI (new files in `components/omnvid/`)
 
@@ -67,10 +74,10 @@ Account → Profiles[] → Workspace instances → Custom Sections → Video URL
 | `profile-switcher.tsx` | Switch active profile; open family management. |
 | `profile-manager-dialog.tsx` | Create/edit/delete profiles, set/clear PIN, child restrictions, owner protection. |
 | `profile-api-keys-dialog.tsx` | Per-profile provider API keys + provider accessibility (one field per required env var per provider). Child profiles blocked. |
-| `workspace-switcher.tsx` | Switch/activate/deactivate/reorder the 5 workspaces. |
-| `workspace-settings-dialog.tsx` | Category selection, custom section CRUD + reorder, reset customization. |
-| `workspace-sidebar.tsx` | Context-aware sidebar: workspace context + categories + sections + regions directory (preserves the scrollable continents). Simplified to regions/platforms only (workspace details + library live on the main page). |
-| `workspace-dashboard.tsx` | Per-workspace dashboard: header/AI persona, category filters, sort, custom sections, recommended platforms, feed, saved, recommendations. |
+| `category-navigation.tsx` | **The subject rail + expand panel.** `CategoryNavigation` renders the 17 built-in + custom categories as a rail; expanding a category shows its subcategories + related topics in a panel, plus a **"Custom" builder** to add a category/subcategory/topic. Includes `CategoryChipsBar` + `ExpandChevron`; supports horizontal/vertical orientation; wired with `aria-expanded` / `aria-pressed`. |
+| `category-browse.tsx` | **`CategoryBrowseView`** — the single workspace page: category rail + context header + sort chips (Top Picks / Latest / Most Viewed) + recommended-platforms strip + feed + custom sections + saved + recommendations. Replaces `workspace-dashboard.tsx`. |
+| `sections-dialog.tsx` | **`SectionsDialog`** — profile-level custom-section CRUD (list / create / edit / delete / reorder), no workspace. Replaces `workspace-settings-dialog.tsx`. |
+| `workspace-sidebar.tsx` | Context-aware sidebar: the **regions/platforms directory** (preserves the scrollable continents). Simplified to regions/platforms only (sections + library live on the main page). |
 | `library-panel.tsx` | Tabs for saved / collections / playlists / notes / bookmarks / history. |
 | `search-view.tsx` | In-page universal search: persistent search bar, **relevance-ranked** results grid; clicking a result opens the **unified `VideoPlayer` overlay** (results stay visible behind it). |
 | `components/omnvid/video-details.tsx` | Shared metadata panel (runtime, views/likes, publish date, description, tags) shown under the player in both the in-page and dialog players. |
@@ -83,20 +90,20 @@ Account → Profiles[] → Workspace instances → Custom Sections → Video URL
 | `add-video-dialog.tsx` | Custom video URL import with metadata parsing, dedup, embed preview, external fallback. |
 | `video-actions-menu.tsx` | Save, follow platform, add to collection/playlist, add note — from any card/player. |
 | `ai-customize-dialog.tsx` | Natural-language AI customization with review-before-apply. |
-| `adult-mode-dialog.tsx` | Multi-step Adult Mode activation (Entertainment-only, PIN-gated). |
-| `adult-mode-panel.tsx` | **Adult Mode management tab**: an 18+ date-of-birth + dedicated PIN gate with lockout, plus Turn off / Delete-data controls. Shown on the **Adult** tab when Adult Mode is **not** active. |\n| `adult-shell-views.tsx` | **Adult Mode shell views** — when Adult Mode is enabled **and unlocked**, the app renders the **normal OmniVid framework** (sidebar + top bar + tabs + feed grid + search + player) but serving **adult content**. Tabs: **Workspace** (`AdultWorkspaceTab` — workspace header + adult category chips + adult feed + saved/recommended), **Feed** (`AdultFeedTab` — adult feed + search + category chips + sort + play-by-URL), **Platforms** (`AdultPlatformsTab` — adult site directory), **My Videos** (uploads). When locked, `AdultUnlockScreen` shows the PIN prompt inside the same shell. Only the content sources and **adult category taggings** differ from normal mode — the framework looks identical, so it is easy to learn and use. |
+| `adult-mode-dialog.tsx` | Multi-step **global** Adult Mode activation (DOB 18+ + PIN, via `lib/adult-mode.ts`). |
+| `adult-mode-panel.tsx` | **Adult Mode management tab**: an 18+ date-of-birth + dedicated PIN gate with lockout, plus Turn off / Delete-data controls. Shown on the **Adult** tab when Adult Mode is **not** active. |\n| `adult-shell-views.tsx` | **Adult Mode shell views** — when Adult Mode is enabled **and unlocked**, the app renders the **normal OmniVid framework** (sidebar + top bar + tabs + feed grid + search + player) but serving **adult content**. Tabs: **Browse** (`AdultWorkspaceTab` — adult header + adult category chips + adult feed + saved/recommended), **Feed** (`AdultFeedTab` — adult feed + search + category chips + sort + play-by-URL), **Platforms** (`AdultPlatformsTab` — adult site directory), **My Videos** (uploads). When locked, `AdultUnlockScreen` shows the PIN prompt inside the same shell. Only the content sources and **adult category taggings** differ from normal mode — the framework looks identical, so it is easy to learn and use. |
 
 ## Modified files
 
 - `app/page.tsx` — wrap app in `OmnvidProvider`.
-- `components/app-shell.tsx` — use `WorkspaceSidebar`; add "Workspace" tab; wire all dialogs; **search now renders as an in-page view** (`SearchView`) instead of a popup sheet, with the tab bar kept visible so the user can leave search.
+- `components/app-shell.tsx` — use `WorkspaceSidebar`; **replace the "Workspace" tab with a "Browse" tab** rendering `CategoryBrowseView` (the category-navigation workspace); wire all dialogs; **search now renders as an in-page view** (`SearchView`) instead of a popup sheet, with the tab bar kept visible so the user can leave search. The **"Browse"** tab is the single workspace; a **"Sections"** dialog (profile-level) replaces workspace settings.
 - `components/video-player.tsx` — the **single unified player** (replaces the old separate dialog + inline players). Every video click, from any source, opens the same large, proportionate YouTube-style overlay; it wraps the shared `VideoStage`.
 - `components/omnvid/video-stage.tsx` — the shared playback engine (direct `<video>` / embed `<iframe>` / provider fallback) used by the unified `VideoPlayer` and the Shorts viewer.
 - `lib/media.ts` — added `isDirectVideo` / `directVideoMime` to detect and play direct/uploaded video files in the built-in player.
 - `lib/media.ts` `resolvePlatformBadge()` — now also resolves the **`native`** platform badge ("My Videos", violet) for uploaded videos.
 - `components/app-shell.tsx` — added a **"My Videos"** tab rendering `MyVideosPanel`, plus the `UploadVideoDialog`.
 - `components/top-bar.tsx` — added an **Upload** button (plus icon) that opens the upload dialog.
-- `components/top-bar.tsx` — replace decorative bell/user with functional profile switcher, workspace switcher, library button, and a settings dropdown (workspace settings / AI / Adult / family).
+- `components/top-bar.tsx` — replace decorative bell/user with functional profile switcher, a **Sections** button (opens profile-level `SectionsDialog`), library button, and a settings dropdown (sections / AI / Adult / family). The workspace switcher was removed.
 - `components/sources-panel.tsx` — renamed to **API sources**; added a **Manage API Keys** entry that opens the per-profile API-keys dialog.
 - `components/source-status-list.tsx` — provider key/access status now reflects the **active profile's** keys and provider access.
 - `components/api-config-panel.tsx` — title renamed to **API sources**; description updated for per-profile keys.
@@ -114,12 +121,12 @@ Account → Profiles[] → Workspace instances → Custom Sections → Video URL
 ### Completed
 - One account → multiple family profiles with create/edit/delete, avatars, child flag.
 - PIN protection (SHA-256), owner-only profile creation, owner-profile deletion guard.
-- 5 master workspaces with default categories, activation, deactivation, reordering.
-- Custom sections: create, rename, icons, descriptions, tags, reorder, delete.
+- **Category navigation as the single workspace**: a rail of 17 built-in subject categories, each with subcategories + related topics; expand a category to browse its subcategories/topics; per-profile **custom categories** (add/remove category, subcategory, topic) merge with the built-ins. No workspace switching.
+- Custom sections: create, rename, icons, descriptions, tags, reorder, delete (profile-level).
 - Custom video URL management: add, metadata parsing (YouTube/Vimeo/Dailymotion + generic), dedup, embed preview, external fallback, delete.
 - **Native video uploads**: plus-icon Upload dialog to browse local files/folders, capture heading/description/hashtags + optional SRT; videos stored client-side (IndexedDB binary + localStorage metadata); a dedicated **My Videos** tab with a full custom player (play/pause, 10s skip, speed, volume, timeline, SRT subtitles, views, likes, comments). Channel + upload time auto-stored.
 - **Pluggable video storage (no server)**: uploaded videos are stored through a provider abstraction — **Local** (IndexedDB, default), **Telegram (bot)**, **Telegram (MTProto)** — the Teledisco-style user-account cloud, private channel, 2 GB/file, unlimited total — and **WebDAV** cloud drive — chosen and configured per profile from the **Storage** dialog. The MTProto provider logs in with the user's own Telegram (QR or phone/2FA, `apiId`/`apiHash`) and stores files as messages; the "1 PB" Teledisco shows is a virtual WebDAV total, the real unlimited storage is the user's Telegram via MTProto. Videos stay active and playable in-app regardless of backend; the registry is extensible for more backends.
-- Workspace-driven dashboards: feed filters, platform priorities, AI persona per workspace.
+- Category-driven browse views: per-category context header, sort chips, recommended platforms, feed, custom sections, saved, recommendations.
 - Shared library: save/unsave, collections, playlists, notes, bookmarks, watch history, search history, followed platforms, heuristic recommendations.
 - **Universal search in the main page**: search lives in the main page (no popup), searches all
   platforms, and shows results inline. Results are paginated — **48 per page**, with the first row
@@ -139,8 +146,8 @@ Account → Profiles[] → Workspace instances → Custom Sections → Video URL
   arrows to move between videos within the current provider** and **left/right arrows to switch
   between providers** (on-screen buttons + keyboard shortcuts), with a provider selector and a
   clickable queue of the current provider's shorts.
-- AI-assisted customization: default suggestions + natural-language prompt → reviewed actions.
-- Adult Mode: Entertainment-only, multi-step, PIN-gated, backend-enforced, deactivatable.
+- AI-assisted customization: default suggestions + natural-language prompt → reviewed actions, driven by a **single global AI assistant persona**.
+- Adult Mode: **global, profile-scoped**, multi-step, PIN-gated (DOB 18+), deactivatable; not tied to any workspace or category.
 - **Per-profile provider API keys**: a dedicated section under each profile stores its
   own API keys (one field per required env var per provider, e.g. `YOUTUBE_API_KEY`,
   `REDDIT_CLIENT_ID`/`REDDIT_CLIENT_SECRET`) and controls **provider accessibility**
@@ -149,7 +156,7 @@ Account → Profiles[] → Workspace instances → Custom Sections → Video URL
   leak across profiles or concurrent requests. **Child profiles are blocked** from
   managing keys or changing provider access (enforced in the store). The feed/search
   endpoints apply the profile's keys and only run its enabled providers.
-- Context-aware sidebar combining workspace context with the regions/platform directory.
+- Context-aware sidebar showing the regions/platform directory.
 - **Atlas Discovery Agent**: an in-app agent (**"Atlas"**) that searches for **new
   video-platform websites** in **both Normal Mode and Adult Mode, across all
   categories**. It searches through **all relevant search engines, personalised per
@@ -169,15 +176,15 @@ Account → Profiles[] → Workspace instances → Custom Sections → Video URL
   `components/discovery-agent-panel.tsx`.)
 - Every visible control performs its function (no decorative buttons — the old decorative bell/user were replaced with functional switchers).
 
-- **Separate Adult Mode (same framework)**: a gated area distinct from the workspace-level
-  Adult Mode. Enabled with a **date of birth confirming 18+** and a **separate 4–8 digit
-  PIN**; locks for 5 minutes after 5 wrong attempts; each unlock lasts 30 minutes, with
-  "Lock now" and "Turn off" (which keeps the saved PIN + DOB so you can re-enable with the
-  PIN only) and "Delete data" (fully wipes). Only **eligible (non-child) profiles** can
-  enable/use it.
+- **Global Adult Mode (same framework)**: a gated area, **profile-scoped and global**
+  (no workspace/category tie). Enabled with a **date of birth confirming 18+** and a
+  **separate 4–8 digit PIN**; locks for 5 minutes after 5 wrong attempts; each unlock
+  lasts 30 minutes, with "Lock now" and "Turn off" (which keeps the saved PIN + DOB so
+  you can re-enable with the PIN only) and "Delete data" (fully wipes). Only
+  **eligible (non-child) profiles** can enable/use it.
   **When enabled and unlocked, Adult Mode runs inside the normal OmniVid shell** — same
   sidebar, top bar, tab bar, feed grid, search, and player — serving **adult content**
-  through `/api/adult/*`. The tabs are **Workspace, Feed, Platforms, My Videos** (the
+  through `/api/adult/*`. The tabs are **Browse, Feed, Platforms, My Videos** (the
   familiar framework, easy to learn); only the **content sources and adult category
   taggings** differ. The adult **site list** in `lib/adult-sites.ts` is populated with 98
   curated sites (each entry declares its category); sites open on their own websites and
@@ -191,7 +198,7 @@ Account → Profiles[] → Workspace instances → Custom Sections → Video URL
 ### Partial / awaiting real integration
 - **Persistence**: implemented as localStorage. There is no backend database in this
   project. The store is structured to mirror the required database separation
-  (account/profile/workspaces/categories/sections/platform-directory/videos/libraries/
+  (account/profiles/categories/sections/platform-directory/videos/libraries/
   collections/playlists/notes/bookmarks/watch-history/AI-configs/adult-permissions) and
   can be swapped for a real backend later. Profile restrictions are enforced in the
   centralized store module (not just hidden UI), but for true cross-device/backend
@@ -225,15 +232,17 @@ Account → Profiles[] → Workspace instances → Custom Sections → Video URL
 - In-page universal search and the built-in video player (direct/uploaded + embeddable + provider fallback).
 
 ## Tests
-- `test/omnvid-logic.test.mjs` — 78 functional tests covering workspace definitions,
-  account/profiles, PIN, workspace activation/reorder, sections, video URLs, categories,
-  Adult Mode enforcement, library, recommendations, AI customization, **per-profile API
-  keys + child enforcement**, the **env-override** injection, and the **built-in player's
-  playback-mode logic** (direct-video detection, MIME mapping, embed resolution).
-- Run with `pnpm test`. **Result: 78 passed, 0 failed.**
+- `test/omnvid-logic.test.mjs` — 87 functional tests covering category navigation
+  (17 built-in categories, subcategories/topics, lookups, per-profile custom categories),
+  account/profiles, PIN, **profile-level sections**, video URLs, categories, **global
+  Adult Mode**, **workspace → profile-level migration**, library, recommendations,
+  **global AI customization**, **per-profile API keys + child enforcement**, the
+  **env-override** injection, and the **built-in player's playback-mode logic**
+  (direct-video detection, MIME mapping, embed resolution).
+- Run with `pnpm test`. **Result: 87 passed, 0 failed.**
 - `./node_modules/.bin/tsc --noEmit` — clean.
-- Dev server (`pnpm dev`) — `GET /` → 200; rendered HTML contains the workspace
-  dashboard, categories, recommended platforms, library, family, and regions.
+- Dev server (`pnpm dev`) — `GET /` → 200; rendered HTML contains the category
+  navigation, categories, recommended platforms, library, family, and regions.
 
 ## Limitations & remaining work
 - **No real backend/DB**: persistence is localStorage. A backend (e.g. Postgres +
@@ -253,7 +262,7 @@ Account → Profiles[] → Workspace instances → Custom Sections → Video URL
 
 ## Verification
 - TypeScript: clean.
-- Logic tests: 50/50 pass.
-- Dev server: renders all new UI (in-page search, built-in player); backend APIs respond.
+- Logic tests: 87/87 pass.
+- Dev server: renders all new UI (category navigation, in-page search, built-in player); backend APIs respond.
 - Production build: blocked only by the sandbox Google-Fonts egress restriction
   (pre-existing, environment-specific).

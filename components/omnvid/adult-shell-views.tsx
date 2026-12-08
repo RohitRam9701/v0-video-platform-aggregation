@@ -47,7 +47,6 @@ import {
   type AdultSite,
 } from "@/lib/adult-sites";
 import type { FeedFilter, MediaItem } from "@/lib/aggregator/types";
-import { WORKSPACES } from "@/lib/workspaces";
 import { VideoCard } from "@/components/video-card";
 import { VideoPlayer } from "@/components/video-player";
 import { VideoActionsMenu } from "@/components/omnvid/video-actions-menu";
@@ -328,8 +327,7 @@ function SiteCard({ site, query }: { site: AdultSite; query: string }) {
 /* -------------------------------- Workspace tab ------------------------------ */
 
 export function AdultWorkspaceTab() {
-  const { activeProfile, activeWorkspace, refresh } = useOmnvid();
-  const def = WORKSPACES[activeWorkspace];
+  const { activeProfile, refresh } = useOmnvid();
 
   const [sort, setSort] = useState<FeedFilter>("trending");
   const [category, setCategory] = useState("all");
@@ -360,15 +358,17 @@ export function AdultWorkspaceTab() {
           <div className="flex items-center gap-2">
             <span
               className="size-2.5 rounded-full"
-              style={{ backgroundColor: def.color }}
+              style={{ backgroundColor: "#ec4899" }}
               aria-hidden="true"
             />
-            <h2 className="text-xl font-bold text-foreground">{def.name}</h2>
+            <h2 className="text-xl font-bold text-foreground">Adult Mode</h2>
             <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary">
               <ShieldCheck className="size-3" /> Adult Mode
             </span>
           </div>
-          <p className="max-w-2xl text-sm text-muted-foreground">{def.description}</p>
+          <p className="max-w-2xl text-sm text-muted-foreground">
+            A dedicated, profile-scoped adult content directory across the whole app.
+          </p>
         </div>
       </div>
 
@@ -403,7 +403,7 @@ export function AdultWorkspaceTab() {
       {/* Feed */}
       <section className="flex flex-col gap-3">
         <div className="flex items-center justify-between">
-          <h3 className="text-sm font-semibold">{def.shortName} feed</h3>
+          <h3 className="text-sm font-semibold">Adult feed</h3>
           {feed.isLoading && <span className="text-xs text-muted-foreground">Loading…</span>}
         </div>
         {feed.error && (

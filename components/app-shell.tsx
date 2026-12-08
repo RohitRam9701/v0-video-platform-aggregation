@@ -7,8 +7,8 @@ import {
   Globe,
   LayoutGrid,
   Radio,
-  ShieldCheck,
   Satellite,
+  ShieldCheck,
   Tv,
   Upload,
   type LucideProps,
@@ -23,9 +23,9 @@ import { LiveSection } from "@/components/live-section";
 import { SourcesPanel } from "@/components/sources-panel";
 import { ApiConfigPanel } from "@/components/api-config-panel";
 import { TopBar } from "@/components/top-bar";
-import { WorkspaceDashboard } from "@/components/omnvid/workspace-dashboard";
+import { CategoryBrowseView } from "@/components/omnvid/category-browse";
 import { LibraryPanel } from "@/components/omnvid/library-panel";
-import { WorkspaceSettingsDialog } from "@/components/omnvid/workspace-settings-dialog";
+import { SectionsDialog } from "@/components/omnvid/sections-dialog";
 import { AiCustomizeDialog } from "@/components/omnvid/ai-customize-dialog";
 import { AdultModeDialog } from "@/components/omnvid/adult-mode-dialog";
 import { ProfileManagerDialog } from "@/components/omnvid/profile-manager-dialog";
@@ -59,11 +59,11 @@ interface TabDef {
 }
 
 const TABS: TabDef[] = [
-  { value: "workspace", label: "Workspace", icon: LayoutGrid },
+  { value: "browse", label: "Browse", icon: LayoutGrid },
   { value: "feed", label: "Feed", icon: Flame },
   { value: "shorts", label: "Shorts", icon: Flame },
   { value: "live", label: "Live", icon: Radio },
-  { value: "browse", label: "Platforms", icon: Tv },
+  { value: "platforms", label: "Platforms", icon: Tv },
   { value: "sources", label: "API sources", icon: Database },
   { value: "discover", label: "Discover", icon: Satellite },
   { value: "my-videos", label: "My Videos", icon: Upload },
@@ -109,13 +109,13 @@ function TabBar({
 export function AppShell() {
   const { activeProfile } = useOmnvid();
   const [sidebarOpen, setSidebarOpen] = useState(true);
-  const [activeTab, setActiveTab] = useState("workspace");
+  const [activeTab, setActiveTab] = useState("browse");
   const [country, setCountry] = useState<string>(DEFAULT_COUNTRY);
   const [browsePlatform, setBrowsePlatform] = useState<Platform | null>(null);
   const [searchMode, setSearchMode] = useState(false);
   const [apiConfigOpen, setApiConfigOpen] = useState(false);
   const [libraryOpen, setLibraryOpen] = useState(false);
-  const [workspaceSettingsOpen, setWorkspaceSettingsOpen] = useState(false);
+  const [sectionsOpen, setSectionsOpen] = useState(false);
   const [aiOpen, setAiOpen] = useState(false);
   const [adultOpen, setAdultOpen] = useState(false);
   const [profileManagerOpen, setProfileManagerOpen] = useState(false);
@@ -172,11 +172,11 @@ export function AppShell() {
   }, []);
 
   // Tabs shown when Adult Mode is unlocked — the familiar framework, but
-  // serving adult content (workspace / feed / platforms / my videos).
+  // serving adult content (browse / feed / platforms / my videos).
   const ADULT_TABS: TabDef[] = [
-    { value: "workspace", label: "Workspace", icon: LayoutGrid },
+    { value: "browse", label: "Browse", icon: LayoutGrid },
     { value: "feed", label: "Feed", icon: Flame },
-    { value: "browse", label: "Platforms", icon: Tv },
+    { value: "platforms", label: "Platforms", icon: Tv },
     { value: "discover", label: "Discover", icon: Satellite },
     { value: "my-videos", label: "My Videos", icon: Upload },
   ];
@@ -191,11 +191,11 @@ export function AppShell() {
     return list;
   }, [activeProfile.isChild]);
 
-  // In Adult Mode (unlocked), use the adult tab set and reset to the workspace tab.
+  // In Adult Mode (unlocked), use the adult tab set and reset to the browse tab.
   useEffect(() => {
     if (adultActive && adultUnlocked) {
       if (!ADULT_TABS.some((t) => t.value === activeTab)) {
-        setActiveTab("workspace");
+        setActiveTab("browse");
       }
     }
   }, [adultActive, adultUnlocked, activeTab]);
@@ -233,7 +233,7 @@ export function AppShell() {
           onOpenApiConfig={() => setApiConfigOpen(true)}
           sidebarOpen={sidebarOpen}
           onOpenLibrary={() => setLibraryOpen(true)}
-          onOpenWorkspaceSettings={() => setWorkspaceSettingsOpen(true)}
+          onOpenSections={() => setSectionsOpen(true)}
           onOpenAi={() => setAiOpen(true)}
           onOpenAdult={() => setAdultOpen(true)}
           onOpenProfileManager={() => setProfileManagerOpen(true)}
@@ -261,7 +261,7 @@ export function AppShell() {
           />
 
           <div className="ml-auto flex items-center gap-3">
-            {!(adultActive && adultUnlocked) && browsePlatform && !searchMode && activeTab === "browse" && (
+            {!(adultActive && adultUnlocked) && browsePlatform && !searchMode && activeTab === "platforms" && (
               <span className="flex items-center gap-2 text-sm font-medium text-foreground">
                 <span
                   className="size-2 rounded-full"
@@ -290,20 +290,20 @@ export function AppShell() {
           </div>
         ) : (
           <Tabs
-            value={adultActive && adultUnlocked && !ADULT_TABS.some((t) => t.value === activeTab) ? "workspace" : activeTab}
+            value={adultActive && adultUnlocked && !ADULT_TABS.some((t) => t.value === activeTab) ? "browse" : activeTab}
             onValueChange={setActiveTab}
             className="flex flex-1 flex-col overflow-hidden"
           >
             {adultActive && adultUnlocked ? (
               <>
                 {/* Adult Mode: same framework, adult sources + adult categories */}
-                <TabsContent value="workspace" className="flex-1 overflow-auto">
+                <TabsContent value="browse" className="flex-1 overflow-auto">
                   <AdultWorkspaceTab />
                 </TabsContent>
                 <TabsContent value="feed" className="flex-1 overflow-auto">
                   <AdultFeedTab />
                 </TabsContent>
-                <TabsContent value="browse" className="flex-1 overflow-hidden">
+                <TabsContent value="platforms" className="flex-1 overflow-hidden">
                   <AdultPlatformsTab />
                 </TabsContent>
                 <TabsContent value="discover" className="flex-1 overflow-hidden">
@@ -315,8 +315,8 @@ export function AppShell() {
               </>
             ) : (
               <>
-                <TabsContent value="workspace" className="flex-1 overflow-auto">
-                  <WorkspaceDashboard onOpenAi={() => setAiOpen(true)} />
+                <TabsContent value="browse" className="flex-1 overflow-auto">
+                  <CategoryBrowseView onOpenAi={() => setAiOpen(true)} />
                 </TabsContent>
                 <TabsContent value="feed" className="flex-1 overflow-auto">
                   <MainFeed country={country} onBrowsePlatform={handleSelectPlatform} />
@@ -327,7 +327,7 @@ export function AppShell() {
                 <TabsContent value="live" className="flex-1 overflow-auto">
                   <LiveSection country={country} />
                 </TabsContent>
-                <TabsContent value="browse" className="flex-1 overflow-hidden">
+                <TabsContent value="platforms" className="flex-1 overflow-hidden">
                   <PlatformBrowser
                     platform={browsePlatform}
                     onSelectPlatform={handleSelectPlatform}
@@ -356,10 +356,7 @@ export function AppShell() {
 
       <ApiConfigPanel open={apiConfigOpen} onOpenChange={setApiConfigOpen} />
       <LibraryPanel open={libraryOpen} onOpenChange={setLibraryOpen} />
-      <WorkspaceSettingsDialog
-        open={workspaceSettingsOpen}
-        onOpenChange={setWorkspaceSettingsOpen}
-      />
+      <SectionsDialog open={sectionsOpen} onOpenChange={setSectionsOpen} />
       <AiCustomizeDialog open={aiOpen} onOpenChange={setAiOpen} />
       <AdultModeDialog open={adultOpen} onOpenChange={setAdultOpen} />
       <ProfileManagerDialog

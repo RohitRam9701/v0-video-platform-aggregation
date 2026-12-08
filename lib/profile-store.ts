@@ -1,17 +1,19 @@
 /**
- * OmniVid account, family profile, workspace and permission store.
+ * OmniVid account, family profile and permission store.
  *
  * Architecture:
- *   Account → Profile[] → Workspace instances → custom sections
+ *   Account → Profile[] → custom sections (profile-level)
  *
  * There is no backend database in this project yet, so persistence is
  * localStorage. All permission enforcement lives in this module: every
  * mutation and read passes through these functions, so UI cannot bypass
  * restrictions. The structure mirrors the required database layout and
  * can be swapped for a real backend later.
+ *
+ * The former 5-workspace system has been removed: browsing is done through
+ * the category navigation (see lib/categories.ts), and Adult Mode is a single
+ * global, profile-scoped toggle (see lib/adult-mode.ts).
  */
-
-import { isWorkspaceId, WORKSPACE_ORDER, type WorkspaceId } from "@/lib/workspaces";
 
 export interface CustomSection {
   id: string;
@@ -19,6 +21,7 @@ export interface CustomSection {
   icon: string;
   description?: string;
   tags: string[];
+  /** Category/topic ids this section relates to (see lib/categories.ts). */
   categoryIds: string[];
   /** Custom video URLs attached to this section. */
   videoUrls: StoredVideoUrl[];
@@ -36,17 +39,6 @@ export interface StoredVideoUrl {
   tags: string[];
 }
 
-export interface ProfileWorkspaceConfig {
-  /** Which of the five predefined workspaces are activated. */
-  activated: WorkspaceId[];
-  /** Profile-specific category selections per workspace. */
-  categories: Record<WorkspaceId, string[]>;
-  /** Custom sections per workspace. */
-  sections: Record<WorkspaceId, CustomSection[]>;
-  /** Whether Adult Mode is active for entertainment (only if allowed). */
-  adultModeEnabled: boolean;
-}
-
 export interface ProfileApiConfig {
   /** Env-var name -> credential value (e.g. "YOUTUBE_API_KEY" -> "..."). */
   keys: Record<string, string>;
@@ -61,7 +53,8 @@ export interface Profile {
   isChild: boolean;
   /** PIN hash (sha-256 hex) or null. */
   pinHash: string | null;
-  workspaces: ProfileWorkspaceConfig;
+  /** Profile-level custom sections (organize saved videos and custom URLs). */
+  sections: CustomSection[];
   /** Per-profile video-provider API keys and provider accessibility. */
   api: ProfileApiConfig;
   /** Per-profile preferences. */
@@ -78,32 +71,13 @@ export interface Account {
 
 const STORAGE_KEY = "omnvid.account.v1";
 
-function emptyWorkspaceConfig(): ProfileWorkspaceConfig {
-  const sections: Record<WorkspaceId, CustomSection[]> = {
-    education: [],
-    professional: [],
-    entertainment: [],
-    "gaming-sports": [],
-    general: [],
-  };
-  const categories: Record<WorkspaceId, string[]> = {
-    education: [],
-    professional: [],
-    entertainment: [],
-    "gaming-sports": [],
-    general: [],
-  };
-  return {
-    activated: [...WORKSPACE_ORDER],
-    categories,
-    sections,
-    adultModeEnabled: false,
-  };
-}
-
 /** Default provider API-key config: no keys, all providers accessible. */
 function defaultApiConfig(): ProfileApiConfig {
   return { keys: {}, enabledProviders: [] };
+}
+
+function emptySections(): CustomSection[] {
+  return [];
 }
 
 function uid(prefix: string): string {
@@ -118,6 +92,30 @@ async function sha256Hex(input: string): Promise<string> {
     .join("");
 }
 
+/**
+ * Migrate a profile created under the old workspace model to the new
+ * profile-level model: flatten the per-workspace custom sections into a single
+ * profile-level sections list (preserving saved custom video URLs), and drop
+ * the workspace configuration. Adult Mode moves to the separate global store
+ * (lib/adult-mode.ts).
+ */
+function migrateProfile(profile: Profile): Profile {
+  const legacy = (profile as unknown as { workspaces?: { sections?: Record<string, CustomSection[]> } })
+    .workspaces;
+  if (!legacy?.sections) return profile;
+
+  const sections: CustomSection[] = [];
+  let order = 0;
+  for (const workspaceSections of Object.values(legacy.sections)) {
+    for (const section of workspaceSections) {
+      sections.push({ ...section, order: order++ });
+    }
+  }
+  const migrated = { ...profile, sections };
+  delete (migrated as unknown as { workspaces?: unknown }).workspaces;
+  return migrated;
+}
+
 function load(): Account {
   if (typeof window === "undefined") return seedAccount();
   try {
@@ -129,11 +127,16 @@ function load(): Account {
     }
     const parsed = JSON.parse(raw) as Account;
     if (!parsed.profiles?.length) return seedAccount();
-    // Normalize profiles created before the API-key config existed.
+    // Normalize profiles: API-key config + workspace → profile-level migration.
     for (const profile of parsed.profiles) {
       if (!profile.api) profile.api = defaultApiConfig();
       if (!profile.api.keys) profile.api.keys = {};
       if (!profile.api.enabledProviders) profile.api.enabledProviders = [];
+      if (!profile.sections) profile.sections = emptySections();
+      Object.assign(profile, migrateProfile(profile));
+      // Object.assign does not delete absent keys, so explicitly drop the
+      // legacy workspaces field after migration.
+      delete (profile as unknown as { workspaces?: unknown }).workspaces;
     }
     return parsed;
   } catch {
@@ -153,7 +156,7 @@ function seedAccount(): Account {
     avatar: "👤",
     isChild: false,
     pinHash: null,
-    workspaces: emptyWorkspaceConfig(),
+    sections: emptySections(),
     api: defaultApiConfig(),
     language: "en",
     createdAt: new Date().toISOString(),
@@ -173,7 +176,7 @@ export function getAccount(): Account {
   return load();
 }
 
-/** List profiles with their workspace configuration. */
+/** List profiles. */
 export function listProfiles(): Profile[] {
   return load().profiles;
 }
@@ -211,7 +214,7 @@ export async function createProfile(
     avatar: input.avatar || "👤",
     isChild: Boolean(input.isChild),
     pinHash: input.pin ? await sha256Hex(input.pin) : null,
-    workspaces: emptyWorkspaceConfig(),
+    sections: emptySections(),
     api: defaultApiConfig(),
     language: "en",
     createdAt: new Date().toISOString(),
@@ -252,71 +255,21 @@ export function deleteProfile(profileId: string): void {
   save(account);
 }
 
-/** Is this workspace activated for the profile? */
-export function isWorkspaceActivated(profile: Profile, workspaceId: WorkspaceId): boolean {
-  return profile.workspaces.activated.includes(workspaceId);
-}
-
-/**
- * Toggle workspace activation. Child profiles can never activate
- * workspaces marked as restricted by the owner (currently: Adult Mode
- * workspace behaviour). Enforced centrally here.
- */
-export function setWorkspaceActivated(
-  profileId: string,
-  workspaceId: string,
-  activated: boolean,
-): void {
-  if (!isWorkspaceId(workspaceId)) throw new Error("Unknown workspace.");
-  const account = load();
-  const profile = account.profiles.find((p) => p.id === profileId);
-  if (!profile) throw new Error("Profile not found.");
-  const set = new Set(profile.workspaces.activated);
-  if (activated) set.add(workspaceId as WorkspaceId);
-  else set.delete(workspaceId as WorkspaceId);
-  profile.workspaces.activated = [...set];
-  save(account);
-}
-
-/**
- * Reorder workspaces for the profile.
- */
-export function reorderWorkspaces(profileId: string, order: WorkspaceId[]): void {
-  const account = load();
-  const profile = account.profiles.find((p) => p.id === profileId);
-  if (!profile) throw new Error("Profile not found.");
-  profile.workspaces.activated = order.filter((id) =>
-    profile.workspaces.activated.includes(id),
-  );
-  save(account);
-}
-
-/** Reset workspace customization for a profile back to defaults. */
-export function resetWorkspaceCustomization(profileId: string): void {
-  const account = load();
-  const profile = account.profiles.find((p) => p.id === profileId);
-  if (!profile) throw new Error("Profile not found.");
-  profile.workspaces = emptyWorkspaceConfig();
-  save(account);
-}
-
 /* ------------------------------- Custom sections ------------------------------- */
 
-export function listSections(profileId: string, workspaceId: WorkspaceId): CustomSection[] {
+export function listSections(profileId: string): CustomSection[] {
   const profile = getProfile(profileId);
   if (!profile) return [];
-  return [...profile.workspaces.sections[workspaceId]].sort((a, b) => a.order - b.order);
+  return [...profile.sections].sort((a, b) => a.order - b.order);
 }
 
 export function createSection(
   profileId: string,
-  workspaceId: WorkspaceId,
   input: { name: string; icon?: string; description?: string; tags?: string[]; categoryIds?: string[] },
 ): CustomSection {
   const account = load();
   const profile = account.profiles.find((p) => p.id === profileId);
   if (!profile) throw new Error("Profile not found.");
-  const sections = profile.workspaces.sections[workspaceId];
   const section: CustomSection = {
     id: uid("sec"),
     name: input.name.trim() || "New Section",
@@ -325,49 +278,41 @@ export function createSection(
     tags: input.tags ?? [],
     categoryIds: input.categoryIds ?? [],
     videoUrls: [],
-    order: sections.length,
+    order: profile.sections.length,
   };
-  sections.push(section);
+  profile.sections.push(section);
   save(account);
   return section;
 }
 
 export function updateSection(
   profileId: string,
-  workspaceId: WorkspaceId,
   sectionId: string,
   patch: Partial<Pick<CustomSection, "name" | "icon" | "description" | "tags" | "categoryIds">>,
 ): void {
   const account = load();
   const profile = account.profiles.find((p) => p.id === profileId);
   if (!profile) throw new Error("Profile not found.");
-  const section = profile.workspaces.sections[workspaceId].find((s) => s.id === sectionId);
+  const section = profile.sections.find((s) => s.id === sectionId);
   if (!section) throw new Error("Section not found.");
   Object.assign(section, patch);
   save(account);
 }
 
-export function deleteSection(profileId: string, workspaceId: WorkspaceId, sectionId: string): void {
+export function deleteSection(profileId: string, sectionId: string): void {
   const account = load();
   const profile = account.profiles.find((p) => p.id === profileId);
   if (!profile) throw new Error("Profile not found.");
-  profile.workspaces.sections[workspaceId] = profile.workspaces.sections[workspaceId].filter(
-    (s) => s.id !== sectionId,
-  );
+  profile.sections = profile.sections.filter((s) => s.id !== sectionId);
   save(account);
 }
 
-export function reorderSections(
-  profileId: string,
-  workspaceId: WorkspaceId,
-  orderedIds: string[],
-): void {
+export function reorderSections(profileId: string, orderedIds: string[]): void {
   const account = load();
   const profile = account.profiles.find((p) => p.id === profileId);
   if (!profile) throw new Error("Profile not found.");
-  const sections = profile.workspaces.sections[workspaceId];
   orderedIds.forEach((id, index) => {
-    const section = sections.find((s) => s.id === id);
+    const section = profile.sections.find((s) => s.id === id);
     if (section) section.order = index;
   });
   save(account);
@@ -377,14 +322,13 @@ export function reorderSections(
 
 export function addVideoUrl(
   profileId: string,
-  workspaceId: WorkspaceId,
   sectionId: string,
   input: Omit<StoredVideoUrl, "id">,
 ): StoredVideoUrl {
   const account = load();
   const profile = account.profiles.find((p) => p.id === profileId);
   if (!profile) throw new Error("Profile not found.");
-  const section = profile.workspaces.sections[workspaceId].find((s) => s.id === sectionId);
+  const section = profile.sections.find((s) => s.id === sectionId);
   if (!section) throw new Error("Section not found.");
   // Duplicate detection on URL.
   if (section.videoUrls.some((v) => v.url === input.url)) {
@@ -398,78 +342,25 @@ export function addVideoUrl(
 
 export function deleteVideoUrl(
   profileId: string,
-  workspaceId: WorkspaceId,
   sectionId: string,
   videoId: string,
 ): void {
   const account = load();
   const profile = account.profiles.find((p) => p.id === profileId);
   if (!profile) throw new Error("Profile not found.");
-  const section = profile.workspaces.sections[workspaceId].find((s) => s.id === sectionId);
+  const section = profile.sections.find((s) => s.id === sectionId);
   if (!section) return;
   section.videoUrls = section.videoUrls.filter((v) => v.id !== videoId);
   save(account);
 }
 
 /* --------------------------------- Adult Mode -------------------------------- */
-
-/**
- * Adult Mode is only permitted inside the Entertainment workspace, and
- * never for child or otherwise restricted profiles. Activation requires
- * an explicit multi-step confirmation and a correct PIN.
+/*
+ * Adult Mode is a single global, profile-scoped toggle handled entirely by
+ * lib/adult-mode.ts (PIN + DOB 18+, lockout, lock/turn-off). It is no longer
+ * tied to any workspace or category. Eligibility is simply "non-child
+ * profile" — see isAdultEligible in lib/adult-mode.ts.
  */
-export function canAdultMode(profile: Profile, workspaceId: WorkspaceId): boolean {
-  if (profile.isChild) return false;
-  if (workspaceId !== "entertainment") return false;
-  return true;
-}
-
-export async function activateAdultMode(
-  profileId: string,
-  workspaceId: WorkspaceId,
-  pin: string,
-): Promise<void> {
-  const account = load();
-  const profile = account.profiles.find((p) => p.id === profileId);
-  if (!profile) throw new Error("Profile not found.");
-  if (!canAdultMode(profile, workspaceId)) {
-    throw new Error("Adult Mode is not allowed for this profile or workspace.");
-  }
-  if (!profile.pinHash || !(await verifyProfilePin(profileId, pin))) {
-    throw new Error("PIN verification failed.");
-  }
-  if (workspaceId !== "entertainment") {
-    throw new Error("Adult Mode is only available in the Entertainment workspace.");
-  }
-  profile.workspaces.adultModeEnabled = true;
-  save(account);
-}
-
-export function deactivateAdultMode(profileId: string): void {
-  const account = load();
-  const profile = account.profiles.find((p) => p.id === profileId);
-  if (!profile) throw new Error("Profile not found.");
-  profile.workspaces.adultModeEnabled = false;
-  save(account);
-}
-
-export function isAdultModeEnabled(profile: Profile): boolean {
-  return profile.workspaces.adultModeEnabled;
-}
-
-/* ------------------------------ Category selection --------------------------- */
-
-export function setWorkspaceCategories(
-  profileId: string,
-  workspaceId: WorkspaceId,
-  categoryIds: string[],
-): void {
-  const account = load();
-  const profile = account.profiles.find((p) => p.id === profileId);
-  if (!profile) throw new Error("Profile not found.");
-  profile.workspaces.categories[workspaceId] = categoryIds;
-  save(account);
-}
 
 /* ------------------------------ Provider API keys ------------------------------ */
 

@@ -18,14 +18,10 @@ import {
   applySuggestion,
   generateFromPrompt,
   suggestCustomizations,
+  GLOBAL_AI_PERSONA,
   type CustomizeSuggestion,
 } from "@/lib/ai-customize";
-import {
-  createSection,
-  resetWorkspaceCustomization,
-  setWorkspaceCategories,
-} from "@/lib/profile-store";
-import { WORKSPACES } from "@/lib/workspaces";
+import { createSection, deleteSection } from "@/lib/profile-store";
 
 export function AiCustomizeDialog({
   open,
@@ -34,19 +30,17 @@ export function AiCustomizeDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
-  const { activeProfile, activeWorkspace, refresh } = useOmnvid();
-  const def = WORKSPACES[activeWorkspace];
+  const { activeProfile, refresh } = useOmnvid();
   const [prompt, setPrompt] = useState("");
   const [suggestions, setSuggestions] = useState<CustomizeSuggestion[]>([]);
   const [applied, setApplied] = useState<string[]>([]);
   const [searchTerms, setSearchTerms] = useState("");
 
   const buildSuggestions = (text: string): CustomizeSuggestion[] => {
-    const base = suggestCustomizations(activeProfile, activeWorkspace);
     if (text.trim()) {
-      return generateFromPrompt(activeProfile, activeWorkspace, text);
+      return generateFromPrompt(activeProfile, text);
     }
-    return base;
+    return suggestCustomizations(activeProfile, searchTerms ? searchTerms.split(",").map((s) => s.trim()).filter(Boolean) : []);
   };
 
   const handleGenerate = () => {
@@ -61,15 +55,13 @@ export function AiCustomizeDialog({
         activeProfile.id,
         suggestion,
         async (name) => {
-          createSection(activeProfile.id, activeWorkspace, { name });
-        },
-        async (ids) => {
-          const current = activeProfile.workspaces.categories[activeWorkspace] ?? [];
-          const merged = Array.from(new Set([...current, ...ids]));
-          setWorkspaceCategories(activeProfile.id, activeWorkspace, merged);
+          createSection(activeProfile.id, { name });
         },
         async () => {
-          resetWorkspaceCustomization(activeProfile.id);
+          // Reset: remove all custom sections (built-in categories are always available).
+          for (const section of [...activeProfile.sections]) {
+            deleteSection(activeProfile.id, section.id);
+          }
         },
       );
       setApplied((prev) => [...prev, suggestion.id]);
@@ -92,22 +84,30 @@ export function AiCustomizeDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Bot className="size-5" />
-            AI Customization · {def.shortName}
+            AI Customization
           </DialogTitle>
           <DialogDescription>
-            Describe what you want in natural language. Suggestions are reviewed and applied only
-            when you confirm — nothing is applied automatically.
+            One global AI assistant for your profile. Describe what you want in natural language.
+            Suggestions are reviewed and applied only when you confirm — nothing is applied
+            automatically.
           </DialogDescription>
         </DialogHeader>
 
         <div className="flex flex-col gap-3">
+          <div className="rounded-lg border border-border bg-card/40 p-3">
+            <div className="flex items-start gap-2">
+              <Bot className="size-4 mt-0.5 shrink-0 text-muted-foreground" />
+              <p className="text-xs text-muted-foreground">{GLOBAL_AI_PERSONA}</p>
+            </div>
+          </div>
+
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="ai-prompt">Your request</Label>
             <Input
               id="ai-prompt"
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
-              placeholder={`e.g. "Add math and science categories", "create a section called React course", "reset this workspace"`}
+              placeholder={`e.g. \"create a section called React course\", \"add custom videos\", \"reset\"`}
               onKeyDown={(e) => {
                 if (e.key === "Enter") handleGenerate();
               }}
@@ -122,7 +122,7 @@ export function AiCustomizeDialog({
               variant="outline"
               onClick={() => {
                 setPrompt("");
-                setSuggestions(suggestCustomizations(activeProfile, activeWorkspace, searchTerms ? searchTerms.split(",").map(s=>s.trim()).filter(Boolean) : []));
+                setSuggestions(suggestCustomizations(activeProfile, searchTerms ? searchTerms.split(",").map(s=>s.trim()).filter(Boolean) : []));
                 setApplied([]);
               }}
             >
@@ -176,7 +176,7 @@ export function AiCustomizeDialog({
           )}
 
           <p className="text-xs text-muted-foreground">
-            Tip: the assistant is a local rule-based engine that reads your current workspace
+            Tip: the assistant is a local rule-based engine that reads your current profile
             configuration and proposes changes. It never applies anything without your confirmation.
           </p>
         </div>
