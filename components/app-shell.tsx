@@ -3,10 +3,8 @@
 import { useCallback, useEffect, useMemo, useState, type ComponentType } from "react";
 import {
   Database,
-  Flame,
   Globe,
   LayoutGrid,
-  Radio,
   Satellite,
   ShieldCheck,
   Tv,
@@ -16,10 +14,7 @@ import {
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { WorkspaceSidebar } from "@/components/omnvid/workspace-sidebar";
-import { MainFeed } from "@/components/main-feed";
-import { ShortsSection } from "@/components/shorts-section";
 import { PlatformBrowser } from "@/components/platform-browser";
-import { LiveSection } from "@/components/live-section";
 import { SourcesPanel } from "@/components/sources-panel";
 import { ApiConfigPanel } from "@/components/api-config-panel";
 import { TopBar } from "@/components/top-bar";
@@ -36,7 +31,6 @@ import { UploadVideoDialog } from "@/components/omnvid/upload-video-dialog";
 import { DiscoveryAgentPanel } from "@/components/discovery-agent-panel";
 import { AdultModePanel } from "@/components/omnvid/adult-mode-panel";
 import {
-  AdultFeedTab,
   AdultPlatformsTab,
   AdultUnlockScreen,
   AdultWorkspaceTab,
@@ -60,9 +54,6 @@ interface TabDef {
 
 const TABS: TabDef[] = [
   { value: "browse", label: "Browse", icon: LayoutGrid },
-  { value: "feed", label: "Feed", icon: Flame },
-  { value: "shorts", label: "Shorts", icon: Flame },
-  { value: "live", label: "Live", icon: Radio },
   { value: "platforms", label: "Platforms", icon: Tv },
   { value: "sources", label: "API sources", icon: Database },
   { value: "discover", label: "Discover", icon: Satellite },
@@ -172,10 +163,10 @@ export function AppShell() {
   }, []);
 
   // Tabs shown when Adult Mode is unlocked — the familiar framework, but
-  // serving adult content (browse / feed / platforms / my videos).
+  // serving adult content (browse / platforms / my videos). The feed is
+  // merged into the Browse tab, matching the normal-mode layout.
   const ADULT_TABS: TabDef[] = [
     { value: "browse", label: "Browse", icon: LayoutGrid },
-    { value: "feed", label: "Feed", icon: Flame },
     { value: "platforms", label: "Platforms", icon: Tv },
     { value: "discover", label: "Discover", icon: Satellite },
     { value: "my-videos", label: "My Videos", icon: Upload },
@@ -300,9 +291,6 @@ export function AppShell() {
                 <TabsContent value="browse" className="flex-1 overflow-auto">
                   <AdultWorkspaceTab />
                 </TabsContent>
-                <TabsContent value="feed" className="flex-1 overflow-auto">
-                  <AdultFeedTab />
-                </TabsContent>
                 <TabsContent value="platforms" className="flex-1 overflow-hidden">
                   <AdultPlatformsTab />
                 </TabsContent>
@@ -317,15 +305,6 @@ export function AppShell() {
               <>
                 <TabsContent value="browse" className="flex-1 overflow-auto">
                   <CategoryBrowseView onOpenAi={() => setAiOpen(true)} />
-                </TabsContent>
-                <TabsContent value="feed" className="flex-1 overflow-auto">
-                  <MainFeed country={country} onBrowsePlatform={handleSelectPlatform} />
-                </TabsContent>
-                <TabsContent value="shorts" className="flex-1 overflow-hidden">
-                  <ShortsSection country={country} />
-                </TabsContent>
-                <TabsContent value="live" className="flex-1 overflow-auto">
-                  <LiveSection country={country} />
                 </TabsContent>
                 <TabsContent value="platforms" className="flex-1 overflow-hidden">
                   <PlatformBrowser

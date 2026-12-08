@@ -21,10 +21,7 @@ import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import {
   addCustomCategory,
-  addCustomSubcategory,
-  addCustomTopic,
   getCategories,
-  removeCustomCategory,
   type CategorySubject,
 } from "@/lib/categories";
 import type { Profile } from "@/lib/profile-store";
@@ -49,16 +46,17 @@ export function CategoryNavigation({
   stickyRail = true,
   onRefresh,
 }: CategoryNavigationProps) {
-  const [expanded, setExpanded] = useState<string | null>(activeCategory !== "all" ? activeCategory : null);
   const [builderOpen, setBuilderOpen] = useState(false);
   const [customName, setCustomName] = useState("");
   const [customError, setCustomError] = useState("");
 
   const categories = useMemo(() => getCategories(profile.id), [profile.id]);
 
+  // Selecting a category just sets the active browse context. The category
+  // detail (subcategories + topics) is merged into the Browse header panel,
+  // so there is no separate expand panel taking up space.
   const selectCategory = (id: string) => {
     onSelectCategory(id);
-    setExpanded((current) => (current === id ? null : id));
   };
 
   const handleAddCustom = () => {
@@ -97,7 +95,6 @@ export function CategoryNavigation({
           aria-pressed={activeCategory === "all"}
           onClick={() => {
             onSelectCategory("all");
-            setExpanded(null);
           }}
           className={cn(
             "flex flex-shrink-0 items-center gap-2 rounded-lg border px-3 py-2 text-sm font-semibold transition-colors",
@@ -113,17 +110,16 @@ export function CategoryNavigation({
 
         {categories.map((category) => {
           const isActive = activeCategory === category.id;
-          const isExpanded = expanded === category.id;
           return (
             <button
               key={category.id}
               type="button"
-              aria-expanded={isExpanded}
+              aria-current={isActive ? "page" : undefined}
               onClick={() => selectCategory(category.id)}
               className={cn(
                 "flex flex-shrink-0 items-center gap-2 rounded-lg border px-3 py-2 text-sm font-semibold transition-colors",
                 vertical ? "w-full justify-start" : "",
-                isActive || isExpanded
+                isActive
                   ? "border-primary/40 bg-primary/10 text-primary"
                   : "border-transparent text-muted-foreground hover:bg-accent hover:text-foreground",
               )}
@@ -185,212 +181,7 @@ export function CategoryNavigation({
         </div>
       )}
 
-      {/* Expand panel */}
-      {expanded && (
-        <CategoryExpandPanel
-          profile={profile}
-          category={categories.find((c) => c.id === expanded)!}
-          onRefresh={onRefresh}
-          onClose={() => {
-            setExpanded(null);
-            onSelectCategory("all");
-          }}
-        />
-      )}
     </div>
-  );
-}
-
-function CategoryExpandPanel({
-  profile,
-  category,
-  onRefresh,
-  onClose,
-}: {
-  profile: Profile;
-  category: CategorySubject;
-  onRefresh?: () => void;
-  onClose: () => void;
-}) {
-  const [activeSub, setActiveSub] = useState<string | null>(null);
-  const [subName, setSubName] = useState("");
-  const [topicName, setTopicName] = useState("");
-  const [error, setError] = useState("");
-
-  const isCustom = Boolean((category as { custom?: boolean }).custom);
-  const subcategories = category.subcategories;
-
-  const handleAddSub = () => {
-    setError("");
-    try {
-      const sub = addCustomSubcategory(profile.id, category.id, subName);
-      setSubName("");
-      onRefresh?.();
-      setActiveSub(sub.id);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to add subcategory.");
-    }
-  };
-
-  const handleAddTopic = (subId: string) => {
-    setError("");
-    try {
-      addCustomTopic(profile.id, category.id, subId, topicName);
-      setTopicName("");
-      onRefresh?.();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to add topic.");
-    }
-  };
-
-  const handleRemove = () => {
-    removeCustomCategory(profile.id, category.id);
-    onRefresh?.();
-    onClose();
-  };
-
-  return (
-    <section className="mt-2 rounded-xl border border-border bg-card/40 p-3 shadow-sm">
-      <div className="mb-2 flex items-center justify-between">
-        <span className="flex items-center gap-2 text-sm font-bold">
-          <span aria-hidden="true">{category.icon}</span>
-          {category.name}
-        </span>
-        <button
-          type="button"
-          onClick={onClose}
-          className="text-muted-foreground hover:text-foreground"
-          aria-label="Close category panel"
-        >
-          <X className="size-3.5" />
-        </button>
-      </div>
-
-      {isCustom && (
-        <div className="mb-3 flex items-center justify-end">
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className="text-destructive hover:text-destructive"
-            onClick={handleRemove}
-          >
-            <X className="size-3.5" />
-            Remove category
-          </Button>
-        </div>
-      )}
-
-      {/* Subcategories */}
-      <div className="mb-3">
-        <div className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-          Subcategories
-        </div>
-        <div className="flex flex-wrap gap-1.5">
-          {subcategories.map((sub) => {
-            const isActive = activeSub === sub.id;
-            return (
-              <button
-                key={sub.id}
-                type="button"
-                aria-pressed={isActive}
-                onClick={() => setActiveSub(isActive ? null : sub.id)}
-                className={cn(
-                  "rounded-md border px-2.5 py-1 text-xs font-semibold transition-colors",
-                  isActive
-                    ? "border-primary/40 bg-primary/10 text-primary"
-                    : "border-border bg-background text-muted-foreground hover:bg-accent",
-                )}
-              >
-                {sub.name}
-              </button>
-            );
-          })}
-          {isCustom && (
-            <button
-              type="button"
-              onClick={handleAddSub}
-              className="flex items-center gap-1 rounded-md border border-dashed px-2.5 py-1 text-xs font-semibold text-primary hover:bg-accent"
-            >
-              <Plus className="size-3" />
-              Add subcategory
-            </button>
-          )}
-        </div>
-      </div>
-
-      {isCustom && subName && (
-        <div className="mb-3 flex gap-2">
-          <Input
-            value={subName}
-            onChange={(e) => setSubName(e.target.value)}
-            placeholder="Subcategory name"
-            onKeyDown={(e) => {
-              if (e.key === "Enter") handleAddSub();
-            }}
-          />
-          <Button type="button" size="sm" onClick={handleAddSub} className="shrink-0">
-            Add
-          </Button>
-        </div>
-      )}
-
-      {/* Topics */}
-      {activeSub && (
-        <div className="rounded-lg border-t border-border pt-3">
-          <div className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-            Related topics · {subcategories.find((s) => s.id === activeSub)?.name}
-          </div>
-          <div className="flex flex-wrap gap-1.5">
-            {(subcategories.find((s) => s.id === activeSub)?.topics ?? []).map((topic) => (
-              <span
-                key={topic}
-                className="rounded-md border border-border bg-background px-2 py-0.5 text-xs text-muted-foreground"
-              >
-                {topic}
-              </span>
-            ))}
-            {isCustom && (
-              <button
-                type="button"
-                onClick={() => handleAddTopic(activeSub)}
-                className="flex items-center gap-1 rounded-md border border-dashed px-2 py-0.5 text-xs font-semibold text-primary hover:bg-accent"
-              >
-                <Plus className="size-3" />
-                Add topic
-              </button>
-            )}
-          </div>
-          {isCustom && (
-            <div className="mt-2 flex gap-2">
-              <Input
-                value={topicName}
-                onChange={(e) => setTopicName(e.target.value)}
-                placeholder="Topic name"
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") handleAddTopic(activeSub);
-                }}
-              />
-              <Button
-                type="button"
-                size="sm"
-                onClick={() => handleAddTopic(activeSub)}
-                className="shrink-0"
-              >
-                Add
-              </Button>
-            </div>
-          )}
-        </div>
-      )}
-
-      {error && <p className="mt-2 text-xs text-destructive">{error}</p>}
-      {subcategories.length === 0 && !isCustom && (
-        <p className="text-xs text-muted-foreground">
-          No subcategories defined yet for this category.
-        </p>
-      )}
-    </section>
   );
 }
 
