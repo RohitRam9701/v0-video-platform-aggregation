@@ -26,7 +26,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { ProfileSwitcher } from "@/components/omnvid/profile-switcher";
-import { WorkspaceSwitcher } from "@/components/omnvid/workspace-switcher";
 
 interface TopBarProps {
   onToggleSidebar: () => void;
@@ -34,7 +33,7 @@ interface TopBarProps {
   onOpenApiConfig: () => void;
   sidebarOpen: boolean;
   onOpenLibrary: () => void;
-  onOpenWorkspaceSettings: () => void;
+  onOpenSections: () => void;
   onOpenAi: () => void;
   onOpenAdult: () => void;
   onOpenProfileManager: () => void;
@@ -52,7 +51,7 @@ export function TopBar({
   onOpenApiConfig,
   sidebarOpen,
   onOpenLibrary,
-  onOpenWorkspaceSettings,
+  onOpenSections,
   onOpenAi,
   onOpenAdult,
   onOpenProfileManager,
@@ -94,7 +93,15 @@ export function TopBar({
         </div>
 
         <div className="ml-1 hidden items-center gap-2 lg:flex">
-          <WorkspaceSwitcher onOpenSettings={onOpenWorkspaceSettings} />
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-9 gap-2 border-border/80 bg-background/50 hover:bg-accent"
+            onClick={onOpenSections}
+          >
+            <BookOpen className="size-4" />
+            <span className="text-sm font-medium">Sections</span>
+          </Button>
         </div>
       </div>
 
@@ -192,9 +199,9 @@ export function TopBar({
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-56">
-            <DropdownMenuItem onClick={onOpenWorkspaceSettings}>
+            <DropdownMenuItem onClick={onOpenSections}>
               <Settings2 className="size-4" />
-              Workspace settings
+              Custom sections
             </DropdownMenuItem>
             <DropdownMenuItem onClick={onOpenAi}>
               <Bot className="size-4" />

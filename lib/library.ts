@@ -3,7 +3,7 @@
  *
  * One library per profile — accounts share the video platform directory
  * and aggregated feeds, but saved/collection/playlist/history data is
- * per-profile and per-workspace where relevant.
+ * per-profile and per-section where relevant.
  *
  * Persistence: localStorage. Structured to mirror the required database
  * separation (library → saved / collections / playlists / notes /

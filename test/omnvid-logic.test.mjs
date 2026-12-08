@@ -1,6 +1,6 @@
-// Functional tests for the OmniVid data layer (profiles, workspaces, sections,
-// library, adult mode, AI customization). Runs under Node with strip-types and
-// an in-memory localStorage mock.
+// Functional tests for the OmniVid data layer (profiles, category navigation,
+// custom sections, library, adult mode, AI customization). Runs under Node
+// with strip-types and an in-memory localStorage mock.
 import { strict as assert } from "node:assert";
 import { register } from "node:module";
 
@@ -16,7 +16,6 @@ const localStorageMock = {
 };
 globalThis.window = { localStorage: localStorageMock };
 
-const { WORKSPACES, WORKSPACE_ORDER } = await import("@/lib/workspaces");
 const {
   getAccount,
   listProfiles,
@@ -24,20 +23,13 @@ const {
   verifyProfilePin,
   setProfilePin,
   deleteProfile,
-  setWorkspaceActivated,
-  isWorkspaceActivated,
-  reorderWorkspaces,
   createSection,
   updateSection,
   deleteSection,
   reorderSections,
+  listSections,
   addVideoUrl,
   deleteVideoUrl,
-  canAdultMode,
-  activateAdultMode,
-  deactivateAdultMode,
-  isAdultModeEnabled,
-  setWorkspaceCategories,
   canManageApiKeys,
   getProfileApiConfig,
   setProfileApiKey,
@@ -45,6 +37,17 @@ const {
   setProfileProviderEnabled,
   listProfileApiKeys,
 } = await import("@/lib/profile-store");
+const {
+  CATEGORIES,
+  getCategories,
+  getCustomCategories,
+  addCustomCategory,
+  addCustomSubcategory,
+  addCustomTopic,
+  removeCustomCategory,
+  resolveCategory,
+  categoryById,
+} = await import("@/lib/categories");
 
 const { runWithEnv, getEnv, hasEnv } = await import("@/lib/aggregator/env-override");
 const { requireEnv } = await import("@/lib/aggregator/providers/base");
@@ -139,32 +142,33 @@ async function testAsync(name, fn) {
   }
 }
 
-console.log("Workspace definitions");
-test("Exactly 5 master workspaces in canonical order", () => {
-  assert.equal(WORKSPACE_ORDER.length, 5);
-  assert.deepEqual([...WORKSPACE_ORDER].sort(), ["education", "entertainment", "general", "gaming-sports", "professional"].sort());
+console.log("Category navigation");
+test("There are 17 built-in subject categories", () => {
+  assert.equal(CATEGORIES.length, 17);
 });
-test("Each workspace has a unique id, name, icon, color and behavior", () => {
-  for (const id of WORKSPACE_ORDER) {
-    const def = WORKSPACES[id];
-    assert.ok(def.name, `${id} has a name`);
-    assert.ok(def.icon, `${id} has an icon`);
-    assert.ok(def.color, `${id} has a color`);
-    assert.ok(Array.isArray(def.categories) && def.categories.length > 0, `${id} has categories`);
-    assert.ok(Array.isArray(def.behavior.platformPriority), `${id} has platform priority`);
-    assert.ok(typeof def.behavior.aiPersona === "string", `${id} has an AI persona`);
+test("Each category has a unique id, name, icon, color and subcategories", () => {
+  for (const category of CATEGORIES) {
+    assert.ok(category.name, `${category.id} has a name`);
+    assert.ok(category.icon, `${category.id} has an icon`);
+    assert.ok(category.color, `${category.id} has a color`);
+    assert.ok(Array.isArray(category.subcategories), `${category.id} has subcategories`);
   }
 });
-test("Category ids are unique within each workspace", () => {
-  for (const id of WORKSPACE_ORDER) {
-    const ids = WORKSPACES[id].categories.map((c) => c.id);
-    assert.equal(new Set(ids).size, ids.length, `no duplicate category ids in ${id}`);
+test("Category ids are unique", () => {
+  const ids = CATEGORIES.map((c) => c.id);
+  assert.equal(new Set(ids).size, ids.length, "no duplicate category ids");
+});
+test("Every subcategory has a unique id within its category and lists topics", () => {
+  for (const category of CATEGORIES) {
+    const subIds = category.subcategories.map((s) => s.id);
+    assert.equal(new Set(subIds).size, subIds.length, `no duplicate subcategory ids in ${category.id}`);
+    for (const sub of category.subcategories) {
+      assert.ok(Array.isArray(sub.topics), `${sub.name} has topics`);
+    }
   }
 });
-test("Only Entertainment allows Adult Mode", () => {
-  for (const id of WORKSPACE_ORDER) {
-    assert.equal(WORKSPACES[id].behavior.adultModeAllowed, id === "entertainment");
-  }
+test("categoryById resolves a built-in category", () => {
+  assert.equal(categoryById("education-learning")?.name, "Education & Learning");
 });
 
 console.log("\nAccount & profiles");
@@ -215,80 +219,110 @@ await testAsync("Child profile can be deleted", async () => {
   assert.equal(listProfiles().length, before - 1);
 });
 
-console.log("\nWorkspace activation & ordering");
-test("All workspaces activated by default", () => {
-  const owner = getAccount().ownerProfileId;
-  const profile = listProfiles().find((p) => p.id === owner);
-  for (const id of WORKSPACE_ORDER) assert.ok(isWorkspaceActivated(profile, id));
-});
-test("Activate/deactivate workspace", () => {
-  const owner = getAccount().ownerProfileId;
-  setWorkspaceActivated(owner, "education", false);
-  assert.equal(isWorkspaceActivated(listProfiles().find((p) => p.id === owner), "education"), false);
-  setWorkspaceActivated(owner, "education", true);
-  assert.equal(isWorkspaceActivated(listProfiles().find((p) => p.id === owner), "education"), true);
-});
-test("Reorder workspaces preserves activation set", () => {
-  const owner = getAccount().ownerProfileId;
-  reorderWorkspaces(owner, ["general", "education", "professional", "entertainment", "gaming-sports"]);
-  const profile = listProfiles().find((p) => p.id === owner);
-  assert.deepEqual(profile.workspaces.activated, ["general", "education", "professional", "entertainment", "gaming-sports"]);
-});
-
-console.log("\nCustom sections & video URLs");
+console.log("\nCustom sections & video URLs (profile-level)");
 test("Create / update / reorder / delete sections", () => {
   const owner = getAccount().ownerProfileId;
-  const a = createSection(owner, "education", { name: "Math", icon: "Star" });
-  const b = createSection(owner, "education", { name: "Science", icon: "BookOpen" });
+  const a = createSection(owner, { name: "Math", icon: "Star" });
+  const b = createSection(owner, { name: "Science", icon: "BookOpen" });
   assert.ok(a.id && b.id);
-  updateSection(owner, "education", a.id, { description: "Math videos" });
-  reorderSections(owner, "education", [b.id, a.id]);
-  deleteSection(owner, "education", b.id);
-  const remaining = listProfiles().find((p) => p.id === owner).workspaces.sections.education;
+  updateSection(owner, a.id, { description: "Math videos" });
+  reorderSections(owner, [b.id, a.id]);
+  deleteSection(owner, b.id);
+  const remaining = listProfiles().find((p) => p.id === owner).sections;
   assert.equal(remaining.length, 1);
   assert.equal(remaining[0].id, a.id);
 });
 test("Add video URL with dedup and delete", () => {
   const owner = getAccount().ownerProfileId;
-  const section = listProfiles().find((p) => p.id === owner).workspaces.sections.education[0];
-  addVideoUrl(owner, "education", section.id, { url: "https://youtu.be/abc", title: "Intro", tags: [] });
+  const section = listSections(owner)[0];
+  addVideoUrl(owner, section.id, { url: "https://youtu.be/abc", title: "Intro", tags: [] });
   assert.throws(
-    () => addVideoUrl(owner, "education", section.id, { url: "https://youtu.be/abc", title: "Dup", tags: [] }),
+    () => addVideoUrl(owner, section.id, { url: "https://youtu.be/abc", title: "Dup", tags: [] }),
     /already in the section/i,
   );
-  const video = listProfiles().find((p) => p.id === owner).workspaces.sections.education[0].videoUrls[0];
-  deleteVideoUrl(owner, "education", section.id, video.id);
-  assert.equal(listProfiles().find((p) => p.id === owner).workspaces.sections.education[0].videoUrls.length, 0);
+  const video = listSections(owner)[0].videoUrls[0];
+  deleteVideoUrl(owner, section.id, video.id);
+  assert.equal(listSections(owner)[0].videoUrls.length, 0);
 });
 
-console.log("\nCategories");
-test("Set workspace categories", () => {
+console.log("\nCustom categories");
+test("Add custom category, subcategory and topic", () => {
   const owner = getAccount().ownerProfileId;
-  setWorkspaceCategories(owner, "entertainment", ["movies", "music"]);
-  const profile = listProfiles().find((p) => p.id === owner);
-  assert.deepEqual(profile.workspaces.categories.entertainment, ["movies", "music"]);
+  const category = addCustomCategory(owner, "My Hobbies");
+  assert.ok(category.id);
+  assert.ok(getCustomCategories(owner).some((c) => c.id === category.id));
+  const sub = addCustomSubcategory(owner, category.id, "Woodworking");
+  assert.ok(sub.id);
+  addCustomTopic(owner, category.id, sub.id, "Joinery");
+  const found = getCategories(owner).find((c) => c.id === category.id);
+  assert.ok(found?.subcategories[0].topics.includes("Joinery"));
+});
+test("Duplicate custom category name is rejected", () => {
+  const owner = getAccount().ownerProfileId;
+  assert.throws(() => addCustomCategory(owner, "Education & Learning"), /already exists/i);
+});
+test("resolveCategory finds built-in and custom categories", () => {
+  const owner = getAccount().ownerProfileId;
+  assert.ok(resolveCategory(owner, "education-learning"));
+  const custom = addCustomCategory(owner, "My Custom Subject");
+  assert.ok(resolveCategory(owner, custom.id));
+  removeCustomCategory(owner, custom.id);
+  assert.ok(!getCustomCategories(owner).some((c) => c.id === custom.id));
 });
 
-console.log("\nAdult Mode enforcement");
-test("canAdultMode: false for children and non-entertainment", () => {
+console.log("\nAdult Mode (global, profile-scoped)");
+test("Adult eligibility is non-child only (not workspace-bound)", () => {
   const owner = listProfiles().find((p) => p.name === "Alex") ?? listProfiles()[0];
-  assert.equal(canAdultMode(owner, "education"), false);
-  assert.equal(canAdultMode(owner, "entertainment"), true);
-  const child = { isChild: true };
-  assert.equal(canAdultMode(child, "entertainment"), false);
+  assert.equal(isAdultEligible(owner.id), true);
 });
-await testAsync("Activate Adult Mode requires correct PIN, Entertainment only", async () => {
+await testAsync("Enable Adult Mode requires 18+ DOB and a PIN", async () => {
   const owner = listProfiles().find((p) => p.name === "Alex") ?? listProfiles()[0];
-  await setProfilePin(owner.id, "4321");
-  // Non-entertainment workspace is rejected outright.
-  await assert.rejects(() => activateAdultMode(owner.id, "education", "4321"), /not allowed/i);
-  // Wrong PIN is rejected.
-  await assert.rejects(() => activateAdultMode(owner.id, "entertainment", "wrong"), /PIN/i);
-  // Correct PIN activates.
-  await activateAdultMode(owner.id, "entertainment", "4321");
-  assert.equal(isAdultModeEnabled(listProfiles().find((p) => p.id === owner.id)), true);
-  deactivateAdultMode(owner.id);
-  assert.equal(isAdultModeEnabled(listProfiles().find((p) => p.id === owner.id)), false);
+  // Under 18 is rejected.
+  await assert.rejects(() => enableAdultMode(owner.id, "2015-01-01", "1234"), /18/i);
+  // Bad PIN is rejected.
+  await assert.rejects(() => enableAdultMode(owner.id, "1990-01-01", "ab"), /4-8 digits/i);
+  // Valid enables.
+  await enableAdultMode(owner.id, "1990-01-01", "1234");
+  assert.equal(getAdultStatus(owner.id).enabled, true);
+  // Wrong unlock PIN is rejected.
+  await assert.rejects(() => verifyAdultPin(owner.id, "9999"), /Wrong PIN/i);
+  // Correct unlock PIN works.
+  await verifyAdultPin(owner.id, "1234");
+  assert.equal(isAdultUnlocked(owner.id), true);
+  // Disable keeps credentials.
+  disableAdultMode(owner.id);
+  assert.equal(getAdultStatus(owner.id).enabled, false);
+});
+
+console.log("\nWorkspace → profile-level migration");
+await testAsync("Legacy workspace profiles migrate to profile-level sections", async () => {
+  const owner = getAccount().ownerProfileId;
+  // Create a fresh profile, then rewrite only its record with legacy
+  // per-workspace data (simulating a pre-migration profile).
+  const fresh = await createProfile(owner, { name: "Legacy", avatar: "🦉" });
+  const account = getAccount();
+  const target = account.profiles.find((p) => p.id === fresh.id);
+  target.workspaces = {
+    activated: ["education", "entertainment"],
+    categories: { education: [], entertainment: [] },
+    sections: {
+      education: [{ id: "sec_1", name: "Math", icon: "Star", tags: [], categoryIds: [], videoUrls: [{ id: "v1", url: "https://youtu.be/a", title: "A", tags: [] }], order: 0 }],
+      entertainment: [{ id: "sec_2", name: "Movies", icon: "Clapperboard", tags: [], categoryIds: [], videoUrls: [], order: 0 }],
+    },
+    adultModeEnabled: false,
+  };
+  delete target.sections;
+  window.localStorage.setItem("omnvid.account.v1", JSON.stringify(account));
+
+  const migrated = listProfiles().find((p) => p.id === fresh.id);
+  // Workspaces field is gone.
+  assert.ok(!("workspaces" in migrated));
+  // Sections are flattened to profile-level, preserving video URLs.
+  assert.equal(migrated.sections.length, 2);
+  const math = migrated.sections.find((s) => s.name === "Math");
+  assert.ok(math);
+  assert.equal(math.videoUrls.length, 1);
+  assert.equal(math.videoUrls[0].url, "https://youtu.be/a");
 });
 
 console.log("\nLibrary");
@@ -330,20 +364,20 @@ test("Recommendations are scored and exclude saved", () => {
   assert.equal(recs[0].id, "a", "followed platform ranks first");
 });
 
-console.log("\nAI customization");
-test("Suggestions are produced and include categories/sections", () => {
+console.log("\nAI customization (global persona)");
+test("Suggestions are produced and include sections/actions", () => {
   const owner = listProfiles().find((p) => p.name === "Alex") ?? listProfiles()[0];
   const profile = listProfiles().find((p) => p.id === owner.id);
-  const suggestions = suggestCustomizations(profile, "education");
+  const suggestions = suggestCustomizations(profile);
   assert.ok(suggestions.length > 0);
   assert.ok(suggestions.some((s) => s.kind === "category" || s.kind === "section"));
 });
 test("Natural-language prompt maps to actions", () => {
   const owner = listProfiles().find((p) => p.name === "Alex") ?? listProfiles()[0];
   const profile = listProfiles().find((p) => p.id === owner.id);
-  const fromSection = generateFromPrompt(profile, "education", "create a section called Math");
+  const fromSection = generateFromPrompt(profile, "create a section called Math");
   assert.ok(fromSection.some((s) => s.kind === "section"));
-  const fromReset = generateFromPrompt(profile, "education", "reset this workspace");
+  const fromReset = generateFromPrompt(profile, "reset this profile");
   assert.ok(fromReset.some((s) => s.kind === "reset"));
 });
 
@@ -1025,6 +1059,137 @@ test("provider config is scoped per profile", () => {
   assert.deepEqual(getProviderValues(pidA, "webdav"), {});
 
   window.localStorage.removeItem("omnvid.storage.config.v1");
+});
+
+// --------- Atlas Discovery Agent ---------
+const {
+  AGENT_NAME,
+  discoverWebsites,
+  listDiscoveredSites,
+  addDiscoveredSite,
+  removeDiscoveredSite,
+  getSearchEnginesForCountry,
+  SEARCH_ENGINES,
+} = await import("@/lib/discovery-agent");
+
+await testAsync("Atlas has a name and a populated search-engine registry", async () => {
+  assert.equal(AGENT_NAME, "Atlas");
+  assert.ok(SEARCH_ENGINES.length >= 5, "should define several search engines");
+  // Includes country-specific engines.
+  const ids = SEARCH_ENGINES.map((e) => e.id);
+  assert.ok(ids.includes("google"));
+  assert.ok(ids.includes("bing"));
+  assert.ok(ids.includes("baidu"), "regional Asian engine");
+  assert.ok(ids.includes("yandex"), "regional European engine");
+});
+
+await testAsync("search engines are personalised per country", async () => {
+  const cnEngines = getSearchEnginesForCountry("CN");
+  const ids = cnEngines.map((e) => e.id);
+  assert.ok(ids.includes("baidu"), "China gets Baidu");
+  assert.ok(ids.includes("google"), "China still gets global Google");
+
+  const usEngines = getSearchEnginesForCountry("US");
+  const usIds = usEngines.map((e) => e.id);
+  assert.ok(usIds.includes("google"));
+  assert.ok(!usIds.includes("baidu"), "US should not get China's Baidu");
+
+  // A country's engine set differs from another's.
+  assert.notDeepEqual(
+    cnEngines.map((e) => e.id).sort(),
+    usEngines.map((e) => e.id).sort(),
+  );
+});
+
+await testAsync("discovery searches normal mode across categories", async () => {
+  const { results, summary } = discoverWebsites({
+    mode: "normal",
+    category: "all",
+    countryCode: "US",
+  });
+  assert.ok(results.length > 0, "should return normal-mode platforms");
+  assert.ok(results.every((r) => r.mode === "normal"));
+  assert.equal(summary.agent, "Atlas");
+  assert.equal(summary.countryCode, "US");
+  assert.ok(summary.enginesUsed.length > 0, "records which engines were used");
+});
+
+await testAsync("discovery searches adult mode across categories", async () => {
+  const { results } = discoverWebsites({
+    mode: "adult",
+    category: "all",
+    countryCode: "US",
+  });
+  assert.ok(results.length > 0, "should return adult-mode platforms");
+  assert.ok(results.every((r) => r.mode === "adult"));
+});
+
+await testAsync("discovery covers all countries/continents with region-appropriate results", async () => {
+  // Asia (China) -> Bilibili is a strong region match.
+  const asian = discoverWebsites({ mode: "normal", countryCode: "CN" });
+  assert.ok(
+    asian.results.some((r) => r.id === "bilibili"),
+    "China search surfaces Bilibili",
+  );
+  // Japan -> NicoNico.
+  const jp = discoverWebsites({ mode: "normal", countryCode: "JP" });
+  assert.ok(jp.results.some((r) => r.id === "niconico"), "Japan surfaces NicoNico");
+  // India -> Josh/Moj short-form.
+  const india = discoverWebsites({ mode: "normal", countryCode: "IN" });
+  assert.ok(
+    india.results.some((r) => r.id === "josh" || r.id === "moj"),
+    "India surfaces regional short-form platforms",
+  );
+  // South America (Brazil) -> Globoplay.
+  const br = discoverWebsites({ mode: "normal", countryCode: "BR" });
+  assert.ok(br.results.some((r) => r.id === "globoplay"), "Brazil surfaces Globoplay");
+});
+
+await testAsync("discovered sites can be added, listed, and removed", async () => {
+  window.localStorage.removeItem("omnvid.discovery.v1");
+  window.localStorage.removeItem("omnvid.platforms.runtime.v1");
+  window.localStorage.removeItem("omnvid.adult-sites.runtime.v1");
+
+  const { results } = discoverWebsites({ mode: "normal", countryCode: "IN" });
+  const target = results.find((r) => r.id === "josh");
+  assert.ok(target, "found Josh in India results");
+  addDiscoveredSite(target);
+
+  const listed = listDiscoveredSites();
+  assert.ok(listed.some((s) => s.id === "josh"), "Josh is in discovered list");
+
+  // Added normal platform is wired into the live platform list.
+  const { getAllPlatforms } = await import("@/lib/platforms");
+  assert.ok(
+    getAllPlatforms().some((p) => p.id === "disc_josh"),
+    "discovered platform appears in live list",
+  );
+
+  removeDiscoveredSite("josh");
+  assert.ok(
+    !listDiscoveredSites().some((s) => s.id === "josh"),
+    "Josh removed from discovered list",
+  );
+  assert.ok(
+    !getAllPlatforms().some((p) => p.id === "disc_josh"),
+    "removed platform gone from live list",
+  );
+});
+
+await testAsync("adult discovered sites wire into the live adult-site list", async () => {
+  window.localStorage.removeItem("omnvid.discovery.v1");
+  window.localStorage.removeItem("omnvid.adult-sites.runtime.v1");
+
+  const { results } = discoverWebsites({ mode: "adult", countryCode: "US" });
+  const target = results.find((r) => r.id === "pornhub");
+  assert.ok(target);
+  addDiscoveredSite(target);
+
+  const { validAdultSites } = await import("@/lib/adult-sites");
+  assert.ok(
+    validAdultSites().some((s) => s.id === "pornhub"),
+    "adult discovered site appears in Adult Mode",
+  );
 });
 
 console.log(`\n${passed} passed, ${failed} failed`);

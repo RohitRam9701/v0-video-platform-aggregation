@@ -18,7 +18,7 @@ interface FeedGridProps {
   /**
    * Optional pre-fetched items. When provided, FeedGrid renders them
    * directly (no internal fetch/source chips) — used for saved/recommended
-   * lists and workspace dashboards.
+   * lists and browse views.
    */
   items?: MediaItem[];
   loading?: boolean;

@@ -14,12 +14,15 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
 import {
-  activateAdultMode,
-  canAdultMode,
-  deactivateAdultMode,
-  isAdultModeEnabled,
-  type Profile,
-} from "@/lib/profile-store";
+  disableAdultMode,
+  enableAdultMode,
+  getAdultStatus,
+  hasSavedAdultCredentials,
+  isAdultEligible,
+  reEnableAdultMode,
+} from "@/lib/adult-mode";
+
+type Step = "warning" | "dob-pin" | "success" | "not-allowed" | "enabled" | "re-enable";
 
 export function AdultModeDialog({
   open,
@@ -28,55 +31,70 @@ export function AdultModeDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
-  const { activeProfile, activeWorkspace, refresh } = useOmnvid();
-  const [step, setStep] = useState<1 | 2 | 3>(1);
+  const { activeProfile, refresh } = useOmnvid();
+  const [step, setStep] = useState<Step>("warning");
+  const [birthDate, setBirthDate] = useState("");
   const [pin, setPin] = useState("");
   const [confirmed, setConfirmed] = useState(false);
   const [error, setError] = useState("");
 
-  const allowed = canAdultMode(activeProfile, activeWorkspace);
-  const enabled = isAdultModeEnabled(activeProfile);
-
   useEffect(() => {
-    if (open) {
-      setStep(1);
-      setPin("");
-      setConfirmed(false);
-      setError("");
-    }
-  }, [open]);
-
-  const handleActivate = async () => {
+    if (!open) return;
     setError("");
-    if (!canAdultMode(activeProfile, activeWorkspace)) {
-      setError("Adult Mode is not available for this profile or workspace.");
+    const status = getAdultStatus(activeProfile.id);
+    if (!status.eligible) {
+      setStep("not-allowed");
+    } else if (status.enabled) {
+      setStep("enabled");
+    } else if (status.hasSavedCredentials) {
+      setStep("re-enable");
+    } else {
+      setStep("warning");
+    }
+  }, [open, activeProfile.id]);
+
+  const eligible = isAdultEligible(activeProfile.id);
+
+  const handleEnable = async () => {
+    setError("");
+    if (!birthDate) {
+      setError("Enter your date of birth.");
       return;
     }
     if (!pin) {
-      setError("Enter your PIN to continue.");
+      setError("Enter a 4-8 digit PIN.");
       return;
     }
     try {
-      await activateAdultMode(activeProfile.id, activeWorkspace, pin);
-      setStep(3);
+      await enableAdultMode(activeProfile.id, birthDate, pin);
+      setStep("success");
       refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Activation failed.");
     }
   };
 
-  const handleDeactivate = () => {
-    deactivateAdultMode(activeProfile.id);
-    setStep(1);
+  const handleReEnable = async () => {
+    setError("");
+    try {
+      await reEnableAdultMode(activeProfile.id, pin);
+      setStep("success");
+      refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Activation failed.");
+    }
+  };
+
+  const handleDisable = () => {
+    disableAdultMode(activeProfile.id);
+    setStep("warning");
     refresh();
     onOpenChange(false);
   };
 
-  const notAllowedReason = (profile: Profile) => {
-    if (profile.isChild) return "Child profiles cannot access Adult Mode.";
-    if (activeWorkspace !== "entertainment")
-      return "Adult Mode is only available inside the Entertainment & Media workspace.";
-    return "Adult Mode is not available.";
+  const notAllowedReason = () => {
+    if (activeProfile.isChild) return "Child profiles cannot access Adult Mode.";
+    return "Adult Mode is not available for this profile.";
   };
 
   return (
@@ -88,35 +106,39 @@ export function AdultModeDialog({
             Adult Mode
           </DialogTitle>
           <DialogDescription>
-            Adult content is accessible exclusively within eligible Entertainment workspaces and is
-            enforced at the profile level. Activation requires a PIN.
+            Adult Mode is a global, profile-scoped toggle. It requires a date of birth confirming
+            18+ and a separate 4-8 digit PIN. Only eligible (non-child) profiles can enable it.
           </DialogDescription>
         </DialogHeader>
 
-        {!allowed && !enabled ? (
+        {!eligible ? (
           <div className="flex flex-col gap-3">
             <div className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3">
               <ShieldOff className="size-4 mt-0.5 shrink-0 text-destructive" />
-              <p className="text-sm text-destructive">{notAllowedReason(activeProfile)}</p>
+              <p className="text-sm text-destructive">{notAllowedReason()}</p>
             </div>
             <Button variant="outline" onClick={() => onOpenChange(false)}>
               Close
             </Button>
           </div>
-        ) : enabled ? (
+        ) : step === "enabled" ? (
           <div className="flex flex-col gap-4">
             <div className="flex items-start gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3">
               <ShieldCheck className="size-4 mt-0.5 shrink-0 text-emerald-500" />
               <div className="flex flex-col">
                 <p className="text-sm font-medium">Adult Mode is active for this profile.</p>
                 <p className="text-xs text-muted-foreground">
-                  Adult content is visible inside the Entertainment workspace for this profile only.
+                  Adult content is visible for this profile only, across the whole app.
                 </p>
               </div>
             </div>
-            <Button variant="outline" className="border-destructive/40 text-destructive" onClick={handleDeactivate}>
+            <Button
+              variant="outline"
+              className="border-destructive/40 text-destructive"
+              onClick={handleDisable}
+            >
               <ShieldOff className="size-4" />
-              Deactivate Adult Mode
+              Turn off Adult Mode
             </Button>
             <Button variant="outline" onClick={() => onOpenChange(false)}>
               Close
@@ -124,22 +146,21 @@ export function AdultModeDialog({
           </div>
         ) : (
           <div className="flex flex-col gap-4">
-            {/* Step 1: warning */}
-            {step === 1 && (
+            {step === "warning" && (
               <div className="flex flex-col gap-3">
                 <div className="flex items-start gap-2 rounded-lg border border-border bg-card/40 p-3">
                   <Eye className="size-4 mt-0.5 shrink-0 text-muted-foreground" />
                   <p className="text-sm text-muted-foreground">
-                    Enabling Adult Mode reveals an adult content directory inside the Entertainment
-                    workspace for <strong>{activeProfile.name}</strong>. This is profile-scoped and
-                    must be deliberate.
+                    Enabling Adult Mode reveals an adult content directory for{" "}
+                    <strong>{activeProfile.name}</strong> across the whole app. This is
+                    profile-scoped and must be deliberate.
                   </p>
                 </div>
                 <div className="flex justify-end gap-2">
                   <Button variant="outline" onClick={() => onOpenChange(false)}>
                     Cancel
                   </Button>
-                  <Button onClick={() => setStep(2)}>
+                  <Button onClick={() => setStep("dob-pin")}>
                     Continue
                     <Eye className="size-4" />
                   </Button>
@@ -147,9 +168,27 @@ export function AdultModeDialog({
               </div>
             )}
 
-            {/* Step 2: confirmation */}
-            {step === 2 && (
+            {step === "dob-pin" && (
               <div className="flex flex-col gap-3">
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="adult-dob">Date of birth (18+ required)</Label>
+                  <Input
+                    id="adult-dob"
+                    type="date"
+                    value={birthDate}
+                    onChange={(e) => setBirthDate(e.target.value)}
+                  />
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="adult-pin">Adult Mode PIN (4-8 digits)</Label>
+                  <Input
+                    id="adult-pin"
+                    type="password"
+                    value={pin}
+                    onChange={(e) => setPin(e.target.value)}
+                    placeholder="4-8 digits"
+                  />
+                </div>
                 <label className="flex items-start gap-2 text-sm">
                   <input
                     type="checkbox"
@@ -157,25 +196,14 @@ export function AdultModeDialog({
                     onChange={(e) => setConfirmed(e.target.checked)}
                     className="size-4 mt-0.5 rounded"
                   />
-                  I confirm I want to enable Adult Mode for this profile in the Entertainment
-                  workspace.
+                  I confirm I am 18 or older and want to enable Adult Mode for this profile.
                 </label>
-                <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="adult-pin">Enter your PIN to confirm</Label>
-                  <Input
-                    id="adult-pin"
-                    type="password"
-                    value={pin}
-                    onChange={(e) => setPin(e.target.value)}
-                    placeholder="Profile PIN"
-                  />
-                </div>
                 {error && <p className="text-sm text-destructive">{error}</p>}
                 <div className="flex justify-end gap-2">
-                  <Button variant="outline" onClick={() => setStep(1)}>
+                  <Button variant="outline" onClick={() => setStep("warning")}>
                     Back
                   </Button>
-                  <Button onClick={handleActivate} disabled={!confirmed}>
+                  <Button onClick={handleEnable} disabled={!confirmed}>
                     <ShieldCheck className="size-4" />
                     Activate
                   </Button>
@@ -183,8 +211,39 @@ export function AdultModeDialog({
               </div>
             )}
 
-            {/* Step 3: success */}
-            {step === 3 && (
+            {step === "re-enable" && (
+              <div className="flex flex-col gap-3">
+                <div className="flex items-start gap-2 rounded-lg border border-border bg-card/40 p-3">
+                  <EyeOff className="size-4 mt-0.5 shrink-0 text-muted-foreground" />
+                  <p className="text-sm text-muted-foreground">
+                    Adult Mode is turned off but your date of birth and PIN are saved. Enter your PIN
+                    to re-enable it.
+                  </p>
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="adult-repin">Adult Mode PIN</Label>
+                  <Input
+                    id="adult-repin"
+                    type="password"
+                    value={pin}
+                    onChange={(e) => setPin(e.target.value)}
+                    placeholder="4-8 digits"
+                  />
+                </div>
+                {error && <p className="text-sm text-destructive">{error}</p>}
+                <div className="flex justify-end gap-2">
+                  <Button variant="outline" onClick={() => onOpenChange(false)}>
+                    Cancel
+                  </Button>
+                  <Button onClick={handleReEnable} disabled={!pin}>
+                    <ShieldCheck className="size-4" />
+                    Re-enable
+                  </Button>
+                </div>
+              </div>
+            )}
+
+            {step === "success" && (
               <div className="flex flex-col gap-3">
                 <div className="flex items-start gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3">
                   <ShieldCheck className="size-4 mt-0.5 shrink-0 text-emerald-500" />

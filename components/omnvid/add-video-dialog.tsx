@@ -75,8 +75,8 @@ export function AddVideoDialog({
   onOpenChange: (open: boolean) => void;
   onAdded?: () => void;
 }) {
-  const { activeProfile, activeWorkspace, refresh } = useOmnvid();
-  const sections = listSections(activeProfile.id, activeWorkspace);
+  const { activeProfile, refresh } = useOmnvid();
+  const sections = listSections(activeProfile.id);
   const [url, setUrl] = useState("");
   const [title, setTitle] = useState("");
   const [targetSection, setTargetSection] = useState<string>(sections[0]?.id ?? "");
@@ -110,7 +110,7 @@ export function AddVideoDialog({
     setError("");
     const section = ensureSection();
     if (!section) {
-      setError("Create a custom section first in workspace settings.");
+      setError("Create a custom section first, then add videos to it.");
       return;
     }
     const parsed = parseVideoUrl(url);
@@ -119,7 +119,7 @@ export function AddVideoDialog({
       return;
     }
     try {
-      addVideoUrl(activeProfile.id, activeWorkspace, section.id, {
+      addVideoUrl(activeProfile.id, section.id, {
         url: url.trim(),
         title: title.trim() || "Custom video",
         platform: parsed.platform,
@@ -215,7 +215,7 @@ export function AddVideoDialog({
 
           {sections.length === 0 ? (
             <p className="rounded-lg border border-dashed border-border p-3 text-sm text-muted-foreground">
-              No custom sections exist yet. Create one in Workspace Settings before adding videos.
+              No custom sections exist yet. Create one in the Add Video flow or profile settings.
             </p>
           ) : (
             <Button variant="outline" size="sm" onClick={handlePreview}>
@@ -242,19 +242,17 @@ export function AddVideoDialog({
   );
 }
 
-/** Renders stored custom URLs with delete control. Used in the dashboard. */
+/** Renders stored custom URLs with delete control. Used in the browse view. */
 export function CustomUrlList({
   profileId,
-  workspaceId,
   sectionId,
   onChange,
 }: {
   profileId: string;
-  workspaceId: "education" | "professional" | "entertainment" | "gaming-sports" | "general";
   sectionId: string;
   onChange?: () => void;
 }) {
-  const sections = listSections(profileId, workspaceId);
+  const sections = listSections(profileId);
   const section = sections.find((s) => s.id === sectionId);
   if (!section) return null;
 
@@ -286,7 +284,7 @@ export function CustomUrlList({
             size="icon"
             className="size-7 text-destructive hover:text-destructive"
             onClick={() => {
-              deleteVideoUrl(profileId, workspaceId, sectionId, video.id);
+              deleteVideoUrl(profileId, sectionId, video.id);
               onChange?.();
             }}
             aria-label="Remove video"

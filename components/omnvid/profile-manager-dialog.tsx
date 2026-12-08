@@ -446,8 +446,8 @@ export function ProfileManagerDialog({
                 Delete profile?
               </AlertDialogTitle>
               <AlertDialogDescription>
-                This permanently removes <strong>{deleteTarget?.name}</strong>, its workspaces,
-                custom sections and library. This cannot be undone.
+                This permanently removes <strong>{deleteTarget?.name}</strong>, its custom
+                sections and library. This cannot be undone.
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
