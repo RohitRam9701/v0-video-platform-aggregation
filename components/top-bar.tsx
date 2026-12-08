@@ -11,8 +11,10 @@ import {
   Settings2,
   BookOpen,
   Bot,
+  EyeOff,
   KeyRound,
   ShieldAlert,
+  ShieldCheck,
   Upload,
   Users,
 } from "lucide-react";
@@ -38,6 +40,10 @@ interface TopBarProps {
   onOpenProfileManager: () => void;
   onOpenApiKeys: () => void;
   onOpenUpload: () => void;
+  /** When true, Adult Mode is active — show lock/turn-off controls and an adult search label. */
+  adult?: boolean;
+  onLockAdult?: () => void;
+  onTurnOffAdult?: () => void;
 }
 
 export function TopBar({
@@ -52,6 +58,9 @@ export function TopBar({
   onOpenProfileManager,
   onOpenApiKeys,
   onOpenUpload,
+  adult,
+  onLockAdult,
+  onTurnOffAdult,
 }: TopBarProps) {
   return (
     <header className="flex h-14 items-center justify-between border-b border-border bg-card/60 px-3 backdrop-blur-md md:px-4">
@@ -107,7 +116,7 @@ export function TopBar({
         >
           <Search className="size-3.5 text-muted-foreground" />
           <span className="text-sm text-muted-foreground">
-            Search all platforms...
+            {adult ? "Search adult videos…" : "Search all platforms..."}
           </span>
           <kbd className="ml-6 rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
             /
@@ -143,6 +152,31 @@ export function TopBar({
         >
           <Settings2 className="size-4.5" />
         </Button>
+
+        {adult && (
+          <div className="flex items-center gap-1.5">
+            <Button
+              variant="outline"
+              size="sm"
+              className="gap-1.5 h-9 bg-background/50 border-border/80 hover:bg-accent"
+              onClick={onLockAdult}
+              aria-label="Lock Adult Mode"
+            >
+              <EyeOff className="size-3.5" />
+              <span className="hidden sm:inline text-sm font-medium">Lock</span>
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="gap-1.5 text-muted-foreground hover:text-foreground"
+              onClick={onTurnOffAdult}
+              aria-label="Turn off Adult Mode"
+            >
+              <ShieldCheck className="size-3.5 text-primary" />
+              <span className="hidden sm:inline text-sm font-medium">Adult</span>
+            </Button>
+          </div>
+        )}
 
         <ProfileSwitcher />
 
