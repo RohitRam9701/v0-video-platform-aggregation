@@ -12,14 +12,18 @@
 
 import { useMemo, useState } from "react";
 import {
+  Bot,
   Clock,
   Flame,
   Plus,
+  Radio,
   Sparkles,
   TrendingUp,
-  Bot,
+  X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
 import { useFeed } from "@/hooks/use-feed";
 import {
@@ -28,12 +32,21 @@ import {
   listFollowed,
 } from "@/lib/library";
 import { platformById } from "@/lib/platforms";
-import { resolveCategory } from "@/lib/categories";
+import {
+  addCustomSubcategory,
+  addCustomTopic,
+  removeCustomCategory,
+  resolveCategory,
+  type CategorySubject,
+} from "@/lib/categories";
 import { GLOBAL_AI_PERSONA } from "@/lib/ai-customize";
 import { FeedGrid, StaticFeedGrid } from "@/components/feed-grid";
+import { VideoCard } from "@/components/video-card";
+import { VideoPlayer } from "@/components/video-player";
 import { VideoActionsMenu } from "@/components/omnvid/video-actions-menu";
 import { AddVideoDialog, CustomUrlList } from "@/components/omnvid/add-video-dialog";
 import { CategoryNavigation } from "@/components/omnvid/category-navigation";
+import { cn } from "@/lib/utils";
 import type { MediaItem } from "@/lib/aggregator/types";
 import type { FeedFilter } from "@/lib/aggregator/types";
 import { nativeVideosToMediaItems } from "@/lib/native-videos";
@@ -55,6 +68,9 @@ export function CategoryBrowseView({
   const { activeProfile, activeCategory, country, refresh, setActiveCategory } = useOmnvid();
   const [sort, setSort] = useState<FeedFilter>("trending");
   const [addOpen, setAddOpen] = useState(false);
+  const [activeSub, setActiveSub] = useState<string | null>(null);
+  const [subName, setSubName] = useState("");
+  const [topicName, setTopicName] = useState("");
 
   const category = activeCategory !== "all" ? resolveCategory(activeProfile.id, activeCategory) : undefined;
   const { data, isLoading, error } = useFeed({ filter: sort, country });
@@ -71,6 +87,35 @@ export function CategoryBrowseView({
     [nativeItems, data?.items],
   );
 
+  // Short videos and live streams — merged into the Browse section as shelves
+  // instead of separate tabs. Shorts combine the dedicated shorts feed with
+  // short-form items from the trending feed for a richer pool.
+  const shortsFeed = useFeed({ filter: "shorts", country });
+  const liveFeed = useFeed({ filter: "live", country });
+  const [shortPlayer, setShortPlayer] = useState<MediaItem | null>(null);
+  const [livePlayer, setLivePlayer] = useState<MediaItem | null>(null);
+
+  const shortsItems = useMemo(() => {
+    const seen = new Set<string>();
+    const list: MediaItem[] = [];
+    const push = (item?: MediaItem) => {
+      if (item && !seen.has(item.id)) {
+        seen.add(item.id);
+        list.push(item);
+      }
+    };
+    (shortsFeed.data?.items ?? []).forEach(push);
+    (data?.items ?? [])
+      .filter((item) => item.kind === "short")
+      .forEach(push);
+    return list;
+  }, [shortsFeed.data, data?.items]);
+
+  const liveItems = useMemo(
+    () => liveFeed.data?.items ?? [],
+    [liveFeed.data],
+  );
+
   const saved = listSaved(activeProfile.id);
   const followed = listFollowed(activeProfile.id);
   const recommended = useMemo<MediaItem[]>(
@@ -79,6 +124,40 @@ export function CategoryBrowseView({
   );
 
   const sections = activeProfile.sections ?? [];
+
+  // Category detail management — merged into the header panel so there is no
+  // separate expand panel. Only exposed for custom categories.
+  const isCustomCategory = Boolean(
+    (category as { custom?: boolean } | undefined)?.custom,
+  );
+  const handleAddSub = () => {
+    if (!category) return;
+    setSubName("");
+    try {
+      const sub = addCustomSubcategory(activeProfile.id, category.id, subName);
+      refresh();
+      setActiveSub(sub.id);
+    } catch {
+      /* validation error — ignore for smooth UX */
+    }
+  };
+  const handleAddTopic = () => {
+    if (!category || !activeSub) return;
+    setTopicName("");
+    try {
+      addCustomTopic(activeProfile.id, category.id, activeSub, topicName);
+      refresh();
+    } catch {
+      /* validation error — ignore for smooth UX */
+    }
+  };
+  const handleRemoveCategory = () => {
+    if (!category) return;
+    removeCustomCategory(activeProfile.id, category.id);
+    setActiveCategory("all");
+    setActiveSub(null);
+    refresh();
+  };
 
   // A representative set of platforms for the "recommended platforms" strip.
   // Prism (the in-app normal-mode platform) is always included first so users
@@ -96,7 +175,8 @@ export function CategoryBrowseView({
       <div className="min-h-0 flex-1 overflow-auto">
         {/* Horizontal category navigation bar — the rail is pinned to the top
             of the main frame so it stays visible while scrolling. Selecting a
-            category keeps the bar visible and shows its expand panel below. */}
+            category sets the browse context; its detail (subcategories + topics)
+            is merged into the header panel below. */}
         <CategoryNavigation
           profile={activeProfile}
           activeCategory={activeCategory}
@@ -108,41 +188,155 @@ export function CategoryBrowseView({
 
         {/* Main content */}
         <div className="mx-auto w-full max-w-6xl p-4 lg:p-6">
-          {/* Context header */}
-          <div className="mb-4 flex flex-wrap items-start justify-between gap-3 rounded-xl border border-border bg-card/40 p-4">
-            <div className="flex flex-col gap-1">
-              <div className="flex items-center gap-2">
-                {category ? (
-                  <>
-                    <span
-                      className="size-2.5 rounded-full"
-                      style={{ backgroundColor: category.color }}
-                      aria-hidden="true"
-                    />
-                    <h2 className="text-xl font-bold text-foreground">{category.name}</h2>
-                  </>
-                ) : (
-                  <h2 className="text-xl font-bold text-foreground">Browse all videos</h2>
+          {/* Merged context header — the category detail (subcategories +
+              topics) is folded into the same panel as "Browse all videos",
+              removing the separate expand panel that was taking up space. */}
+          <div className="mb-4 rounded-xl border border-border bg-card/40 p-4">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="min-w-0 flex-1 flex flex-col gap-2">
+                <div className="flex items-center gap-2">
+                  {category ? (
+                    <>
+                      <span
+                        className="size-2.5 rounded-full"
+                        style={{ backgroundColor: category.color }}
+                        aria-hidden="true"
+                      />
+                      <h2 className="text-xl font-bold text-foreground">{category.name}</h2>
+                    </>
+                  ) : (
+                    <h2 className="text-xl font-bold text-foreground">Browse all videos</h2>
+                  )}
+                  {isCustomCategory && (
+                    <button
+                      type="button"
+                      onClick={handleRemoveCategory}
+                      className="ml-1 flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-medium text-destructive hover:bg-destructive/10"
+                    >
+                      <X className="size-3" />
+                      Remove
+                    </button>
+                  )}
+                </div>
+                <p className="max-w-2xl text-sm text-muted-foreground">
+                  {category?.description ??
+                    "Every video across all platforms and subjects, in one place."}
+                </p>
+                <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                  <Bot className="size-3.5" />
+                  AI assistant: {GLOBAL_AI_PERSONA.slice(0, 90)}…
+                </p>
+                {category && category.subcategories.length > 0 && (
+                  <div className="mt-1 flex flex-col gap-1.5">
+                    <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                      Subcategories
+                    </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {category.subcategories.map((sub) => {
+                        const isActive = activeSub === sub.id;
+                        return (
+                          <button
+                            key={sub.id}
+                            type="button"
+                            aria-pressed={isActive}
+                            onClick={() => setActiveSub(isActive ? null : sub.id)}
+                            className={cn(
+                              "rounded-md border px-2.5 py-1 text-xs font-semibold transition-colors",
+                              isActive
+                                ? "border-primary/40 bg-primary/10 text-primary"
+                                : "border-border bg-background text-muted-foreground hover:bg-accent",
+                            )}
+                          >
+                            {sub.name}
+                          </button>
+                        );
+                      })}
+                      {isCustomCategory && (
+                        <button
+                          type="button"
+                          onClick={handleAddSub}
+                          className="flex items-center gap-1 rounded-md border border-dashed px-2.5 py-1 text-xs font-semibold text-primary hover:bg-accent"
+                        >
+                          <Plus className="size-3" />
+                          Add subcategory
+                        </button>
+                      )}
+                    </div>
+                    {isCustomCategory && subName && (
+                      <div className="flex gap-2">
+                        <Input
+                          value={subName}
+                          onChange={(e) => setSubName(e.target.value)}
+                          placeholder="Subcategory name"
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") handleAddSub();
+                          }}
+                        />
+                        <Button type="button" size="sm" onClick={handleAddSub} className="shrink-0">
+                          Add
+                        </Button>
+                      </div>
+                    )}
+                    {activeSub && (
+                      <div className="rounded-lg border-t border-border pt-2">
+                        <span className="mb-1.5 block text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                          Related topics · {category.subcategories.find((s) => s.id === activeSub)?.name}
+                        </span>
+                        <div className="flex flex-wrap gap-1.5">
+                          {(category.subcategories.find((s) => s.id === activeSub)?.topics ?? []).map((topic) => (
+                            <span
+                              key={topic}
+                              className="rounded-md border border-border bg-background px-2 py-0.5 text-xs text-muted-foreground"
+                            >
+                              {topic}
+                            </span>
+                          ))}
+                          {isCustomCategory && (
+                            <button
+                              type="button"
+                              onClick={handleAddTopic}
+                              className="flex items-center gap-1 rounded-md border border-dashed px-2 py-0.5 text-xs font-semibold text-primary hover:bg-accent"
+                            >
+                              <Plus className="size-3" />
+                              Add topic
+                            </button>
+                          )}
+                        </div>
+                        {isCustomCategory && (
+                          <div className="mt-2 flex gap-2">
+                            <Input
+                              value={topicName}
+                              onChange={(e) => setTopicName(e.target.value)}
+                              placeholder="Topic name"
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter") handleAddTopic();
+                              }}
+                            />
+                            <Button
+                              type="button"
+                              size="sm"
+                              onClick={handleAddTopic}
+                              className="shrink-0"
+                            >
+                              Add
+                            </Button>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
                 )}
               </div>
-              <p className="max-w-2xl text-sm text-muted-foreground">
-                {category?.description ??
-                  "Every video across all platforms and subjects, in one place."}
-              </p>
-              <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
-                <Bot className="size-3.5" />
-                AI assistant: {GLOBAL_AI_PERSONA.slice(0, 90)}…
-              </p>
-            </div>
-            <div className="flex items-center gap-2">
-              <Button variant="outline" size="sm" onClick={onOpenAi}>
-                <Sparkles className="size-4" />
-                AI customize
-              </Button>
-              <Button size="sm" onClick={() => setAddOpen(true)}>
-                <Plus className="size-4" />
-                Add video
-              </Button>
+              <div className="flex shrink-0 items-center gap-2">
+                <Button variant="outline" size="sm" onClick={onOpenAi}>
+                  <Sparkles className="size-4" />
+                  AI customize
+                </Button>
+                <Button size="sm" onClick={() => setAddOpen(true)}>
+                  <Plus className="size-4" />
+                  Add video
+                </Button>
+              </div>
             </div>
           </div>
 
@@ -195,11 +389,11 @@ export function CategoryBrowseView({
             </div>
           </section>
 
-          {/* Feed */}
+          {/* Long videos */}
           <section className="flex flex-col gap-3">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-semibold">
-                {category ? `${category.name} feed` : "Trending feed"}
+                Long videos · {category ? category.name : "All subjects"}
               </h3>
               {isLoading && <span className="text-xs text-muted-foreground">Loading…</span>}
             </div>
@@ -217,6 +411,51 @@ export function CategoryBrowseView({
               )}
             />
           </section>
+
+          {/* Short videos — Shorts and Reels */}
+          {shortsItems.length > 0 && (
+            <section className="mb-6 flex flex-col gap-3">
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-semibold">Short videos · Shorts and Reels</h3>
+                <span className="text-xs text-muted-foreground">{shortsItems.length} shorts</span>
+              </div>
+              <ScrollArea className="w-full">
+                <ul className="flex gap-3">
+                  {shortsItems.map((item) => (
+                    <li key={item.id} className="w-44 shrink-0">
+                      <VideoCard item={item} onPlay={setShortPlayer} compact />
+                    </li>
+                  ))}
+                </ul>
+                <ScrollBar orientation="horizontal" />
+              </ScrollArea>
+              <VideoPlayer item={shortPlayer} onOpenChange={(open) => !open && setShortPlayer(null)} />
+            </section>
+          )}
+
+          {/* Live videos */}
+          {liveItems.length > 0 && (
+            <section className="mb-6 flex flex-col gap-3">
+              <div className="flex items-center justify-between">
+                <h3 className="flex items-center gap-1.5 text-sm font-semibold">
+                  <Radio className="size-4" />
+                  Live videos
+                </h3>
+                <span className="text-xs text-muted-foreground">{liveItems.length} live now</span>
+              </div>
+              <ScrollArea className="w-full">
+                <ul className="flex gap-3">
+                  {liveItems.map((item) => (
+                    <li key={item.id} className="w-56 shrink-0">
+                      <VideoCard item={item} onPlay={setLivePlayer} compact />
+                    </li>
+                  ))}
+                </ul>
+                <ScrollBar orientation="horizontal" />
+              </ScrollArea>
+              <VideoPlayer item={livePlayer} onOpenChange={(open) => !open && setLivePlayer(null)} />
+            </section>
+          )}
 
           {/* Custom sections */}
           {sections.length > 0 && (
