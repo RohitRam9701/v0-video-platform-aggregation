@@ -105,6 +105,8 @@ const {
   toggleLike,
   addComment,
   deleteComment,
+  nativeVideosToMediaItems,
+  MODE_PLATFORM_ID,
 } = await import("@/lib/native-videos");
 const {
   listStorageProviders,
@@ -1007,6 +1009,56 @@ test("legacy uploads (no assetId/provider) are migrated to local with assetId=id
   assert.equal(stored.find((v) => v.id === "up_legacy").assetId, "up_legacy");
 
   window.localStorage.removeItem("omnvid.native-videos.v1");
+});
+
+test("Uploaded videos are separated by mode (normal vs adult)", () => {
+  window.localStorage.setItem(
+    "omnvid.native-videos.v1",
+    JSON.stringify([
+      { id: "up_normal", ownerProfileId: "p1", mode: "normal", platformId: "prism", title: "N", channel: "C", tags: [], uploadedAt: "2024-01-01T00:00:00.000Z", views: 0, likes: 0, liked: false, comments: [] },
+      { id: "up_adult", ownerProfileId: "p1", mode: "adult", platformId: "spectrum", title: "A", channel: "C", tags: [], uploadedAt: "2024-01-01T00:00:00.000Z", views: 0, likes: 0, liked: false, comments: [] },
+    ]),
+  );
+  // Normal mode only sees the normal upload.
+  assert.deepEqual(listNativeVideos("p1", "normal").map((v) => v.id), ["up_normal"]);
+  // Adult mode only sees the adult upload.
+  assert.deepEqual(listNativeVideos("p1", "adult").map((v) => v.id), ["up_adult"]);
+  // No mode filter returns both.
+  assert.equal(listNativeVideos("p1").length, 2);
+  window.localStorage.removeItem("omnvid.native-videos.v1");
+});
+
+test("MODE_PLATFORM_ID maps normal->prism and adult->spectrum", () => {
+  assert.equal(MODE_PLATFORM_ID.normal, "prism");
+  assert.equal(MODE_PLATFORM_ID.adult, "spectrum");
+});
+
+test("nativeVideosToMediaItems converts uploads to MediaItems with native: URL", () => {
+  window.localStorage.setItem(
+    "omnvid.native-videos.v1",
+    JSON.stringify([
+      { id: "up_normal", ownerProfileId: "p1", mode: "normal", platformId: "prism", title: "N", channel: "Chan", tags: ["t"], uploadedAt: "2024-01-01T00:00:00.000Z", views: 5, likes: 1, liked: false, comments: [], description: "desc", durationSeconds: 60 },
+    ]),
+  );
+  const items = nativeVideosToMediaItems("p1", "normal");
+  assert.equal(items.length, 1);
+  assert.equal(items[0].platformId, "prism");
+  assert.equal(items[0].url, "native:up_normal");
+  assert.equal(items[0].creator, "Chan");
+  assert.equal(items[0].isLive, false);
+  assert.equal(items[0].kind, "long");
+  window.localStorage.removeItem("omnvid.native-videos.v1");
+});
+
+test("Prism and Spectrum are registered as platforms", async () => {
+  const { platformById } = await import("@/lib/platforms");
+  const prism = platformById("prism");
+  assert.ok(prism, "prism platform exists");
+  assert.equal(prism.name, "Prism");
+  const { adultPlatformById } = await import("@/lib/adult-sites");
+  const spectrum = adultPlatformById("spectrum");
+  assert.ok(spectrum, "spectrum adult platform exists");
+  assert.equal(spectrum.name, "Spectrum");
 });
 
 console.log("\nStorage providers");

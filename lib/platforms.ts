@@ -49,6 +49,11 @@ export const categories: { value: PlatformCategory; label: string }[] = [
 ];
 
 export const platforms: Platform[] = [
+  // In-app own platform — uploaded videos appear here as an independent
+  // provider (Prism in normal mode). It is not an external site; the
+  // platform browser shows the profile's uploaded videos for it.
+  linkPlatform({ id: "prism", name: "Prism", url: "https://prism.omnvid.local", icon: "PR", color: "#7C3AED", country: "In-app", region: "global", category: ["long-form"], description: "Your own uploaded videos — the in-app Prism platform for normal-mode content." }),
+
   // India
   linkPlatform({ id: "jiohotstar", name: "JioHotstar", url: "https://www.jiohotstar.com", icon: "JH", color: "#1F80E0", country: "India", region: "india", category: ["long-form", "live"], description: "Indian movies, series and live sports streaming." }),
   linkPlatform({ id: "zee5", name: "ZEE5", url: "https://www.zee5.com", icon: "Z5", color: "#8230C6", country: "India", region: "india", category: ["long-form"], description: "Indian movies, shows and original series." }),

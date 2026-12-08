@@ -46,6 +46,7 @@ import {
   validAdultSites,
   type AdultSite,
 } from "@/lib/adult-sites";
+import { nativeVideosToMediaItems } from "@/lib/native-videos";
 import type { FeedFilter, MediaItem } from "@/lib/aggregator/types";
 import { VideoCard } from "@/components/video-card";
 import { VideoPlayer } from "@/components/video-player";
@@ -104,6 +105,7 @@ export function CategoryChips({
 /* --------------------------------- Feed tab ---------------------------------- */
 
 export function AdultFeedTab() {
+  const { activeProfile } = useOmnvid();
   const [sort, setSort] = useState<FeedFilter>("trending");
   const [category, setCategory] = useState("all");
   const [query, setQuery] = useState("");
@@ -115,7 +117,16 @@ export function AdultFeedTab() {
   const search = useAdultSearch(query);
 
   const searching = query.trim().length >= 2;
-  const allItems = searching ? search.data?.items ?? [] : feed.data?.items ?? [];
+  // Merge Spectrum (adult-mode uploaded) videos into the feed/search so they
+  // appear as an independent provider alongside the adult sites.
+  const nativeItems = useMemo(
+    () => nativeVideosToMediaItems(activeProfile.id, "adult"),
+    [activeProfile.id, feed.data?.fetchedAt, search.data?.fetchedAt],
+  );
+  const allItems = useMemo(
+    () => [...nativeItems, ...(searching ? search.data?.items ?? [] : feed.data?.items ?? [])],
+    [nativeItems, searching, search.data?.items, feed.data?.items],
+  );
 
   const items = useMemo(() => {
     if (category === "all") return allItems;
@@ -235,11 +246,20 @@ export function AdultFeedTab() {
 /* -------------------------------- Platforms tab ------------------------------ */
 
 export function AdultPlatformsTab() {
+  const { activeProfile } = useOmnvid();
   const [category, setCategory] = useState("all");
   const [query, setQuery] = useState("");
+  const [playing, setPlaying] = useState<MediaItem | null>(null);
 
   const sites = validAdultSites();
-  const byCategory = filterSitesByCategory(sites, category);
+  // Spectrum is the in-app adult-mode platform; show its uploads as a
+  // provider section and exclude it from the external-site list.
+  const spectrumUploads = nativeVideosToMediaItems(activeProfile.id, "adult");
+  const spectrumVisible =
+    (category === "all" || (sites.find((s) => s.id === "spectrum")?.categories ?? []).includes(category)) &&
+    (query.trim() === "" || "spectrum".includes(query.trim().toLowerCase()));
+  const externalSites = sites.filter((site) => site.id !== "spectrum");
+  const byCategory = filterSitesByCategory(externalSites, category);
   const filtered = query.trim()
     ? byCategory.filter((site) => site.name.toLowerCase().includes(query.trim().toLowerCase()))
     : byCategory;
@@ -258,6 +278,39 @@ export function AdultPlatformsTab() {
           className="h-10 pl-9"
         />
       </div>
+
+      {spectrumVisible && (
+        <section className="flex flex-col gap-3 rounded-xl border border-border bg-card/40 p-4">
+          <div className="flex items-center gap-2">
+            <span
+              className="flex size-8 items-center justify-center rounded-lg text-xs font-bold"
+              style={{ backgroundColor: "#E11D4826", color: "#E11D48" }}
+              aria-hidden="true"
+            >
+              SP
+            </span>
+            <div className="flex flex-col">
+              <h3 className="text-sm font-semibold text-foreground">Spectrum</h3>
+              <p className="text-xs text-muted-foreground">
+                Your uploaded adult-mode videos · {spectrumUploads.length} {spectrumUploads.length === 1 ? "video" : "videos"}
+              </p>
+            </div>
+          </div>
+          {spectrumUploads.length === 0 ? (
+            <p className="text-xs text-muted-foreground">
+              No adult-mode uploads yet. Upload from the My Videos tab while in Adult Mode.
+            </p>
+          ) : (
+            <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {spectrumUploads.map((item) => (
+                <li key={item.id}>
+                  <VideoCard item={item} onPlay={setPlaying} compact />
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
 
       {sites.length === 0 ? (
         <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-border p-8 text-center">
@@ -279,6 +332,7 @@ export function AdultPlatformsTab() {
           ))}
         </ul>
       )}
+      <VideoPlayer item={playing} onOpenChange={(open) => !open && setPlaying(null)} />
     </div>
   );
 }
@@ -342,7 +396,16 @@ export function AdultWorkspaceTab() {
     [feed.data?.items, followed, activeProfile.id, sort],
   );
 
-  const allItems = feed.data?.items ?? [];
+  // Merge Spectrum (adult-mode uploaded) videos into the feed so they appear
+  // as an independent provider alongside the adult sites.
+  const nativeItems = useMemo(
+    () => nativeVideosToMediaItems(activeProfile.id, "adult"),
+    [activeProfile.id, feed.data?.fetchedAt],
+  );
+  const allItems = useMemo(
+    () => [...nativeItems, ...(feed.data?.items ?? [])],
+    [nativeItems, feed.data?.items],
+  );
   const items = useMemo(() => {
     if (category === "all") return allItems;
     return allItems.filter((item) =>

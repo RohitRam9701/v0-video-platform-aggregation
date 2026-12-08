@@ -275,6 +275,17 @@ export async function reEnableAdultMode(profileId: string, pin: string): Promise
   throw new Error("Wrong PIN.");
 }
 
+/**
+ * The active content mode for a profile: "adult" when Adult Mode is enabled
+ * AND currently unlocked, otherwise "normal". Used to keep uploaded-video data
+ * and platform identity separate between the two modes.
+ */
+export type ActiveMode = "normal" | "adult";
+
+export function getActiveMode(profileId: string, now: Date = new Date()): ActiveMode {
+  return isAdultUnlocked(profileId, now) ? "adult" : "normal";
+}
+
 /** Summary used by the UI to decide which screen to show. */
 export interface AdultStatus {
   eligible: boolean;

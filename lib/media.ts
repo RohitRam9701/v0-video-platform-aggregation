@@ -30,7 +30,14 @@ export function resolvePlatformBadge(id: string): PlatformBadge | undefined {
   const adult = adultPlatformById(id);
   if (adult) return adult;
   // Uploaded (native) videos are not an external platform, but they need a
-  // badge so cards/player render identically to provider videos.
+  // badge so cards/player render identically to provider videos. Prism and
+  // Spectrum are the in-app platforms for normal- and adult-mode uploads.
+  if (id === "prism") {
+    return { id: "prism", name: "Prism", color: "#7C3AED", icon: "PR" };
+  }
+  if (id === "spectrum") {
+    return { id: "spectrum", name: "Spectrum", color: "#E11D48", icon: "SP" };
+  }
   if (id === "native") {
     return { id: "native", name: "My Videos", color: "#8b5cf6", icon: "NV" };
   }

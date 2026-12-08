@@ -24,6 +24,7 @@ import {
   saveNativeVideo,
   formatTimecode,
 } from "@/lib/native-videos";
+import { getActiveMode } from "@/lib/adult-mode";
 
 const VIDEO_ACCEPT = "video/*";
 
@@ -35,6 +36,8 @@ export function UploadVideoDialog({
   onOpenChange: (open: boolean) => void;
 }) {
   const { activeProfile, refresh } = useOmnvid();
+  const mode = getActiveMode(activeProfile.id);
+  const platformName = mode === "adult" ? "Spectrum" : "Prism";
   const [file, setFile] = useState<File | null>(null);
   const [srtFile, setSrtFile] = useState<File | null>(null);
   const [title, setTitle] = useState("");
@@ -114,7 +117,7 @@ export function UploadVideoDialog({
         description,
         tags,
         srt: srtText,
-      });
+      }, mode);
       reset();
       refresh();
       // Notify the app that the upload list changed.
@@ -144,8 +147,9 @@ export function UploadVideoDialog({
             Upload a video
           </DialogTitle>
           <DialogDescription>
-            Add your own private video to OmniVid. It is stored locally in this browser —
+            Add your own private video to {platformName}. It is stored locally in this browser —
             heading, description, hashtags, upload time and channel are captured automatically.
+            Uploads in this mode appear only under {platformName} and stay separate from the other mode.
           </DialogDescription>
         </DialogHeader>
 

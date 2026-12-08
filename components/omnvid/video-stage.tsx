@@ -1,18 +1,20 @@
 "use client";
 
-import { ExternalLink, Film } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ExternalLink, Film, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   currentHostname,
   directVideoMime,
   isDirectVideo,
 } from "@/lib/media";
+import { getNativeVideoUrl } from "@/lib/native-videos";
 
 export interface PlayableVideo {
   id: string;
   title: string;
   creator?: string;
-  /** Watch page on the provider, or a direct video file URL. */
+  /** Watch page on the provider, a direct video file URL, or `native:<id>`. */
   url: string;
   /** Iframe-ready player URL when the provider allows embedding. */
   embedUrl?: string;
@@ -41,8 +43,35 @@ interface VideoStageProps {
  *  - direct / uploaded video files play in a native <video> element;
  *  - provider videos that allow embedding play in an <iframe>;
  *  - providers that disallow embedding fall back to their own site/player.
+ *
+ * Uploaded (native) videos use a `native:<id>` URL marker; the real playable
+ * URL is resolved through the profile's storage provider via getNativeVideoUrl.
  */
 export function VideoStage({ video }: VideoStageProps) {
+  // Resolve native video URLs asynchronously.
+  const isNative = video.url.startsWith("native:");
+  const nativeId = isNative ? video.url.slice("native:".length) : null;
+  const [nativeUrl, setNativeUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isNative || !nativeId) {
+      setNativeUrl(null);
+      return;
+    }
+    let cancelled = false;
+    setNativeUrl(null);
+    getNativeVideoUrl(nativeId)
+      .then((url) => {
+        if (!cancelled) setNativeUrl(url);
+      })
+      .catch(() => {
+        if (!cancelled) setNativeUrl(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isNative, nativeId]);
+
   // Build the embed source (Twitch needs the embedding hostname).
   let embedSrc: string | undefined;
   if (video.twitchChannel) {
@@ -51,8 +80,11 @@ export function VideoStage({ video }: VideoStageProps) {
   } else {
     embedSrc = video.embedUrl;
   }
-  const direct = !embedSrc && isDirectVideo(video.url);
-  const mime = direct ? directVideoMime(video.url) : undefined;
+
+  // A native video resolves to a direct blob/object URL.
+  const directUrl = isNative ? nativeUrl : video.url;
+  const direct = !embedSrc && (isNative ? Boolean(nativeUrl) : isDirectVideo(video.url));
+  const mime = direct ? (isNative ? "video/mp4" : directVideoMime(video.url)) : undefined;
 
   if (embedSrc) {
     return (
@@ -68,16 +100,27 @@ export function VideoStage({ video }: VideoStageProps) {
     );
   }
 
-  if (direct && mime) {
+  if (direct && directUrl && mime) {
     return (
       <video
         key={video.id}
-        src={video.url}
+        src={directUrl}
         controls
         autoPlay
         className="size-full"
         poster={video.thumbnail}
       />
+    );
+  }
+
+  if (isNative && !nativeUrl) {
+    return (
+      <div className="flex size-full flex-col items-center justify-center gap-3 p-6 text-center">
+        <Loader2 className="size-8 animate-spin text-muted-foreground" aria-hidden="true" />
+        <p className="max-w-md text-sm text-muted-foreground">
+          Loading your video from storage…
+        </p>
+      </div>
     );
   }
 
