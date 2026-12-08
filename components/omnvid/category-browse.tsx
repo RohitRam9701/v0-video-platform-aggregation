@@ -77,20 +77,21 @@ export function CategoryBrowseView({
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex min-h-0 flex-1 gap-4 p-4 lg:p-6">
-        {/* Category navigation rail */}
-        <div className="w-full max-w-xs shrink-0">
-          <CategoryNavigation
-            profile={activeProfile}
-            activeCategory={activeCategory}
-            onSelectCategory={setActiveCategory}
-            vertical={vertical}
-            onRefresh={refresh}
-          />
-        </div>
+      <div className="min-h-0 flex-1 overflow-auto">
+        {/* Horizontal category navigation bar — the rail is pinned to the top
+            of the main frame so it stays visible while scrolling. Selecting a
+            category keeps the bar visible and shows its expand panel below. */}
+        <CategoryNavigation
+          profile={activeProfile}
+          activeCategory={activeCategory}
+          onSelectCategory={setActiveCategory}
+          vertical={false}
+          stickyRail={true}
+          onRefresh={refresh}
+        />
 
         {/* Main content */}
-        <div className="min-w-0 flex-1">
+        <div className="mx-auto w-full max-w-6xl p-4 lg:p-6">
           {/* Context header */}
           <div className="mb-4 flex flex-wrap items-start justify-between gap-3 rounded-xl border border-border bg-card/40 p-4">
             <div className="flex flex-col gap-1">
