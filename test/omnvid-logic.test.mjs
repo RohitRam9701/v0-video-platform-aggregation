@@ -47,6 +47,7 @@ const {
   removeCustomCategory,
   resolveCategory,
   categoryById,
+  CAREER_FIELDS,
 } = await import("@/lib/categories");
 
 const { runWithEnv, getEnv, hasEnv } = await import("@/lib/aggregator/env-override");
@@ -145,8 +146,41 @@ async function testAsync(name, fn) {
 }
 
 console.log("Category navigation");
-test("There are 17 built-in subject categories", () => {
-  assert.equal(CATEGORIES.length, 17);
+test("There are 25 built-in subject categories", () => {
+  assert.equal(CATEGORIES.length, 25);
+});
+test("The new industry categories are present", () => {
+  const ids = CATEGORIES.map((c) => c.id);
+  for (const id of [
+    "agriculture-farming",
+    "construction-infrastructure",
+    "manufacturing-industry",
+    "transportation-logistics",
+    "healthcare-medicine",
+    "retail-commerce",
+    "government-public-services",
+    "careers-jobs-occupations",
+  ]) {
+    assert.ok(ids.includes(id), `${id} category exists`);
+  }
+});
+test("Careers, Jobs & Occupations has industries as subcategories with occupation topics", () => {
+  const careers = categoryById("careers-jobs-occupations");
+  assert.ok(careers, "careers category exists");
+  assert.ok(careers.subcategories.length >= 30, "careers has 30+ industry subcategories");
+  const agri = careers.subcategories.find((s) => s.name === "Agriculture & Farming");
+  assert.ok(agri, "Agriculture & Farming subcategory exists");
+  assert.ok(agri.topics.includes("Farmer"), "Farmer occupation is a topic");
+  assert.ok(agri.topics.includes("Agricultural Engineer"), "Agricultural Engineer is a topic");
+});
+test("Specialised career fields include collar classification and filters", () => {
+  assert.ok(CAREER_FIELDS.length >= 4, "at least 4 field groups");
+  const collar = CAREER_FIELDS.find((g) => g.id === "collar");
+  assert.ok(collar, "collar group exists");
+  const ids = collar.options.map((o) => o.id);
+  for (const id of ["blue-collar", "white-collar", "pink-collar", "green-collar"]) {
+    assert.ok(ids.includes(id), `${id} collar option exists`);
+  }
 });
 test("Each category has a unique id, name, icon, color and subcategories", () => {
   for (const category of CATEGORIES) {

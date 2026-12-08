@@ -463,6 +463,38 @@ export function AdultWorkspaceTab() {
         })}
       </div>
 
+      {/* Recommended platforms — Spectrum (the in-app adult-mode platform)
+          is always included first so users can see their own platform. */}
+      <section className="flex flex-col gap-2">
+        <h3 className="text-sm font-semibold">Recommended platforms</h3>
+        <div className="flex flex-wrap gap-2">
+          <a
+            href="#"
+            onClick={(e) => { e.preventDefault(); setCategory("all"); }}
+            className="flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-semibold"
+            style={{ borderColor: "#E11D4855", backgroundColor: "#E11D4818", color: "#E11D48" }}
+          >
+            <span className="size-2 rounded-full" style={{ backgroundColor: "#E11D48" }} aria-hidden="true" />
+            Spectrum
+          </a>
+          {validAdultSites()
+            .filter((site) => site.kind === "video" && site.id !== "spectrum")
+            .slice(0, 6)
+            .map((site) => (
+              <a
+                key={site.id}
+                href={site.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-2 rounded-lg border border-border bg-card/40 px-3 py-1.5 text-xs hover:bg-accent"
+              >
+                <span className="size-2 rounded-full" style={{ backgroundColor: "#ef4444" }} aria-hidden="true" />
+                {site.name}
+              </a>
+            ))}
+        </div>
+      </section>
+
       {/* Feed */}
       <section className="flex flex-col gap-3">
         <div className="flex items-center justify-between">

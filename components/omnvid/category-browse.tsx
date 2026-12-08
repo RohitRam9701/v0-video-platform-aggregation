@@ -81,9 +81,11 @@ export function CategoryBrowseView({
   const sections = activeProfile.sections ?? [];
 
   // A representative set of platforms for the "recommended platforms" strip.
+  // Prism (the in-app normal-mode platform) is always included first so users
+  // can see and discover their own uploaded-video platform.
   const priorityPlatforms = useMemo(
     () =>
-      ["youtube", "dailymotion", "vimeo", "odysee", "bilibili", "twitch"]
+      ["prism", "youtube", "dailymotion", "vimeo", "odysee", "bilibili", "twitch"]
         .map((id) => platformById(id))
         .filter((p): p is NonNullable<typeof p> => Boolean(p)),
     [],
