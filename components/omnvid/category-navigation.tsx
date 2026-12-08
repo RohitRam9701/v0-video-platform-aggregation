@@ -36,6 +36,8 @@ interface CategoryNavigationProps {
   onSelectCategory: (categoryId: string) => void;
   /** Vertical layout when true (rail on the left), horizontal when false. */
   vertical?: boolean;
+  /** Pin the category rail to the top so it stays visible while scrolling. */
+  stickyRail?: boolean;
   onRefresh?: () => void;
 }
 
@@ -44,6 +46,7 @@ export function CategoryNavigation({
   activeCategory,
   onSelectCategory,
   vertical = false,
+  stickyRail = true,
   onRefresh,
 }: CategoryNavigationProps) {
   const [expanded, setExpanded] = useState<string | null>(activeCategory !== "all" ? activeCategory : null);
@@ -72,7 +75,7 @@ export function CategoryNavigation({
   };
 
   return (
-    <aside
+    <div
       aria-label="Category navigation"
       className={cn(
         "flex flex-col gap-1",
@@ -85,8 +88,29 @@ export function CategoryNavigation({
         className={cn(
           "flex gap-1 overflow-x-auto",
           vertical ? "flex-col overflow-visible" : "flex-row whitespace-nowrap",
+          stickyRail && !vertical && "sticky top-0 z-20 border-b border-border bg-background/95 px-4 py-2 backdrop-blur",
         )}
       >
+        {/* "All" reset — returns to browsing every video across all subjects */}
+        <button
+          type="button"
+          aria-pressed={activeCategory === "all"}
+          onClick={() => {
+            onSelectCategory("all");
+            setExpanded(null);
+          }}
+          className={cn(
+            "flex flex-shrink-0 items-center gap-2 rounded-lg border px-3 py-2 text-sm font-semibold transition-colors",
+            vertical ? "w-full justify-start" : "",
+            activeCategory === "all"
+              ? "border-primary/40 bg-primary/10 text-primary"
+              : "border-transparent text-muted-foreground hover:bg-accent hover:text-foreground",
+          )}
+        >
+          <span aria-hidden="true">🌍</span>
+          <span className="truncate">All</span>
+        </button>
+
         {categories.map((category) => {
           const isActive = activeCategory === category.id;
           const isExpanded = expanded === category.id;
@@ -173,7 +197,7 @@ export function CategoryNavigation({
           }}
         />
       )}
-    </aside>
+    </div>
   );
 }
 
