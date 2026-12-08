@@ -8,6 +8,7 @@ import { VideoCard } from "@/components/video-card";
 import { VideoActionsMenu } from "@/components/omnvid/video-actions-menu";
 import { VideoPlayer } from "@/components/video-player";
 import { useSearchFeed } from "@/hooks/use-feed";
+import { useAdultSearch } from "@/hooks/use-adult-feed";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
 import { recordSearch } from "@/lib/library";
 import { describeSourceGaps } from "@/components/source-chips";
@@ -22,6 +23,8 @@ const GRID_CLASS = "grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6";
 interface SearchViewProps {
   initialQuery?: string;
   onQueryChange?: (query: string) => void;
+  /** When true, search adult sites via /api/adult/search instead of normal platforms. */
+  adult?: boolean;
 }
 
 /** Compact, windowed numeric pagination (prev / pages / next). */
@@ -107,7 +110,7 @@ function Pagination({
   );
 }
 
-export function SearchView({ initialQuery = "", onQueryChange }: SearchViewProps) {
+export function SearchView({ initialQuery = "", onQueryChange, adult = false }: SearchViewProps) {
   const { country, activeProfile } = useOmnvid();
   const [query, setQuery] = useState(initialQuery);
   const [page, setPage] = useState(1);
@@ -121,7 +124,10 @@ export function SearchView({ initialQuery = "", onQueryChange }: SearchViewProps
 
   const trimmed = query.trim();
   const hasQuery = trimmed.length >= MIN_QUERY_LENGTH;
-  const { data, error, isLoading } = useSearchFeed(trimmed, country);
+  // In Adult Mode, search adult sites; otherwise search normal platforms.
+  const { data, error, isLoading } = adult
+    ? useAdultSearch(trimmed)
+    : useSearchFeed(trimmed, country);
 
   // Record search history for the active profile.
   useEffect(() => {
@@ -162,7 +168,7 @@ export function SearchView({ initialQuery = "", onQueryChange }: SearchViewProps
             <Input
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search videos across all platforms"
+              placeholder={adult ? "Search adult videos across all sites" : "Search videos across all platforms"}
               aria-label="Search videos"
               autoFocus
               className="h-11 pl-9 pr-9"
@@ -188,10 +194,13 @@ export function SearchView({ initialQuery = "", onQueryChange }: SearchViewProps
           {!hasQuery ? (
             <div className="flex flex-col items-center gap-3 py-16 text-center">
               <Search className="size-8 text-muted-foreground" aria-hidden="true" />
-              <p className="text-sm font-medium text-foreground">Search all platforms</p>
+              <p className="text-sm font-medium text-foreground">
+                {adult ? "Search adult videos" : "Search all platforms"}
+              </p>
               <p className="max-w-md text-xs text-muted-foreground">
-                Type to search across every connected video platform. Results appear here in the
-                main page — click any result to expand and play it in place.
+                {adult
+                  ? "Type to search across every configured adult site. Results appear here in the main page — click any result to expand and play it in place."
+                  : "Type to search across every connected video platform. Results appear here in the main page — click any result to expand and play it in place."}
               </p>
             </div>
           ) : error ? (

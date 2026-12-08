@@ -33,11 +33,22 @@ import { SearchView } from "@/components/omnvid/search-view";
 import { MyVideosPanel } from "@/components/omnvid/my-videos-panel";
 import { UploadVideoDialog } from "@/components/omnvid/upload-video-dialog";
 import { AdultModePanel } from "@/components/omnvid/adult-mode-panel";
+import {
+  AdultFeedTab,
+  AdultPlatformsTab,
+  AdultUnlockScreen,
+  AdultWorkspaceTab,
+} from "@/components/omnvid/adult-shell-views";
 import { DEFAULT_COUNTRY, getCountry } from "@/lib/countries";
 import type { Platform } from "@/lib/platforms";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
 import { cn } from "@/lib/utils";
-import { getAdultStatus, type AdultStatus } from "@/lib/adult-mode";
+import {
+  disableAdultMode,
+  getAdultStatus,
+  lockAdultMode,
+  type AdultStatus,
+} from "@/lib/adult-mode";
 
 interface TabDef {
   value: string;
@@ -129,10 +140,14 @@ export function AppShell() {
     return () => window.removeEventListener("omnvid:adult-status-change", handler);
   }, [refreshAdult]);
 
-  // Adult Mode is "active" when enabled. If unlocked it shows the sites; if
-  // locked it shows the unlock screen. Locking or disabling returns to the
-  // normal app, so this is a true separate mode.
+  // Adult Mode is "active" when enabled. When unlocked, the app shows the
+  // NORMAL shell framework (sidebar + top bar + tabs + feeds + search +
+  // player) but serving ADULT content, so it looks and works like the rest of
+  // OmniVid — only the content sources and category taggings differ. When
+  // locked, the same shell shows a PIN unlock screen in the content area.
+  // Locking or disabling returns to the normal app.
   const adultActive = adultStatus.enabled;
+  const adultUnlocked = adultStatus.unlocked;
 
   const handleSelectPlatform = useCallback((platform: Platform | null) => {
     setBrowsePlatform(platform);
@@ -153,7 +168,17 @@ export function AppShell() {
     setActiveTab(value);
   }, []);
 
-  // The separate Adult Mode tab is only available to eligible (non-child) profiles.
+  // Tabs shown when Adult Mode is unlocked — the familiar framework, but
+  // serving adult content (workspace / feed / platforms / my videos).
+  const ADULT_TABS: TabDef[] = [
+    { value: "workspace", label: "Workspace", icon: LayoutGrid },
+    { value: "feed", label: "Feed", icon: Flame },
+    { value: "browse", label: "Platforms", icon: Tv },
+    { value: "my-videos", label: "My Videos", icon: Upload },
+  ];
+
+  // The separate Adult Mode tab (management/setup) is only available to
+  // eligible (non-child) profiles when Adult Mode is NOT active.
   const tabs = useMemo(() => {
     const list = [...TABS];
     if (!activeProfile.isChild) {
@@ -162,28 +187,42 @@ export function AppShell() {
     return list;
   }, [activeProfile.isChild]);
 
+  // In Adult Mode (unlocked), use the adult tab set and reset to the workspace tab.
+  useEffect(() => {
+    if (adultActive && adultUnlocked) {
+      if (!ADULT_TABS.some((t) => t.value === activeTab)) {
+        setActiveTab("workspace");
+      }
+    }
+  }, [adultActive, adultUnlocked, activeTab]);
+
+  const handleLockAdult = () => {
+    lockAdultMode(activeProfile.id);
+    refreshAdult();
+  };
+  const handleTurnOffAdult = () => {
+    if (
+      !window.confirm(
+        "Turn off Adult Mode? Your date of birth and PIN are kept, so you can re-enable with your PIN anytime.",
+      )
+    )
+      return;
+    disableAdultMode(activeProfile.id);
+    refreshAdult();
+  };
+
   return (
     <div className="flex h-screen overflow-hidden bg-background">
-      {/* Sidebar hidden in Adult Mode so it is a fully separate experience. */}
-      {!adultActive && (
-        <WorkspaceSidebar
-          isOpen={sidebarOpen}
-          selectedCountry={country}
-          onSelectCountry={setCountry}
-          onBrowsePlatform={handleSelectPlatform}
-        />
-      )}
+      {/* Sidebar — the same framework is shown in every mode, including
+          Adult Mode, so the app looks and works consistently. */}
+      <WorkspaceSidebar
+        isOpen={sidebarOpen}
+        selectedCountry={country}
+        onSelectCountry={setCountry}
+        onBrowsePlatform={handleSelectPlatform}
+      />
 
       <div className="flex flex-1 flex-col overflow-hidden">
-        {/* When Adult Mode is enabled and unlocked, the app switches entirely to
-            a dedicated Adult Mode view. Normal feeds, search, and platforms
-            (YouTube, Facebook, etc.) are hidden so this is a true separate mode. */}
-        {adultActive ? (
-          <div className="flex flex-1 flex-col overflow-auto bg-background">
-            <AdultModePanel />
-          </div>
-        ) : (
-        <>
         <TopBar
           onToggleSidebar={() => setSidebarOpen(!sidebarOpen)}
           onOpenSearch={() => setSearchMode(true)}
@@ -196,14 +235,29 @@ export function AppShell() {
           onOpenProfileManager={() => setProfileManagerOpen(true)}
           onOpenApiKeys={() => setApiKeysOpen(true)}
           onOpenUpload={() => setUploadOpen(true)}
+          adult={adultActive && adultUnlocked}
+          onLockAdult={handleLockAdult}
+          onTurnOffAdult={handleTurnOffAdult}
         />
 
+        {/* Adult Mode enabled but locked: show the PIN unlock screen inside the
+            normal shell framework (sidebar + top bar still visible). */}
+        {adultActive && !adultUnlocked ? (
+          <div className="flex flex-1 flex-col overflow-hidden">
+            <AdultUnlockScreen />
+          </div>
+        ) : (
+        <>
         {/* Tab bar (always visible so users can leave search) */}
         <div className="flex items-center gap-3 border-b border-border bg-card/50 px-4">
-          <TabBar activeTab={searchMode ? "search" : activeTab} tabs={tabs} onSelect={handleTabSelect} />
+          <TabBar
+            activeTab={searchMode ? "search" : activeTab}
+            tabs={adultActive && adultUnlocked ? ADULT_TABS : tabs}
+            onSelect={handleTabSelect}
+          />
 
           <div className="ml-auto flex items-center gap-3">
-            {browsePlatform && !searchMode && activeTab === "browse" && (
+            {!(adultActive && adultUnlocked) && browsePlatform && !searchMode && activeTab === "browse" && (
               <span className="flex items-center gap-2 text-sm font-medium text-foreground">
                 <span
                   className="size-2 rounded-full"
@@ -213,51 +267,77 @@ export function AppShell() {
                 {browsePlatform.name}
               </span>
             )}
-            <span
-              className="flex items-center gap-2 text-sm text-muted-foreground"
-              aria-label={`Showing ${getCountry(country).name}`}
-            >
-              <Globe className="size-3.5" aria-hidden="true" />
-              {getCountry(country).name}
-            </span>
+            {!(adultActive && adultUnlocked) && (
+              <span
+                className="flex items-center gap-2 text-sm text-muted-foreground"
+                aria-label={`Showing ${getCountry(country).name}`}
+              >
+                <Globe className="size-3.5" aria-hidden="true" />
+                {getCountry(country).name}
+              </span>
+            )}
           </div>
         </div>
 
         {/* Main content: search view (in-page) OR the section tabs */}
         {searchMode ? (
           <div className="flex flex-1 flex-col overflow-hidden">
-            <SearchView />
+            <SearchView adult={adultActive && adultUnlocked} />
           </div>
         ) : (
-          <Tabs value={activeTab} onValueChange={setActiveTab} className="flex flex-1 flex-col overflow-hidden">
-            <TabsContent value="workspace" className="flex-1 overflow-auto">
-              <WorkspaceDashboard onOpenAi={() => setAiOpen(true)} />
-            </TabsContent>
-            <TabsContent value="feed" className="flex-1 overflow-auto">
-              <MainFeed country={country} onBrowsePlatform={handleSelectPlatform} />
-            </TabsContent>
-            <TabsContent value="shorts" className="flex-1 overflow-hidden">
-              <ShortsSection country={country} />
-            </TabsContent>
-            <TabsContent value="live" className="flex-1 overflow-auto">
-              <LiveSection country={country} />
-            </TabsContent>
-            <TabsContent value="browse" className="flex-1 overflow-hidden">
-              <PlatformBrowser
-                platform={browsePlatform}
-                onSelectPlatform={handleSelectPlatform}
-                country={country}
-              />
-            </TabsContent>
-            <TabsContent value="sources" className="flex-1 overflow-auto">
-              <SourcesPanel />
-            </TabsContent>
-            <TabsContent value="my-videos" className="flex-1 overflow-hidden">
-              <MyVideosPanel />
-            </TabsContent>
-            <TabsContent value="adult" className="flex-1 overflow-auto">
-              <AdultModePanel />
-            </TabsContent>
+          <Tabs
+            value={adultActive && adultUnlocked && !ADULT_TABS.some((t) => t.value === activeTab) ? "workspace" : activeTab}
+            onValueChange={setActiveTab}
+            className="flex flex-1 flex-col overflow-hidden"
+          >
+            {adultActive && adultUnlocked ? (
+              <>
+                {/* Adult Mode: same framework, adult sources + adult categories */}
+                <TabsContent value="workspace" className="flex-1 overflow-auto">
+                  <AdultWorkspaceTab />
+                </TabsContent>
+                <TabsContent value="feed" className="flex-1 overflow-auto">
+                  <AdultFeedTab />
+                </TabsContent>
+                <TabsContent value="browse" className="flex-1 overflow-hidden">
+                  <AdultPlatformsTab />
+                </TabsContent>
+                <TabsContent value="my-videos" className="flex-1 overflow-hidden">
+                  <MyVideosPanel />
+                </TabsContent>
+              </>
+            ) : (
+              <>
+                <TabsContent value="workspace" className="flex-1 overflow-auto">
+                  <WorkspaceDashboard onOpenAi={() => setAiOpen(true)} />
+                </TabsContent>
+                <TabsContent value="feed" className="flex-1 overflow-auto">
+                  <MainFeed country={country} onBrowsePlatform={handleSelectPlatform} />
+                </TabsContent>
+                <TabsContent value="shorts" className="flex-1 overflow-hidden">
+                  <ShortsSection country={country} />
+                </TabsContent>
+                <TabsContent value="live" className="flex-1 overflow-auto">
+                  <LiveSection country={country} />
+                </TabsContent>
+                <TabsContent value="browse" className="flex-1 overflow-hidden">
+                  <PlatformBrowser
+                    platform={browsePlatform}
+                    onSelectPlatform={handleSelectPlatform}
+                    country={country}
+                  />
+                </TabsContent>
+                <TabsContent value="sources" className="flex-1 overflow-auto">
+                  <SourcesPanel />
+                </TabsContent>
+                <TabsContent value="my-videos" className="flex-1 overflow-hidden">
+                  <MyVideosPanel />
+                </TabsContent>
+                <TabsContent value="adult" className="flex-1 overflow-auto">
+                  <AdultModePanel />
+                </TabsContent>
+              </>
+            )}
           </Tabs>
         )}
         </>

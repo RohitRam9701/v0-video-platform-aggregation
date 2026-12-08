@@ -84,7 +84,7 @@ Account → Profiles[] → Workspace instances → Custom Sections → Video URL
 | `video-actions-menu.tsx` | Save, follow platform, add to collection/playlist, add note — from any card/player. |
 | `ai-customize-dialog.tsx` | Natural-language AI customization with review-before-apply. |
 | `adult-mode-dialog.tsx` | Multi-step Adult Mode activation (Entertainment-only, PIN-gated). |
-| `adult-mode-panel.tsx` | **Separate, gated Adult Mode**: an 18+ date-of-birth + dedicated PIN gate with lockout, unlocking a user-managed list of adult sites (links open on their own websites). Only eligible (non-child) profiles see the Adult tab. The unlocked experience also has a **Uploads** tab + **Upload** button so you can upload/play your own private videos inside Adult Mode too. |
+| `adult-mode-panel.tsx` | **Adult Mode management tab**: an 18+ date-of-birth + dedicated PIN gate with lockout, plus Turn off / Delete-data controls. Shown on the **Adult** tab when Adult Mode is **not** active. |\n| `adult-shell-views.tsx` | **Adult Mode shell views** — when Adult Mode is enabled **and unlocked**, the app renders the **normal OmniVid framework** (sidebar + top bar + tabs + feed grid + search + player) but serving **adult content**. Tabs: **Workspace** (`AdultWorkspaceTab` — workspace header + adult category chips + adult feed + saved/recommended), **Feed** (`AdultFeedTab` — adult feed + search + category chips + sort + play-by-URL), **Platforms** (`AdultPlatformsTab` — adult site directory), **My Videos** (uploads). When locked, `AdultUnlockScreen` shows the PIN prompt inside the same shell. Only the content sources and **adult category taggings** differ from normal mode — the framework looks identical, so it is easy to learn and use. |
 
 ## Modified files
 
@@ -152,16 +152,22 @@ Account → Profiles[] → Workspace instances → Custom Sections → Video URL
 - Context-aware sidebar combining workspace context with the regions/platform directory.
 - Every visible control performs its function (no decorative buttons — the old decorative bell/user were replaced with functional switchers).
 
-- **Separate Adult Mode**: a dedicated, gated area distinct from the workspace-level
+- **Separate Adult Mode (same framework)**: a gated area distinct from the workspace-level
   Adult Mode. Enabled with a **date of birth confirming 18+** and a **separate 4–8 digit
   PIN**; locks for 5 minutes after 5 wrong attempts; each unlock lasts 30 minutes, with
-  "Lock now" and "Disable" (which deletes the PIN + DOB). Only **eligible (non-child)
-  profiles** can enable/use it. The adult **site list** in `lib/adult-sites.ts` is
-  populated with 98 curated sites (each entry declares its category); sites open on their own
-  websites and never appear in OmniVid feeds/search.
-  The **Adult tab** includes a **category filter** plus a name search. Categories are the main
-  site types (General Video, Studios & Pro, Creators & Subs, Live Cams, BDSM & Fetish, Erotic
-  Stories, Erotic Audio, Sex Education) plus content tags (Incest, Family, MILF). Persisted client-side in localStorage
+  "Lock now" and "Turn off" (which keeps the saved PIN + DOB so you can re-enable with the
+  PIN only) and "Delete data" (fully wipes). Only **eligible (non-child) profiles** can
+  enable/use it.
+  **When enabled and unlocked, Adult Mode runs inside the normal OmniVid shell** — same
+  sidebar, top bar, tab bar, feed grid, search, and player — serving **adult content**
+  through `/api/adult/*`. The tabs are **Workspace, Feed, Platforms, My Videos** (the
+  familiar framework, easy to learn); only the **content sources and adult category
+  taggings** differ. The adult **site list** in `lib/adult-sites.ts` is populated with 98
+  curated sites (each entry declares its category); sites open on their own websites and
+  never appear in OmniVid's normal feeds/search. When locked, the PIN prompt shows inside
+  the same shell. Categories are the main site types (General Video, Studios & Pro,
+  Creators & Subs, Live Cams, BDSM & Fetish, Erotic Stories, Erotic Audio, Sex Education)
+  plus content tags (Incest, Family, MILF). Persisted client-side in localStorage
   (`omnvid.adult.v1`) — no DB/auth service, matching the project's no-external-services
   constraint. (Ported from a server-side Clerk+Neon reference; reimplemented client-side.)
 
