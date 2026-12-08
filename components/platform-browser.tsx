@@ -1,9 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { ArrowLeft, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FeedGrid } from "@/components/feed-grid";
+import { useOmnvid } from "@/hooks/use-omnvid-state";
+import { nativeVideosToMediaItems } from "@/lib/native-videos";
+import { getActiveMode } from "@/lib/adult-mode";
 import {
   categories,
   getAllPlatforms,
@@ -22,6 +25,13 @@ interface PlatformBrowserProps {
 }
 
 export function PlatformBrowser({ platform, onSelectPlatform, country }: PlatformBrowserProps) {
+  const { activeProfile } = useOmnvid();
+  const mode = getActiveMode(activeProfile.id);
+  const prismItems = useMemo(
+    () => nativeVideosToMediaItems(activeProfile.id, mode),
+    [activeProfile.id, mode],
+  );
+
   if (!platform) {
     return <PlatformDirectory onSelectPlatform={onSelectPlatform} />;
   }
@@ -37,6 +47,31 @@ export function PlatformBrowser({ platform, onSelectPlatform, country }: Platfor
       <ArrowLeft className="size-4" />
     </Button>
   );
+
+  // Prism is the in-app normal-mode platform: show the profile's uploaded
+  // videos (normal mode) instead of opening an external site.
+  if (platform.id === "prism") {
+    return (
+      <div className="flex h-full flex-col">
+        <div className="flex items-center gap-3 border-b border-border px-4 py-3">
+          {backButton}
+          <div className="min-w-0 flex-1">
+            <h2 className="truncate text-sm font-semibold text-foreground">{platform.name}</h2>
+            <p className="truncate text-xs text-muted-foreground">
+              Your uploaded videos · {prismItems.length} {prismItems.length === 1 ? "video" : "videos"}
+            </p>
+          </div>
+        </div>
+        <div className="min-h-0 flex-1 overflow-auto p-4 lg:p-6">
+          <FeedGrid
+            countryCode={country}
+            filter="trending"
+            items={prismItems}
+          />
+        </div>
+      </div>
+    );
+  }
 
   if (platform.access === "link") {
     return (

@@ -19,6 +19,16 @@ import {
   resolveProvider,
 } from "@/lib/native-storage/registry";
 import type { StoredAsset } from "@/lib/native-storage/types";
+import type { MediaItem } from "@/lib/aggregator/types";
+
+/** The two content modes. Uploaded videos are kept separate per mode. */
+export type NativeVideoMode = "normal" | "adult";
+
+/** The platform identity each mode's uploads appear under. */
+export const MODE_PLATFORM_ID: Record<NativeVideoMode, string> = {
+  normal: "prism",
+  adult: "spectrum",
+};
 
 export interface NativeComment {
   id: string;
@@ -32,6 +42,10 @@ export interface NativeVideo {
   id: string;
   /** Profile that owns the upload. */
   ownerProfileId: string;
+  /** Which mode this upload belongs to. Keeps normal/adult data separate. */
+  mode: NativeVideoMode;
+  /** Platform id this upload appears under (prism / spectrum). */
+  platformId: string;
   /** Video heading (user-supplied, required). */
   title: string;
   /** Optional description / notes. */
@@ -102,6 +116,12 @@ function migrateMeta(videos: NativeVideo[]): NativeVideo[] {
       // Old uploads: binary is in IndexedDB under the video id, local backend.
       if (!video.storageProviderId) video.storageProviderId = "local";
       if (!video.assetId) video.assetId = video.id;
+      changed = true;
+    }
+    // Old uploads predate mode separation; default them to normal mode / Prism.
+    if (!video.mode) {
+      video.mode = "normal";
+      video.platformId = MODE_PLATFORM_ID.normal;
       changed = true;
     }
   }
@@ -209,9 +229,12 @@ export function formatTimecode(seconds: number): string {
 
 /* ---------------------------------- CRUD ------------------------------------- */
 
-export function listNativeVideos(profileId: string): NativeVideo[] {
+export function listNativeVideos(
+  profileId: string,
+  mode?: NativeVideoMode,
+): NativeVideo[] {
   return loadMeta()
-    .filter((v) => v.ownerProfileId === profileId)
+    .filter((v) => v.ownerProfileId === profileId && (!mode || v.mode === mode))
     .sort((a, b) => b.uploadedAt.localeCompare(a.uploadedAt));
 }
 
@@ -256,13 +279,16 @@ export interface UploadDetails {
 /**
  * Stores a video file through the profile's active storage provider and
  * records its metadata. The channel is taken from the owning profile (the
- * user cannot set it). The upload time is recorded.
+ * user cannot set it). The upload time is recorded. The `mode` determines
+ * which platform the upload belongs to (prism for normal, spectrum for
+ * adult) and keeps the two modes' data separate.
  */
 export async function saveNativeVideo(
   profileId: string,
   channel: string,
   file: File,
   details: UploadDetails,
+  mode: NativeVideoMode = "normal",
 ): Promise<NativeVideo> {
   const { provider, config } = getActiveProvider(profileId);
   const asset = await provider.save(file, config);
@@ -272,6 +298,8 @@ export async function saveNativeVideo(
   const video: NativeVideo = {
     id,
     ownerProfileId: profileId,
+    mode,
+    platformId: MODE_PLATFORM_ID[mode],
     title: details.title.trim() || file.name.replace(/\.[^.]+$/, ""),
     description: details.description?.trim() || undefined,
     tags: normalizeTags(details.tags),
@@ -366,4 +394,31 @@ export function deleteComment(id: string, commentId: string): void {
   if (!video) return;
   video.comments = video.comments.filter((c) => c.id !== commentId);
   saveMeta(videos);
+}
+
+/**
+ * Converts a profile's uploaded videos for a given mode into MediaItems so
+ * they can appear in the feed/search like any other provider's videos. The
+ * `url` is a `native:<id>` marker that the VideoStage resolves to the real
+ * playable URL via getNativeVideoUrl.
+ */
+export function nativeVideosToMediaItems(
+  profileId: string,
+  mode: NativeVideoMode,
+): MediaItem[] {
+  return listNativeVideos(profileId, mode).map((video) => ({
+    id: video.id,
+    platformId: video.platformId,
+    title: video.title,
+    creator: video.channel,
+    url: `native:${video.id}`,
+    description: video.description,
+    tags: video.tags,
+    durationSeconds: video.durationSeconds,
+    views: video.views,
+    likes: video.likes,
+    publishedAt: video.uploadedAt,
+    isLive: false,
+    kind: "long" as const,
+  }));
 }

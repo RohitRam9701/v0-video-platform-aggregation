@@ -15,11 +15,14 @@ import {
   listNativeVideos,
   type NativeVideo,
 } from "@/lib/native-videos";
+import { getActiveMode } from "@/lib/adult-mode";
 import { getProvider } from "@/lib/native-storage/registry";
 import { formatAgo, formatCount } from "@/lib/media";
 
 export function MyVideosPanel() {
   const { activeProfile } = useOmnvid();
+  const mode = getActiveMode(activeProfile.id);
+  const platformName = mode === "adult" ? "Spectrum" : "Prism";
   const [videos, setVideos] = useState<NativeVideo[]>([]);
   const [loading, setLoading] = useState(false);
   const [uploadOpen, setUploadOpen] = useState(false);
@@ -27,8 +30,8 @@ export function MyVideosPanel() {
   const [playing, setPlaying] = useState<NativeVideo | null>(null);
 
   const refresh = useCallback(() => {
-    setVideos(listNativeVideos(activeProfile.id));
-  }, [activeProfile.id]);
+    setVideos(listNativeVideos(activeProfile.id, mode));
+  }, [activeProfile.id, mode]);
 
   useEffect(() => {
     refresh();
@@ -58,9 +61,9 @@ export function MyVideosPanel() {
         <div className="flex items-center gap-2">
           <FolderOpen className="size-5 text-primary" />
           <div className="flex flex-col">
-            <h2 className="text-base font-semibold text-foreground">My Videos</h2>
+            <h2 className="text-base font-semibold text-foreground">{platformName}</h2>
             <p className="text-xs text-muted-foreground">
-              {videos.length} {videos.length === 1 ? "video" : "videos"} uploaded by this profile
+              {videos.length} {videos.length === 1 ? "video" : "videos"} uploaded by this profile · {mode} mode
             </p>
           </div>
         </div>
@@ -89,8 +92,9 @@ export function MyVideosPanel() {
             <EmptyHeader>
               <EmptyTitle>No videos uploaded yet</EmptyTitle>
               <EmptyDescription>
-                Upload your own private videos to OmniVid. They are stored locally in this browser
-                and playable with the built-in player.
+                Upload your own private videos to {platformName}. They are stored locally in this
+                browser and playable with the built-in player. Uploads here stay separate from the
+                other mode.
               </EmptyDescription>
             </EmptyHeader>
             <Button onClick={() => setUploadOpen(true)} className="gap-1.5">
@@ -111,16 +115,22 @@ export function MyVideosPanel() {
                   className="relative block aspect-video w-full overflow-hidden bg-muted text-left"
                   aria-label={`Play ${video.title}`}
                 >
-                  <span className="absolute inset-0 flex items-center justify-center text-2xl font-bold text-violet-500/70">
-                    NV
+                  <span
+                    className="absolute inset-0 flex items-center justify-center text-2xl font-bold text-white/70"
+                    style={{ color: mode === "adult" ? "#E11D48" : "#7C3AED" }}
+                  >
+                    {platformName.slice(0, 2).toUpperCase()}
                   </span>
                   <span className="absolute inset-0 flex items-center justify-center opacity-0 transition-opacity group-hover:opacity-100">
                     <span className="flex size-12 items-center justify-center rounded-full bg-black/60 text-white">
                       <Upload className="size-5" />
                     </span>
                   </span>
-                  <Badge className="absolute left-2 top-2 border-0 bg-violet-500/90 text-[10px] font-bold text-white">
-                    My Videos
+                  <Badge
+                    className="absolute left-2 top-2 border-0 text-[10px] font-bold text-white"
+                    style={{ backgroundColor: mode === "adult" ? "#E11D48" : "#7C3AED" }}
+                  >
+                    {platformName}
                   </Badge>
                   {(() => {
                     const prov = getProvider(video.storageProviderId);

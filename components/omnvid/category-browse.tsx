@@ -36,6 +36,8 @@ import { AddVideoDialog, CustomUrlList } from "@/components/omnvid/add-video-dia
 import { CategoryNavigation } from "@/components/omnvid/category-navigation";
 import type { MediaItem } from "@/lib/aggregator/types";
 import type { FeedFilter } from "@/lib/aggregator/types";
+import { nativeVideosToMediaItems } from "@/lib/native-videos";
+import { getActiveMode } from "@/lib/adult-mode";
 
 const SORT_OPTIONS: { value: FeedFilter; label: string; icon: typeof Clock }[] = [
   { value: "trending", label: "Top Picks", icon: TrendingUp },
@@ -56,6 +58,18 @@ export function CategoryBrowseView({
 
   const category = activeCategory !== "all" ? resolveCategory(activeProfile.id, activeCategory) : undefined;
   const { data, isLoading, error } = useFeed({ filter: sort, country });
+
+  // Merge this mode's uploaded videos (Prism in normal mode) into the feed so
+  // they appear as an independent provider alongside the aggregated platforms.
+  const mode = getActiveMode(activeProfile.id);
+  const nativeItems = useMemo(
+    () => nativeVideosToMediaItems(activeProfile.id, mode),
+    [activeProfile.id, mode, data?.fetchedAt],
+  );
+  const feedItems = useMemo(
+    () => [...nativeItems, ...(data?.items ?? [])],
+    [nativeItems, data?.items],
+  );
 
   const saved = listSaved(activeProfile.id);
   const followed = listFollowed(activeProfile.id);
@@ -195,6 +209,7 @@ export function CategoryBrowseView({
             <FeedGrid
               countryCode={country}
               filter={sort}
+              items={feedItems}
               actions={(item) => (
                 <VideoActionsMenu profile={activeProfile} item={item} onChange={() => {}} />
               )}
