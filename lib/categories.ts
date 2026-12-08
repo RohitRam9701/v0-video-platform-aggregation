@@ -277,6 +277,139 @@ export const CATEGORIES: CategorySubject[] = [
       ["Internet Culture", ["Viral Videos", "Trends", "Memes", "Internet Personalities"]],
     ],
   ),
+
+  build(
+    "Agriculture & Farming",
+    "🌾",
+    "#65a30d",
+    "Farming, livestock, fisheries and agricultural production.",
+    [
+      ["Farming", ["Crop Farming", "Organic Farming", "Sustainable Agriculture", "Irrigation", "Soil Management", "Seed Technology"]],
+      ["Animal Husbandry", ["Dairy Farming", "Livestock Farming", "Poultry Farming", "Cattle Handler", "Animal Breeding", "Veterinary Care"]],
+      ["Fisheries & Aquaculture", ["Fish Farming", "Aquaculture", "Fisheries Work", "Aquaculture Technician"]],
+      ["Agricultural Technology", ["Agricultural Engineering", "Precision Agriculture", "Agri-robotics", "Farm Management Software", "Agricultural Science"]],
+      ["Agribusiness", ["Agri-marketing", "Farm Economics", "Agri-finance", "Supply Chain", "Cooperative Management"]],
+    ],
+  ),
+  build(
+    "Construction & Infrastructure",
+    "🏗️",
+    "#92400e",
+    "Building, civil works, infrastructure and construction trades.",
+    [
+      ["Civil Engineering", ["Structural Engineering", "Surveying", "Geotechnical Engineering", "Transport Engineering", "Water Resources"]],
+      ["Building Trades", ["Masonry", "Carpentry", "Plumbing", "Electrical Wiring", "Painting", "Roofing", "Welding"]],
+      ["Construction Operations", ["Site Supervision", "Construction Labour", "Crane Operation", "Excavation", "Project Planning"]],
+      ["Infrastructure", ["Roads & Highways", "Bridges", "Railways", "Water Supply", "Urban Planning", "Public Infrastructure"]],
+      ["Building Materials", ["Concrete Technology", "Steel Construction", "Timber", "Insulation", "Sustainable Materials"]],
+    ],
+  ),
+  build(
+    "Manufacturing & Industry",
+    "🏭",
+    "#b45309",
+    "Factory production, industrial processes and manufacturing technology.",
+    [
+      ["Production", ["Factory Work", "Assembly Line", "Production Engineering", "Production Supervision", "Lean Manufacturing"]],
+      ["Machine Operation", ["CNC Operation", "Machine Operating", "Industrial Automation", "Robotics in Manufacturing", "3D Printing"]],
+      ["Quality & Control", ["Quality Inspection", "Quality Assurance", "Quality Control", "Testing & Validation"]],
+      ["Industrial Engineering", ["Industrial Engineering", "Process Engineering", "Supply Chain", "Industrial Maintenance", "Safety Engineering"]],
+      ["Manufacturing Sectors", ["Textiles", "Food Processing", "Electronics Manufacturing", "Automotive Manufacturing", "Pharmaceuticals"]],
+    ],
+  ),
+  build(
+    "Transportation & Logistics",
+    "🚛",
+    "#0891b2",
+    "Moving people and goods — driving, aviation, rail, shipping and logistics.",
+    [
+      ["Road Transport", ["Truck Driving", "Bus Driving", "Taxi & Ride-hailing", "Delivery Driving", "Auto-rickshaw", "Chauffeur"]],
+      ["Aviation", ["Piloting", "Aviation Maintenance", "Air Traffic Control", "Aviation Operations", "Ground Handling"]],
+      ["Rail & Transit", ["Train Driving", "Locomotive Engineering", "Rail Operations", "Metro & Transit", "Railway Maintenance"]],
+      ["Shipping & Maritime", ["Ship Captain", "Maritime Operations", "Port Operations", "Maritime Engineering", "Shipping Logistics"]],
+      ["Logistics & Warehousing", ["Warehouse Operations", "Forklift Operation", "Inventory Management", "Supply Chain Coordination", "Courier & Delivery", "Fleet Management"]],
+    ],
+  ),
+  build(
+    "Healthcare & Medicine",
+    "⚕️",
+    "#dc2626",
+    "Medical care, nursing, pharmacy and allied health professions.",
+    [
+      ["Medical Practice", ["Doctor", "Surgeon", "Physician", "Diagnostic Medicine", "Clinical Practice"]],
+      ["Nursing & Care", ["Nursing", "Healthcare Assistant", "Caregiving", "Patient Care", "Paramedics"]],
+      ["Pharmacy & Allied Health", ["Pharmacy", "Pharmacology", "Dentistry", "Physiotherapy", "Radiography", "Medical Lab Technology"]],
+      ["Medical Specialties", ["Cardiology", "Neurology", "Oncology", "Pediatrics", "Emergency Medicine", "Obstetrics"]],
+      ["Public Health", ["Epidemiology", "Health Promotion", "Disease Prevention", "Community Health", "Healthcare Administration"]],
+    ],
+  ),
+  build(
+    "Retail & Commerce",
+    "🛒",
+    "#ca8a04",
+    "Retail, wholesale, trade and commercial business.",
+    [
+      ["Retail Operations", ["Shop Management", "Cashiing", "Sales Assistant", "Store Operations", "Retail Management"]],
+      ["Trade & Wholesale", ["Wholesale Trade", "Merchandising", "Purchasing", "Trade Relations", "Distribution"]],
+      ["E-commerce", ["Online Selling", "E-commerce Operations", "Digital Retail", "Marketplace Management", "Dropshipping"]],
+      ["Customer Commerce", ["Customer Service", "Sales", "Tele-sales", "Customer Relations", "Retail Marketing"]],
+    ],
+  ),
+  build(
+    "Government & Public Services",
+    "🏛️",
+    "#0f766e",
+    "Government administration, public services and civic institutions.",
+    [
+      ["Public Administration", ["Civil Service", "Administrative Officer", "Government Clerk", "Revenue Administration", "Policy Implementation"]],
+      ["Public Sector Engineering", ["Public Works", "Government Engineer", "Municipal Engineering", "Infrastructure Administration"]],
+      ["Civic Services", ["Municipal Services", "Public Utilities", "Civil Registration", "Social Welfare", "Public Health Administration"]],
+      ["Government Education", ["Government Teacher", "Public Education Administration", "Education Policy"]],
+    ],
+  ),
+  build(
+    "Careers, Jobs & Occupations",
+    "🎯",
+    "#7c3aed",
+    "Every occupation organised by industry: industry → specialisation → job group → occupation. Connects career guidance, training and practical videos to real jobs.",
+    [
+      ["Agriculture & Farming", ["Farmer", "Agricultural Labourer", "Farm Manager", "Agricultural Engineer", "Agronomist", "Horticulturist", "Tractor Operator", "Irrigation Technician", "Agricultural Scientist", "Seed Technician"]],
+      ["Animal Husbandry & Fisheries", ["Dairy Farmer", "Livestock Farmer", "Cattle Handler", "Poultry Farmer", "Veterinary Doctor", "Veterinary Assistant", "Fisheries Worker", "Fish Farmer", "Aquaculture Technician", "Animal Breeder"]],
+      ["Construction & Civil Infrastructure", ["Civil Engineer", "Architect", "Mason", "Plumber", "Electrician", "Carpenter", "Welder", "Painter", "Roofer", "Construction Labourer", "Crane Operator", "Site Supervisor"]],
+      ["Manufacturing & Industrial Production", ["Factory Worker", "Machine Operator", "Production Engineer", "Assembly-line Worker", "Quality Inspector", "Industrial Technician", "Production Supervisor", "CNC Operator"]],
+      ["Mechanical & Automotive", ["Mechanical Engineer", "Automobile Mechanic", "Motorcycle Mechanic", "Diesel Mechanic", "Vehicle Technician", "Auto Electrician", "Service Advisor", "Bodywork Technician"]],
+      ["Electrical & Electronics", ["Electrical Engineer", "Electrician", "Electronics Technician", "Electrical Maintenance Worker", "Solar Panel Technician", "Instrumentation Technician", "Circuit Repair Technician"]],
+      ["Plumbing, Repair & Maintenance", ["Plumber", "Pipe Fitter", "AC Technician", "Refrigeration Technician", "Appliance Repairer", "Lift Technician", "Maintenance Worker", "Equipment Repair Technician"]],
+      ["Transportation & Driving", ["Truck Driver", "Bus Driver", "Taxi Driver", "Chauffeur", "Train Driver", "Locomotive Technician", "Pilot", "Ship Captain", "Delivery Driver", "Auto-rickshaw Driver"]],
+      ["Logistics & Warehousing", ["Warehouse Worker", "Delivery Executive", "Courier", "Logistics Coordinator", "Forklift Operator", "Loader", "Packer", "Inventory Controller", "Supply Chain Manager"]],
+      ["Retail & Commerce", ["Shopkeeper", "Cashier", "Salesperson", "Store Manager", "Retail Assistant", "Merchandiser", "Wholesale Trader", "Purchasing Officer"]],
+      ["Hospitality & Tourism", ["Hotel Manager", "Chef", "Cook", "Waiter", "Housekeeping Attendant", "Receptionist", "Tour Guide", "Travel Agent", "Hotel Maintenance Worker"]],
+      ["Food Production & Processing", ["Food Processing Worker", "Food Technologist", "Baker", "Butcher", "Dairy Technician", "Food Safety Inspector", "Packaging Operator"]],
+      ["Healthcare & Medicine", ["Doctor", "Surgeon", "Nurse", "Pharmacist", "Dentist", "Physiotherapist", "Medical Laboratory Technician", "Radiographer", "Paramedic", "Healthcare Assistant"]],
+      ["Education & Training", ["School Teacher", "Professor", "Lecturer", "Tutor", "Trainer", "Educational Counsellor", "Special Education Teacher", "Vocational Instructor", "Academic Researcher"]],
+      ["Information Technology & Computing", ["Software Developer", "Web Developer", "Data Analyst", "Data Scientist", "Cybersecurity Analyst", "Network Engineer", "IT Support Technician", "System Administrator", "Cloud Engineer"]],
+      ["Telecommunications & Networking", ["Telecom Engineer", "Fibre-optic Technician", "Broadband Installer", "Network Technician", "Tower Technician", "Telecommunications Operator"]],
+      ["Banking, Finance & Insurance", ["Bank Employee", "Accountant", "Auditor", "Financial Analyst", "Investment Analyst", "Insurance Agent", "Loan Officer", "Tax Consultant", "Actuary"]],
+      ["Business, Management & Administration", ["Business Manager", "HR Executive", "Office Administrator", "Operations Manager", "Project Manager", "Business Analyst", "Management Consultant", "Executive Assistant"]],
+      ["Sales, Marketing & Customer Service", ["Sales Executive", "Marketing Manager", "Digital Marketer", "Call-centre Agent", "Customer Support Executive", "Telesales Agent", "Technical Support Specialist", "Back-office Executive"]],
+      ["Government & Public Administration", ["Civil Servant", "Government Clerk", "Administrative Officer", "Revenue Officer", "Municipal Worker", "Public-sector Engineer", "Government Teacher"]],
+      ["Police, Defence & Emergency Services", ["Police Officer", "Soldier", "Firefighter", "Paramedic", "Rescue Worker", "Security Guard", "Disaster Management Specialist"]],
+      ["Law & Legal Services", ["Lawyer", "Advocate", "Judge", "Legal Advisor", "Paralegal", "Legal Assistant", "Court Clerk", "Legal Researcher"]],
+      ["Science & Research", ["Physicist", "Chemist", "Biologist", "Mathematician", "Astronomer", "Geologist", "Laboratory Technician", "Research Scientist"]],
+      ["Mining, Oil & Natural Resources", ["Miner", "Mining Engineer", "Geologist", "Drilling Operator", "Petroleum Engineer", "Oil-rig Worker", "Mining Technician"]],
+      ["Energy & Renewable Energy", ["Power Plant Operator", "Electrical Engineer", "Solar Technician", "Wind Turbine Technician", "Energy Auditor", "Renewable Energy Researcher"]],
+      ["Environment & Conservation", ["Environmental Engineer", "Environmental Scientist", "Forest Officer", "Wildlife Conservationist", "Forestry Worker", "Waste Management Worker", "Environmental Inspector"]],
+      ["Cleaning, Sanitation & Waste Management", ["Cleaner", "Housekeeper", "Sanitation Worker", "Street Cleaner", "Waste Collector", "Recycling Plant Operator", "Sewage Treatment Technician"]],
+      ["Domestic & Household Services", ["Domestic Worker", "Cook", "Housemaid", "Babysitter", "Nanny", "Home Attendant", "Caretaker", "Household Maintenance Worker"]],
+      ["Beauty, Grooming & Personal Care", ["Barber", "Hairdresser", "Beautician", "Makeup Artist", "Cosmetologist", "Nail Technician", "Skincare Specialist", "Massage Therapist"]],
+      ["Arts, Design & Creative Industries", ["Graphic Designer", "Animator", "Illustrator", "Painter", "Sculptor", "Fashion Designer", "Interior Designer", "Photographer", "Architect"]],
+      ["Media, Journalism & Entertainment", ["Journalist", "Reporter", "News Anchor", "Actor", "Filmmaker", "Editor", "Cinematographer", "Musician", "Sound Engineer", "Content Creator"]],
+      ["Sports & Fitness", ["Professional Athlete", "Coach", "Sports Trainer", "Referee", "Fitness Instructor", "Gym Trainer", "Sports Physiotherapist", "Sports Analyst"]],
+      ["Textile, Clothing & Handicrafts", ["Tailor", "Seamstress", "Weaver", "Garment Worker", "Textile Engineer", "Fashion Merchandiser", "Embroidery Worker", "Handicraft Artisan"]],
+      ["Education Technology & Vocational Training", ["Technical Trainer", "IT Instructor", "Industrial Skills Trainer", "Vocational Teacher", "Instructional Designer", "Online Course Creator"]],
+      ["Research, Consulting & Specialist Services", ["Management Consultant", "Technical Consultant", "Business Consultant", "Policy Researcher", "Market Researcher", "Industry Specialist"]],
+    ],
+  ),
 ];
 
 /* -------------------------------- lookups ----------------------------------- */
@@ -295,6 +428,79 @@ export function subcategoryById(
 /** All category ids (built-in + custom). */
 export function allCategoryIds(custom: CategorySubject[] = []): string[] {
   return [...CATEGORIES, ...custom].map((c) => c.id);
+}
+
+/**
+ * Specialised filter fields for the Careers, Jobs & Occupations category.
+ *
+ * These are independent metadata dimensions — NOT main categories. Per the
+ * recommended hierarchy, the main structure is Industry → Specialisation →
+ * Job group → Occupation, while employment type, workplace, skill level and
+ * collar classification are kept as separate filters so every occupation can
+ * be refined without flattening the tree.
+ */
+
+export type CareerFieldGroup = {
+  id: string;
+  label: string;
+  description: string;
+  options: { id: string; label: string; description: string }[];
+};
+
+export const CAREER_FIELDS: CareerFieldGroup[] = [
+  {
+    id: "collar",
+    label: "Collar Classification",
+    description: "How the occupation is categorised by work nature.",
+    options: [
+      { id: "blue-collar", label: "Blue-collar", description: "Manual, practical and trade-based work." },
+      { id: "white-collar", label: "White-collar", description: "Administrative, professional or office-based work." },
+      { id: "pink-collar", label: "Pink-collar", description: "Service, care and people-oriented work." },
+      { id: "grey-collar", label: "Grey-collar", description: "Combines technical, practical and service responsibilities." },
+      { id: "gold-collar", label: "Gold-collar", description: "Highly specialised expert occupations." },
+      { id: "green-collar", label: "Green-collar", description: "Environment and sustainability-related work." },
+      { id: "new-collar", label: "New-collar", description: "Technology-oriented work based on specialised practical skills." },
+    ],
+  },
+  {
+    id: "skill-level",
+    label: "Skill Level",
+    description: "The level of expertise an occupation requires.",
+    options: [
+      { id: "entry-level", label: "Entry-level", description: "Beginner positions with minimal prior experience." },
+      { id: "skilled", label: "Skilled", description: "Positions requiring specific training or a trade." },
+      { id: "specialist", label: "Specialist", description: "Advanced expertise and advanced qualifications." },
+    ],
+  },
+  {
+    id: "employment-type",
+    label: "Employment Type",
+    description: "How the person is engaged for the work.",
+    options: [
+      { id: "full-time", label: "Full-time", description: "Permanent full-time employment." },
+      { id: "part-time", label: "Part-time", description: "Reduced working hours." },
+      { id: "contractual", label: "Contractual", description: "Fixed-term or contract-based engagement." },
+      { id: "self-employed", label: "Self-employed", description: "Independent or freelance work." },
+    ],
+  },
+  {
+    id: "workplace",
+    label: "Workplace",
+    description: "The typical environment where the work happens.",
+    options: [
+      { id: "government", label: "Government", description: "Public-sector or government employment." },
+      { id: "private", label: "Private", description: "Private-sector company employment." },
+      { id: "on-site", label: "On-site", description: "Work performed at a fixed physical site." },
+      { id: "field", label: "Field", description: "Work performed outdoors or on location." },
+      { id: "office", label: "Office", description: "Office-based or desk work." },
+      { id: "remote", label: "Remote", description: "Work performed from a remote location." },
+    ],
+  },
+];
+
+/** All specialised-field option ids (flattened), for reference. */
+export function allCareerFieldOptionIds(): string[] {
+  return CAREER_FIELDS.flatMap((group) => group.options.map((opt) => opt.id));
 }
 
 /* ---------------------------- custom categories ------------------------------ */
