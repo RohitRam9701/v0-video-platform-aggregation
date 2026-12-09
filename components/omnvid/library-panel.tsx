@@ -13,9 +13,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
-  DialogDescription,
   DialogHeader,
-  DialogTitle,
 } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
@@ -57,13 +55,13 @@ export function LibraryPanel() {
     <div className="flex h-full flex-col overflow-hidden">
       <div className="flex h-full flex-col overflow-hidden">
         <DialogHeader className="border-b border-border px-5 py-4">
-          <DialogTitle className="flex items-center gap-2">
+          <h2 className="flex items-center gap-2 text-lg leading-none font-semibold">
             <BookOpen className="size-5" />
             Library · {activeProfile.name}
-          </DialogTitle>
-          <DialogDescription>
+          </h2>
+          <p className="text-muted-foreground text-sm">
             Saved videos, collections, playlists, notes, bookmarks and history for this profile.
-          </DialogDescription>
+          </p>
         </DialogHeader>
 
         <Tabs defaultValue="saved" className="flex-1 flex-col overflow-hidden">

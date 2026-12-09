@@ -27,10 +27,8 @@ import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -180,14 +178,14 @@ export function ProfileManagerDialog() {
     <div className="flex h-full flex-col overflow-hidden">
       <div className="flex h-full flex-col overflow-hidden">
         <div className="border-b border-border px-5 py-4">
-          <DialogTitle className="flex items-center gap-2">
+          <h2 className="flex items-center gap-2 text-lg leading-none font-semibold">
             <Users className="size-5" />
             Family Management
-          </DialogTitle>
-          <DialogDescription>
+          </h2>
+          <p className="text-muted-foreground text-sm">
             Create, edit, protect and restrict family profiles. Click <strong>Switch</strong> to
             make a profile the active one you are browsing with.
-          </DialogDescription>
+          </p>
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto pr-1">
@@ -361,7 +359,7 @@ export function ProfileManagerDialog() {
         <Dialog open={Boolean(editing)} onOpenChange={(v) => !v && setEditing(null)}>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Edit profile</DialogTitle>
+              <h2 className="text-lg leading-none font-semibold">Edit profile</h2>
             </DialogHeader>
             <div className="flex flex-col gap-3">
               <div className="flex flex-col gap-1.5">
@@ -396,13 +394,13 @@ export function ProfileManagerDialog() {
         <Dialog open={Boolean(pinTarget)} onOpenChange={(v) => !v && setPinTarget(null)}>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle className="flex items-center gap-2">
+              <h2 className="flex items-center gap-2 text-lg leading-none font-semibold">
                 <KeyRound className="size-5" />
                 Set PIN for {pinTarget?.name}
-              </DialogTitle>
-              <DialogDescription>
+              </h2>
+              <p className="text-muted-foreground text-sm">
                 The PIN protects this profile and is required for Adult Mode activation.
-              </DialogDescription>
+              </p>
             </DialogHeader>
             <div className="flex flex-col gap-3">
               <div className="flex flex-col gap-1.5">

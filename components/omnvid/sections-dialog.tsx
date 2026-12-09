@@ -6,10 +6,8 @@ import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -127,11 +125,11 @@ export function SectionsDialog() {
     <div className="flex h-full flex-col overflow-hidden">
       <div className="flex h-full flex-col overflow-hidden">
         <div className="border-b border-border px-5 py-4">
-          <DialogTitle>Custom Sections</DialogTitle>
-          <DialogDescription>
+          <h2 className="text-lg leading-none font-semibold">Custom Sections</h2>
+          <p className="text-muted-foreground text-sm">
             Manage custom sections for <strong>{activeProfile.name}</strong>. Sections organize
             saved videos and custom video URLs into focused collections.
-          </DialogDescription>
+          </p>
         </div>
 
         <ScrollArea className="max-h-[55vh] pr-4">
@@ -225,10 +223,10 @@ export function SectionsDialog() {
       <Dialog open={sectionDialog} onOpenChange={setSectionDialog}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>{editingSection ? "Edit section" : "Create section"}</DialogTitle>
-            <DialogDescription>
+            <h2 className="text-lg leading-none font-semibold">{editingSection ? "Edit section" : "Create section"}</h2>
+            <p className="text-muted-foreground text-sm">
               Name your section and pick an icon. You can attach custom video URLs later.
-            </DialogDescription>
+            </p>
           </DialogHeader>
           <div className="flex flex-col gap-3">
             <div className="flex flex-col gap-1.5">
