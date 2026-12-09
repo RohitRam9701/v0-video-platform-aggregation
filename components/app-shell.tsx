@@ -1,10 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, type ComponentType } from "react";
+import { useCallback, useEffect, useState, type ComponentType } from "react";
 import {
   LayoutGrid,
   Satellite,
-  ShieldCheck,
   Tv,
   Upload,
   type LucideProps,
@@ -32,7 +31,6 @@ import {
   AdultWorkspaceTab,
 } from "@/components/omnvid/adult-shell-views";
 import { HistoryView, PlaylistsView, WatchLaterView, LikedView } from "@/components/omnvid/library-views";
-import { getCountry } from "@/lib/countries";
 import { platformById, type Platform } from "@/lib/platforms";
 import { type SelectablePlatform } from "@/lib/country-platforms";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
@@ -48,17 +46,6 @@ interface TabDef {
   label: string;
   icon: ComponentType<LucideProps>;
 }
-
-const TABS: TabDef[] = [
-  { value: "browse", label: "Browse", icon: LayoutGrid },
-  { value: "history", label: "History", icon: LayoutGrid },
-  { value: "playlists", label: "Playlists", icon: LayoutGrid },
-  { value: "watch-later", label: "Watch later", icon: LayoutGrid },
-  { value: "liked", label: "Liked", icon: LayoutGrid },
-  { value: "my-videos", label: "My Videos", icon: Upload },
-  { value: "platforms", label: "Platforms", icon: Tv },
-  { value: "discover", label: "Discover", icon: Satellite },
-];
 
 const ADULT_TABS: TabDef[] = [
   { value: "browse", label: "Browse", icon: LayoutGrid },
@@ -155,15 +142,12 @@ export function AppShell() {
     setActiveTab(value);
   }, []);
 
-  // The separate Adult Mode tab (management/setup) is only available to
-  // eligible (non-child) profiles when Adult Mode is NOT active.
-  const tabs = useMemo(() => {
-    const list = [...TABS];
-    if (!activeProfile.isChild) {
-      list.push({ value: "adult", label: "Adult", icon: ShieldCheck });
-    }
-    return list;
-  }, [activeProfile.isChild]);
+  // "Clips" opens the Browse tab's Short-videos > My-clips view.
+  const handleOpenClips = useCallback(() => {
+    setSearchMode(false);
+    setActiveTab("browse");
+    window.dispatchEvent(new Event("omnvid:open-clips"));
+  }, []);
 
   // In Adult Mode (unlocked), use the adult tab set and reset to browse.
   useEffect(() => {
@@ -197,9 +181,8 @@ export function AppShell() {
         activeTab={activeTab}
         onSelectTab={handleTabSelect}
         adult={adultActive && adultUnlocked}
-        selectedCountry={country}
-        onSelectCountry={setCountry}
         onBrowsePlatform={handleSelectPlatform}
+        onOpenClips={handleOpenClips}
         onOpenProfileManager={() => setProfileManagerOpen(true)}
         onOpenLibrary={() => setLibraryOpen(true)}
         onOpenSections={() => setSectionsOpen(true)}

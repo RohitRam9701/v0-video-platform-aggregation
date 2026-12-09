@@ -32,7 +32,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
-import { useAdultFeed, useAdultSearch } from "@/hooks/use-adult-feed";
+import { useAdultFeed } from "@/hooks/use-adult-feed";
 import {
   disableAdultMode,
   getAdultStatus,
@@ -142,147 +142,6 @@ export function CategoryChips({
           </button>
         );
       })}
-    </div>
-  );
-}
-
-/* --------------------------------- Feed tab ---------------------------------- */
-
-export function AdultFeedTab() {
-  const { activeProfile } = useOmnvid();
-  const [sort, setSort] = useState<SortOption>("trending");
-  const [category, setCategory] = useState("all");
-  const [query, setQuery] = useState("");
-  const [playing, setPlaying] = useState<MediaItem | null>(null);
-  const [urlInput, setUrlInput] = useState("");
-  const [urlError, setUrlError] = useState<string | null>(null);
-
-  const feed = useAdultFeed(sort === "recommended" ? "trending" : sort, category);
-  const search = useAdultSearch(query);
-
-  const searching = query.trim().length >= 2;
-  // Merge Spectrum (adult-mode uploaded) videos into the feed/search so they
-  // appear as an independent provider alongside the adult sites.
-  const nativeItems = useMemo(
-    () => nativeVideosToMediaItems(activeProfile.id, "adult"),
-    [activeProfile.id, feed.data?.fetchedAt, search.data?.fetchedAt],
-  );
-  const allItems = useMemo(
-    () => [...nativeItems, ...(searching ? search.data?.items ?? [] : feed.data?.items ?? [])],
-    [nativeItems, searching, search.data?.items, feed.data?.items],
-  );
-
-  const items = useMemo(() => {
-    if (category === "all") return allItems;
-    return allItems.filter((item) =>
-      (adultSiteById(item.platformId)?.categories ?? []).includes(category),
-    );
-  }, [allItems, category]);
-
-  const sources = searching ? search.data?.sources : feed.data?.sources;
-
-  const playFromUrl = () => {
-    setUrlError(null);
-    const item = resolveVideoFromUrl(urlInput);
-    if (!item) {
-      setUrlError("Couldn't recognise that URL. Paste a video page URL from a configured site.");
-      return;
-    }
-    setPlaying(item);
-    setUrlInput("");
-  };
-
-  return (
-    <div className="flex flex-col gap-6 p-4 lg:p-6">
-      <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Sort videos">
-        {SORT_OPTIONS.map((option) => {
-          const active = sort === option.value;
-          const Icon = option.icon;
-          return (
-            <Button
-              key={option.value}
-              type="button"
-              size="sm"
-              variant={active ? "default" : "outline"}
-              className="gap-1.5"
-              aria-pressed={active}
-              onClick={() => setSort(option.value)}
-            >
-              <Icon className="size-3.5" aria-hidden="true" />
-              {option.label}
-            </Button>
-          );
-        })}
-      </div>
-
-      <CategoryChips category={category} onSelect={setCategory} />
-
-      {/* Play a video directly from a URL */}
-      <div className="rounded-lg border border-border bg-background p-3">
-        <label className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-foreground">
-          <Play className="size-3.5" aria-hidden="true" />
-          Play a video by URL
-        </label>
-        <div className="flex gap-2">
-          <Input
-            value={urlInput}
-            onChange={(event) => setUrlInput(event.target.value)}
-            placeholder="https://… video page URL from a configured site"
-            aria-label="Video URL"
-            className="h-10"
-            onKeyDown={(event) => event.key === "Enter" && playFromUrl()}
-          />
-          <Button onClick={playFromUrl} disabled={!urlInput.trim()}>
-            Play
-          </Button>
-        </div>
-        {urlError && <p className="mt-1.5 text-xs text-destructive">{urlError}</p>}
-      </div>
-
-      {/* Search */}
-      <div className="relative max-w-md">
-        <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-        <Input
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder="Search adult videos"
-          aria-label="Search adult videos"
-          className="h-10 pl-9"
-        />
-      </div>
-
-      {sources && sources.length > 0 && (
-        <p className="text-xs text-muted-foreground">
-          {sources.filter((s) => s.state === "ok").length} of {sources.length} sources loaded
-          {searching ? ` · searching "${query}"` : ""}.
-        </p>
-      )}
-      {feed.error && <p className="text-xs text-destructive">{feed.error.message}</p>}
-
-      {items.length === 0 ? (
-        <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-border p-8 text-center">
-          <Film className="size-6 text-muted-foreground" aria-hidden="true" />
-          <p className="text-sm font-medium text-foreground">
-            {searching ? "No videos found" : "No videos loaded yet"}
-          </p>
-          <p className="max-w-md text-xs text-muted-foreground">
-            {searching
-              ? "Try a different search term or a different category."
-              : "Feeds load on demand from each site. If a site can't be reached or blocks access, use " +
-                "“Play a video by URL” above to play a specific video directly, or browse a site from the Platforms tab."}
-          </p>
-        </div>
-      ) : (
-        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {items.map((item) => (
-            <li key={item.id}>
-              <VideoCard item={item} onPlay={setPlaying} compact />
-            </li>
-          ))}
-        </ul>
-      )}
-
-      <VideoPlayer item={playing} onOpenChange={(open) => !open && setPlaying(null)} />
     </div>
   );
 }
@@ -433,6 +292,17 @@ export function AdultWorkspaceTab() {
   const [playing, setPlaying] = useState<MediaItem | null>(null);
   const [urlInput, setUrlInput] = useState("");
   const [urlError, setUrlError] = useState<string | null>(null);
+
+  // Open the Short-videos > My-clips view when the sidebar's "Clips" item is
+  // clicked (the shell dispatches this event).
+  useEffect(() => {
+    const handler = () => {
+      setVideoType("short");
+      setShortTab("my-clips");
+    };
+    window.addEventListener("omnvid:open-clips", handler);
+    return () => window.removeEventListener("omnvid:open-clips", handler);
+  }, []);
 
   const activeCat = adultCategoryById(adultCategory) ?? ADULT_CATEGORIES[0];
 
@@ -694,11 +564,6 @@ export function AdultWorkspaceTab() {
           {/* ---------- Short videos ---------- */}
           {videoType === "short" && (
             <section className="flex flex-col gap-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-sm font-semibold">Short videos</h3>
-                <span className="text-xs text-muted-foreground">{shortItems.length} clips</span>
-              </div>
-
               {/* Sub-tabs: My clips (your uploads) / Reels / Shorts */}
               <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Short video category">
                 {([
@@ -773,14 +638,6 @@ export function AdultWorkspaceTab() {
           {/* ---------- Live videos ---------- */}
           {videoType === "live" && (
             <section className="flex flex-col gap-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="flex items-center gap-1.5 text-sm font-semibold">
-                  <Radio className="size-4" />
-                  Live videos
-                </h3>
-                <span className="text-xs text-muted-foreground">{liveItems.length} live now</span>
-              </div>
-
               {/* Sort bar — same Top Picks / Latest / Most Viewed / Recommended */}
               <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Sort live videos">
                 {SORT_OPTIONS.map((option) => {

@@ -15,7 +15,7 @@
  * strip shows exactly which platforms the feed draws from.
  */
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Clapperboard,
   Clock,
@@ -167,6 +167,17 @@ export function CategoryBrowseView({
   // Platforms shown inline before the "View all" expands the full list.
   const [platformsExpanded, setPlatformsExpanded] = useState(false);
   const PLATFORMS_COLLAPSED = 6;
+
+  // Open the Short-videos > My-clips view when the sidebar's "Clips" item is
+  // clicked (the shell dispatches this event).
+  useEffect(() => {
+    const handler = () => {
+      setVideoType("short");
+      setShortTab("my-clips");
+    };
+    window.addEventListener("omnvid:open-clips", handler);
+    return () => window.removeEventListener("omnvid:open-clips", handler);
+  }, []);
 
   const category = activeCategory !== "all" ? resolveCategory(activeProfile.id, activeCategory) : undefined;
 
@@ -509,11 +520,6 @@ export function CategoryBrowseView({
           {/* ---------- Short videos ---------- */}
           {videoType === "short" && (
             <section className="flex flex-col gap-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-sm font-semibold">Short videos</h3>
-                <span className="text-xs text-muted-foreground">{shortItems.length} clips</span>
-              </div>
-
               {/* Sub-tabs: My clips (your uploads) / Reels / Shorts */}
               <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Short video category">
                 {([
@@ -591,14 +597,6 @@ export function CategoryBrowseView({
           {/* ---------- Live videos ---------- */}
           {videoType === "live" && (
             <section className="flex flex-col gap-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="flex items-center gap-1.5 text-sm font-semibold">
-                  <Radio className="size-4" />
-                  Live videos
-                </h3>
-                <span className="text-xs text-muted-foreground">{liveItems.length} live now</span>
-              </div>
-
               {/* Sort bar — same Top Picks / Latest / Most Viewed / Recommended as the other types */}
               <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Sort live videos">
                 {SORT_OPTIONS.map((option) => {
