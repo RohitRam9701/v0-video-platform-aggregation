@@ -1,12 +1,14 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ArrowLeft, ExternalLink } from "lucide-react";
+import { ArrowLeft, ExternalLink, KeyRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FeedGrid } from "@/components/feed-grid";
+import { ProfileApiKeysDialog } from "@/components/omnvid/profile-api-keys-dialog";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
 import { nativeVideosToMediaItems } from "@/lib/native-videos";
 import { getActiveMode } from "@/lib/adult-mode";
+import { canManageApiKeys, getProfileApiConfig } from "@/lib/profile-store";
 import {
   categories,
   getAllPlatforms,
@@ -31,10 +33,25 @@ export function PlatformBrowser({ platform, onSelectPlatform, country }: Platfor
     () => nativeVideosToMediaItems(activeProfile.id, mode),
     [activeProfile.id, mode],
   );
+  const [apiKeysOpen, setApiKeysOpen] = useState(false);
 
   if (!platform) {
     return <PlatformDirectory onSelectPlatform={onSelectPlatform} />;
   }
+
+  // Whether this API platform already has its required keys configured.
+  const apiConfig = useMemo(() => {
+    try {
+      return getProfileApiConfig(activeProfile.id);
+    } catch {
+      return { keys: {} as Record<string, string>, enabledProviders: [] as string[] };
+    }
+  }, [activeProfile.id]);
+  const platformNeedsKey =
+    platform.access === "api" &&
+    platform.id !== "prism" &&
+    (apiConfig.enabledProviders.length === 0 ||
+      !apiConfig.enabledProviders.includes(platform.id));
 
   const backButton = (
     <Button
@@ -108,6 +125,12 @@ export function PlatformBrowser({ platform, onSelectPlatform, country }: Platfor
           <h2 className="truncate text-sm font-semibold text-foreground">{platform.name}</h2>
           <p className="truncate text-xs text-muted-foreground">{platform.accessNote}</p>
         </div>
+        {platform.access === "api" && platformNeedsKey && canManageApiKeys(activeProfile) && (
+          <Button variant="outline" size="sm" onClick={() => setApiKeysOpen(true)} className="gap-1.5">
+            <KeyRound className="size-3.5" />
+            Manage API Keys
+          </Button>
+        )}
         <Button asChild variant="outline" size="sm" className="gap-1.5">
           <a href={platform.url} target="_blank" rel="noopener noreferrer">
             Open site
@@ -120,6 +143,12 @@ export function PlatformBrowser({ platform, onSelectPlatform, country }: Platfor
           <FeedGrid key={platform.id} countryCode={country} filter="trending" platformId={platform.id} />
         </div>
       </div>
+      <ProfileApiKeysDialog
+        profile={activeProfile}
+        open={apiKeysOpen}
+        onOpenChange={setApiKeysOpen}
+        onChange={() => {}}
+      />
     </div>
   );
 }

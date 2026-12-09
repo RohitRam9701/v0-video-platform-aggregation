@@ -14,7 +14,7 @@
  * (link platforms) inline — no separate platform-detail page.
  */
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ChevronDown,
   ChevronRight,
@@ -95,6 +95,13 @@ export function PlatformsTab({
   // portion shows platforms for it; "Set for Browse" applies it to the
   // Browse tab's feeds.
   const [localCountry, setLocalCountry] = useState<string>(country);
+
+  // Sync the local selection to the Browse country whenever it changes from
+  // elsewhere (e.g. the country selector in the left rail), so the Platforms
+  // tab always reflects the active Browse country.
+  useEffect(() => {
+    setLocalCountry(country);
+  }, [country]);
 
   // Provider metadata (id + requiredEnv) fetched client-safe via the API, so
   // we never import the server-only PROVIDERS list into the client bundle.
