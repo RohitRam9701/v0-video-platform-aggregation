@@ -2,11 +2,13 @@
 
 import { useCallback, useEffect, useMemo, useState, type ComponentType } from "react";
 import {
-  Database,
+  Clapperboard,
   Globe,
   LayoutGrid,
+  Radio,
   Satellite,
   ShieldCheck,
+  Sparkles,
   Tv,
   Upload,
   type LucideProps,
@@ -14,9 +16,11 @@ import {
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { WorkspaceSidebar } from "@/components/omnvid/workspace-sidebar";
-import { PlatformBrowser } from "@/components/platform-browser";
-import { SourcesPanel } from "@/components/sources-panel";
-import { ApiConfigPanel } from "@/components/api-config-panel";
+import { MainFeed } from "@/components/main-feed";
+import { ShortsSection } from "@/components/shorts-section";
+import { LiveSection } from "@/components/live-section";
+import { RecommendedTab } from "@/components/recommended-tab";
+import { PlatformsTab } from "@/components/platforms-tab";
 import { TopBar } from "@/components/top-bar";
 import { CategoryBrowseView } from "@/components/omnvid/category-browse";
 import { LibraryPanel } from "@/components/omnvid/library-panel";
@@ -54,8 +58,11 @@ interface TabDef {
 
 const TABS: TabDef[] = [
   { value: "browse", label: "Browse", icon: LayoutGrid },
+  { value: "long", label: "Long videos", icon: Clapperboard },
+  { value: "shorts", label: "Short videos", icon: Sparkles },
+  { value: "live", label: "Live videos", icon: Radio },
+  { value: "recommended", label: "Recommended", icon: Sparkles },
   { value: "platforms", label: "Platforms", icon: Tv },
-  { value: "sources", label: "API sources", icon: Database },
   { value: "discover", label: "Discover", icon: Satellite },
   { value: "my-videos", label: "My Videos", icon: Upload },
 ];
@@ -104,7 +111,6 @@ export function AppShell() {
   const [country, setCountry] = useState<string>(DEFAULT_COUNTRY);
   const [browsePlatform, setBrowsePlatform] = useState<Platform | null>(null);
   const [searchMode, setSearchMode] = useState(false);
-  const [apiConfigOpen, setApiConfigOpen] = useState(false);
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [sectionsOpen, setSectionsOpen] = useState(false);
   const [aiOpen, setAiOpen] = useState(false);
@@ -143,10 +149,12 @@ export function AppShell() {
   const adultActive = adultStatus.enabled;
   const adultUnlocked = adultStatus.unlocked;
 
+  // Selecting a platform opens it inside the Platforms tab (which hosts the
+  // region selector, platform directory and per-platform detail in one place).
   const handleSelectPlatform = useCallback((platform: Platform | null) => {
     setBrowsePlatform(platform);
     setSearchMode(false);
-    setActiveTab("browse");
+    setActiveTab("platforms");
   }, []);
 
   // ProfileSwitcher triggers this event to open family management.
@@ -221,7 +229,6 @@ export function AppShell() {
         <TopBar
           onToggleSidebar={() => setSidebarOpen(!sidebarOpen)}
           onOpenSearch={() => setSearchMode(true)}
-          onOpenApiConfig={() => setApiConfigOpen(true)}
           sidebarOpen={sidebarOpen}
           onOpenLibrary={() => setLibraryOpen(true)}
           onOpenSections={() => setSectionsOpen(true)}
@@ -306,15 +313,25 @@ export function AppShell() {
                 <TabsContent value="browse" className="flex-1 overflow-auto">
                   <CategoryBrowseView onOpenAi={() => setAiOpen(true)} />
                 </TabsContent>
+                <TabsContent value="long" className="flex-1 overflow-auto">
+                  <MainFeed country={country} onBrowsePlatform={handleSelectPlatform} />
+                </TabsContent>
+                <TabsContent value="shorts" className="flex-1 overflow-hidden">
+                  <ShortsSection country={country} />
+                </TabsContent>
+                <TabsContent value="live" className="flex-1 overflow-auto">
+                  <LiveSection country={country} />
+                </TabsContent>
+                <TabsContent value="recommended" className="flex-1 overflow-auto">
+                  <RecommendedTab />
+                </TabsContent>
                 <TabsContent value="platforms" className="flex-1 overflow-hidden">
-                  <PlatformBrowser
+                  <PlatformsTab
+                    country={country}
+                    setCountry={setCountry}
                     platform={browsePlatform}
                     onSelectPlatform={handleSelectPlatform}
-                    country={country}
                   />
-                </TabsContent>
-                            <TabsContent value="sources" className="flex-1 overflow-auto">
-                  <SourcesPanel />
                 </TabsContent>
                 <TabsContent value="discover" className="flex-1 overflow-hidden">
                   <DiscoveryAgentPanel country={country} setCountry={setCountry} />
@@ -333,7 +350,6 @@ export function AppShell() {
         )}
       </div>
 
-      <ApiConfigPanel open={apiConfigOpen} onOpenChange={setApiConfigOpen} />
       <LibraryPanel open={libraryOpen} onOpenChange={setLibraryOpen} />
       <SectionsDialog open={sectionsOpen} onOpenChange={setSectionsOpen} />
       <AiCustomizeDialog open={aiOpen} onOpenChange={setAiOpen} />

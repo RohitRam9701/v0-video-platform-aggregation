@@ -30,7 +30,6 @@ import { ProfileSwitcher } from "@/components/omnvid/profile-switcher";
 interface TopBarProps {
   onToggleSidebar: () => void;
   onOpenSearch: () => void;
-  onOpenApiConfig: () => void;
   sidebarOpen: boolean;
   onOpenLibrary: () => void;
   onOpenSections: () => void;
@@ -48,7 +47,6 @@ interface TopBarProps {
 export function TopBar({
   onToggleSidebar,
   onOpenSearch,
-  onOpenApiConfig,
   sidebarOpen,
   onOpenLibrary,
   onOpenSections,
@@ -148,16 +146,6 @@ export function TopBar({
           aria-label="Library"
         >
           <BookOpen className="size-4.5" />
-        </Button>
-
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={onOpenApiConfig}
-          className="text-muted-foreground hover:text-foreground"
-          aria-label="API sources"
-        >
-          <Settings2 className="size-4.5" />
         </Button>
 
         {adult && (
