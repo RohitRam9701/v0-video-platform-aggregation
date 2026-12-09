@@ -57,6 +57,9 @@ export interface NativeVideo {
    * create this (per spec: "I should not be able to create my channel name").
    */
   channel: string;
+  /** Whether this upload belongs to the profile's Community channel
+   *  (community-uploaded videos) rather than the owner's personal channel. */
+  community: boolean;
   /** Original file name on disk. */
   fileName: string;
   fileSize: number;
@@ -232,10 +235,21 @@ export function formatTimecode(seconds: number): string {
 export function listNativeVideos(
   profileId: string,
   mode?: NativeVideoMode,
+  community?: boolean,
 ): NativeVideo[] {
   return loadMeta()
-    .filter((v) => v.ownerProfileId === profileId && (!mode || v.mode === mode))
+    .filter(
+      (v) =>
+        v.ownerProfileId === profileId &&
+        (!mode || v.mode === mode) &&
+        (community === undefined || Boolean(v.community) === community),
+    )
     .sort((a, b) => b.uploadedAt.localeCompare(a.uploadedAt));
+}
+
+/** True when a legacy record (pre community-flag) is treated as non-community. */
+export function isCommunityUpload(video: NativeVideo): boolean {
+  return Boolean(video.community);
 }
 
 export function getNativeVideo(id: string): NativeVideo | undefined {
@@ -289,6 +303,7 @@ export async function saveNativeVideo(
   file: File,
   details: UploadDetails,
   mode: NativeVideoMode = "normal",
+  community = false,
 ): Promise<NativeVideo> {
   const { provider, config } = getActiveProvider(profileId);
   const asset = await provider.save(file, config);
@@ -304,6 +319,7 @@ export async function saveNativeVideo(
     description: details.description?.trim() || undefined,
     tags: normalizeTags(details.tags),
     channel: channel.trim() || "My Channel",
+    community,
     fileName: file.name,
     fileSize: asset.size,
     mimeType: file.type || "video/mp4",
@@ -397,6 +413,21 @@ export function deleteComment(id: string, commentId: string): void {
 }
 
 /**
+ * Videos with a duration at or below this threshold (in seconds) are treated
+ * as short-form; anything longer is long-form. This is the single definition
+ * used across the feed, the channel page and search so an upload is always
+ * classified the same way everywhere.
+ */
+export const SHORT_VIDEO_MAX_SECONDS = 60;
+
+/** Classify a video as "short" or "long" by its duration. Videos with no
+ *  known duration fall back to long-form (the safer default). */
+export function videoKind(durationSeconds?: number): "short" | "long" {
+  if (durationSeconds == null || !Number.isFinite(durationSeconds)) return "long";
+  return durationSeconds <= SHORT_VIDEO_MAX_SECONDS ? "short" : "long";
+}
+
+/**
  * Converts a profile's uploaded videos for a given mode into MediaItems so
  * they can appear in the feed/search like any other provider's videos. The
  * `url` is a `native:<id>` marker that the VideoStage resolves to the real
@@ -419,6 +450,6 @@ export function nativeVideosToMediaItems(
     likes: video.likes,
     publishedAt: video.uploadedAt,
     isLive: false,
-    kind: "long" as const,
+    kind: videoKind(video.durationSeconds),
   }));
 }

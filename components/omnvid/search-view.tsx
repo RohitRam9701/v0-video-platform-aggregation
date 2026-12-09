@@ -1,9 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AlertCircle, ChevronLeft, ChevronRight, Search, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { VideoCard } from "@/components/video-card";
 import { VideoActionsMenu } from "@/components/omnvid/video-actions-menu";
 import { VideoPlayer } from "@/components/video-player";
@@ -15,6 +14,19 @@ import { describeSourceGaps } from "@/components/source-chips";
 import type { MediaItem } from "@/lib/aggregator/types";
 
 const MIN_QUERY_LENGTH = 2;
+
+/** Search result filters. The user can narrow results by video type, or to
+ *  channel / playlist matches. */
+type SearchFilter = "all" | "long" | "short" | "live" | "channels" | "playlist";
+
+const SEARCH_FILTERS: { value: SearchFilter; label: string }[] = [
+  { value: "all", label: "All" },
+  { value: "long", label: "Long videos" },
+  { value: "short", label: "Short videos" },
+  { value: "live", label: "Live videos" },
+  { value: "channels", label: "Channels" },
+  { value: "playlist", label: "Playlist" },
+];
 /** Results per page. */
 const PAGE_SIZE = 48;
 /** Columns at each breakpoint; the first (largest) row shows 6 cards. */
@@ -113,6 +125,7 @@ function Pagination({
 export function SearchView({ initialQuery = "", onQueryChange, adult = false }: SearchViewProps) {
   const { country, activeProfile } = useOmnvid();
   const [query, setQuery] = useState(initialQuery);
+  const [filter, setFilter] = useState<SearchFilter>("all");
   const [page, setPage] = useState(1);
   const [expanded, setExpanded] = useState<MediaItem | null>(null);
   const resultsRef = useRef<HTMLDivElement>(null);
@@ -139,15 +152,32 @@ export function SearchView({ initialQuery = "", onQueryChange, adult = false }: 
   // Reset to the first page whenever the query changes or results refresh.
   useEffect(() => {
     setPage(1);
-  }, [trimmed, data]);
+  }, [trimmed, data, filter]);
 
   const items = data?.items ?? [];
-  const total = items.length;
+  const liveSources = data?.sources.filter((source) => source.state === "ok").length ?? 0;
+
+  // Apply the selected filter to the raw results. Channels / playlist filters
+  // narrow to items whose creator or title matches, since the aggregator does
+  // not surface those as distinct entity types.
+  const filtered = useMemo(() => {
+    if (filter === "all") return items;
+    if (filter === "long") return items.filter((i) => !i.isLive && i.kind === "long");
+    if (filter === "short") return items.filter((i) => !i.isLive && i.kind === "short");
+    if (filter === "live") return items.filter((i) => i.isLive);
+    const needle = trimmed.toLowerCase();
+    return items.filter(
+      (i) =>
+        i.creator.toLowerCase().includes(needle) ||
+        i.title.toLowerCase().includes(needle),
+    );
+  }, [items, filter, trimmed]);
+
+  const total = filtered.length;
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const currentPage = Math.min(page, totalPages);
   const startIndex = (currentPage - 1) * PAGE_SIZE;
-  const visible = items.slice(startIndex, startIndex + PAGE_SIZE);
-  const liveSources = data?.sources.filter((source) => source.state === "ok").length ?? 0;
+  const visible = filtered.slice(startIndex, startIndex + PAGE_SIZE);
 
   const handlePageChange = (next: number) => {
     setPage(next);
@@ -160,37 +190,41 @@ export function SearchView({ initialQuery = "", onQueryChange, adult = false }: 
 
   return (
     <div className="flex h-full flex-col overflow-hidden">
-      {/* Persistent search bar */}
-      <div className="border-b border-border bg-card/40 px-4 py-3">
-        <div className="mx-auto flex max-w-4xl items-center gap-2">
-          <div className="relative flex-1">
-            <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-            <Input
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder={adult ? "Search adult videos across all sites" : "Search videos across all platforms"}
-              aria-label="Search videos"
-              autoFocus
-              className="h-11 pl-9 pr-9"
-            />
-            {query && (
-              <Button
-                variant="ghost"
-                size="icon"
-                className="absolute top-1/2 right-1 size-8 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                onClick={() => setQuery("")}
-                aria-label="Clear search"
-              >
-                <X className="size-4" />
-              </Button>
-            )}
-          </div>
-        </div>
+      {/* Filter bar — the main search bar lives in the top bar, so this only
+       * holds the result filters (single search bar across the app). */}
+      <div className="flex flex-wrap items-center gap-1.5 border-b border-border bg-card/40 px-4 py-2">
+        {SEARCH_FILTERS.map((f) => {
+          const active = filter === f.value;
+          return (
+            <Button
+              key={f.value}
+              type="button"
+              size="sm"
+              variant={active ? "default" : "outline"}
+              className="gap-1.5"
+              aria-pressed={active}
+              onClick={() => setFilter(f.value)}
+            >
+              {f.label}
+            </Button>
+          );
+        })}
+        {filter !== "all" && (
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            className="ml-auto gap-1.5 text-xs"
+            onClick={() => setFilter("all")}
+          >
+            <X className="size-3.5" /> Clear filter
+          </Button>
+        )}
       </div>
 
       {/* Results */}
       <div className="flex-1 overflow-auto">
-        <div ref={resultsRef} className="mx-auto flex max-w-7xl flex-col gap-4 p-4 lg:p-6">
+        <div ref={resultsRef} className="mx-auto flex w-full flex-col gap-4 p-4 lg:p-6">
           {!hasQuery ? (
             <div className="flex flex-col items-center gap-3 py-16 text-center">
               <Search className="size-8 text-muted-foreground" aria-hidden="true" />

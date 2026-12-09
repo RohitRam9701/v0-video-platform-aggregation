@@ -52,6 +52,20 @@ export interface Playlist {
   createdAt: string;
 }
 
+/** Membership tier a viewer holds on a channel. */
+export type MembershipTier = "free" | "paid";
+
+/** A viewer's membership on a channel. A channel can have both a free and a
+ *  paid membership; joining either records the tier. */
+export interface ChannelMembership {
+  id: string;
+  profileId: string;
+  /** Channel name the membership belongs to. */
+  channel: string;
+  tier: MembershipTier;
+  joinedAt: string;
+}
+
 export interface VideoNote {
   id: string;
   profileId: string;
@@ -108,6 +122,7 @@ interface LibraryData {
   history: WatchHistoryEntry[];
   searchHistory: SearchHistoryEntry[];
   followed: FollowedPlatform[];
+  memberships: ChannelMembership[];
 }
 
 function emptyLibrary(): LibraryData {
@@ -121,6 +136,7 @@ function emptyLibrary(): LibraryData {
     history: [],
     searchHistory: [],
     followed: [],
+    memberships: [],
   };
 }
 
@@ -623,4 +639,65 @@ export function exportLibrary(profileId: string) {
     searchHistory: listSearchHistory(profileId),
     followed: listFollowed(profileId),
   };
+}
+
+/** All memberships for a channel (by channel name), across viewers. */
+export function listChannelMemberships(channel: string): ChannelMembership[] {
+  return load()
+    .memberships.filter((m) => m.channel === channel)
+    .sort((a, b) => a.joinedAt.localeCompare(b.joinedAt));
+}
+
+/** Whether the given profile has joined a tier of a channel. */
+export function getMembership(
+  profileId: string,
+  channel: string,
+): ChannelMembership | undefined {
+  return load().memberships.find(
+    (m) => m.profileId === profileId && m.channel === channel,
+  );
+}
+
+/** Join a channel tier (free or paid). Joining the paid tier upgrades an
+ *  existing free membership. Returns the resulting membership. */
+export function joinMembership(
+  profileId: string,
+  channel: string,
+  tier: MembershipTier,
+): ChannelMembership {
+  const data = load();
+  const existing = data.memberships.find(
+    (m) => m.profileId === profileId && m.channel === channel,
+  );
+  if (existing) {
+    // Upgrade to paid if joining paid; free stays as-is otherwise.
+    if (tier === "paid") {
+      existing.tier = "paid";
+      save(data);
+      return existing;
+    }
+    return existing;
+  }
+  const membership: ChannelMembership = {
+    id: uid("mem"),
+    profileId,
+    channel,
+    tier,
+    joinedAt: new Date().toISOString(),
+  };
+  data.memberships.push(membership);
+  save(data);
+  return membership;
+}
+
+/** Leave (cancel) a membership on a channel. */
+export function leaveMembership(
+  profileId: string,
+  channel: string,
+): void {
+  const data = load();
+  data.memberships = data.memberships.filter(
+    (m) => !(m.profileId === profileId && m.channel === channel),
+  );
+  save(data);
 }

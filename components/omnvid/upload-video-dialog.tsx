@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useRef, useState } from "react";
-import { Cloud, FileUp, FolderUp, Hash, Loader2, Plus, Server, Subtitles, Video } from "lucide-react";
+import { Cloud, FileUp, FolderUp, Hash, Loader2, Plus, Server, Subtitles, Users, Video } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -15,6 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
+import { Switch } from "@/components/ui/switch";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
 import { StorageDialog } from "@/components/omnvid/storage-dialog";
 import { getActiveProviderId, getProvider } from "@/lib/native-storage/registry";
@@ -50,6 +51,7 @@ export function UploadVideoDialog({
   const [error, setError] = useState("");
   const [dragOver, setDragOver] = useState(false);
   const [storageOpen, setStorageOpen] = useState(false);
+  const [community, setCommunity] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const folderInputRef = useRef<HTMLInputElement>(null);
   const srtInputRef = useRef<HTMLInputElement>(null);
@@ -63,6 +65,7 @@ export function UploadVideoDialog({
     setSrtText(undefined);
     setDuration(undefined);
     setError("");
+    setCommunity(false);
   }, []);
 
   const close = useCallback(() => {
@@ -118,7 +121,7 @@ export function UploadVideoDialog({
         description,
         tags,
         srt: srtText,
-      }, mode);
+      }, mode, community);
       reset();
       refresh();
       // Notify the app that the upload list changed.
@@ -129,7 +132,7 @@ export function UploadVideoDialog({
     } finally {
       setSaving(false);
     }
-  }, [activeProfile.id, activeProfile.activeChannelId, activeProfile.channels, description, file, onOpenChange, refresh, reset, srtText, title, tagsRaw]);
+  }, [activeProfile.id, activeProfile.activeChannelId, activeProfile.channels, description, file, onOpenChange, refresh, reset, srtText, title, tagsRaw, community]);
 
   const tags = normalizeTags(
     tagsRaw
@@ -281,6 +284,24 @@ export function UploadVideoDialog({
                 ))}
               </div>
             )}
+          </div>
+
+          {/* Community channel */}
+          <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-card/40 p-3">
+            <div className="flex flex-col gap-0.5">
+              <Label className="flex items-center gap-1.5">
+                <Users className="size-3.5" /> Community channel
+              </Label>
+              <p className="text-[11px] text-muted-foreground">
+                Upload to the Community channel instead of your personal channel.
+                An allowed community can upload videos here.
+              </p>
+            </div>
+            <Switch
+              checked={community}
+              onCheckedChange={setCommunity}
+              aria-label="Upload to Community channel"
+            />
           </div>
 
           {/* Subtitles */}

@@ -1071,16 +1071,25 @@ test("nativeVideosToMediaItems converts uploads to MediaItems with native: URL",
   window.localStorage.setItem(
     "omnvid.native-videos.v1",
     JSON.stringify([
-      { id: "up_normal", ownerProfileId: "p1", mode: "normal", platformId: "prism", title: "N", channel: "Chan", tags: ["t"], uploadedAt: "2024-01-01T00:00:00.000Z", views: 5, likes: 1, liked: false, comments: [], description: "desc", durationSeconds: 60 },
+      // 60s is at/under the short threshold -> short.
+      { id: "up_short", ownerProfileId: "p1", mode: "normal", platformId: "prism", title: "S", channel: "Chan", tags: ["t"], uploadedAt: "2024-01-01T00:00:00.000Z", views: 5, likes: 1, liked: false, comments: [], description: "desc", durationSeconds: 60 },
+      // 5s upload -> short (must NOT be long).
+      { id: "up_five", ownerProfileId: "p1", mode: "normal", platformId: "prism", title: "5s", channel: "Chan", tags: [], uploadedAt: "2024-01-01T00:00:00.000Z", views: 0, likes: 0, liked: false, comments: [], durationSeconds: 5 },
+      // Over the threshold -> long.
+      { id: "up_long", ownerProfileId: "p1", mode: "normal", platformId: "prism", title: "L", channel: "Chan", tags: [], uploadedAt: "2024-01-01T00:00:00.000Z", views: 0, likes: 0, liked: false, comments: [], durationSeconds: 300 },
     ]),
   );
   const items = nativeVideosToMediaItems("p1", "normal");
-  assert.equal(items.length, 1);
+  assert.equal(items.length, 3);
   assert.equal(items[0].platformId, "prism");
-  assert.equal(items[0].url, "native:up_normal");
+  assert.equal(items[0].url, "native:up_short");
   assert.equal(items[0].creator, "Chan");
   assert.equal(items[0].isLive, false);
-  assert.equal(items[0].kind, "long");
+  // Duration-based classification: short uploads are NOT long.
+  const byId = Object.fromEntries(items.map((i) => [i.id, i]));
+  assert.equal(byId["up_short"].kind, "short");
+  assert.equal(byId["up_five"].kind, "short");
+  assert.equal(byId["up_long"].kind, "long");
   window.localStorage.removeItem("omnvid.native-videos.v1");
 });
 
