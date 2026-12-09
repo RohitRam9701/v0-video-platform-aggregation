@@ -122,18 +122,16 @@ function Pagination({
   );
 }
 
-export function SearchView({ initialQuery = "", onQueryChange, adult = false }: SearchViewProps) {
+export function SearchView({ initialQuery = "", adult = false }: SearchViewProps) {
   const { country, activeProfile } = useOmnvid();
-  const [query, setQuery] = useState(initialQuery);
+  // The search input lives in the top bar, which owns the query. Derive the
+  // query straight from the prop so results always reflect what the user typed
+  // (no stale internal state that could miss updates — the earlier glitch).
+  const query = initialQuery;
   const [filter, setFilter] = useState<SearchFilter>("all");
   const [page, setPage] = useState(1);
   const [expanded, setExpanded] = useState<MediaItem | null>(null);
   const resultsRef = useRef<HTMLDivElement>(null);
-
-  // Keep the parent in sync with the current query.
-  useEffect(() => {
-    onQueryChange?.(query);
-  }, [query, onQueryChange]);
 
   const trimmed = query.trim();
   const hasQuery = trimmed.length >= MIN_QUERY_LENGTH;

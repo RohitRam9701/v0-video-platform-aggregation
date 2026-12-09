@@ -6,13 +6,14 @@
  * Location (country). The left sidebar carries the rest of the navigation.
  */
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTheme } from "next-themes";
 import {
   Check,
   ChevronDown,
   Languages,
   MapPin,
+  Mic,
   PanelLeftClose,
   PanelLeftOpen,
   Play,
@@ -33,6 +34,22 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { platforms } from "@/lib/platforms";
 import { COUNTRIES, GLOBAL_CODE } from "@/lib/countries";
+
+/** Minimal shape of the Web Speech API's SpeechRecognition (not in TS DOM lib). */
+interface SpeechRecognitionInstance {
+  lang: string;
+  interimResults: boolean;
+  continuous: boolean;
+  start: () => void;
+  stop: () => void;
+  onresult: ((event: SpeechRecognitionEvent) => void) | null;
+  onerror: (() => void) | null;
+  onend: (() => void) | null;
+}
+
+interface SpeechRecognitionEvent {
+  results: ArrayLike<ArrayLike<{ transcript: string }>>;
+}
 
 /** Display-language options offered in the top bar. */
 const DISPLAY_LANGUAGES = [
@@ -73,7 +90,10 @@ export function TopBar({
   onLanguageChange,
 }: TopBarProps) {
   const [query, setQuery] = useState("");
+  const [listening, setListening] = useState(false);
+  const [voiceError, setVoiceError] = useState("");
   const { theme, setTheme } = useTheme();
+  const recognitionRef = useRef<unknown>(null);
 
   const submitSearch = () => {
     if (query.trim().length >= 2) {
@@ -85,6 +105,63 @@ export function TopBar({
       onOpenSearch();
     }
   };
+
+  /**
+   * Voice-to-text search. Uses the browser's built-in Web Speech API
+   * (SpeechRecognition) — free, no external service or key required. Speak,
+   * and the transcript is written into the search bar; the user then searches
+   * normally (like YouTube's mic search).
+   */
+  const stopListening = () => {
+    const recognition = recognitionRef.current as SpeechRecognitionInstance | null;
+    setListening(false);
+    if (recognition) recognition.stop();
+  };
+
+  const startListening = () => {
+    setVoiceError("");
+    // SpeechRecognition isn't in the TS DOM lib but exists in browsers.
+    const win = window as unknown as {
+      SpeechRecognition?: new () => SpeechRecognitionInstance;
+      webkitSpeechRecognition?: new () => SpeechRecognitionInstance;
+    };
+    const SpeechRecognition = win.SpeechRecognition ?? win.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      setVoiceError("Voice search isn't supported in this browser.");
+      return;
+    }
+    const recognition = new SpeechRecognition();
+    recognition.lang = "en-US";
+    recognition.interimResults = false;
+    recognition.continuous = false;
+
+    recognition.onresult = (event: SpeechRecognitionEvent) => {
+      const transcript =
+        event.results[event.results.length - 1]?.[0]?.transcript ?? "";
+      if (transcript.trim()) {
+        setQuery(transcript.trim());
+        // Submit as soon as speech is finalised, like YouTube.
+        submitSearch();
+      }
+    };
+    recognition.onerror = () => setVoiceError("Couldn't hear you — try again.");
+    recognition.onend = () => setListening(false);
+
+    recognitionRef.current = recognition;
+    try {
+      recognition.start();
+      setListening(true);
+    } catch {
+      setListening(false);
+    }
+  };
+
+  useEffect(() => {
+    return () => {
+      const recognition = recognitionRef.current as SpeechRecognitionInstance | null;
+      if (recognition) recognition.stop();
+    };
+  }, []);
 
   const countryName =
     country === GLOBAL_CODE
@@ -135,13 +212,27 @@ export function TopBar({
             onFocus={() => {
               if (query.trim().length < 2) onOpenSearch();
             }}
-            placeholder={adult ? "Search adult videos…" : "Search all platforms…"}
+            placeholder={listening ? "Listening… speak now" : adult ? "Search adult videos…" : "Search all platforms…"}
             aria-label="Search videos"
-            className="h-9 w-full rounded-full border border-border/80 bg-background/50 pl-9 pr-16 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="h-9 w-full rounded-full border border-border/80 bg-background/50 pl-9 pr-11 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           />
-          <kbd className="absolute top-1/2 right-3 -translate-y-1/2 hidden rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground sm:block">
-            /
-          </kbd>
+          {/* Voice-to-text mic button */}
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className={`absolute top-1/2 -translate-y-1/2 size-7 ${listening ? "text-destructive animate-pulse" : "right-1 text-muted-foreground hover:text-foreground"}`}
+            onClick={() => (listening ? stopListening() : startListening())}
+            aria-label={listening ? "Stop voice search" : "Search with your voice"}
+            aria-pressed={listening}
+          >
+            <Mic className="size-4" />
+          </Button>
+          {voiceError && (
+            <span className="absolute top-full right-0 mt-1 whitespace-nowrap rounded bg-background px-2 py-0.5 text-[10px] text-destructive shadow">
+              {voiceError}
+            </span>
+          )}
         </div>
 
         <Button

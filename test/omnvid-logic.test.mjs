@@ -1075,20 +1075,24 @@ test("nativeVideosToMediaItems converts uploads to MediaItems with native: URL",
       { id: "up_short", ownerProfileId: "p1", mode: "normal", platformId: "prism", title: "S", channel: "Chan", tags: ["t"], uploadedAt: "2024-01-01T00:00:00.000Z", views: 5, likes: 1, liked: false, comments: [], description: "desc", durationSeconds: 60 },
       // 5s upload -> short (must NOT be long).
       { id: "up_five", ownerProfileId: "p1", mode: "normal", platformId: "prism", title: "5s", channel: "Chan", tags: [], uploadedAt: "2024-01-01T00:00:00.000Z", views: 0, likes: 0, liked: false, comments: [], durationSeconds: 5 },
-      // Over the threshold -> long.
+      // 180s (3 min) — the broad short-form upper bound -> still short.
+      { id: "up_boundary", ownerProfileId: "p1", mode: "normal", platformId: "prism", title: "B", channel: "Chan", tags: [], uploadedAt: "2024-01-01T00:00:00.000Z", views: 0, likes: 0, liked: false, comments: [], durationSeconds: 180 },
+      // Over the 3-minute threshold -> long.
       { id: "up_long", ownerProfileId: "p1", mode: "normal", platformId: "prism", title: "L", channel: "Chan", tags: [], uploadedAt: "2024-01-01T00:00:00.000Z", views: 0, likes: 0, liked: false, comments: [], durationSeconds: 300 },
     ]),
   );
   const items = nativeVideosToMediaItems("p1", "normal");
-  assert.equal(items.length, 3);
+  assert.equal(items.length, 4);
   assert.equal(items[0].platformId, "prism");
   assert.equal(items[0].url, "native:up_short");
   assert.equal(items[0].creator, "Chan");
   assert.equal(items[0].isLive, false);
-  // Duration-based classification: short uploads are NOT long.
+  // Duration-based classification: short-form spans 15s–3min (primary 15–60s);
+  // anything over 3 minutes is long. Short uploads are NOT long.
   const byId = Object.fromEntries(items.map((i) => [i.id, i]));
   assert.equal(byId["up_short"].kind, "short");
   assert.equal(byId["up_five"].kind, "short");
+  assert.equal(byId["up_boundary"].kind, "short");
   assert.equal(byId["up_long"].kind, "long");
   window.localStorage.removeItem("omnvid.native-videos.v1");
 });

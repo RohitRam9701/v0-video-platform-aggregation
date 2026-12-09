@@ -23,6 +23,7 @@ import {
 } from "react";
 import {
   getAccount,
+  updateProfile,
   type Profile,
 } from "@/lib/profile-store";
 import { DEFAULT_COUNTRY } from "@/lib/countries";
@@ -31,6 +32,7 @@ import { getCategories } from "@/lib/categories";
 const ACTIVE_PROFILE_KEY = "omnvid.activeProfileId";
 const ACTIVE_CATEGORY_KEY = "omnvid.activeCategory";
 const ACTIVE_COUNTRY_KEY = "omnvid.activeCountry";
+const ACTIVE_LANGUAGE_KEY = "omnvid.activeLanguage";
 const GLOBAL_POPULAR_KEY = "omnvid.globalPopular";
 const ADULT_CATEGORY_KEY = "omnvid.adultCategory";
 
@@ -42,12 +44,15 @@ interface OmnvidState {
   /** The selected adult-mode category id, or "all" for the general adult feed. */
   adultCategory: string;
   country: string;
+  /** The selected display language code (top-bar Display language control). */
+  language: string;
   /** Whether globally popular platforms are also included in the Browse feed. */
   globalPopular: boolean;
   setActiveProfile: (profileId: string) => void;
   setActiveCategory: (categoryId: string) => void;
   setAdultCategory: (categoryId: string) => void;
   setCountry: (country: string) => void;
+  setLanguage: (language: string) => void;
   setGlobalPopular: (value: boolean) => void;
   refresh: () => void;
 }
@@ -70,6 +75,9 @@ export function OmnvidProvider({ children }: { children: ReactNode }) {
   });
   const [country, setCountryState] = useState<string>(() => {
     return readLocalStorage(ACTIVE_COUNTRY_KEY) ?? DEFAULT_COUNTRY;
+  });
+  const [language, setLanguageState] = useState<string>(() => {
+    return readLocalStorage(ACTIVE_LANGUAGE_KEY) ?? "en";
   });
   const [adultCategory, setAdultCategoryState] = useState<string>(() => {
     return readLocalStorage(ADULT_CATEGORY_KEY) ?? "all";
@@ -110,6 +118,19 @@ export function OmnvidProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const setLanguage = useCallback((next: string) => {
+    setLanguageState(next);
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem(ACTIVE_LANGUAGE_KEY, next);
+    }
+    // Persist on the active profile and refresh account state so the change
+    // is reflected immediately (the earlier bug: updateProfile wrote to
+    // localStorage but nothing refreshed, so the switch appeared to do nothing).
+    setAccount(getAccount());
+    updateProfile(activeProfileId, { language: next });
+    setAccount(getAccount());
+  }, [activeProfileId]);
+
   const setAdultCategory = useCallback((categoryId: string) => {
     setAdultCategoryState(categoryId);
     if (typeof window !== "undefined") {
@@ -140,15 +161,17 @@ export function OmnvidProvider({ children }: { children: ReactNode }) {
       activeCategory,
       adultCategory,
       country,
+      language,
       globalPopular,
       setActiveProfile,
       setActiveCategory,
       setAdultCategory,
       setCountry,
+      setLanguage,
       setGlobalPopular,
       refresh,
     }),
-    [account, activeProfile, activeCategory, adultCategory, country, globalPopular, setActiveProfile, setActiveCategory, setAdultCategory, setCountry, setGlobalPopular, refresh],
+    [account, activeProfile, activeCategory, adultCategory, country, language, globalPopular, setActiveProfile, setActiveCategory, setAdultCategory, setCountry, setLanguage, setGlobalPopular, refresh],
   );
 
   return <OmnvidContext.Provider value={value}>{children}</OmnvidContext.Provider>;

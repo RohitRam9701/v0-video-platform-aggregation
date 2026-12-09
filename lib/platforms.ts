@@ -82,8 +82,8 @@ export const platforms: Platform[] = [
   linkPlatform({ id: "facebook-reels", name: "Facebook Reels", url: "https://www.facebook.com/reel/", icon: "FR", color: "#1877F2", country: "United States", region: "global", category: ["short-form"], description: "Vertical short videos on Facebook." }),
 
   // Global: short-form
-  linkPlatform({ id: "instagram-reels", name: "Instagram Reels", url: "https://www.instagram.com/reels/", icon: "IG", color: "#E1306C", country: "United States", region: "global", category: ["short-form"], description: "Vertical short videos on Instagram." }),
-  linkPlatform({ id: "tiktok", name: "TikTok", url: "https://www.tiktok.com", icon: "TT", color: "#010101", country: "Global", region: "global", category: ["short-form"], description: "Short-form video platform for creators worldwide." }),
+  apiPlatform({ id: "instagram-reels", name: "Instagram Reels", url: "https://www.instagram.com/reels/", icon: "IG", color: "#E1306C", country: "United States", region: "global", category: ["short-form"], description: "Vertical short videos on Instagram." }, "Instagram Reels via Instagram's public web explore endpoint. No key needed. Unofficial; may change without notice."),
+  apiPlatform({ id: "tiktok", name: "TikTok", url: "https://www.tiktok.com", icon: "TT", color: "#010101", country: "Global", region: "global", category: ["short-form"], description: "Short-form video platform for creators worldwide." }, "TikTok via TikTok's public web trending endpoint. No key needed. Unofficial; may change without notice."),
   linkPlatform({ id: "snapchat-spotlight", name: "Snapchat Spotlight", url: "https://www.snapchat.com/spotlight", icon: "SS", color: "#FFFC00", country: "United States", region: "global", category: ["short-form"], description: "Public short videos from Snapchat." }),
   linkPlatform({ id: "pinterest-video", name: "Pinterest Video", url: "https://www.pinterest.com/videos/", icon: "PV", color: "#E60023", country: "United States", region: "global", category: ["short-form"], description: "Video pins and idea clips." }),
 

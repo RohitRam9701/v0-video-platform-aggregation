@@ -33,7 +33,6 @@ import { HistoryView, PlaylistsView, WatchLaterView, LikedView } from "@/compone
 import { platformById, type Platform } from "@/lib/platforms";
 import { type SelectablePlatform } from "@/lib/country-platforms";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
-import { updateProfile } from "@/lib/profile-store";
 import {
   disableAdultMode,
   getAdultStatus,
@@ -93,6 +92,8 @@ export function AppShell() {
     activeProfile,
     country,
     setCountry,
+    language,
+    setLanguage,
     globalPopular,
     setGlobalPopular,
   } = useOmnvid();
@@ -230,8 +231,8 @@ export function AppShell() {
           adult={adultActive && adultUnlocked}
           country={country}
           onCountryChange={setCountry}
-          language={activeProfile.language}
-          onLanguageChange={(lang) => updateProfile(activeProfile.id, { language: lang })}
+          language={language}
+          onLanguageChange={setLanguage}
         />
 
         {/* Adult Mode enabled but locked: show the PIN unlock screen. */}

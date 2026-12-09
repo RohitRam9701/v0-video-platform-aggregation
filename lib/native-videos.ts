@@ -413,12 +413,17 @@ export function deleteComment(id: string, commentId: string): void {
 }
 
 /**
- * Videos with a duration at or below this threshold (in seconds) are treated
- * as short-form; anything longer is long-form. This is the single definition
+ * The short-form video category. Broadly this spans **15 seconds to 3
+ * minutes** (SHORT_VIDEO_MAX_SECONDS); the primary duration range within it
+ * is **15–60 seconds** (SHORT_VIDEO_PRIMARY_MAX_SECONDS).
+ *
+ * A video whose length is at or below SHORT_VIDEO_MAX_SECONDS is treated as
+ * short-form; anything longer is long-form. This is the single definition
  * used across the feed, the channel page and search so an upload is always
  * classified the same way everywhere.
  */
-export const SHORT_VIDEO_MAX_SECONDS = 60;
+export const SHORT_VIDEO_MAX_SECONDS = 180; // 3 minutes — broad short-form upper bound
+export const SHORT_VIDEO_PRIMARY_MAX_SECONDS = 60; // 15–60s is the primary short range
 
 /** Classify a video as "short" or "long" by its duration. Videos with no
  *  known duration fall back to long-form (the safer default). */
