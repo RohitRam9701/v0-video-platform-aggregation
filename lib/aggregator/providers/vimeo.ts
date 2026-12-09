@@ -1,4 +1,3 @@
-import type { CountryConfig } from "@/lib/countries";
 import { buildUrl, requestJson, type QueryParams } from "../http";
 import type { FeedFilter, MediaItem } from "../types";
 import { kindFor, toCount } from "../utils";

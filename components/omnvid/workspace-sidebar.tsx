@@ -42,7 +42,6 @@ import {
   Upload,
   Users,
   X,
-  Globe,
   Pencil,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -67,16 +66,13 @@ import { cn } from "@/lib/utils";
 import type { Platform } from "@/lib/platforms";
 import { ADULT_CATEGORIES, adultCategoryById } from "@/lib/adult-categories";
 import { filterSitesByCategory, validAdultSites, type AdultSite } from "@/lib/adult-sites";
-import { COUNTRIES as COUNTRIES_OPTIONS } from "@/lib/countries";
-
 interface WorkspaceSidebarProps {
   isOpen: boolean;
   activeTab: string;
   onSelectTab: (value: string) => void;
   adult: boolean;
-  selectedCountry: string;
-  onSelectCountry: (code: string) => void;
   onBrowsePlatform: (platform: Platform) => void;
+  onOpenClips: () => void;
   onOpenProfileManager: () => void;
   onOpenLibrary: () => void;
   onOpenSections: () => void;
@@ -101,6 +97,7 @@ const NAV_ITEMS: NavItem[] = [
   { value: "watch-later", label: "Watch later", icon: Save, group: "nav" },
   { value: "liked", label: "Liked videos", icon: Heart, group: "nav" },
   { value: "my-videos", label: "Your videos", icon: Upload, group: "nav" },
+  { value: "clips", label: "Clips", icon: Clapperboard, group: "nav" },
   { value: "platforms", label: "Platforms", icon: Tv, group: "nav" },
   { value: "discover", label: "Discover", icon: Satellite, group: "nav" },
 ];
@@ -119,8 +116,6 @@ export function WorkspaceSidebar({
   activeTab,
   onSelectTab,
   adult,
-  selectedCountry,
-  onSelectCountry,
   onBrowsePlatform,
   onOpenProfileManager,
   onOpenLibrary,
@@ -129,6 +124,7 @@ export function WorkspaceSidebar({
   onOpenApiKeys,
   onOpenAdult,
   onOpenChannelName,
+  onOpenClips,
 }: WorkspaceSidebarProps) {
   const { activeProfile, activeCategory, setActiveCategory, refresh } = useOmnvid();
   const [activeSub, setActiveSub] = useState<string | null>(null);
@@ -142,6 +138,7 @@ export function WorkspaceSidebar({
         isOpen={isOpen}
         activeTab={activeTab}
         onSelectTab={onSelectTab}
+        onOpenClips={onOpenClips}
         onOpenProfileManager={onOpenProfileManager}
         onOpenLibrary={onOpenLibrary}
         onOpenSections={onOpenSections}
@@ -216,6 +213,11 @@ export function WorkspaceSidebar({
           onOpenAdult();
           break;
       }
+      return;
+    }
+    // "Clips" opens the Browse tab's Short-videos > My-clips view.
+    if (value === "clips") {
+      onOpenClips();
       return;
     }
     // Nav items switch the main-frame tab. "platforms" just opens the
@@ -468,26 +470,6 @@ export function WorkspaceSidebar({
             })}
           </nav>
 
-          {/* Country selector (Browse source) */}
-          <div className="mt-3 flex flex-col gap-1.5 border-t border-border pt-3">
-            <label className="flex items-center gap-1.5 px-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-              <Globe className="size-3" />
-              Country
-            </label>
-            <select
-              aria-label="Browse country"
-              value={selectedCountry}
-              onChange={(event) => onSelectCountry(event.target.value)}
-              className="h-8 rounded-md border border-border bg-background px-2 text-xs font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <option value="GLOBAL">Global</option>
-              {COUNTRIES_OPTIONS.map((c) => (
-                <option key={c.code} value={c.code}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-          </div>
         </div>
       </ScrollArea>
     </aside>
@@ -512,10 +494,12 @@ function AdultNavRail({
   onOpenApiKeys,
   onOpenAdult,
   onOpenChannelName,
+  onOpenClips,
 }: {
   isOpen: boolean;
   activeTab: string;
   onSelectTab: (value: string) => void;
+  onOpenClips: () => void;
   onOpenProfileManager: () => void;
   onOpenLibrary: () => void;
   onOpenSections: () => void;
@@ -554,6 +538,10 @@ function AdultNavRail({
           onOpenAdult();
           break;
       }
+      return;
+    }
+    if (value === "clips") {
+      onOpenClips();
       return;
     }
     onSelectTab(value);

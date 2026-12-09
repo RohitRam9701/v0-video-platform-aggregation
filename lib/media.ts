@@ -1,6 +1,6 @@
 import type { MediaItem } from "@/lib/aggregator/types";
 import { platformById } from "@/lib/platforms";
-import { adultPlatformById, type AdultPlatformInfo } from "@/lib/adult-sites";
+import { adultPlatformById } from "@/lib/adult-sites";
 
 /** Minimal platform info used to render a video card badge. */
 export type PlatformBadge = { id: string; name: string; color: string; icon: string };

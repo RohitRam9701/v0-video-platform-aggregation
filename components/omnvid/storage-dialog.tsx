@@ -25,7 +25,7 @@ import {
 } from "@/lib/native-storage/registry";
 import { TelegramLogin } from "@/components/omnvid/telegram-login";
 import { clearMtprotoClient } from "@/lib/native-storage/telegram-mtproto";
-import type { StorageProvider, StorageTestResult } from "@/lib/native-storage/types";
+import type { StorageTestResult } from "@/lib/native-storage/types";
 
 export function StorageDialog({
   open,

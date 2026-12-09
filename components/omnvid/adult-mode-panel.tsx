@@ -44,7 +44,6 @@ import { VideoPlayer } from "@/components/video-player";
 import { UploadVideoDialog } from "@/components/omnvid/upload-video-dialog";
 import { StorageDialog } from "@/components/omnvid/storage-dialog";
 import { NativeVideoPlayer } from "@/components/native-video-player";
-import { getProvider } from "@/lib/native-storage/registry";
 import {
   deleteNativeVideo,
   listNativeVideos,
