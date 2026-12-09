@@ -32,17 +32,21 @@ const ACTIVE_PROFILE_KEY = "omnvid.activeProfileId";
 const ACTIVE_CATEGORY_KEY = "omnvid.activeCategory";
 const ACTIVE_COUNTRY_KEY = "omnvid.activeCountry";
 const GLOBAL_POPULAR_KEY = "omnvid.globalPopular";
+const ADULT_CATEGORY_KEY = "omnvid.adultCategory";
 
 interface OmnvidState {
   account: ReturnType<typeof getAccount>;
   activeProfile: Profile;
   /** The selected category id, or "all" for the general feed. */
   activeCategory: string;
+  /** The selected adult-mode category id, or "all" for the general adult feed. */
+  adultCategory: string;
   country: string;
   /** Whether globally popular platforms are also included in the Browse feed. */
   globalPopular: boolean;
   setActiveProfile: (profileId: string) => void;
   setActiveCategory: (categoryId: string) => void;
+  setAdultCategory: (categoryId: string) => void;
   setCountry: (country: string) => void;
   setGlobalPopular: (value: boolean) => void;
   refresh: () => void;
@@ -66,6 +70,9 @@ export function OmnvidProvider({ children }: { children: ReactNode }) {
   });
   const [country, setCountryState] = useState<string>(() => {
     return readLocalStorage(ACTIVE_COUNTRY_KEY) ?? DEFAULT_COUNTRY;
+  });
+  const [adultCategory, setAdultCategoryState] = useState<string>(() => {
+    return readLocalStorage(ADULT_CATEGORY_KEY) ?? "all";
   });
   const [globalPopular, setGlobalPopularState] = useState<boolean>(() => {
     const stored = readLocalStorage(GLOBAL_POPULAR_KEY);
@@ -103,6 +110,13 @@ export function OmnvidProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const setAdultCategory = useCallback((categoryId: string) => {
+    setAdultCategoryState(categoryId);
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem(ADULT_CATEGORY_KEY, categoryId);
+    }
+  }, []);
+
   const setGlobalPopular = useCallback((value: boolean) => {
     setGlobalPopularState(value);
     if (typeof window !== "undefined") {
@@ -124,15 +138,17 @@ export function OmnvidProvider({ children }: { children: ReactNode }) {
       account,
       activeProfile,
       activeCategory,
+      adultCategory,
       country,
       globalPopular,
       setActiveProfile,
       setActiveCategory,
+      setAdultCategory,
       setCountry,
       setGlobalPopular,
       refresh,
     }),
-    [account, activeProfile, activeCategory, country, globalPopular, setActiveProfile, setActiveCategory, setCountry, setGlobalPopular, refresh],
+    [account, activeProfile, activeCategory, adultCategory, country, globalPopular, setActiveProfile, setActiveCategory, setAdultCategory, setCountry, setGlobalPopular, refresh],
   );
 
   return <OmnvidContext.Provider value={value}>{children}</OmnvidContext.Provider>;
