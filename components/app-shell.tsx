@@ -195,6 +195,7 @@ export function AppShell() {
       <WorkspaceSidebar
         isOpen={sidebarOpen}
         activeTab={activeTab}
+        onSelectTab={handleTabSelect}
         adult={adultActive && adultUnlocked}
         selectedCountry={country}
         onSelectCountry={setCountry}
