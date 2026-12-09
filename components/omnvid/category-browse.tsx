@@ -13,15 +13,20 @@
 import { useMemo, useState } from "react";
 import {
   Bot,
+  Clapperboard,
   Clock,
   Flame,
+  Play,
   Plus,
+  Radio,
   Sparkles,
   TrendingUp,
   X,
+  type LucideIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
 import { useFeed } from "@/hooks/use-feed";
 import {
@@ -38,6 +43,8 @@ import {
 } from "@/lib/categories";
 import { GLOBAL_AI_PERSONA } from "@/lib/ai-customize";
 import { FeedGrid, StaticFeedGrid } from "@/components/feed-grid";
+import { VideoCard } from "@/components/video-card";
+import { VideoPlayer } from "@/components/video-player";
 import { VideoActionsMenu } from "@/components/omnvid/video-actions-menu";
 import { AddVideoDialog, CustomUrlList } from "@/components/omnvid/add-video-dialog";
 import { CategoryNavigation } from "@/components/omnvid/category-navigation";
@@ -47,10 +54,17 @@ import type { FeedFilter } from "@/lib/aggregator/types";
 import { nativeVideosToMediaItems } from "@/lib/native-videos";
 import { getActiveMode } from "@/lib/adult-mode";
 
-const SORT_OPTIONS: { value: FeedFilter; label: string; icon: typeof Clock }[] = [
+const SORT_OPTIONS: { value: FeedFilter; label: string; icon: LucideIcon }[] = [
   { value: "trending", label: "Top Picks", icon: TrendingUp },
   { value: "latest", label: "Latest", icon: Clock },
   { value: "popular", label: "Most Viewed", icon: Flame },
+];
+
+/** The three video types shown under the Browse tab's own navigation bar. */
+const VIDEO_TYPES: { value: "long" | "short" | "live"; label: string; icon: LucideIcon }[] = [
+  { value: "long", label: "Long videos", icon: Clapperboard },
+  { value: "short", label: "Short videos", icon: Play },
+  { value: "live", label: "Live videos", icon: Radio },
 ];
 
 export function CategoryBrowseView({
@@ -62,6 +76,7 @@ export function CategoryBrowseView({
 }) {
   const { activeProfile, activeCategory, country, refresh, setActiveCategory } = useOmnvid();
   const [sort, setSort] = useState<FeedFilter>("trending");
+  const [videoType, setVideoType] = useState<"long" | "short" | "live">("long");
   const [addOpen, setAddOpen] = useState(false);
   const [activeSub, setActiveSub] = useState<string | null>(null);
   const [subName, setSubName] = useState("");
@@ -82,15 +97,57 @@ export function CategoryBrowseView({
     [nativeItems, data?.items],
   );
 
-  // Short videos, live streams and recommended videos live in their own tabs
-  // (Long videos / Short videos / Live videos / Recommended for you). Browse
-  // keeps the category-filtered long-video feed here.
+  // Short-form and live feeds for the Short / Live views + their recommendations.
+  const shortsFeed = useFeed({ filter: "shorts", country });
+  const liveFeed = useFeed({ filter: "live", country });
+  const [shortPlayer, setShortPlayer] = useState<MediaItem | null>(null);
+  const [livePlayer, setLivePlayer] = useState<MediaItem | null>(null);
+
+  const shortsItems = useMemo(() => {
+    const seen = new Set<string>();
+    const list: MediaItem[] = [];
+    const push = (item?: MediaItem) => {
+      if (item && !seen.has(item.id)) {
+        seen.add(item.id);
+        list.push(item);
+      }
+    };
+    (shortsFeed.data?.items ?? []).forEach(push);
+    (data?.items ?? [])
+      .filter((item) => item.kind === "short")
+      .forEach(push);
+    return list;
+  }, [shortsFeed.data, data?.items]);
+
+  const liveItems = useMemo(
+    () => liveFeed.data?.items ?? [],
+    [liveFeed.data],
+  );
 
   const saved = listSaved(activeProfile.id);
   const followed = listFollowed(activeProfile.id);
-  const recommended = useMemo<MediaItem[]>(
-    () => recommendations(activeProfile.id, data?.items ?? [], followed),
-    [data?.items, followed, activeProfile.id, sort],
+
+  // Recommendations for each video type, filtered to that type.
+  const longRecs = useMemo<MediaItem[]>(
+    () =>
+      recommendations(activeProfile.id, data?.items ?? [], followed).filter(
+        (item) => !item.isLive && item.kind !== "short",
+      ),
+    [data?.items, followed, activeProfile.id],
+  );
+  const shortRecs = useMemo<MediaItem[]>(
+    () =>
+      recommendations(activeProfile.id, shortsItems, followed).filter(
+        (item) => item.kind === "short",
+      ),
+    [shortsItems, followed, activeProfile.id],
+  );
+  const liveRecs = useMemo<MediaItem[]>(
+    () =>
+      recommendations(activeProfile.id, liveItems, followed).filter(
+        (item) => item.isLive,
+      ),
+    [liveItems, followed, activeProfile.id],
   );
 
   const sections = activeProfile.sections ?? [];
@@ -329,22 +386,25 @@ export function CategoryBrowseView({
             )}
           </div>
 
-          {/* Sort */}
-          <div className="mb-4 flex flex-wrap items-center gap-2" role="group" aria-label="Sort videos">
-            {SORT_OPTIONS.map((option) => {
-              const active = sort === option.value;
+          {/* Sub-navigation bar — the three video types, each with its own
+              recommendations. Lives on the Browse tab so videos stay easy to
+              browse by category. */}
+          <div className="mb-4 flex items-center gap-2 border-b border-border pb-2" role="group" aria-label="Video type">
+            {VIDEO_TYPES.map((type) => {
+              const active = videoType === type.value;
+              const Icon = type.icon;
               return (
                 <Button
-                  key={option.value}
+                  key={type.value}
                   type="button"
                   size="sm"
                   variant={active ? "default" : "outline"}
                   className="gap-1.5"
                   aria-pressed={active}
-                  onClick={() => setSort(option.value)}
+                  onClick={() => setVideoType(type.value)}
                 >
-                  <option.icon className="size-3.5" aria-hidden="true" />
-                  {option.label}
+                  <Icon className="size-3.5" aria-hidden="true" />
+                  {type.label}
                 </Button>
               );
             })}
@@ -378,85 +438,140 @@ export function CategoryBrowseView({
             </div>
           </section>
 
-          {/* Long videos */}
-          <section className="flex flex-col gap-3">
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-semibold">
-                Long videos · {category ? category.name : "All subjects"}
-              </h3>
-              {isLoading && <span className="text-xs text-muted-foreground">Loading…</span>}
-            </div>
-            {error && (
-              <p className="rounded-lg border border-destructive/30 p-3 text-sm text-destructive">
-                Feed error: {error.message}
-              </p>
-            )}
-            <FeedGrid
-              countryCode={country}
-              filter={sort}
-              items={feedItems}
-              actions={(item) => (
-                <VideoActionsMenu profile={activeProfile} item={item} onChange={() => {}} />
-              )}
-            />
-          </section>
-
-          {/* Custom sections */}
-          {sections.length > 0 && (
-            <section className="mt-6 flex flex-col gap-3">
-              <h3 className="text-sm font-semibold">Custom sections</h3>
-              <div className="flex flex-col gap-4">
-                {sections.map((section) => (
-                  <div key={section.id} className="rounded-lg border border-border bg-card/40 p-3">
-                    <div className="mb-2 flex items-center gap-2">
-                      <span className="text-sm font-medium">{section.icon}</span>
-                      <h4 className="text-sm font-medium">{section.name}</h4>
-                      {section.description && (
-                        <span className="text-xs text-muted-foreground">· {section.description}</span>
-                      )}
-                    </div>
-                    <CustomUrlList
-                      profileId={activeProfile.id}
-                      sectionId={section.id}
-                      onChange={refresh}
-                    />
-                  </div>
-                ))}
+          {/* ---------- Long videos ---------- */}
+          {videoType === "long" && (
+            <section className="flex flex-col gap-4">
+              <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Sort videos">
+                {SORT_OPTIONS.map((option) => {
+                  const active = sort === option.value;
+                  return (
+                    <Button
+                      key={option.value}
+                      type="button"
+                      size="sm"
+                      variant={active ? "default" : "outline"}
+                      className="gap-1.5"
+                      aria-pressed={active}
+                      onClick={() => setSort(option.value)}
+                    >
+                      <option.icon className="size-3.5" aria-hidden="true" />
+                      {option.label}
+                    </Button>
+                  );
+                })}
               </div>
+
+              <div className="flex flex-col gap-3">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-sm font-semibold">
+                    Long videos · {category ? category.name : "All subjects"}
+                  </h3>
+                  {isLoading && <span className="text-xs text-muted-foreground">Loading…</span>}
+                </div>
+                {error && (
+                  <p className="rounded-lg border border-destructive/30 p-3 text-sm text-destructive">
+                    Feed error: {error.message}
+                  </p>
+                )}
+                <FeedGrid
+                  countryCode={country}
+                  filter={sort}
+                  items={feedItems}
+                  actions={(item) => (
+                    <VideoActionsMenu profile={activeProfile} item={item} onChange={() => {}} />
+                  )}
+                />
+              </div>
+
+              {longRecs.length > 0 && (
+                <section className="mt-6 flex flex-col gap-3">
+                  <h3 className="text-sm font-semibold">Recommended for you</h3>
+                  <StaticFeedGrid
+                    items={longRecs}
+                    actions={(item) => (
+                      <VideoActionsMenu profile={activeProfile} item={item} onChange={() => {}} />
+                    )}
+                  />
+                </section>
+              )}
             </section>
           )}
 
-          {/* Saved + recommended */}
-          {saved.length > 0 && (
-            <section className="mt-6 flex flex-col gap-3">
-              <h3 className="text-sm font-semibold">Saved in this profile</h3>
-              <StaticFeedGrid
-                items={saved.map((item) => ({
-                  id: item.id,
-                  platformId: item.platformId,
-                  title: item.title,
-                  creator: item.creator,
-                  url: item.url,
-                  thumbnail: item.thumbnail,
-                  isLive: false,
-                  kind: "long" as const,
-                }))}
-                actions={(item) => (
-                  <VideoActionsMenu profile={activeProfile} item={item} onChange={() => {}} />
-                )}
-              />
+          {/* ---------- Short videos ---------- */}
+          {videoType === "short" && (
+            <section className="flex flex-col gap-4">
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-semibold">Short videos · Shorts and Reels</h3>
+                <span className="text-xs text-muted-foreground">{shortsItems.length} shorts</span>
+              </div>
+              {shortsItems.length === 0 ? (
+                <p className="py-10 text-center text-sm text-muted-foreground">
+                  No shorts available right now.
+                </p>
+              ) : (
+                <ScrollArea className="w-full">
+                  <ul className="flex gap-3">
+                    {shortsItems.map((item) => (
+                      <li key={item.id} className="w-44 shrink-0">
+                        <VideoCard item={item} onPlay={setShortPlayer} compact />
+                      </li>
+                    ))}
+                  </ul>
+                  <ScrollBar orientation="horizontal" />
+                </ScrollArea>
+              )}
+              <VideoPlayer item={shortPlayer} onOpenChange={(open) => !open && setShortPlayer(null)} />
+
+              {shortRecs.length > 0 && (
+                <section className="mt-6 flex flex-col gap-3">
+                  <h3 className="text-sm font-semibold">Recommended for you</h3>
+                  <StaticFeedGrid
+                    items={shortRecs}
+                    actions={(item) => (
+                      <VideoActionsMenu profile={activeProfile} item={item} onChange={() => {}} />
+                    )}
+                  />
+                </section>
+              )}
             </section>
           )}
 
-          {recommended.length > 0 && (
-            <section className="mt-6 flex flex-col gap-3">
-              <h3 className="text-sm font-semibold">Recommended for you</h3>
-              <StaticFeedGrid
-                items={recommended}
-                actions={(item) => (
-                  <VideoActionsMenu profile={activeProfile} item={item} onChange={() => {}} />
-                )}
-              />
+          {/* ---------- Live videos ---------- */}
+          {videoType === "live" && (
+            <section className="flex flex-col gap-4">
+              <div className="flex items-center justify-between">
+                <h3 className="flex items-center gap-1.5 text-sm font-semibold">
+                  <Radio className="size-4" />
+                  Live videos
+                </h3>
+                <span className="text-xs text-muted-foreground">{liveItems.length} live now</span>
+              </div>
+              {liveItems.length === 0 ? (
+                <p className="py-10 text-center text-sm text-muted-foreground">
+                  No live streams right now.
+                </p>
+              ) : (
+                <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                  {liveItems.map((item) => (
+                    <li key={item.id}>
+                      <VideoCard item={item} onPlay={setLivePlayer} compact />
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <VideoPlayer item={livePlayer} onOpenChange={(open) => !open && setLivePlayer(null)} />
+
+              {liveRecs.length > 0 && (
+                <section className="mt-6 flex flex-col gap-3">
+                  <h3 className="text-sm font-semibold">Recommended for you</h3>
+                  <StaticFeedGrid
+                    items={liveRecs}
+                    actions={(item) => (
+                      <VideoActionsMenu profile={activeProfile} item={item} onChange={() => {}} />
+                    )}
+                  />
+                </section>
+              )}
             </section>
           )}
         </div>

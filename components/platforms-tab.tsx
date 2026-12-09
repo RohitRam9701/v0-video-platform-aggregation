@@ -29,19 +29,16 @@ import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { PlatformBrowser } from "@/components/platform-browser";
 import { ProfileApiKeysDialog } from "@/components/omnvid/profile-api-keys-dialog";
-import { PlatformMark } from "@/components/platform-mark";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
 import { useProviderStatus } from "@/hooks/use-feed";
 import {
   CONTINENTS,
-  COUNTRIES,
   GLOBAL_CODE,
   countriesInContinent,
   getCountry,
   type ContinentId,
 } from "@/lib/countries";
 import {
-  ACCESS_LABEL,
   countryPlatformCount,
   platformsForScope,
   type PlatformAccessKind,
@@ -51,10 +48,8 @@ import {
   categories,
   getAllPlatforms,
   readableColor,
-  regions,
   type Platform,
   type PlatformCategory,
-  type PlatformRegion,
 } from "@/lib/platforms";
 import { getProfileApiConfig, canManageApiKeys } from "@/lib/profile-store";
 import { cn } from "@/lib/utils";
@@ -97,6 +92,11 @@ export function PlatformsTab({
   const { activeProfile } = useOmnvid();
   const [apiKeysOpen, setApiKeysOpen] = useState(false);
 
+  // The country picked in the left listing is a local selection. The main
+  // portion shows platforms for it; "Set for Browse" applies it to the
+  // Browse tab's feeds.
+  const [localCountry, setLocalCountry] = useState<string>(country);
+
   // Provider metadata (id + requiredEnv) fetched client-safe via the API, so
   // we never import the server-only PROVIDERS list into the client bundle.
   const providerStatus = useProviderStatus();
@@ -131,6 +131,9 @@ export function PlatformsTab({
     );
   }
 
+  const scope = getCountry(localCountry);
+  const isBrowseCountry = localCountry === country;
+
   return (
     <div className="flex h-full flex-col">
       <header className="flex items-center gap-3 border-b border-border px-4 py-3">
@@ -151,16 +154,20 @@ export function PlatformsTab({
 
       <div className="flex min-h-0 flex-1 overflow-hidden">
         <RegionSelector
-          country={country}
-          setCountry={setCountry}
+          selectedCountry={localCountry}
+          onSelectCountry={setLocalCountry}
         />
 
         <div className="min-w-0 flex-1 overflow-auto p-4">
           <PlatformDirectory
-            country={country}
+            country={localCountry}
+            browseCountry={country}
             apiConfig={apiConfig.keys}
             providerMap={providerMap}
             onSelect={onSelectPlatform}
+            onSetForBrowse={() => setCountry(localCountry)}
+            isBrowseCountry={isBrowseCountry}
+            scopeName={scope.name}
           />
         </div>
       </div>
@@ -178,21 +185,20 @@ export function PlatformsTab({
 /* ------------------------------ region selector ------------------------------ */
 
 function RegionSelector({
-  country,
-  setCountry,
+  selectedCountry,
+  onSelectCountry,
 }: {
-  country: string;
-  setCountry: (code: string) => void;
+  selectedCountry: string;
+  onSelectCountry: (code: string) => void;
 }) {
   const [query, setQuery] = useState("");
   const [openContinents, setOpenContinents] = useState<Set<ContinentId>>(() => {
-    const initial = getCountry(country).continent;
+    const initial = getCountry(selectedCountry).continent;
     return new Set(initial ? [initial] : []);
   });
 
   const needle = query.trim().toLowerCase();
-  const scope = getCountry(country);
-  const scopePlatforms = platformsForScope(scope.code);
+  const scope = getCountry(selectedCountry);
 
   const groups = CONTINENTS.map((continent) => ({
     continent,
@@ -234,49 +240,13 @@ function RegionSelector({
           <button
             type="button"
             aria-pressed={scope.code === GLOBAL_CODE}
-            onClick={() => setCountry(GLOBAL_CODE)}
+            onClick={() => onSelectCountry(GLOBAL_CODE)}
             className={cn(ROW_BASE, "mb-1", scope.code === GLOBAL_CODE ? ROW_ACTIVE : ROW_IDLE)}
           >
             <Globe className="size-4 shrink-0" aria-hidden="true" />
             <span>Global</span>
             <span className="ml-auto text-[10px] text-muted-foreground">Worldwide</span>
           </button>
-
-          <section className="my-3 rounded-lg border border-border bg-card/50">
-            <div className="flex items-center gap-2 px-3 pt-2.5 pb-1.5">
-              <h3 className="text-xs font-semibold text-foreground">
-                {scope.code === GLOBAL_CODE ? "Global platforms" : `Platforms in ${scope.name}`}
-              </h3>
-              <Badge variant="secondary" className="ml-auto font-mono text-[10px]">
-                {scopePlatforms.length}
-              </Badge>
-            </div>
-            {scopePlatforms.length === 0 ? (
-              <p className="px-3 pb-3 text-xs leading-relaxed text-muted-foreground">
-                No platforms are listed for {scope.name} yet.
-              </p>
-            ) : (
-              <ul className="max-h-56 space-y-px overflow-y-auto px-1.5 pb-2">
-                {scopePlatforms.map((entry) => (
-                  <li key={entry.name}>
-                    <button
-                      type="button"
-                      onClick={() => setCountry(scope.code)}
-                      className={cn(ROW_BASE, ROW_IDLE)}
-                    >
-                      <PlatformMark entry={entry} />
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-medium">{entry.name}</span>
-                        <span className="block text-[10px] text-muted-foreground">
-                          {ACCESS_LABEL[entry.access]}
-                        </span>
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
 
           <nav aria-label="Continents and countries">
             <p className="px-2 pt-1 pb-1.5 text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
@@ -306,14 +276,14 @@ function RegionSelector({
                     ) : (
                       <ul className="ml-4 max-h-[280px] space-y-px overflow-y-auto border-l border-border pl-2">
                         {countries.map((c) => {
-                          const active = c.code === country;
+                          const active = c.code === selectedCountry;
                           const count = countryPlatformCount(c.code);
                           return (
                             <li key={c.code}>
                               <button
                                 type="button"
                                 aria-current={active ? "true" : undefined}
-                                onClick={() => setCountry(c.code)}
+                                onClick={() => onSelectCountry(c.code)}
                                 className={cn(ROW_BASE, "py-1", active ? ROW_ACTIVE : ROW_IDLE)}
                               >
                                 <span className="truncate">{c.name}</span>
@@ -343,22 +313,27 @@ function RegionSelector({
 
 function PlatformDirectory({
   country,
+  browseCountry,
   apiConfig,
   providerMap,
   onSelect,
+  onSetForBrowse,
+  isBrowseCountry,
+  scopeName,
 }: {
   country: string;
+  browseCountry: string;
   apiConfig: Record<string, string>;
   providerMap: Map<string, ProviderMeta>;
   onSelect: (platform: Platform) => void;
+  onSetForBrowse: () => void;
+  isBrowseCountry: boolean;
+  scopeName: string;
 }) {
   const [category, setCategory] = useState<PlatformCategory>("all");
-  const [region, setRegion] = useState<PlatformRegion | "all">("all");
-  const [onlyApi, setOnlyApi] = useState(false);
 
   const scope = getCountry(country);
   const scopeEntries = platformsForScope(scope.code);
-  const scopeNames = new Set(scopeEntries.map((e) => e.name));
 
   // Combine the country's scope entries with the full catalogue, de-duplicated
   // by platform id, so every platform is listed with its access + key info.
@@ -382,8 +357,6 @@ function PlatformDirectory({
   const visible = all.filter((entry) => {
     const p = entry.platform;
     if (category !== "all" && !p.category.includes(category)) return false;
-    if (region !== "all" && p.region !== region) return false;
-    if (onlyApi && p.access !== "api") return false;
     return true;
   });
 
@@ -395,71 +368,49 @@ function PlatformDirectory({
 
   return (
     <div className="flex flex-col gap-4">
-      {/* Filters */}
-      <div className="flex flex-col gap-2">
-        <div className="flex flex-wrap items-center gap-1.5">
-          {categories.map((option) => (
-            <Button
-              key={option.value}
-              type="button"
-              size="sm"
-              variant={category === option.value ? "default" : "outline"}
-              className="h-7 text-xs"
-              aria-pressed={category === option.value}
-              onClick={() => setCategory(option.value)}
-            >
-              {option.label}
-            </Button>
-          ))}
+      {/* Heading — platforms in the selected country */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-col gap-0.5">
+          <h2 className="text-base font-semibold text-foreground">
+            Platforms in {scopeName}
+          </h2>
+          <p className="text-xs text-muted-foreground">
+            {visible.length} platforms · {apiCount} with API feeds · {needsKeyCount} ask for an API key
+          </p>
         </div>
-        <div className="flex flex-wrap items-center gap-1.5">
-          <Button
-            type="button"
-            size="sm"
-            variant={region === "all" ? "secondary" : "ghost"}
-            className="h-7 text-xs"
-            aria-pressed={region === "all"}
-            onClick={() => setRegion("all")}
-          >
-            All regions
-          </Button>
-          {regions.map((option) => (
-            <Button
-              key={option.value}
-              type="button"
-              size="sm"
-              variant={region === option.value ? "secondary" : "ghost"}
-              className="h-7 text-xs"
-              aria-pressed={region === option.value}
-              onClick={() => setRegion(option.value)}
-            >
-              {option.label}
-            </Button>
-          ))}
-          <Button
-            type="button"
-            size="sm"
-            variant={onlyApi ? "secondary" : "ghost"}
-            className="h-7 text-xs"
-            aria-pressed={onlyApi}
-            onClick={() => setOnlyApi((v) => !v)}
-          >
-            API only
-          </Button>
-        </div>
+        <Button size="sm" onClick={onSetForBrowse} variant={isBrowseCountry ? "default" : "outline"}>
+          {isBrowseCountry ? "Set for Browse" : "Set for Browse"}
+        </Button>
       </div>
+      {isBrowseCountry && (
+        <p className="-mt-2 text-xs text-emerald-600 dark:text-emerald-400">
+          This country is active on the Browse tab.
+        </p>
+      )}
 
-      <p className="text-xs text-muted-foreground">
-        {visible.length} platforms · {apiCount} with API feeds · {needsKeyCount} ask for an API key
-        {scopeNames.size > 0 ? ` · scope: ${scope.name}` : ""}
-      </p>
+      {/* Category filter */}
+      <div className="flex flex-wrap items-center gap-1.5">
+        {categories.map((option) => (
+          <Button
+            key={option.value}
+            type="button"
+            size="sm"
+            variant={category === option.value ? "default" : "outline"}
+            className="h-7 text-xs"
+            aria-pressed={category === option.value}
+            onClick={() => setCategory(option.value)}
+          >
+            {option.label}
+          </Button>
+        ))}
+      </div>
 
       {visible.length === 0 ? (
         <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-border p-10 text-center">
           <Globe className="size-6 text-muted-foreground" aria-hidden="true" />
-          <p className="text-sm font-medium text-foreground">No platforms match this filter</p>
+          <p className="text-sm font-medium text-foreground">No platforms for {scopeName}</p>
           <p className="text-xs text-muted-foreground">
-            Try a different country, category, region or turn off “API only”.
+            Try a different country or category.
           </p>
         </div>
       ) : (
