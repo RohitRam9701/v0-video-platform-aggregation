@@ -34,6 +34,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { platforms } from "@/lib/platforms";
 import { COUNTRIES, GLOBAL_CODE } from "@/lib/countries";
+import { useTranslation } from "@/lib/i18n";
 
 /** Minimal shape of the Web Speech API's SpeechRecognition (not in TS DOM lib). */
 interface SpeechRecognitionInstance {
@@ -93,6 +94,7 @@ export function TopBar({
   const [listening, setListening] = useState(false);
   const [voiceError, setVoiceError] = useState("");
   const { theme, setTheme } = useTheme();
+  const { t } = useTranslation(language);
   const recognitionRef = useRef<unknown>(null);
 
   const submitSearch = () => {
@@ -212,7 +214,7 @@ export function TopBar({
             onFocus={() => {
               if (query.trim().length < 2) onOpenSearch();
             }}
-            placeholder={listening ? "Listening… speak now" : adult ? "Search adult videos…" : "Search all platforms…"}
+            placeholder={listening ? t("search.listening") : adult ? t("search.placeholderAdult") : t("search.placeholder")}
             aria-label="Search videos"
             className="h-9 w-full rounded-full border border-border/80 bg-background/50 pl-9 pr-11 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           />
@@ -242,7 +244,7 @@ export function TopBar({
           aria-label="Upload video"
         >
           <Upload className="size-3.5 text-primary" />
-          <span className="hidden sm:inline text-sm font-medium">Upload</span>
+          <span className="hidden sm:inline text-sm font-medium">{t("upload")}</span>
         </Button>
 
         {/* Appearance — light/dark theme toggle */}
@@ -258,7 +260,7 @@ export function TopBar({
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-40">
-            <DropdownMenuLabel>Appearance</DropdownMenuLabel>
+            <DropdownMenuLabel>{t("appearance")}</DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={() => setTheme("light")}>
               <Sun className="size-4 mr-2" />
@@ -291,7 +293,7 @@ export function TopBar({
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-44 max-h-72 overflow-y-auto">
-            <DropdownMenuLabel>Display language</DropdownMenuLabel>
+            <DropdownMenuLabel>{t("displayLanguage")}</DropdownMenuLabel>
             <DropdownMenuSeparator />
             {DISPLAY_LANGUAGES.map((lang) => (
               <DropdownMenuItem
@@ -321,7 +323,7 @@ export function TopBar({
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-52 max-h-72 overflow-y-auto">
-            <DropdownMenuLabel>Location</DropdownMenuLabel>
+            <DropdownMenuLabel>{t("location")}</DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuItem
               onClick={() => onCountryChange(GLOBAL_CODE)}

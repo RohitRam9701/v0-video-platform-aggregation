@@ -28,7 +28,6 @@ import { VideoPlayer } from "@/components/video-player";
 import { VideoActionsMenu } from "@/components/omnvid/video-actions-menu";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
 import {
-  addToPlaylist,
   createPlaylist,
   deletePlaylist,
   historyEntryToMediaItem,
@@ -44,6 +43,7 @@ import {
   type WatchHistoryEntry,
 } from "@/lib/library";
 import { listNativeVideos, type NativeVideo } from "@/lib/native-videos";
+import { getActiveMode } from "@/lib/adult-mode";
 import { nativeVideosToMediaItems } from "@/lib/native-videos";
 import { platformById } from "@/lib/platforms";
 import type { MediaItem } from "@/lib/aggregator/types";
@@ -94,13 +94,14 @@ function EmptyState({ message }: { message: string }) {
 
 export function HistoryView() {
   const { activeProfile, refresh } = useOmnvid();
+  const mode = getActiveMode(activeProfile.id);
   const [playing, setPlaying] = useState<MediaItem | null>(null);
   const [syncTick, setSyncTick] = useState(0);
 
   const entries = useMemo(
-    () => listHistory(activeProfile.id),
+    () => listHistory(activeProfile.id, mode),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [activeProfile.id, syncTick],
+    [activeProfile.id, mode, syncTick],
   );
   const items = entries.map(historyEntryToMediaItem);
 
@@ -141,13 +142,14 @@ export function HistoryView() {
 
 export function WatchLaterView() {
   const { activeProfile, refresh } = useOmnvid();
+  const mode = getActiveMode(activeProfile.id);
   const [playing, setPlaying] = useState<MediaItem | null>(null);
   const [syncTick, setSyncTick] = useState(0);
 
   const saved = useMemo(
-    () => listSaved(activeProfile.id),
+    () => listSaved(activeProfile.id, mode),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [activeProfile.id, syncTick],
+    [activeProfile.id, mode, syncTick],
   );
   const items = saved.map(toMediaItem);
 
@@ -193,13 +195,14 @@ export function WatchLaterView() {
 
 export function LikedView() {
   const { activeProfile, refresh } = useOmnvid();
+  const mode = getActiveMode(activeProfile.id);
   const [playing, setPlaying] = useState<MediaItem | null>(null);
   const [syncTick, setSyncTick] = useState(0);
 
   const liked = useMemo(
-    () => listLiked(activeProfile.id),
+    () => listLiked(activeProfile.id, mode),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [activeProfile.id, syncTick],
+    [activeProfile.id, mode, syncTick],
   );
   const items = liked.map(toMediaItem);
 
@@ -245,15 +248,16 @@ export function LikedView() {
 
 export function PlaylistsView() {
   const { activeProfile, refresh } = useOmnvid();
+  const mode = getActiveMode(activeProfile.id);
   const [playing, setPlaying] = useState<MediaItem | null>(null);
   const [syncTick, setSyncTick] = useState(0);
   const [newName, setNewName] = useState("");
   const [openPlaylist, setOpenPlaylist] = useState<Playlist | null>(null);
 
   const playlists = useMemo(
-    () => listPlaylists(activeProfile.id),
+    () => listPlaylists(activeProfile.id, mode),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [activeProfile.id, syncTick],
+    [activeProfile.id, mode, syncTick],
   );
 
   const sync = () => {
@@ -264,7 +268,7 @@ export function PlaylistsView() {
   const handleCreate = () => {
     const name = newName.trim();
     if (!name) return;
-    createPlaylist(activeProfile.id, name);
+    createPlaylist(activeProfile.id, name, mode);
     setNewName("");
     sync();
   };
@@ -323,7 +327,7 @@ export function PlaylistsView() {
                       size="icon"
                       className="size-7 text-destructive hover:text-destructive"
                       onClick={() => {
-                        deletePlaylist(activeProfile.id, playlist.id);
+                        deletePlaylist(activeProfile.id, playlist.id, mode);
                         sync();
                       }}
                       aria-label="Delete playlist"
@@ -342,6 +346,7 @@ export function PlaylistsView() {
       {openPlaylist && (
         <PlaylistDetailDialog
           playlist={openPlaylist}
+          mode={mode}
           onClose={() => setOpenPlaylist(null)}
           onPlay={setPlaying}
           onChange={sync}
@@ -354,11 +359,13 @@ export function PlaylistsView() {
 
 function PlaylistDetailDialog({
   playlist,
+  mode,
   onClose,
   onPlay,
   onChange,
 }: {
   playlist: Playlist;
+  mode: ReturnType<typeof getActiveMode>;
   onClose: () => void;
   onPlay: (item: MediaItem) => void;
   onChange: () => void;
@@ -370,14 +377,14 @@ function PlaylistDetailDialog({
   // Resolve the playlist's video ids against saved + history + native videos.
   const items = useMemo(() => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    const saved = listSaved(activeProfile.id);
-    const history = listHistory(activeProfile.id);
-    const native = listNativeVideos(activeProfile.id, "normal");
+    const saved = listSaved(activeProfile.id, mode);
+    const history = listHistory(activeProfile.id, mode);
+    const native = listNativeVideos(activeProfile.id, mode);
     const map = new Map<string, MediaItem>();
     for (const v of saved) map.set(v.id, toMediaItem(v));
     for (const h of history) map.set(h.videoId, historyEntryToMediaItem(h));
     for (const n of native) {
-      const item = nativeVideosToMediaItems(activeProfile.id, "normal").find(
+      const item = nativeVideosToMediaItems(activeProfile.id, mode).find(
         (m) => m.id === n.id,
       );
       if (item) map.set(n.id, item);
@@ -386,7 +393,7 @@ function PlaylistDetailDialog({
       .map((id) => map.get(id))
       .filter((item): item is MediaItem => Boolean(item));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [playlist, activeProfile.id, syncTick]);
+  }, [playlist, activeProfile.id, mode, syncTick]);
 
   const sync = () => {
     setSyncTick((n) => n + 1);

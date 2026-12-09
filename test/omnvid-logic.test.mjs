@@ -382,7 +382,7 @@ test("Notes, history, search history, followed platforms", () => {
   const owner = getAccount().ownerProfileId;
   createNote(owner, "yt:1", "Title", "note body");
   assert.equal(listNotes(owner).length >= 1, true);
-  recordWatch(owner, "yt:1", "Title", 30);
+  recordWatch(owner, { id: "yt:1", platformId: "youtube", title: "Title", creator: "C", url: "u", isLive: false, kind: "long" }, 30);
   assert.equal(listHistory(owner).length >= 1, true);
   recordSearch(owner, "react tutorial");
   assert.equal(listSearchHistory(owner).some((s) => s.query === "react tutorial"), true);

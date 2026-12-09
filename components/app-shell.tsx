@@ -2,8 +2,12 @@
 
 import { useCallback, useEffect, useState, type ComponentType } from "react";
 import {
+  Clock,
+  Heart,
+  ListVideo,
   LayoutGrid,
   Satellite,
+  Save,
   Tv,
   Upload,
   type LucideProps,
@@ -48,6 +52,10 @@ interface TabDef {
 
 const ADULT_TABS: TabDef[] = [
   { value: "browse", label: "Browse", icon: LayoutGrid },
+  { value: "history", label: "History", icon: Clock },
+  { value: "playlists", label: "Playlists", icon: ListVideo },
+  { value: "watch-later", label: "Watch later", icon: Save },
+  { value: "liked", label: "Liked videos", icon: Heart },
   { value: "my-videos", label: "My Videos", icon: Upload },
   { value: "platforms", label: "Platforms", icon: Tv },
   { value: "discover", label: "Discover", icon: Satellite },
@@ -259,9 +267,23 @@ export function AppShell() {
           >
             {adultActive && adultUnlocked ? (
               <>
-                {/* Adult Mode: same framework, adult sources + adult categories */}
+                {/* Adult Mode: same framework, adult sources + adult categories.
+                    The library tabs (History/Playlists/Watch later/Liked) use the
+                    mode-scoped library so adult data stays separate from normal. */}
                 <TabsContent value="browse" className="flex-1 overflow-auto">
                   <AdultWorkspaceTab />
+                </TabsContent>
+                <TabsContent value="history" className="flex-1 overflow-hidden">
+                  <HistoryView />
+                </TabsContent>
+                <TabsContent value="playlists" className="flex-1 overflow-hidden">
+                  <PlaylistsView />
+                </TabsContent>
+                <TabsContent value="watch-later" className="flex-1 overflow-hidden">
+                  <WatchLaterView />
+                </TabsContent>
+                <TabsContent value="liked" className="flex-1 overflow-hidden">
+                  <LikedView />
                 </TabsContent>
                 <TabsContent value="my-videos" className="flex-1 overflow-hidden">
                   <MyVideosPanel />

@@ -31,6 +31,7 @@ import {
   updateChannel,
   type Channel,
 } from "@/lib/profile-store";
+import { getActiveMode } from "@/lib/adult-mode";
 
 export function ChannelNameDialog({
   open,
@@ -40,6 +41,7 @@ export function ChannelNameDialog({
   onOpenChange: (open: boolean) => void;
 }) {
   const { activeProfile, refresh } = useOmnvid();
+  const mode = getActiveMode(activeProfile.id);
   const [channels, setChannels] = useState<Channel[]>([]);
   const [newName, setNewName] = useState("");
   const [error, setError] = useState("");
@@ -47,19 +49,20 @@ export function ChannelNameDialog({
   const [editName, setEditName] = useState("");
 
   const sync = () => {
-    setChannels(listChannels(activeProfile.id));
+    setChannels(listChannels(activeProfile.id, mode));
   };
 
   useEffect(() => {
     if (open) sync();
-  }, [open, activeProfile.id, refresh]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, activeProfile.id, mode, refresh]);
 
   useEffect(() => {
     if (editing) setEditName(editing.name);
   }, [editing]);
 
   const activeId =
-    channels.find((c) => c.id === activeProfile.activeChannelId)?.id ??
+    channels.find((c) => c.id === getActiveChannel(activeProfile.id, mode)?.id)?.id ??
     channels[0]?.id;
 
   const handleCreate = () => {
@@ -67,7 +70,7 @@ export function ChannelNameDialog({
     const name = newName.trim();
     if (!name) return;
     try {
-      createChannel(activeProfile.id, name);
+      createChannel(activeProfile.id, name, mode);
       setNewName("");
       sync();
       refresh();
@@ -77,7 +80,7 @@ export function ChannelNameDialog({
   };
 
   const handleSwitch = (channel: Channel) => {
-    setActiveChannel(activeProfile.id, channel.id);
+    setActiveChannel(activeProfile.id, channel.id, mode);
     sync();
     refresh();
   };
@@ -86,7 +89,7 @@ export function ChannelNameDialog({
     if (!editing) return;
     setError("");
     try {
-      updateChannel(activeProfile.id, editing.id, editName);
+      updateChannel(activeProfile.id, editing.id, editName, mode);
       setEditing(null);
       sync();
       refresh();
@@ -98,7 +101,7 @@ export function ChannelNameDialog({
   const handleDelete = (channel: Channel) => {
     setError("");
     try {
-      deleteChannel(activeProfile.id, channel.id);
+      deleteChannel(activeProfile.id, channel.id, mode);
       sync();
       refresh();
     } catch (err) {
@@ -106,7 +109,7 @@ export function ChannelNameDialog({
     }
   };
 
-  const activeChannel = getActiveChannel(activeProfile.id);
+  const activeChannel = getActiveChannel(activeProfile.id, mode);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

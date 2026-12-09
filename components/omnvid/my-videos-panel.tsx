@@ -69,7 +69,7 @@ export function MyVideosPanel() {
     };
     window.addEventListener("omnvid:native-videos-changed", handler);
     window.addEventListener("omnvid:profile-changed", handler);
-    setPlaylists(listPlaylists(activeProfile.id));
+    setPlaylists(listPlaylists(activeProfile.id, mode));
     // Initial load.
     setLoading(false);
     return () => {
@@ -104,15 +104,15 @@ export function MyVideosPanel() {
 
   const handleCreatePlaylist = () => {
     if (!newPlaylistName.trim()) return;
-    createPlaylist(activeProfile.id, newPlaylistName.trim());
-    setPlaylists(listPlaylists(activeProfile.id));
+    createPlaylist(activeProfile.id, newPlaylistName.trim(), mode);
+    setPlaylists(listPlaylists(activeProfile.id, mode));
     setNewPlaylistName("");
   };
 
   const handleDeletePlaylist = (playlist: Playlist) => {
     if (!confirm(`Delete playlist "${playlist.name}"?`)) return;
-    deletePlaylist(activeProfile.id, playlist.id);
-    setPlaylists(listPlaylists(activeProfile.id));
+    deletePlaylist(activeProfile.id, playlist.id, mode);
+    setPlaylists(listPlaylists(activeProfile.id, mode));
   };
 
   const handleJoin = (tier: MembershipTier) => {

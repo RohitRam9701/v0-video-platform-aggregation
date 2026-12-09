@@ -110,7 +110,16 @@ export interface FollowedPlatform {
   platformId: string;
 }
 
-const KEY = "omnvid.library.v1";
+/** Content mode — normal and adult libraries are kept fully separate so the
+ *  two modes never overlap (each mode has its own saved/liked/history/etc). */
+export type LibraryMode = "normal" | "adult";
+
+/** The storage key is scoped by mode so normal and adult data never mix. */
+const KEY_PREFIX = "omnvid.library.v1";
+
+function storageKey(mode: LibraryMode): string {
+  return `${KEY_PREFIX}.${mode}`;
+}
 
 interface LibraryData {
   saved: SavedVideo[];
@@ -140,10 +149,10 @@ function emptyLibrary(): LibraryData {
   };
 }
 
-function load(): LibraryData {
+function load(mode: LibraryMode = "normal"): LibraryData {
   if (typeof window === "undefined") return emptyLibrary();
   try {
-    const raw = window.localStorage.getItem(KEY);
+    const raw = window.localStorage.getItem(storageKey(mode));
     if (!raw) return emptyLibrary();
     return { ...emptyLibrary(), ...(JSON.parse(raw) as Partial<LibraryData>) };
   } catch {
@@ -151,9 +160,9 @@ function load(): LibraryData {
   }
 }
 
-function save(data: LibraryData): void {
+function save(data: LibraryData, mode: LibraryMode = "normal"): void {
   if (typeof window === "undefined") return;
-  window.localStorage.setItem(KEY, JSON.stringify(data));
+  window.localStorage.setItem(storageKey(mode), JSON.stringify(data));
 }
 
 function uid(prefix: string): string {
@@ -188,80 +197,80 @@ function fromMediaLiked(profileId: string, item: MediaItem): LikedVideo {
 
 /* --------------------------------- Saved videos -------------------------------- */
 
-export function listSaved(profileId: string): SavedVideo[] {
-  return load().saved.filter((v) => v.profileId === profileId).sort((a, b) =>
+export function listSaved(profileId: string, mode: LibraryMode = "normal"): SavedVideo[] {
+  return load(mode).saved.filter((v) => v.profileId === profileId).sort((a, b) =>
     b.savedAt.localeCompare(a.savedAt),
   );
 }
 
-export function isSaved(profileId: string, videoId: string): boolean {
-  return load().saved.some((v) => v.profileId === profileId && v.id === videoId);
+export function isSaved(profileId: string, videoId: string, mode: LibraryMode = "normal"): boolean {
+  return load(mode).saved.some((v) => v.profileId === profileId && v.id === videoId);
 }
 
-export function saveVideo(profileId: string, item: MediaItem): void {
-  const data = load();
+export function saveVideo(profileId: string, item: MediaItem, mode: LibraryMode = "normal"): void {
+  const data = load(mode);
   if (data.saved.some((v) => v.profileId === profileId && v.id === item.id)) return;
   data.saved.push(fromMedia(profileId, item));
-  save(data);
+  save(data, mode);
 }
 
-export function unsaveVideo(profileId: string, videoId: string): void {
-  const data = load();
+export function unsaveVideo(profileId: string, videoId: string, mode: LibraryMode = "normal"): void {
+  const data = load(mode);
   data.saved = data.saved.filter(
     (v) => !(v.profileId === profileId && v.id === videoId),
   );
-  save(data);
+  save(data, mode);
 }
 
-export function toggleSave(profileId: string, item: MediaItem): boolean {
-  if (isSaved(profileId, item.id)) {
-    unsaveVideo(profileId, item.id);
+export function toggleSave(profileId: string, item: MediaItem, mode: LibraryMode = "normal"): boolean {
+  if (isSaved(profileId, item.id, mode)) {
+    unsaveVideo(profileId, item.id, mode);
     return false;
   }
-  saveVideo(profileId, item);
+  saveVideo(profileId, item, mode);
   return true;
 }
 
 /* --------------------------------- Liked videos -------------------------------- */
 
-export function listLiked(profileId: string): LikedVideo[] {
-  return load().liked
+export function listLiked(profileId: string, mode: LibraryMode = "normal"): LikedVideo[] {
+  return load(mode).liked
     .filter((v) => v.profileId === profileId)
     .sort((a, b) => b.likedAt.localeCompare(a.likedAt));
 }
 
-export function isLiked(profileId: string, videoId: string): boolean {
-  return load().liked.some((v) => v.profileId === profileId && v.id === videoId);
+export function isLiked(profileId: string, videoId: string, mode: LibraryMode = "normal"): boolean {
+  return load(mode).liked.some((v) => v.profileId === profileId && v.id === videoId);
 }
 
-export function likeVideo(profileId: string, item: MediaItem): void {
-  const data = load();
+export function likeVideo(profileId: string, item: MediaItem, mode: LibraryMode = "normal"): void {
+  const data = load(mode);
   if (data.liked.some((v) => v.profileId === profileId && v.id === item.id)) return;
   data.liked.push(fromMediaLiked(profileId, item));
-  save(data);
+  save(data, mode);
 }
 
-export function unlikeVideo(profileId: string, videoId: string): void {
-  const data = load();
+export function unlikeVideo(profileId: string, videoId: string, mode: LibraryMode = "normal"): void {
+  const data = load(mode);
   data.liked = data.liked.filter(
     (v) => !(v.profileId === profileId && v.id === videoId),
   );
-  save(data);
+  save(data, mode);
 }
 
-export function toggleLike(profileId: string, item: MediaItem): boolean {
-  if (isLiked(profileId, item.id)) {
-    unlikeVideo(profileId, item.id);
+export function toggleLike(profileId: string, item: MediaItem, mode: LibraryMode = "normal"): boolean {
+  if (isLiked(profileId, item.id, mode)) {
+    unlikeVideo(profileId, item.id, mode);
     return false;
   }
-  likeVideo(profileId, item);
+  likeVideo(profileId, item, mode);
   return true;
 }
 
 /* --------------------------------- Collections -------------------------------- */
 
-export function listCollections(profileId: string): Collection[] {
-  return load()
+export function listCollections(profileId: string, mode: LibraryMode = "normal"): Collection[] {
+  return load(mode)
     .collections.filter((c) => c.profileId === profileId)
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 }
@@ -270,8 +279,9 @@ export function createCollection(
   profileId: string,
   name: string,
   description?: string,
+  mode: LibraryMode = "normal",
 ): Collection {
-  const data = load();
+  const data = load(mode);
   const collection: Collection = {
     id: uid("col"),
     profileId,
@@ -281,7 +291,7 @@ export function createCollection(
     createdAt: new Date().toISOString(),
   };
   data.collections.push(collection);
-  save(data);
+  save(data, mode);
   return collection;
 }
 
@@ -289,58 +299,60 @@ export function updateCollection(
   profileId: string,
   collectionId: string,
   patch: Partial<Pick<Collection, "name" | "description">>,
+  mode: LibraryMode = "normal",
 ): void {
-  const data = load();
+  const data = load(mode);
   const collection = data.collections.find(
     (c) => c.id === collectionId && c.profileId === profileId,
   );
   if (!collection) throw new Error("Collection not found.");
   Object.assign(collection, patch);
-  save(data);
+  save(data, mode);
 }
 
-export function deleteCollection(profileId: string, collectionId: string): void {
-  const data = load();
+export function deleteCollection(profileId: string, collectionId: string, mode: LibraryMode = "normal"): void {
+  const data = load(mode);
   data.collections = data.collections.filter(
     (c) => !(c.id === collectionId && c.profileId === profileId),
   );
-  save(data);
+  save(data, mode);
 }
 
-export function addToCollection(profileId: string, collectionId: string, videoId: string): void {
-  const data = load();
+export function addToCollection(profileId: string, collectionId: string, videoId: string, mode: LibraryMode = "normal"): void {
+  const data = load(mode);
   const collection = data.collections.find(
     (c) => c.id === collectionId && c.profileId === profileId,
   );
   if (!collection) throw new Error("Collection not found.");
   if (!collection.videoIds.includes(videoId)) collection.videoIds.push(videoId);
-  save(data);
+  save(data, mode);
 }
 
 export function removeFromCollection(
   profileId: string,
   collectionId: string,
   videoId: string,
+  mode: LibraryMode = "normal",
 ): void {
-  const data = load();
+  const data = load(mode);
   const collection = data.collections.find(
     (c) => c.id === collectionId && c.profileId === profileId,
   );
   if (!collection) return;
   collection.videoIds = collection.videoIds.filter((id) => id !== videoId);
-  save(data);
+  save(data, mode);
 }
 
 /* --------------------------------- Playlists --------------------------------- */
 
-export function listPlaylists(profileId: string): Playlist[] {
-  return load()
+export function listPlaylists(profileId: string, mode: LibraryMode = "normal"): Playlist[] {
+  return load(mode)
     .playlists.filter((p) => p.profileId === profileId)
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 }
 
-export function createPlaylist(profileId: string, name: string): Playlist {
-  const data = load();
+export function createPlaylist(profileId: string, name: string, mode: LibraryMode = "normal"): Playlist {
+  const data = load(mode);
   const playlist: Playlist = {
     id: uid("pl"),
     profileId,
@@ -349,7 +361,7 @@ export function createPlaylist(profileId: string, name: string): Playlist {
     createdAt: new Date().toISOString(),
   };
   data.playlists.push(playlist);
-  save(data);
+  save(data, mode);
   return playlist;
 }
 
@@ -357,52 +369,54 @@ export function updatePlaylist(
   profileId: string,
   playlistId: string,
   patch: Partial<Pick<Playlist, "name">>,
+  mode: LibraryMode = "normal",
 ): void {
-  const data = load();
+  const data = load(mode);
   const playlist = data.playlists.find(
     (p) => p.id === playlistId && p.profileId === profileId,
   );
   if (!playlist) throw new Error("Playlist not found.");
   Object.assign(playlist, patch);
-  save(data);
+  save(data, mode);
 }
 
-export function deletePlaylist(profileId: string, playlistId: string): void {
-  const data = load();
+export function deletePlaylist(profileId: string, playlistId: string, mode: LibraryMode = "normal"): void {
+  const data = load(mode);
   data.playlists = data.playlists.filter(
     (p) => !(p.id === playlistId && p.profileId === profileId),
   );
-  save(data);
+  save(data, mode);
 }
 
-export function addToPlaylist(profileId: string, playlistId: string, videoId: string): void {
-  const data = load();
+export function addToPlaylist(profileId: string, playlistId: string, videoId: string, mode: LibraryMode = "normal"): void {
+  const data = load(mode);
   const playlist = data.playlists.find(
     (p) => p.id === playlistId && p.profileId === profileId,
   );
   if (!playlist) throw new Error("Playlist not found.");
   if (!playlist.videoIds.includes(videoId)) playlist.videoIds.push(videoId);
-  save(data);
+  save(data, mode);
 }
 
 export function removeFromPlaylist(
   profileId: string,
   playlistId: string,
   videoId: string,
+  mode: LibraryMode = "normal",
 ): void {
-  const data = load();
+  const data = load(mode);
   const playlist = data.playlists.find(
     (p) => p.id === playlistId && p.profileId === profileId,
   );
   if (!playlist) return;
   playlist.videoIds = playlist.videoIds.filter((id) => id !== videoId);
-  save(data);
+  save(data, mode);
 }
 
 /* ----------------------------------- Notes ------------------------------------ */
 
-export function listNotes(profileId: string): VideoNote[] {
-  return load()
+export function listNotes(profileId: string, mode: LibraryMode = "normal"): VideoNote[] {
+  return load(mode)
     .notes.filter((n) => n.profileId === profileId)
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
@@ -412,8 +426,9 @@ export function createNote(
   videoId: string,
   videoTitle: string,
   content: string,
+  mode: LibraryMode = "normal",
 ): VideoNote {
-  const data = load();
+  const data = load(mode);
   const note: VideoNote = {
     id: uid("note"),
     profileId,
@@ -423,28 +438,28 @@ export function createNote(
     createdAt: new Date().toISOString(),
   };
   data.notes.push(note);
-  save(data);
+  save(data, mode);
   return note;
 }
 
-export function updateNote(profileId: string, noteId: string, content: string): void {
-  const data = load();
+export function updateNote(profileId: string, noteId: string, content: string, mode: LibraryMode = "normal"): void {
+  const data = load(mode);
   const note = data.notes.find((n) => n.id === noteId && n.profileId === profileId);
   if (!note) throw new Error("Note not found.");
   note.content = content;
-  save(data);
+  save(data, mode);
 }
 
-export function deleteNote(profileId: string, noteId: string): void {
-  const data = load();
+export function deleteNote(profileId: string, noteId: string, mode: LibraryMode = "normal"): void {
+  const data = load(mode);
   data.notes = data.notes.filter((n) => !(n.id === noteId && n.profileId === profileId));
-  save(data);
+  save(data, mode);
 }
 
 /* ------------------------------------ Bookmarks -------------------------------- */
 
-export function listBookmarks(profileId: string): Bookmark[] {
-  return load()
+export function listBookmarks(profileId: string, mode: LibraryMode = "normal"): Bookmark[] {
+  return load(mode)
     .bookmarks.filter((b) => b.profileId === profileId)
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
@@ -454,8 +469,9 @@ export function createBookmark(
   videoId: string,
   videoTitle: string,
   categoryIds: string[],
+  mode: LibraryMode = "normal",
 ): Bookmark {
-  const data = load();
+  const data = load(mode);
   const bookmark: Bookmark = {
     id: uid("bm"),
     profileId,
@@ -465,22 +481,22 @@ export function createBookmark(
     createdAt: new Date().toISOString(),
   };
   data.bookmarks.push(bookmark);
-  save(data);
+  save(data, mode);
   return bookmark;
 }
 
-export function deleteBookmark(profileId: string, bookmarkId: string): void {
-  const data = load();
+export function deleteBookmark(profileId: string, bookmarkId: string, mode: LibraryMode = "normal"): void {
+  const data = load(mode);
   data.bookmarks = data.bookmarks.filter(
     (b) => !(b.id === bookmarkId && b.profileId === profileId),
   );
-  save(data);
+  save(data, mode);
 }
 
 /* --------------------------------- History ------------------------------------ */
 
-export function listHistory(profileId: string): WatchHistoryEntry[] {
-  return load()
+export function listHistory(profileId: string, mode: LibraryMode = "normal"): WatchHistoryEntry[] {
+  return load(mode)
     .history.filter((h) => h.profileId === profileId)
     .sort((a, b) => b.watchedAt.localeCompare(a.watchedAt))
     .slice(0, 200);
@@ -490,8 +506,9 @@ export function recordWatch(
   profileId: string,
   item: MediaItem,
   progressSeconds: number,
+  mode: LibraryMode = "normal",
 ): void {
-  const data = load();
+  const data = load(mode);
   const existing = data.history.find(
     (h) => h.profileId === profileId && h.videoId === item.id,
   );
@@ -513,7 +530,7 @@ export function recordWatch(
     });
   }
   data.history = data.history.slice(-500);
-  save(data);
+  save(data, mode);
 }
 
 /** Convert a history entry back into a playable MediaItem. */
@@ -532,17 +549,17 @@ export function historyEntryToMediaItem(entry: WatchHistoryEntry): MediaItem {
 
 /* ------------------------------- Search history ------------------------------- */
 
-export function listSearchHistory(profileId: string): SearchHistoryEntry[] {
-  return load()
+export function listSearchHistory(profileId: string, mode: LibraryMode = "normal"): SearchHistoryEntry[] {
+  return load(mode)
     .searchHistory.filter((s) => s.profileId === profileId)
     .sort((a, b) => b.searchedAt.localeCompare(a.searchedAt))
     .slice(0, 50);
 }
 
-export function recordSearch(profileId: string, query: string): void {
+export function recordSearch(profileId: string, query: string, mode: LibraryMode = "normal"): void {
   const trimmed = query.trim();
   if (!trimmed) return;
-  const data = load();
+  const data = load(mode);
   const existing = data.searchHistory.find(
     (s) => s.profileId === profileId && s.query === trimmed,
   );
@@ -557,15 +574,15 @@ export function recordSearch(profileId: string, query: string): void {
     });
   }
   data.searchHistory = data.searchHistory.slice(-100);
-  save(data);
+  save(data, mode);
 }
 
-export function deleteSearchHistory(profileId: string, entryId: string): void {
-  const data = load();
+export function deleteSearchHistory(profileId: string, entryId: string, mode: LibraryMode = "normal"): void {
+  const data = load(mode);
   data.searchHistory = data.searchHistory.filter(
     (s) => !(s.id === entryId && s.profileId === profileId),
   );
-  save(data);
+  save(data, mode);
 }
 
 /* ------------------------------ Followed platforms ------------------------------ */

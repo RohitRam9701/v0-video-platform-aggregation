@@ -54,6 +54,12 @@ export interface Channel {
   name: string;
 }
 
+/** The content mode a channel set belongs to. Normal and adult channels are
+ *  kept completely separate — a channel created in one mode never appears in
+ *  the other (the two modes are separate faces of the same account, with no
+ *  crossover or overlap). */
+export type ChannelMode = "normal" | "adult";
+
 export interface Profile {
   id: string;
   name: string;
@@ -67,10 +73,15 @@ export interface Profile {
   api: ProfileApiConfig;
   /** Per-profile preferences. */
   language: string;
-  /** Channels this profile owns — create and switch between them. */
-  channels: Channel[];
-  /** The currently active channel id (used for uploads + "Your channel"). */
-  activeChannelId: string;
+  /** Channels this profile owns in normal mode — create and switch between
+   *  them. Kept separate from the adult-mode channels (no crossover). */
+  normalChannels: Channel[];
+  /** Channels this profile owns in adult mode — kept separate from normal. */
+  adultChannels: Channel[];
+  /** The active channel id for normal mode (used for uploads + "Your channel"). */
+  normalActiveChannelId: string;
+  /** The active channel id for adult mode. */
+  adultActiveChannelId: string;
   createdAt: string;
 }
 
@@ -135,17 +146,44 @@ function migrateProfile(profile: Profile): Profile {
  * through untouched.
  */
 function migrateChannels(profile: Profile): void {
-  const legacy = (profile as unknown as { channelName?: string }).channelName;
-  if (Array.isArray(profile.channels)) {
-    if (!profile.activeChannelId && profile.channels.length > 0) {
-      profile.activeChannelId = profile.channels[0].id;
+  // Already on the per-mode channel model — just backfill any missing fields.
+  if (Array.isArray(profile.normalChannels) || Array.isArray(profile.adultChannels)) {
+    if (!Array.isArray(profile.normalChannels)) profile.normalChannels = [];
+    if (!Array.isArray(profile.adultChannels)) profile.adultChannels = [];
+    if (!profile.normalActiveChannelId && profile.normalChannels[0]) {
+      profile.normalActiveChannelId = profile.normalChannels[0].id;
+    }
+    if (!profile.adultActiveChannelId && profile.adultChannels[0]) {
+      profile.adultActiveChannelId = profile.adultChannels[0].id;
     }
     return;
   }
-  const name = (legacy && legacy.trim()) || profile.name || "My Channel";
-  const id = uid("chan");
-  profile.channels = [{ id, name }];
-  profile.activeChannelId = id;
+
+  // Legacy single shared `channels` array (or even older `channelName`).
+  // Seed the SAME channels into BOTH modes so existing data is preserved, but
+  // going forward normal and adult are separate (no crossover). Each mode then
+  // has its own active channel; the user can rename/manage them independently.
+  const legacy = (profile as unknown as { channelName?: string }).channelName;
+  let channels: Channel[];
+  let activeChannelId: string;
+  if (Array.isArray((profile as unknown as { channels?: Channel[] }).channels)) {
+    channels = (profile as unknown as { channels: Channel[] }).channels;
+    activeChannelId =
+      (profile as unknown as { activeChannelId?: string }).activeChannelId ??
+      channels[0]?.id ??
+      "";
+  } else {
+    const name = (legacy && legacy.trim()) || profile.name || "My Channel";
+    const id = uid("chan");
+    channels = [{ id, name }];
+    activeChannelId = id;
+  }
+  profile.normalChannels = channels.map((c) => ({ ...c }));
+  profile.adultChannels = channels.map((c) => ({ ...c }));
+  profile.normalActiveChannelId = activeChannelId;
+  profile.adultActiveChannelId = activeChannelId;
+  delete (profile as unknown as { channels?: unknown }).channels;
+  delete (profile as unknown as { activeChannelId?: unknown }).activeChannelId;
   delete (profile as unknown as { channelName?: unknown }).channelName;
 }
 
@@ -194,12 +232,18 @@ function seedAccount(): Account {
     sections: emptySections(),
     api: defaultApiConfig(),
     language: "en",
-    channels: [],
-    activeChannelId: "",
+    normalChannels: [],
+    adultChannels: [],
+    normalActiveChannelId: "",
+    adultActiveChannelId: "",
     createdAt: new Date().toISOString(),
   };
-  owner.channels = [{ id: ownerChannelId, name: "Account Owner" }];
-  owner.activeChannelId = ownerChannelId;
+  // Each mode gets its own default channel, kept separate (no crossover).
+  owner.normalChannels = [{ id: ownerChannelId, name: "Account Owner" }];
+  owner.normalActiveChannelId = ownerChannelId;
+  const adultChannelId = uid("chan");
+  owner.adultChannels = [{ id: adultChannelId, name: "Account Owner" }];
+  owner.adultActiveChannelId = adultChannelId;
   const account: Account = {
     id: uid("acct"),
     ownerProfileId: owner.id,
@@ -256,13 +300,19 @@ export async function createProfile(
     sections: emptySections(),
     api: defaultApiConfig(),
     language: "en",
-    channels: [],
-    activeChannelId: "",
+    normalChannels: [],
+    adultChannels: [],
+    normalActiveChannelId: "",
+    adultActiveChannelId: "",
     createdAt: new Date().toISOString(),
   };
-  const firstChannel = { id: uid("chan"), name: input.name.trim() || "New Profile" };
-  profile.channels = [firstChannel];
-  profile.activeChannelId = firstChannel.id;
+  // Each mode gets its own default channel, kept separate (no crossover).
+  const normalChannel = { id: uid("chan"), name: input.name.trim() || "New Profile" };
+  profile.normalChannels = [normalChannel];
+  profile.normalActiveChannelId = normalChannel.id;
+  const adultChannel = { id: uid("chan"), name: input.name.trim() || "New Profile" };
+  profile.adultChannels = [adultChannel];
+  profile.adultActiveChannelId = adultChannel.id;
   account.profiles.push(profile);
   save(account);
   return profile;
@@ -279,69 +329,109 @@ export function updateProfile(
   save(account);
 }
 
-/** List the channels owned by a profile. */
-export function listChannels(profileId: string): Channel[] {
-  const profile = getProfile(profileId);
-  return profile ? [...profile.channels] : [];
+/** The channel list + active id for a mode, normalising legacy profiles. */
+function channelSet(
+  profile: Profile,
+  mode: ChannelMode,
+): { channels: Channel[]; activeId: string } {
+  return mode === "adult"
+    ? { channels: profile.adultChannels, activeId: profile.adultActiveChannelId }
+    : { channels: profile.normalChannels, activeId: profile.normalActiveChannelId };
 }
 
-/** The currently active channel for a profile (falls back to the first). */
-export function getActiveChannel(profileId: string): Channel | null {
+/** List the channels owned by a profile in the given mode. Normal and adult
+ *  channel sets are kept completely separate (no crossover). */
+export function listChannels(profileId: string, mode: ChannelMode = "normal"): Channel[] {
+  const profile = getProfile(profileId);
+  return profile ? [...channelSet(profile, mode).channels] : [];
+}
+
+/** The currently active channel for a profile in the given mode (falls back
+ *  to the first channel in that mode). */
+export function getActiveChannel(
+  profileId: string,
+  mode: ChannelMode = "normal",
+): Channel | null {
   const profile = getProfile(profileId);
   if (!profile) return null;
-  const found =
-    profile.channels.find((c) => c.id === profile.activeChannelId) ??
-    profile.channels[0];
+  const { channels, activeId } = channelSet(profile, mode);
+  const found = channels.find((c) => c.id === activeId) ?? channels[0];
   return found ?? null;
 }
 
-/** Create a new channel for a profile and make it active. */
-export function createChannel(profileId: string, name: string): Channel {
+/** Create a new channel for a profile in the given mode and make it active. */
+export function createChannel(
+  profileId: string,
+  name: string,
+  mode: ChannelMode = "normal",
+): Channel {
   const account = load();
   const profile = account.profiles.find((p) => p.id === profileId);
   if (!profile) throw new Error("Profile not found.");
+  const set = channelSet(profile, mode);
   const channel: Channel = { id: uid("chan"), name: name.trim() || "New Channel" };
-  profile.channels.push(channel);
-  profile.activeChannelId = channel.id;
+  set.channels.push(channel);
+  if (mode === "adult") {
+    profile.adultActiveChannelId = channel.id;
+  } else {
+    profile.normalActiveChannelId = channel.id;
+  }
   save(account);
   return channel;
 }
 
-/** Rename an existing channel. */
-export function updateChannel(profileId: string, channelId: string, name: string): void {
+/** Rename an existing channel in the given mode. */
+export function updateChannel(
+  profileId: string,
+  channelId: string,
+  name: string,
+  mode: ChannelMode = "normal",
+): void {
   const account = load();
   const profile = account.profiles.find((p) => p.id === profileId);
   if (!profile) throw new Error("Profile not found.");
-  const channel = profile.channels.find((c) => c.id === channelId);
+  const channel = channelSet(profile, mode).channels.find((c) => c.id === channelId);
   if (!channel) throw new Error("Channel not found.");
   channel.name = name.trim() || channel.name;
   save(account);
 }
 
-/** Delete a channel. If it was active, the first remaining channel becomes active. */
-export function deleteChannel(profileId: string, channelId: string): void {
+/** Delete a channel in the given mode. If it was active, the first remaining
+ *  channel in that mode becomes active. */
+export function deleteChannel(
+  profileId: string,
+  channelId: string,
+  mode: ChannelMode = "normal",
+): void {
   const account = load();
   const profile = account.profiles.find((p) => p.id === profileId);
   if (!profile) throw new Error("Profile not found.");
-  if (profile.channels.length <= 1) {
+  const set = channelSet(profile, mode);
+  if (set.channels.length <= 1) {
     throw new Error("A profile must keep at least one channel.");
   }
-  profile.channels = profile.channels.filter((c) => c.id !== channelId);
-  if (profile.activeChannelId === channelId) {
-    profile.activeChannelId = profile.channels[0].id;
+  set.channels = set.channels.filter((c) => c.id !== channelId);
+  if (set.activeId === channelId) {
+    if (mode === "adult") profile.adultActiveChannelId = set.channels[0].id;
+    else profile.normalActiveChannelId = set.channels[0].id;
   }
   save(account);
 }
 
-/** Switch the active channel for a profile. */
-export function setActiveChannel(profileId: string, channelId: string): void {
+/** Switch the active channel for a profile in the given mode. */
+export function setActiveChannel(
+  profileId: string,
+  channelId: string,
+  mode: ChannelMode = "normal",
+): void {
   const account = load();
   const profile = account.profiles.find((p) => p.id === profileId);
   if (!profile) throw new Error("Profile not found.");
-  if (!profile.channels.some((c) => c.id === channelId)) {
+  if (!channelSet(profile, mode).channels.some((c) => c.id === channelId)) {
     throw new Error("Channel not found.");
   }
-  profile.activeChannelId = channelId;
+  if (mode === "adult") profile.adultActiveChannelId = channelId;
+  else profile.normalActiveChannelId = channelId;
   save(account);
 }
 
