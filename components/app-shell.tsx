@@ -61,6 +61,21 @@ const ADULT_TABS: TabDef[] = [
   { value: "discover", label: "Discover", icon: Satellite },
 ];
 
+/** Manage-item tab values that are valid in every mode (incl. Adult). */
+const MANAGE_TAB_VALUES = [
+  "manage:profiles",
+  "manage:library",
+  "manage:sections",
+  "manage:ai",
+  "manage:keys",
+  "manage:adult",
+] as const;
+
+/** True if a tab value is valid in Adult Mode (nav + manage). */
+function isValidAdultTab(value: string): boolean {
+  return ADULT_TABS.some((t) => t.value === value) || (MANAGE_TAB_VALUES as readonly string[]).includes(value);
+}
+
 /**
  * Manage-section panels rendered in the main frame (not as popup dialogs).
  * Each sidebar "Manage" item switches the main-frame tab to one of these.
@@ -189,10 +204,12 @@ export function AppShell() {
     window.dispatchEvent(new Event("omnvid:open-clips"));
   }, []);
 
-  // In Adult Mode (unlocked), use the adult tab set and reset to browse.
+  // In Adult Mode (unlocked), reset to browse only when the active tab value
+  // is not valid in adult mode. Manage-item values are valid in every mode,
+  // so they are kept (not forced back to Browse).
   useEffect(() => {
     if (adultActive && adultUnlocked) {
-      if (!ADULT_TABS.some((t) => t.value === activeTab)) {
+      if (!isValidAdultTab(activeTab)) {
         setActiveTab("browse");
       }
     }
@@ -261,7 +278,7 @@ export function AppShell() {
           </div>
         ) : (
           <Tabs
-            value={adultActive && adultUnlocked && !ADULT_TABS.some((t) => t.value === activeTab) ? "browse" : activeTab}
+            value={adultActive && adultUnlocked && !isValidAdultTab(activeTab) ? "browse" : activeTab}
             onValueChange={handleTabSelect}
             className="flex flex-1 flex-col overflow-hidden"
           >

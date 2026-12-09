@@ -36,6 +36,11 @@ const {
   deleteProfileApiKey,
   setProfileProviderEnabled,
   listProfileApiKeys,
+  createChannel,
+  listChannels,
+  getActiveChannel,
+  updateChannel,
+  setActiveChannel,
 } = await import("@/lib/profile-store");
 const {
   CATEGORIES,
@@ -253,6 +258,51 @@ await testAsync("Child profile can be deleted", async () => {
   const child = listProfiles().find((p) => p.name === "Kid");
   deleteProfile(child.id);
   assert.equal(listProfiles().length, before - 1);
+});
+
+console.log("\nChannels (mode-separated, no crossover)");
+test("Normal and adult channels are separate — no name overlap", () => {
+  const owner = getAccount().ownerProfileId;
+  // A user sets a real channel name in normal mode.
+  const normal = createChannel(owner, "My Real Channel", "normal");
+  assert.equal(normal.name, "My Real Channel");
+  assert.equal(getActiveChannel(owner, "normal")?.name, "My Real Channel");
+
+  // That channel must NOT appear in adult mode — the name is never exposed.
+  const adult = listChannels(owner, "adult");
+  assert.ok(
+    !adult.some((c) => c.name === "My Real Channel"),
+    "normal-mode channel name must not leak into adult mode",
+  );
+  assert.ok(
+    !adult.some((c) => c.id === normal.id),
+    "normal-mode channel id must not exist in adult mode",
+  );
+
+  // Renaming the normal channel does not touch adult.
+  updateChannel(owner, normal.id, "Brand New Name", "normal");
+  assert.equal(getActiveChannel(owner, "normal")?.name, "Brand New Name");
+  const adultAfter = listChannels(owner, "adult");
+  assert.ok(
+    !adultAfter.some((c) => c.name === "Brand New Name"),
+    "renamed normal channel must still not appear in adult",
+  );
+});
+test("Channel CRUD in each mode is fully independent", () => {
+  const owner = getAccount().ownerProfileId;
+  const n1 = createChannel(owner, "Normal One", "normal");
+  const n2 = createChannel(owner, "Normal Two", "normal");
+  setActiveChannel(owner, n1.id, "normal");
+  assert.equal(getActiveChannel(owner, "normal")?.id, n1.id);
+
+  const a1 = createChannel(owner, "Adult One", "adult");
+  setActiveChannel(owner, a1.id, "adult");
+  assert.equal(getActiveChannel(owner, "adult")?.id, a1.id);
+
+  // Switching normal active does not affect adult active.
+  setActiveChannel(owner, n2.id, "normal");
+  assert.equal(getActiveChannel(owner, "normal")?.id, n2.id);
+  assert.equal(getActiveChannel(owner, "adult")?.id, a1.id, "adult active unchanged");
 });
 
 console.log("\nCustom sections & video URLs (profile-level)");

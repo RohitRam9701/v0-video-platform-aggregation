@@ -160,9 +160,12 @@ function migrateChannels(profile: Profile): void {
   }
 
   // Legacy single shared `channels` array (or even older `channelName`).
-  // Seed the SAME channels into BOTH modes so existing data is preserved, but
-  // going forward normal and adult are separate (no crossover). Each mode then
-  // has its own active channel; the user can rename/manage them independently.
+  // IMPORTANT: the user's real channel names are preserved ONLY in normal mode.
+  // Adult mode gets its own independent, generic default channel with a distinct
+  // name — the user's real channel name is never copied into adult mode, so the
+  // two modes have no name overlap and the real channel cannot be traced back
+  // from adult mode. Going forward the user can rename/manage each mode's
+  // channels independently.
   const legacy = (profile as unknown as { channelName?: string }).channelName;
   let channels: Channel[];
   let activeChannelId: string;
@@ -178,10 +181,14 @@ function migrateChannels(profile: Profile): void {
     channels = [{ id, name }];
     activeChannelId = id;
   }
+  // Normal mode: keep the user's real channels/names exactly as they were.
   profile.normalChannels = channels.map((c) => ({ ...c }));
-  profile.adultChannels = channels.map((c) => ({ ...c }));
   profile.normalActiveChannelId = activeChannelId;
-  profile.adultActiveChannelId = activeChannelId;
+  // Adult mode: a fresh, independent channel with a generic name — never the
+  // user's real channel name (no crossover / no exposure).
+  const adultDefaultId = uid("chan");
+  profile.adultChannels = [{ id: adultDefaultId, name: "Private" }];
+  profile.adultActiveChannelId = adultDefaultId;
   delete (profile as unknown as { channels?: unknown }).channels;
   delete (profile as unknown as { activeChannelId?: unknown }).activeChannelId;
   delete (profile as unknown as { channelName?: unknown }).channelName;
@@ -238,11 +245,13 @@ function seedAccount(): Account {
     adultActiveChannelId: "",
     createdAt: new Date().toISOString(),
   };
-  // Each mode gets its own default channel, kept separate (no crossover).
+  // Each mode gets its own default channel with a DISTINCT name, kept separate
+  // (no crossover / no name overlap). The adult default uses a generic name so
+  // it never reveals the user's real (normal-mode) channel name.
   owner.normalChannels = [{ id: ownerChannelId, name: "Account Owner" }];
   owner.normalActiveChannelId = ownerChannelId;
   const adultChannelId = uid("chan");
-  owner.adultChannels = [{ id: adultChannelId, name: "Account Owner" }];
+  owner.adultChannels = [{ id: adultChannelId, name: "Private" }];
   owner.adultActiveChannelId = adultChannelId;
   const account: Account = {
     id: uid("acct"),
