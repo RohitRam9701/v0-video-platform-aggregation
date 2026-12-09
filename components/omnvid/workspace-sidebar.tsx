@@ -72,6 +72,7 @@ import { COUNTRIES as COUNTRIES_OPTIONS } from "@/lib/countries";
 interface WorkspaceSidebarProps {
   isOpen: boolean;
   activeTab: string;
+  onSelectTab: (value: string) => void;
   adult: boolean;
   selectedCountry: string;
   onSelectCountry: (code: string) => void;
@@ -116,6 +117,7 @@ const MANAGE_ITEMS: NavItem[] = [
 export function WorkspaceSidebar({
   isOpen,
   activeTab,
+  onSelectTab,
   adult,
   selectedCountry,
   onSelectCountry,
@@ -139,6 +141,7 @@ export function WorkspaceSidebar({
       <AdultNavRail
         isOpen={isOpen}
         activeTab={activeTab}
+        onSelectTab={onSelectTab}
         onOpenProfileManager={onOpenProfileManager}
         onOpenLibrary={onOpenLibrary}
         onOpenSections={onOpenSections}
@@ -215,7 +218,10 @@ export function WorkspaceSidebar({
       }
       return;
     }
-    // Non-platform nav items don't need to touch the browse platform selection.
+    // Nav items switch the main-frame tab. "platforms" just opens the
+    // Platforms tab (a specific platform is selected separately via
+    // onBrowsePlatform); the browse platform selection is left untouched.
+    onSelectTab(value);
   };
 
   return (
@@ -498,6 +504,7 @@ export function WorkspaceSidebar({
 function AdultNavRail({
   isOpen,
   activeTab,
+  onSelectTab,
   onOpenProfileManager,
   onOpenLibrary,
   onOpenSections,
@@ -508,6 +515,7 @@ function AdultNavRail({
 }: {
   isOpen: boolean;
   activeTab: string;
+  onSelectTab: (value: string) => void;
   onOpenProfileManager: () => void;
   onOpenLibrary: () => void;
   onOpenSections: () => void;
@@ -546,7 +554,9 @@ function AdultNavRail({
           onOpenAdult();
           break;
       }
+      return;
     }
+    onSelectTab(value);
   };
 
   return (
