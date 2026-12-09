@@ -25,6 +25,7 @@ import {
   formatTimecode,
 } from "@/lib/native-videos";
 import { getActiveMode } from "@/lib/adult-mode";
+import { getActiveChannel } from "@/lib/profile-store";
 
 const VIDEO_ACCEPT = "video/*";
 
@@ -112,7 +113,7 @@ export function UploadVideoDialog({
         .split(/[,\s]+/)
         .map((tag) => tag.trim())
         .filter(Boolean);
-      await saveNativeVideo(activeProfile.id, activeProfile.name, file, {
+      await saveNativeVideo(activeProfile.id, getActiveChannel(activeProfile.id)?.name ?? activeProfile.name, file, {
         title: title.trim(),
         description,
         tags,
@@ -128,7 +129,7 @@ export function UploadVideoDialog({
     } finally {
       setSaving(false);
     }
-  }, [activeProfile.id, activeProfile.name, description, file, onOpenChange, refresh, reset, srtText, title, tagsRaw]);
+  }, [activeProfile.id, activeProfile.activeChannelId, activeProfile.channels, description, file, onOpenChange, refresh, reset, srtText, title, tagsRaw]);
 
   const tags = normalizeTags(
     tagsRaw
@@ -309,7 +310,7 @@ export function UploadVideoDialog({
             <div className="flex items-center gap-2">
               <Cloud className="size-4 shrink-0 text-primary" />
               <span>
-                Channel: <span className="font-medium text-foreground">{activeProfile.name}</span>
+                Channel: <span className="font-medium text-foreground">{getActiveChannel(activeProfile.id)?.name ?? activeProfile.name}</span>
                 — auto-stored, not editable. Upload time is recorded automatically.
               </span>
             </div>

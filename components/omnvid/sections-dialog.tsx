@@ -37,13 +37,7 @@ const SECTION_ICONS = [
   "Sparkles",
 ];
 
-export function SectionsDialog({
-  open,
-  onOpenChange,
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-}) {
+export function SectionsDialog() {
   const { activeProfile, refresh } = useOmnvid();
   const [sections, setSections] = useState<CustomSection[]>([]);
 
@@ -59,8 +53,8 @@ export function SectionsDialog({
   };
 
   useEffect(() => {
-    if (open) sync();
-  }, [open, activeProfile.id, refresh]);
+    sync();
+  }, [activeProfile.id, refresh]);
 
   const openCreateSection = () => {
     setEditingSection(null);
@@ -130,15 +124,15 @@ export function SectionsDialog({
   const sectionCount = useMemo(() => sections.length, [sections]);
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-3xl">
-        <DialogHeader>
+    <div className="flex h-full flex-col overflow-hidden">
+      <div className="flex h-full flex-col overflow-hidden">
+        <div className="border-b border-border px-5 py-4">
           <DialogTitle>Custom Sections</DialogTitle>
           <DialogDescription>
             Manage custom sections for <strong>{activeProfile.name}</strong>. Sections organize
             saved videos and custom video URLs into focused collections.
           </DialogDescription>
-        </DialogHeader>
+        </div>
 
         <ScrollArea className="max-h-[55vh] pr-4">
           <div className="flex flex-col gap-4">
@@ -216,16 +210,16 @@ export function SectionsDialog({
           </div>
         </ScrollArea>
 
-        <DialogFooter className="flex-row items-center justify-between">
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Close
-          </Button>
+        <div className="flex-row items-center justify-between border-t border-border px-5 py-3">
+          <span className="text-xs text-muted-foreground">
+            {sectionCount} section{sectionCount !== 1 ? "s" : ""} · manage custom sections for {activeProfile.name}
+          </span>
           <Button onClick={openCreateSection}>
             <Plus className="size-4" />
             Create section
           </Button>
-        </DialogFooter>
-      </DialogContent>
+        </div>
+      </div>
 
       {/* Section create/edit dialog */}
       <Dialog open={sectionDialog} onOpenChange={setSectionDialog}>
@@ -294,6 +288,6 @@ export function SectionsDialog({
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </Dialog>
+    </div>
   );
 }

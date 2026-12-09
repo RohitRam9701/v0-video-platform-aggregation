@@ -4,10 +4,7 @@ import { useState } from "react";
 import { Bot, Check, Sparkles, Wand2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
-  Dialog,
-  DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -23,13 +20,7 @@ import {
 } from "@/lib/ai-customize";
 import { createSection, deleteSection } from "@/lib/profile-store";
 
-export function AiCustomizeDialog({
-  open,
-  onOpenChange,
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-}) {
+export function AiCustomizeDialog() {
   const { activeProfile, refresh } = useOmnvid();
   const [prompt, setPrompt] = useState("");
   const [suggestions, setSuggestions] = useState<CustomizeSuggestion[]>([]);
@@ -79,9 +70,9 @@ export function AiCustomizeDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={(v) => { onOpenChange(v); if (!v) setPrompt(""); }}>
-      <DialogContent className="max-w-2xl">
-        <DialogHeader>
+    <div className="flex h-full flex-col overflow-hidden">
+      <div className="flex h-full flex-col overflow-hidden">
+        <div className="border-b border-border px-5 py-4">
           <DialogTitle className="flex items-center gap-2">
             <Bot className="size-5" />
             AI Customization
@@ -91,7 +82,7 @@ export function AiCustomizeDialog({
             Suggestions are reviewed and applied only when you confirm — nothing is applied
             automatically.
           </DialogDescription>
-        </DialogHeader>
+        </div>
 
         <div className="flex flex-col gap-3">
           <div className="rounded-lg border border-border bg-card/40 p-3">
@@ -181,12 +172,12 @@ export function AiCustomizeDialog({
           </p>
         </div>
 
-        <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Close
+        <div className="border-t border-border px-5 py-3">
+          <Button variant="outline" onClick={() => setPrompt("")}>
+            Reset request
           </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </div>
+      </div>
+    </div>
   );
 }

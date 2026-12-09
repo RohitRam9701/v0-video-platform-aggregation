@@ -36,6 +36,8 @@ interface ProfileApiKeysDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onChange?: () => void;
+  /** When true, render as a full-height mainframe panel instead of a dialog. */
+  inline?: boolean;
 }
 
 export function ProfileApiKeysDialog({
@@ -43,6 +45,7 @@ export function ProfileApiKeysDialog({
   open,
   onOpenChange,
   onChange,
+  inline,
 }: ProfileApiKeysDialogProps) {
   const { data: statusData, isLoading } = useProviderStatus();
   const [revealed, setRevealed] = useState<Record<string, boolean>>({});
@@ -93,9 +96,8 @@ export function ProfileApiKeysDialog({
     onChange?.();
   };
 
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl gap-0 overflow-hidden p-0">
+  const content = (
+        <>
         <DialogHeader className="border-b border-border px-5 py-4">
           <DialogTitle className="flex items-center gap-2">
             <KeyRound className="size-5" />
@@ -240,6 +242,21 @@ export function ProfileApiKeysDialog({
             </Button>
           </div>
         )}
+        </>
+      );
+
+  if (inline) {
+    return (
+      <div className="flex h-full flex-col overflow-hidden">
+        <div className="flex h-full flex-col overflow-hidden">{content}</div>
+      </div>
+    );
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-2xl gap-0 overflow-hidden p-0">
+        {content}
       </DialogContent>
     </Dialog>
   );

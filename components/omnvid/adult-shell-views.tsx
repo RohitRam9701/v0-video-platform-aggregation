@@ -12,6 +12,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
+  Bell,
   Clapperboard,
   Clock,
   ExternalLink,
@@ -55,7 +56,8 @@ import { VideoCard } from "@/components/video-card";
 import { VideoPlayer } from "@/components/video-player";
 import { VideoActionsMenu } from "@/components/omnvid/video-actions-menu";
 import { cn } from "@/lib/utils";
-import { listFollowed, recommendations } from "@/lib/library";
+import { listFollowed, recommendations, toggleFollowPlatform } from "@/lib/library";
+import { platformById } from "@/lib/platforms";
 
 type SortOption = "trending" | "latest" | "popular" | "recommended";
 
@@ -82,12 +84,14 @@ function sortByOption(items: MediaItem[], sort: SortOption): MediaItem[] {
   return items;
 }
 
-/** The three video types shown under the Adult Browse tab's navigation bar —
-    same framework as the normal Browse tab. */
-const VIDEO_TYPES: { value: "long" | "short" | "live"; label: string; icon: LucideIcon }[] = [
+/** The video types shown under the Adult Browse tab's navigation bar —
+    same framework as the normal Browse tab. Subscriptions sits beside Live
+    videos and surfaces content from the platforms the profile follows. */
+const VIDEO_TYPES: { value: "long" | "short" | "live" | "subscriptions"; label: string; icon: LucideIcon }[] = [
   { value: "long", label: "Long videos", icon: Clapperboard },
   { value: "short", label: "Short videos", icon: Play },
   { value: "live", label: "Live videos", icon: Radio },
+  { value: "subscriptions", label: "Subscriptions", icon: Bell },
 ];
 
 /** Categorization under Long videos: General, Podcast and Courses (same as normal mode). */
@@ -286,7 +290,7 @@ function SiteCard({ site, query }: { site: AdultSite; query: string }) {
 export function AdultWorkspaceTab() {
   const { activeProfile, adultCategory, setAdultCategory, refresh } = useOmnvid();
   const [sort, setSort] = useState<SortOption>("trending");
-  const [videoType, setVideoType] = useState<"long" | "short" | "live">("long");
+  const [videoType, setVideoType] = useState<"long" | "short" | "live" | "subscriptions">("long");
   const [longSub, setLongSub] = useState<LongSubFilter>("general");
   const [shortTab, setShortTab] = useState<"my-clips" | "reels" | "shorts">("shorts");
   const [playing, setPlaying] = useState<MediaItem | null>(null);
@@ -386,6 +390,20 @@ export function AdultWorkspaceTab() {
   const liveItems = useMemo(
     () => (showRecs ? liveRecs : sortByOption(liveRawItems, sort)),
     [showRecs, liveRecs, liveRawItems, sort],
+  );
+
+  // Subscriptions: content from the platforms this profile follows, drawn from
+  // the adult long-form feed (uploads + trending) filtered to followed platforms.
+  const followedSet = useMemo(() => new Set(followed), [followed]);
+  const subscriptionsItems = useMemo(
+    () =>
+      sortByOption(
+        [...nativeItems, ...(longFeed.data?.items ?? [])].filter(
+          (item) => followedSet.has(item.platformId),
+        ),
+        sort,
+      ),
+    [nativeItems, longFeed.data, followedSet, sort],
   );
 
   const playFromUrl = () => {
@@ -669,6 +687,89 @@ export function AdultWorkspaceTab() {
               ) : (
                 <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                   {liveItems.map((item) => (
+                    <li key={item.id}>
+                      <VideoCard
+                        item={item}
+                        onPlay={setPlaying}
+                        compact
+                        actions={<VideoActionsMenu profile={activeProfile} item={item} onChange={refresh} />}
+                      />
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          )}
+
+          {/* ---------- Subscriptions ---------- */}
+          {videoType === "subscriptions" && (
+            <section className="flex flex-col gap-4">
+              {/* Followed platforms — chips with an unfollow toggle. */}
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  Following · {followed.length}
+                </span>
+                {followed.length === 0 ? (
+                  <span className="text-xs text-muted-foreground">
+                    No subscriptions yet — follow platforms from the Platforms tab.
+                  </span>
+                ) : (
+                  followed.map((platformId) => {
+                    const platform = platformById(platformId);
+                    return (
+                      <button
+                        key={platformId}
+                        type="button"
+                        onClick={() => {
+                          toggleFollowPlatform(activeProfile.id, platformId);
+                          refresh();
+                        }}
+                        className="flex items-center gap-1.5 rounded-md border border-border bg-background px-2 py-0.5 text-xs hover:bg-accent"
+                      >
+                        <span
+                          className="size-1.5 rounded-full"
+                          style={{ backgroundColor: platform?.color ?? "#888" }}
+                          aria-hidden="true"
+                        />
+                        {platform?.name ?? platformId}
+                        <span className="text-muted-foreground">✕</span>
+                      </button>
+                    );
+                  })
+                )}
+              </div>
+
+              {/* Sort bar — same Top Picks / Latest / Most Viewed / Recommended */}
+              <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Sort subscriptions">
+                {SORT_OPTIONS.map((option) => {
+                  const active = sort === option.value;
+                  const Icon = option.icon;
+                  return (
+                    <Button
+                      key={option.value}
+                      type="button"
+                      size="sm"
+                      variant={active ? "default" : "outline"}
+                      className="gap-1.5"
+                      aria-pressed={active}
+                      onClick={() => setSort(option.value)}
+                    >
+                      <Icon className="size-3.5" aria-hidden="true" />
+                      {option.label}
+                    </Button>
+                  );
+                })}
+              </div>
+
+              {subscriptionsItems.length === 0 ? (
+                <p className="py-10 text-center text-sm text-muted-foreground">
+                  {followed.length === 0
+                    ? "Follow platforms to see their videos here."
+                    : "No videos from your subscriptions right now."}
+                </p>
+              ) : (
+                <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                  {subscriptionsItems.map((item) => (
                     <li key={item.id}>
                       <VideoCard
                         item={item}

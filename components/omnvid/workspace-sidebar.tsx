@@ -62,6 +62,7 @@ import {
   resolveCategory,
 } from "@/lib/categories";
 import { GLOBAL_AI_PERSONA } from "@/lib/ai-customize";
+import { getActiveChannel } from "@/lib/profile-store";
 import { cn } from "@/lib/utils";
 import type { Platform } from "@/lib/platforms";
 import { ADULT_CATEGORIES, adultCategoryById } from "@/lib/adult-categories";
@@ -73,12 +74,6 @@ interface WorkspaceSidebarProps {
   adult: boolean;
   onBrowsePlatform: (platform: Platform) => void;
   onOpenClips: () => void;
-  onOpenProfileManager: () => void;
-  onOpenLibrary: () => void;
-  onOpenSections: () => void;
-  onOpenAi: () => void;
-  onOpenApiKeys: () => void;
-  onOpenAdult: () => void;
   onOpenChannelName: () => void;
 }
 
@@ -117,12 +112,6 @@ export function WorkspaceSidebar({
   onSelectTab,
   adult,
   onBrowsePlatform,
-  onOpenProfileManager,
-  onOpenLibrary,
-  onOpenSections,
-  onOpenAi,
-  onOpenApiKeys,
-  onOpenAdult,
   onOpenChannelName,
   onOpenClips,
 }: WorkspaceSidebarProps) {
@@ -139,12 +128,6 @@ export function WorkspaceSidebar({
         activeTab={activeTab}
         onSelectTab={onSelectTab}
         onOpenClips={onOpenClips}
-        onOpenProfileManager={onOpenProfileManager}
-        onOpenLibrary={onOpenLibrary}
-        onOpenSections={onOpenSections}
-        onOpenAi={onOpenAi}
-        onOpenApiKeys={onOpenApiKeys}
-        onOpenAdult={onOpenAdult}
         onOpenChannelName={onOpenChannelName}
       />
     );
@@ -193,26 +176,9 @@ export function WorkspaceSidebar({
 
   const handleNav = (value: string) => {
     if (value.startsWith("manage:")) {
-      switch (value) {
-        case "manage:profiles":
-          onOpenProfileManager();
-          break;
-        case "manage:library":
-          onOpenLibrary();
-          break;
-        case "manage:sections":
-          onOpenSections();
-          break;
-        case "manage:ai":
-          onOpenAi();
-          break;
-        case "manage:keys":
-          onOpenApiKeys();
-          break;
-        case "manage:adult":
-          onOpenAdult();
-          break;
-      }
+      // Manage items render in the main frame (as full-page panels), not as
+      // popup dialogs — switch the main-frame tab to the matching panel.
+      onSelectTab(value);
       return;
     }
     // "Clips" opens the Browse tab's Short-videos > My-clips view.
@@ -250,7 +216,7 @@ export function WorkspaceSidebar({
                 Your channel
               </span>
               <span className="truncate text-sm font-semibold text-foreground">
-                {activeProfile.channelName}
+                {getActiveChannel(activeProfile.id)?.name ?? activeProfile.name}
               </span>
             </div>
             <span className="ml-auto text-muted-foreground">
@@ -487,12 +453,6 @@ function AdultNavRail({
   isOpen,
   activeTab,
   onSelectTab,
-  onOpenProfileManager,
-  onOpenLibrary,
-  onOpenSections,
-  onOpenAi,
-  onOpenApiKeys,
-  onOpenAdult,
   onOpenChannelName,
   onOpenClips,
 }: {
@@ -500,12 +460,6 @@ function AdultNavRail({
   activeTab: string;
   onSelectTab: (value: string) => void;
   onOpenClips: () => void;
-  onOpenProfileManager: () => void;
-  onOpenLibrary: () => void;
-  onOpenSections: () => void;
-  onOpenAi: () => void;
-  onOpenApiKeys: () => void;
-  onOpenAdult: () => void;
   onOpenChannelName: () => void;
 }) {
   const { activeProfile, adultCategory, setAdultCategory } = useOmnvid();
@@ -518,26 +472,9 @@ function AdultNavRail({
 
   const handleNav = (value: string) => {
     if (value.startsWith("manage:")) {
-      switch (value) {
-        case "manage:profiles":
-          onOpenProfileManager();
-          break;
-        case "manage:library":
-          onOpenLibrary();
-          break;
-        case "manage:sections":
-          onOpenSections();
-          break;
-        case "manage:ai":
-          onOpenAi();
-          break;
-        case "manage:keys":
-          onOpenApiKeys();
-          break;
-        case "manage:adult":
-          onOpenAdult();
-          break;
-      }
+      // Manage items render in the main frame (as full-page panels), not as
+      // popup dialogs — switch the main-frame tab to the matching panel.
+      onSelectTab(value);
       return;
     }
     if (value === "clips") {
@@ -571,7 +508,7 @@ function AdultNavRail({
                 Your channel
               </span>
               <span className="truncate text-sm font-semibold text-foreground">
-                {activeProfile.channelName}
+                {getActiveChannel(activeProfile.id)?.name ?? activeProfile.name}
               </span>
             </div>
             <span className="ml-auto flex size-5 items-center justify-center rounded-md" style={{ backgroundColor: "#E11D4826", color: "#E11D48" }}>

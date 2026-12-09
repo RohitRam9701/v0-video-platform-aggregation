@@ -46,6 +46,14 @@ export interface ProfileApiConfig {
   enabledProviders: string[];
 }
 
+/** A channel owned by a profile. Each profile can create multiple channels
+ *  and switch between them; the active channel is the one used for uploads and
+ *  shown as "Your channel" in the navigation. */
+export interface Channel {
+  id: string;
+  name: string;
+}
+
 export interface Profile {
   id: string;
   name: string;
@@ -59,8 +67,10 @@ export interface Profile {
   api: ProfileApiConfig;
   /** Per-profile preferences. */
   language: string;
-  /** The channel name shown for this profile (Your channel). Defaults to the profile name. */
-  channelName: string;
+  /** Channels this profile owns — create and switch between them. */
+  channels: Channel[];
+  /** The currently active channel id (used for uploads + "Your channel"). */
+  activeChannelId: string;
   createdAt: string;
 }
 
@@ -118,6 +128,27 @@ function migrateProfile(profile: Profile): Profile {
   return migrated;
 }
 
+/**
+ * Migrate a profile that still uses the legacy single `channelName` field to
+ * the new multi-channel model: a single channel seeded from the channel name
+ * (or profile name), marked active. Profiles already on the new model pass
+ * through untouched.
+ */
+function migrateChannels(profile: Profile): void {
+  const legacy = (profile as unknown as { channelName?: string }).channelName;
+  if (Array.isArray(profile.channels)) {
+    if (!profile.activeChannelId && profile.channels.length > 0) {
+      profile.activeChannelId = profile.channels[0].id;
+    }
+    return;
+  }
+  const name = (legacy && legacy.trim()) || profile.name || "My Channel";
+  const id = uid("chan");
+  profile.channels = [{ id, name }];
+  profile.activeChannelId = id;
+  delete (profile as unknown as { channelName?: unknown }).channelName;
+}
+
 function load(): Account {
   if (typeof window === "undefined") return seedAccount();
   try {
@@ -135,7 +166,7 @@ function load(): Account {
       if (!profile.api.keys) profile.api.keys = {};
       if (!profile.api.enabledProviders) profile.api.enabledProviders = [];
       if (!profile.sections) profile.sections = emptySections();
-      if (!profile.channelName) profile.channelName = profile.name;
+      migrateChannels(profile);
       Object.assign(profile, migrateProfile(profile));
       // Object.assign does not delete absent keys, so explicitly drop the
       // legacy workspaces field after migration.
@@ -153,6 +184,7 @@ function save(account: Account): void {
 }
 
 function seedAccount(): Account {
+  const ownerChannelId = uid("chan");
   const owner: Profile = {
     id: uid("prof"),
     name: "Account Owner",
@@ -162,9 +194,12 @@ function seedAccount(): Account {
     sections: emptySections(),
     api: defaultApiConfig(),
     language: "en",
-    channelName: "Account Owner",
+    channels: [],
+    activeChannelId: "",
     createdAt: new Date().toISOString(),
   };
+  owner.channels = [{ id: ownerChannelId, name: "Account Owner" }];
+  owner.activeChannelId = ownerChannelId;
   const account: Account = {
     id: uid("acct"),
     ownerProfileId: owner.id,
@@ -221,9 +256,13 @@ export async function createProfile(
     sections: emptySections(),
     api: defaultApiConfig(),
     language: "en",
-    channelName: input.name.trim() || "New Profile",
+    channels: [],
+    activeChannelId: "",
     createdAt: new Date().toISOString(),
   };
+  const firstChannel = { id: uid("chan"), name: input.name.trim() || "New Profile" };
+  profile.channels = [firstChannel];
+  profile.activeChannelId = firstChannel.id;
   account.profiles.push(profile);
   save(account);
   return profile;
@@ -231,7 +270,7 @@ export async function createProfile(
 
 export function updateProfile(
   profileId: string,
-  patch: Partial<Pick<Profile, "name" | "avatar" | "isChild" | "language" | "channelName">>,
+  patch: Partial<Pick<Profile, "name" | "avatar" | "isChild" | "language">>,
 ): void {
   const account = load();
   const profile = account.profiles.find((p) => p.id === profileId);
@@ -240,15 +279,69 @@ export function updateProfile(
   save(account);
 }
 
-/**
- * Set the channel name for a profile (Your channel). Falls back to the
- * profile name when empty.
- */
-export function setChannelName(profileId: string, channelName: string): void {
+/** List the channels owned by a profile. */
+export function listChannels(profileId: string): Channel[] {
+  const profile = getProfile(profileId);
+  return profile ? [...profile.channels] : [];
+}
+
+/** The currently active channel for a profile (falls back to the first). */
+export function getActiveChannel(profileId: string): Channel | null {
+  const profile = getProfile(profileId);
+  if (!profile) return null;
+  const found =
+    profile.channels.find((c) => c.id === profile.activeChannelId) ??
+    profile.channels[0];
+  return found ?? null;
+}
+
+/** Create a new channel for a profile and make it active. */
+export function createChannel(profileId: string, name: string): Channel {
   const account = load();
   const profile = account.profiles.find((p) => p.id === profileId);
   if (!profile) throw new Error("Profile not found.");
-  profile.channelName = channelName.trim() || profile.name;
+  const channel: Channel = { id: uid("chan"), name: name.trim() || "New Channel" };
+  profile.channels.push(channel);
+  profile.activeChannelId = channel.id;
+  save(account);
+  return channel;
+}
+
+/** Rename an existing channel. */
+export function updateChannel(profileId: string, channelId: string, name: string): void {
+  const account = load();
+  const profile = account.profiles.find((p) => p.id === profileId);
+  if (!profile) throw new Error("Profile not found.");
+  const channel = profile.channels.find((c) => c.id === channelId);
+  if (!channel) throw new Error("Channel not found.");
+  channel.name = name.trim() || channel.name;
+  save(account);
+}
+
+/** Delete a channel. If it was active, the first remaining channel becomes active. */
+export function deleteChannel(profileId: string, channelId: string): void {
+  const account = load();
+  const profile = account.profiles.find((p) => p.id === profileId);
+  if (!profile) throw new Error("Profile not found.");
+  if (profile.channels.length <= 1) {
+    throw new Error("A profile must keep at least one channel.");
+  }
+  profile.channels = profile.channels.filter((c) => c.id !== channelId);
+  if (profile.activeChannelId === channelId) {
+    profile.activeChannelId = profile.channels[0].id;
+  }
+  save(account);
+}
+
+/** Switch the active channel for a profile. */
+export function setActiveChannel(profileId: string, channelId: string): void {
+  const account = load();
+  const profile = account.profiles.find((p) => p.id === profileId);
+  if (!profile) throw new Error("Profile not found.");
+  if (!profile.channels.some((c) => c.id === channelId)) {
+    throw new Error("Channel not found.");
+  }
+  profile.activeChannelId = channelId;
   save(account);
 }
 

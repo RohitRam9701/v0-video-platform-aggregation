@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import {
   Check,
+  CircleDot,
   KeyRound,
   Pencil,
   Plus,
@@ -48,13 +49,7 @@ import { ProfileApiKeysDialog } from "@/components/omnvid/profile-api-keys-dialo
 
 const AVATARS = ["👤", "👑", "🐱", "🐶", "🦊", "🐼", "🦁", "🐸", "🐵", "🐰", "🦉", "🐧"];
 
-export function ProfileManagerDialog({
-  open,
-  onOpenChange,
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-}) {
+export function ProfileManagerDialog() {
   const { account, activeProfile, setActiveProfile, refresh } = useOmnvid();
 
   const [newName, setNewName] = useState("");
@@ -76,14 +71,12 @@ export function ProfileManagerDialog({
   const [apiKeysTarget, setApiKeysTarget] = useState<Profile | null>(null);
 
   useEffect(() => {
-    if (open) {
-      setNewName("");
-      setNewAvatar("👤");
-      setNewIsChild(false);
-      setNewPin("");
-      setError("");
-    }
-  }, [open]);
+    setNewName("");
+    setNewAvatar("👤");
+    setNewIsChild(false);
+    setNewPin("");
+    setError("");
+  }, [activeProfile.id]);
 
   useEffect(() => {
     if (pinTarget) {
@@ -102,7 +95,6 @@ export function ProfileManagerDialog({
 
   const refreshAll = () => {
     refresh();
-    onOpenChange(true);
   };
 
   const handleCreate = async () => {
@@ -185,19 +177,20 @@ export function ProfileManagerDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-3xl">
-        <DialogHeader>
+    <div className="flex h-full flex-col overflow-hidden">
+      <div className="flex h-full flex-col overflow-hidden">
+        <div className="border-b border-border px-5 py-4">
           <DialogTitle className="flex items-center gap-2">
             <Users className="size-5" />
             Family Management
           </DialogTitle>
           <DialogDescription>
-            Create, edit, protect and restrict family profiles. The account owner manages all profiles.
+            Create, edit, protect and restrict family profiles. Click <strong>Switch</strong> to
+            make a profile the active one you are browsing with.
           </DialogDescription>
-        </DialogHeader>
+        </div>
 
-        <div className="flex max-h-[40vh] flex-col gap-2 overflow-y-auto pr-1">
+        <div className="min-h-0 flex-1 overflow-y-auto pr-1">
           {account.profiles.map((profile) => (
             <div
               key={profile.id}
@@ -232,6 +225,25 @@ export function ProfileManagerDialog({
                 </span>
               </div>
               <div className="ml-auto flex items-center gap-1">
+                {profile.id === activeProfile.id ? (
+                  <span className="flex items-center gap-1 rounded-md bg-primary/10 px-2 py-1 text-[10px] font-medium text-primary">
+                    <CircleDot className="size-3" />
+                    Active
+                  </span>
+                ) : (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="gap-1 px-2 text-xs font-medium text-primary hover:bg-primary/10"
+                    onClick={() => {
+                      setActiveProfile(profile.id);
+                    }}
+                    aria-label={`Switch to ${profile.name}`}
+                    title={`Switch to ${profile.name}`}
+                  >
+                    Switch
+                  </Button>
+                )}
                 <Button
                   variant="ghost"
                   size="icon"
@@ -339,11 +351,11 @@ export function ProfileManagerDialog({
           </div>
         </div>
 
-        <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Done
-          </Button>
-        </DialogFooter>
+        <div className="border-t border-border px-5 py-3">
+          <span className="text-xs text-muted-foreground">
+            {account.profiles.length} profile{account.profiles.length !== 1 ? "s" : ""} · click Switch to browse as a profile
+          </span>
+        </div>
 
         {/* Edit profile dialog */}
         <Dialog open={Boolean(editing)} onOpenChange={(v) => !v && setEditing(null)}>
@@ -472,7 +484,7 @@ export function ProfileManagerDialog({
           }}
           onChange={refreshAll}
         />
-      </DialogContent>
-    </Dialog>
+      </div>
+    </div>
   );
 }

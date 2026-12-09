@@ -16,7 +16,6 @@ import { CategoryBrowseView } from "@/components/omnvid/category-browse";
 import { LibraryPanel } from "@/components/omnvid/library-panel";
 import { SectionsDialog } from "@/components/omnvid/sections-dialog";
 import { AiCustomizeDialog } from "@/components/omnvid/ai-customize-dialog";
-import { AdultModeDialog } from "@/components/omnvid/adult-mode-dialog";
 import { ProfileManagerDialog } from "@/components/omnvid/profile-manager-dialog";
 import { ProfileApiKeysDialog } from "@/components/omnvid/profile-api-keys-dialog";
 import { SearchView } from "@/components/omnvid/search-view";
@@ -34,6 +33,7 @@ import { HistoryView, PlaylistsView, WatchLaterView, LikedView } from "@/compone
 import { platformById, type Platform } from "@/lib/platforms";
 import { type SelectablePlatform } from "@/lib/country-platforms";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
+import { updateProfile } from "@/lib/profile-store";
 import {
   disableAdultMode,
   getAdultStatus,
@@ -54,6 +54,40 @@ const ADULT_TABS: TabDef[] = [
   { value: "discover", label: "Discover", icon: Satellite },
 ];
 
+/**
+ * Manage-section panels rendered in the main frame (not as popup dialogs).
+ * Each sidebar "Manage" item switches the main-frame tab to one of these.
+ */
+function ManageTabs({ profile }: { profile: ReturnType<typeof useOmnvid>["activeProfile"] }) {
+  return (
+    <>
+      <TabsContent value="manage:profiles" className="flex-1 overflow-auto">
+        <ProfileManagerDialog />
+      </TabsContent>
+      <TabsContent value="manage:library" className="flex-1 overflow-auto">
+        <LibraryPanel />
+      </TabsContent>
+      <TabsContent value="manage:sections" className="flex-1 overflow-auto">
+        <SectionsDialog />
+      </TabsContent>
+      <TabsContent value="manage:ai" className="flex-1 overflow-auto">
+        <AiCustomizeDialog />
+      </TabsContent>
+      <TabsContent value="manage:keys" className="flex-1 overflow-auto">
+        <ProfileApiKeysDialog
+          profile={profile}
+          open={false}
+          onOpenChange={() => {}}
+          inline
+        />
+      </TabsContent>
+      <TabsContent value="manage:adult" className="flex-1 overflow-auto">
+        <AdultModePanel />
+      </TabsContent>
+    </>
+  );
+}
+
 export function AppShell() {
   const {
     activeProfile,
@@ -67,14 +101,8 @@ export function AppShell() {
   const [browsePlatform, setBrowsePlatform] = useState<Platform | null>(null);
   const [searchMode, setSearchMode] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
-  const [libraryOpen, setLibraryOpen] = useState(false);
-  const [sectionsOpen, setSectionsOpen] = useState(false);
-  const [aiOpen, setAiOpen] = useState(false);
-  const [adultOpen, setAdultOpen] = useState(false);
-  const [profileManagerOpen, setProfileManagerOpen] = useState(false);
-  const [apiKeysOpen, setApiKeysOpen] = useState(false);
   const [uploadOpen, setUploadOpen] = useState(false);
-  const [channelNameOpen, setChannelNameOpen] = useState(false);
+  const [channelsOpen, setChannelsOpen] = useState(false);
 
   // Track the separate Adult Mode state for this profile.
   const [adultStatus, setAdultStatus] = useState<AdultStatus>(() =>
@@ -118,9 +146,12 @@ export function AppShell() {
     }
   }, []);
 
-  // ProfileSwitcher triggers this event to open family management.
+  // ProfileSwitcher triggers this event to open family management in the main frame.
   useEffect(() => {
-    const handler = () => setProfileManagerOpen(true);
+    const handler = () => {
+      setSearchMode(false);
+      setActiveTab("manage:profiles");
+    };
     window.addEventListener("omnvid:open-profile-manager", handler);
     return () => window.removeEventListener("omnvid:open-profile-manager", handler);
   }, []);
@@ -183,13 +214,7 @@ export function AppShell() {
         adult={adultActive && adultUnlocked}
         onBrowsePlatform={handleSelectPlatform}
         onOpenClips={handleOpenClips}
-        onOpenProfileManager={() => setProfileManagerOpen(true)}
-        onOpenLibrary={() => setLibraryOpen(true)}
-        onOpenSections={() => setSectionsOpen(true)}
-        onOpenAi={() => setAiOpen(true)}
-        onOpenApiKeys={() => setApiKeysOpen(true)}
-        onOpenAdult={() => setAdultOpen(true)}
-        onOpenChannelName={() => setChannelNameOpen(true)}
+        onOpenChannelName={() => setChannelsOpen(true)}
       />
 
       <div className="flex flex-1 flex-col overflow-hidden">
@@ -202,6 +227,10 @@ export function AppShell() {
           sidebarOpen={sidebarOpen}
           onOpenUpload={() => setUploadOpen(true)}
           adult={adultActive && adultUnlocked}
+          country={country}
+          onCountryChange={setCountry}
+          language={activeProfile.language}
+          onLanguageChange={(lang) => updateProfile(activeProfile.id, { language: lang })}
         />
 
         {/* Adult Mode enabled but locked: show the PIN unlock screen. */}
@@ -241,12 +270,16 @@ export function AppShell() {
                 <TabsContent value="discover" className="flex-1 overflow-hidden">
                   <DiscoveryAgentPanel country={country} setCountry={setCountry} />
                 </TabsContent>
+                <ManageTabs profile={activeProfile} />
               </>
             ) : (
               <>
                 <TabsContent value="browse" className="flex-1 overflow-auto">
                   <CategoryBrowseView
-                    onOpenAi={() => setAiOpen(true)}
+                    onOpenAi={() => {
+                      setSearchMode(false);
+                      setActiveTab("manage:ai");
+                    }}
                     onOpenPlatform={handleOpenPlatform}
                     globalPopular={globalPopular}
                     setGlobalPopular={setGlobalPopular}
@@ -281,6 +314,7 @@ export function AppShell() {
                 <TabsContent value="adult" className="flex-1 overflow-auto">
                   <AdultModePanel />
                 </TabsContent>
+                <ManageTabs profile={activeProfile} />
               </>
             )}
           </Tabs>
@@ -289,22 +323,8 @@ export function AppShell() {
         )}
       </div>
 
-      <LibraryPanel open={libraryOpen} onOpenChange={setLibraryOpen} />
-      <SectionsDialog open={sectionsOpen} onOpenChange={setSectionsOpen} />
-      <AiCustomizeDialog open={aiOpen} onOpenChange={setAiOpen} />
-      <AdultModeDialog open={adultOpen} onOpenChange={setAdultOpen} />
-      <ProfileManagerDialog
-        open={profileManagerOpen}
-        onOpenChange={setProfileManagerOpen}
-      />
-      <ProfileApiKeysDialog
-        profile={activeProfile}
-        open={apiKeysOpen}
-        onOpenChange={setApiKeysOpen}
-        onChange={() => {}}
-      />
       <UploadVideoDialog open={uploadOpen} onOpenChange={setUploadOpen} />
-      <ChannelNameDialog open={channelNameOpen} onOpenChange={setChannelNameOpen} />
+      <ChannelNameDialog open={channelsOpen} onOpenChange={setChannelsOpen} />
     </div>
   );
 }

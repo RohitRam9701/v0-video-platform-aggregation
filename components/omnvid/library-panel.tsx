@@ -13,8 +13,6 @@ import {
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
-  Dialog,
-  DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
@@ -37,13 +35,7 @@ import {
 } from "@/lib/library";
 import { platformById } from "@/lib/platforms";
 
-export function LibraryPanel({
-  open,
-  onOpenChange,
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-}) {
+export function LibraryPanel() {
   const { activeProfile, refresh } = useOmnvid();
   const pid = activeProfile.id;
   const [syncTick, setSyncTick] = useState(0);
@@ -62,8 +54,8 @@ export function LibraryPanel({
   const searches = listSearchHistory(pid);
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl gap-0 overflow-hidden p-0">
+    <div className="flex h-full flex-col overflow-hidden">
+      <div className="flex h-full flex-col overflow-hidden">
         <DialogHeader className="border-b border-border px-5 py-4">
           <DialogTitle className="flex items-center gap-2">
             <BookOpen className="size-5" />
@@ -119,8 +111,8 @@ export function LibraryPanel({
             </TabsContent>
           </ScrollArea>
         </Tabs>
-      </DialogContent>
-    </Dialog>
+      </div>
+    </div>
   );
 }
 
