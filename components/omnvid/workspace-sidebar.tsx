@@ -222,7 +222,7 @@ export function WorkspaceSidebar({
     <aside
       aria-label="Main navigation"
       className={cn(
-        "flex w-0 shrink-0 flex-col overflow-hidden border-r border-border bg-card/30 transition-[width] duration-200 lg:w-64 xl:w-72",
+        "flex w-0 shrink-0 flex-col overflow-hidden border-r border-border bg-card/30 transition-[width] duration-200",
         isOpen && "w-60 lg:w-64 xl:w-72",
       )}
     >
@@ -553,7 +553,7 @@ function AdultNavRail({
     <aside
       aria-label="Adult mode navigation"
       className={cn(
-        "flex w-0 shrink-0 flex-col overflow-hidden border-r border-border bg-card/30 transition-[width] duration-200 lg:w-64 xl:w-72",
+        "flex w-0 shrink-0 flex-col overflow-hidden border-r border-border bg-card/30 transition-[width] duration-200",
         isOpen && "w-60 lg:w-64 xl:w-72",
       )}
     >
