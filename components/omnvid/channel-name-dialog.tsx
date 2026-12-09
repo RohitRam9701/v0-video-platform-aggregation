@@ -1,13 +1,14 @@
 "use client";
 
 /**
- * Channel name dialog — lets the user set/own the channel name for the
- * active profile. The channel name is what appears under "Your channel" in
- * the left navigation and as the creator of uploaded (Prism/Spectrum) videos.
+ * Channels manager — lets the user create multiple channels for the active
+ * profile and switch between them. The active channel is what appears under
+ * "Your channel" in the left navigation and as the creator of uploaded
+ * (Prism/Spectrum) videos. Each profile owns its own set of channels.
  */
 
 import { useEffect, useState } from "react";
-import { Radio } from "lucide-react";
+import { Check, CircleDot, Pencil, Plus, Radio, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -19,8 +20,17 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
-import { setChannelName } from "@/lib/profile-store";
+import {
+  createChannel,
+  deleteChannel,
+  getActiveChannel,
+  listChannels,
+  setActiveChannel,
+  updateChannel,
+  type Channel,
+} from "@/lib/profile-store";
 
 export function ChannelNameDialog({
   open,
@@ -30,49 +40,228 @@ export function ChannelNameDialog({
   onOpenChange: (open: boolean) => void;
 }) {
   const { activeProfile, refresh } = useOmnvid();
-  const [name, setName] = useState(activeProfile.channelName);
+  const [channels, setChannels] = useState<Channel[]>([]);
+  const [newName, setNewName] = useState("");
+  const [error, setError] = useState("");
+  const [editing, setEditing] = useState<Channel | null>(null);
+  const [editName, setEditName] = useState("");
+
+  const sync = () => {
+    setChannels(listChannels(activeProfile.id));
+  };
 
   useEffect(() => {
-    if (open) setName(activeProfile.channelName);
-  }, [open, activeProfile.channelName]);
+    if (open) sync();
+  }, [open, activeProfile.id, refresh]);
 
-  const handleSave = () => {
-    setChannelName(activeProfile.id, name);
-    refresh();
-    onOpenChange(false);
+  useEffect(() => {
+    if (editing) setEditName(editing.name);
+  }, [editing]);
+
+  const activeId =
+    channels.find((c) => c.id === activeProfile.activeChannelId)?.id ??
+    channels[0]?.id;
+
+  const handleCreate = () => {
+    setError("");
+    const name = newName.trim();
+    if (!name) return;
+    try {
+      createChannel(activeProfile.id, name);
+      setNewName("");
+      sync();
+      refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to create channel.");
+    }
   };
+
+  const handleSwitch = (channel: Channel) => {
+    setActiveChannel(activeProfile.id, channel.id);
+    sync();
+    refresh();
+  };
+
+  const handleSaveEdit = () => {
+    if (!editing) return;
+    setError("");
+    try {
+      updateChannel(activeProfile.id, editing.id, editName);
+      setEditing(null);
+      sync();
+      refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to update channel.");
+    }
+  };
+
+  const handleDelete = (channel: Channel) => {
+    setError("");
+    try {
+      deleteChannel(activeProfile.id, channel.id);
+      sync();
+      refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to delete channel.");
+    }
+  };
+
+  const activeChannel = getActiveChannel(activeProfile.id);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent className="max-w-2xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Radio className="size-5" />
-            Channel name
+            Channels · {activeProfile.name}
           </DialogTitle>
           <DialogDescription>
-            Set the name of your channel. It appears under "Your channel" in the
-            left navigation and as the creator of your uploaded videos.
+            Each profile owns its own channels. Create as many as you need and
+            switch between them — the active channel is shown under "Your channel"
+            and is the creator of your uploaded videos.
           </DialogDescription>
         </DialogHeader>
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="channel-name">Channel name</Label>
-          <Input
-            id="channel-name"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="Your channel name"
-            onKeyDown={(e) => e.key === "Enter" && handleSave()}
-          />
+
+        <ScrollArea className="max-h-[42vh] pr-3">
+          <div className="flex flex-col gap-2">
+            {channels.length === 0 ? (
+              <p className="rounded-lg border border-dashed border-border p-4 text-center text-sm text-muted-foreground">
+                No channels yet. Create one below.
+              </p>
+            ) : (
+              channels.map((channel) => {
+                const isActive = channel.id === activeId;
+                return (
+                  <div
+                    key={channel.id}
+                    className={`flex items-center gap-2 rounded-lg border p-2.5 ${
+                      isActive
+                        ? "border-primary/40 bg-primary/5"
+                        : "border-border bg-card/40"
+                    }`}
+                  >
+                    <span
+                      className={`flex size-7 items-center justify-center rounded-md ${
+                        isActive
+                          ? "bg-primary/15 text-primary"
+                          : "bg-muted text-muted-foreground"
+                      }`}
+                    >
+                      {isActive ? (
+                        <CircleDot className="size-3.5" />
+                      ) : (
+                        <Radio className="size-3.5" />
+                      )}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <span className="flex items-center gap-1.5 text-sm font-medium">
+                        {channel.name}
+                        {isActive && (
+                          <span className="rounded bg-primary/15 px-1.5 py-0.5 text-[10px] font-semibold text-primary">
+                            Active
+                          </span>
+                        )}
+                      </span>
+                    </div>
+                    {isActive ? (
+                      <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                        <Check className="size-3.5" /> In use
+                      </span>
+                    ) : (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="gap-1 px-2 text-xs font-medium text-primary hover:bg-primary/10"
+                        onClick={() => handleSwitch(channel)}
+                      >
+                        Switch
+                      </Button>
+                    )}
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="size-7"
+                      onClick={() => setEditing(channel)}
+                      aria-label="Rename channel"
+                    >
+                      <Pencil className="size-3.5" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="size-7 text-destructive hover:text-destructive"
+                      onClick={() => handleDelete(channel)}
+                      aria-label="Delete channel"
+                      disabled={channels.length <= 1}
+                      title={
+                        channels.length <= 1
+                          ? "A profile must keep at least one channel"
+                          : "Delete channel"
+                      }
+                    >
+                      <Trash2 className="size-3.5" />
+                    </Button>
+                  </div>
+                );
+              })
+            )}
+          </div>
+        </ScrollArea>
+
+        {error && <p className="text-sm text-destructive">{error}</p>}
+
+        <div className="rounded-lg border border-dashed border-border p-3">
+          <h3 className="mb-2 text-sm font-semibold">Add a new channel</h3>
+          <div className="flex flex-col gap-2">
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="channel-name">Channel name</Label>
+              <Input
+                id="channel-name"
+                value={newName}
+                onChange={(e) => setNewName(e.target.value)}
+                placeholder="e.g. Tech Reviews"
+                onKeyDown={(e) => e.key === "Enter" && handleCreate()}
+              />
+            </div>
+            <Button onClick={handleCreate} disabled={!newName.trim()}>
+              <Plus className="size-4" />
+              Add channel
+            </Button>
+          </div>
         </div>
+
         <DialogFooter>
+          <span className="mr-auto text-xs text-muted-foreground">
+            Active: {activeChannel?.name ?? "—"}
+          </span>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Cancel
-          </Button>
-          <Button onClick={handleSave} disabled={!name.trim()}>
-            Save channel name
+            Done
           </Button>
         </DialogFooter>
+
+        {/* Rename channel dialog */}
+        <Dialog open={Boolean(editing)} onOpenChange={(v) => !v && setEditing(null)}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Rename channel</DialogTitle>
+            </DialogHeader>
+            <div className="flex flex-col gap-3">
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="edit-channel-name">Channel name</Label>
+                <Input
+                  id="edit-channel-name"
+                  value={editName}
+                  onChange={(e) => setEditName(e.target.value)}
+                  onKeyDown={(e) => e.key === "Enter" && handleSaveEdit()}
+                />
+              </div>
+              <Button onClick={handleSaveEdit} disabled={!editName.trim()}>
+                Save changes
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
       </DialogContent>
     </Dialog>
   );

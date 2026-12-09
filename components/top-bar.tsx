@@ -1,23 +1,50 @@
 "use client";
 
 /**
- * Top bar — deliberately minimal.
- *
- * It holds only three things so the search bar gets room and the left
- * sidebar carries the rest of the navigation:
- *   • OmniVid name (with platform count badge)
- *   • An expanded search bar (click to open full search)
- *   • The upload button
- *
- * Everything else — profiles & family, library, sections, AI, API keys,
- * Adult Mode, profile switching — lives in the left navigation rail.
+ * Top bar — holds the brand, an expanded search bar, the upload button, and
+ * three quick controls: Appearance (light/dark theme), Display language, and
+ * Location (country). The left sidebar carries the rest of the navigation.
  */
 
 import { useState } from "react";
+import { useTheme } from "next-themes";
+import {
+  Check,
+  ChevronDown,
+  Languages,
+  MapPin,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Play,
+  Search,
+  Sun,
+  Moon,
+  Upload,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { platforms } from "@/lib/platforms";
-import { PanelLeftClose, PanelLeftOpen, Play, Search, Upload } from "lucide-react";
+import { COUNTRIES, GLOBAL_CODE } from "@/lib/countries";
+
+/** Display-language options offered in the top bar. */
+const DISPLAY_LANGUAGES = [
+  { code: "en", label: "English" },
+  { code: "hi", label: "Hindi" },
+  { code: "ja", label: "日本語" },
+  { code: "ko", label: "한국어" },
+  { code: "pt", label: "Português" },
+  { code: "fr", label: "Français" },
+  { code: "de", label: "Deutsch" },
+  { code: "es", label: "Español" },
+];
 
 interface TopBarProps {
   onToggleSidebar: () => void;
@@ -26,6 +53,12 @@ interface TopBarProps {
   onOpenUpload: () => void;
   /** When true, Adult Mode is active — adjust the search label. */
   adult?: boolean;
+  /** Current browse country + setter (Location control). */
+  country: string;
+  onCountryChange: (country: string) => void;
+  /** Current display language + setter (Display language control). */
+  language: string;
+  onLanguageChange: (language: string) => void;
 }
 
 export function TopBar({
@@ -34,8 +67,13 @@ export function TopBar({
   sidebarOpen,
   onOpenUpload,
   adult,
+  country,
+  onCountryChange,
+  language,
+  onLanguageChange,
 }: TopBarProps) {
   const [query, setQuery] = useState("");
+  const { theme, setTheme } = useTheme();
 
   const submitSearch = () => {
     if (query.trim().length >= 2) {
@@ -47,6 +85,11 @@ export function TopBar({
       onOpenSearch();
     }
   };
+
+  const countryName =
+    country === GLOBAL_CODE
+      ? "Global"
+      : COUNTRIES.find((c) => c.code === country)?.name ?? "Global";
 
   return (
     <header className="flex h-14 items-center justify-between gap-3 border-b border-border bg-card/60 px-3 backdrop-blur-md md:px-4">
@@ -110,6 +153,103 @@ export function TopBar({
           <Upload className="size-3.5 text-primary" />
           <span className="hidden sm:inline text-sm font-medium">Upload</span>
         </Button>
+
+        {/* Appearance — light/dark theme toggle */}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant="outline"
+              size="icon"
+              className="h-9 w-9 border-border/80 bg-background/50 hover:bg-accent"
+              aria-label="Appearance"
+            >
+              <Sun className="size-4" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-40">
+            <DropdownMenuLabel>Appearance</DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={() => setTheme("light")}>
+              <Sun className="size-4 mr-2" />
+              Light
+              {theme === "light" && <Check className="ml-auto size-4" />}
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => setTheme("dark")}>
+              <Moon className="size-4 mr-2" />
+              Dark
+              {theme === "dark" && <Check className="ml-auto size-4" />}
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => setTheme("system")}>
+              <PanelLeftOpen className="size-4 mr-2" />
+              System
+              {theme === "system" && <Check className="ml-auto size-4" />}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+
+        {/* Display language */}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant="outline"
+              size="icon"
+              className="h-9 w-9 border-border/80 bg-background/50 hover:bg-accent"
+              aria-label="Display language"
+            >
+              <Languages className="size-4" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-44 max-h-72 overflow-y-auto">
+            <DropdownMenuLabel>Display language</DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            {DISPLAY_LANGUAGES.map((lang) => (
+              <DropdownMenuItem
+                key={lang.code}
+                onClick={() => onLanguageChange(lang.code)}
+              >
+                {lang.label}
+                {language === lang.code && <Check className="ml-auto size-4" />}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+
+        {/* Location */}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant="outline"
+              className="h-9 gap-1.5 px-2.5 border-border/80 bg-background/50 hover:bg-accent"
+              aria-label="Location"
+            >
+              <MapPin className="size-3.5" />
+              <span className="hidden md:inline text-xs font-medium max-w-[80px] truncate">
+                {countryName}
+              </span>
+              <ChevronDown className="size-3.5" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-52 max-h-72 overflow-y-auto">
+            <DropdownMenuLabel>Location</DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              onClick={() => onCountryChange(GLOBAL_CODE)}
+            >
+              <span className="flex-1">Global</span>
+              {country === GLOBAL_CODE && <Check className="size-4" />}
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            {COUNTRIES.map((c) => (
+              <DropdownMenuItem
+                key={c.code}
+                onClick={() => onCountryChange(c.code)}
+              >
+                <span className="flex-1 truncate">{c.name}</span>
+                {country === c.code && <Check className="size-4" />}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
     </header>
   );
