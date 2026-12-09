@@ -231,6 +231,7 @@ export function AppShell() {
           Adult Mode, so the app looks and works consistently. */}
       <WorkspaceSidebar
         isOpen={sidebarOpen}
+        activeTab={activeTab}
         selectedCountry={country}
         onSelectCountry={setCountry}
         onBrowsePlatform={handleSelectPlatform}

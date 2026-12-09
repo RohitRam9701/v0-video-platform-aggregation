@@ -8,16 +8,15 @@
  * feed. Selecting a category sets the browse context; the feed shows the
  * aggregated platform videos with a category/topic context label.
  *
- * The category detail (subcategories + related terms) is rendered as a
- * compact, inline strip so it stays visible without crowding the feed. The
- * Browse feed is driven by the selected country (set from the Platforms tab)
- * plus an optional "Globally popular" toggle; the "Platforms selected" strip
- * shows exactly which platforms the feed draws from.
+ * The category detail (subcategories + related terms) lives in the left
+ * sidebar as a tall, narrow panel, so the feed area stays wide and uncrowded.
+ * The Browse feed is driven by the selected country (set from the Platforms
+ * tab) plus an optional "Globally popular" toggle; the "Platforms selected"
+ * strip shows exactly which platforms the feed draws from.
  */
 
 import { useMemo, useState } from "react";
 import {
-  Bot,
   Clapperboard,
   Clock,
   Flame,
@@ -26,13 +25,10 @@ import {
   Radio,
   Sparkles,
   TrendingUp,
-  X,
-  ChevronDown,
   Globe,
   type LucideIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
 import { useFeed } from "@/hooks/use-feed";
@@ -40,20 +36,13 @@ import {
   recommendations,
   listFollowed,
 } from "@/lib/library";
-import {
-  addCustomSubcategory,
-  addCustomTopic,
-  removeCustomCategory,
-  resolveCategory,
-} from "@/lib/categories";
-import { GLOBAL_AI_PERSONA } from "@/lib/ai-customize";
+import { resolveCategory } from "@/lib/categories";
 import {
   COUNTRIES,
   GLOBAL_CODE,
   getCountry,
 } from "@/lib/countries";
 import {
-  ACCESS_LABEL,
   selectablePlatformsForScope,
   type SelectablePlatform,
 } from "@/lib/country-platforms";
@@ -63,7 +52,6 @@ import { VideoPlayer } from "@/components/video-player";
 import { VideoActionsMenu } from "@/components/omnvid/video-actions-menu";
 import { AddVideoDialog } from "@/components/omnvid/add-video-dialog";
 import { CategoryNavigation } from "@/components/omnvid/category-navigation";
-import { cn } from "@/lib/utils";
 import type { MediaItem } from "@/lib/aggregator/types";
 import type { FeedFilter } from "@/lib/aggregator/types";
 import { nativeVideosToMediaItems } from "@/lib/native-videos";
@@ -138,9 +126,6 @@ export function CategoryBrowseView({
   const [sort, setSort] = useState<FeedFilter>("trending");
   const [videoType, setVideoType] = useState<"long" | "short" | "live">("long");
   const [addOpen, setAddOpen] = useState(false);
-  const [activeSub, setActiveSub] = useState<string | null>(null);
-  const [subName, setSubName] = useState("");
-  const [topicName, setTopicName] = useState("");
 
   const category = activeCategory !== "all" ? resolveCategory(activeProfile.id, activeCategory) : undefined;
   const { data, isLoading, error } = useFeed({ filter: sort, country });
@@ -209,39 +194,6 @@ export function CategoryBrowseView({
     [liveItems, followed, activeProfile.id],
   );
 
-  // Category detail management — compact, inline. Only exposed for custom categories.
-  const isCustomCategory = Boolean(
-    (category as { custom?: boolean } | undefined)?.custom,
-  );
-  const handleAddSub = () => {
-    if (!category) return;
-    setSubName("");
-    try {
-      const sub = addCustomSubcategory(activeProfile.id, category.id, subName);
-      refresh();
-      setActiveSub(sub.id);
-    } catch {
-      /* validation error — ignore for smooth UX */
-    }
-  };
-  const handleAddTopic = () => {
-    if (!category || !activeSub) return;
-    setTopicName("");
-    try {
-      addCustomTopic(activeProfile.id, category.id, activeSub, topicName);
-      refresh();
-    } catch {
-      /* validation error — ignore for smooth UX */
-    }
-  };
-  const handleRemoveCategory = () => {
-    if (!category) return;
-    removeCustomCategory(activeProfile.id, category.id);
-    setActiveCategory("all");
-    setActiveSub(null);
-    refresh();
-  };
-
   // The platforms the Browse feed draws from: the selected country's platforms,
   // plus the globally popular platforms when the toggle is on.
   const countryPlatforms = useMemo(
@@ -280,48 +232,29 @@ export function CategoryBrowseView({
 
         {/* Main content */}
         <div className="mx-auto w-full max-w-6xl p-4 lg:p-6">
-          {/* Compact context header — category identity + actions on one thin
-              row, with the subcategories + related terms as an inline strip
-              below. Kept compact so it does not crowd the feed. */}
-          <div className="mb-4 rounded-lg border border-border bg-card/40 p-3">
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  {category ? (
-                    <>
-                      <span
-                        className="size-2.5 shrink-0 rounded-full"
-                        style={{ backgroundColor: category.color }}
-                        aria-hidden="true"
-                      />
-                      <h2 className="text-base font-bold text-foreground">
-                        {category.name}
-                      </h2>
-                    </>
-                  ) : (
-                    <h2 className="text-base font-bold text-foreground">
-                      Browse all videos
+          {/* Compact context header — browse sources + selected platforms. The
+              category identity and its subcategories/terms now live in the
+              left sidebar, so this header stays thin and the feed gets more
+              room. */}
+          <div className="mb-4 flex flex-col gap-2 rounded-lg border border-border bg-card/40 p-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex min-w-0 items-center gap-2">
+                {category ? (
+                  <>
+                    <span
+                      className="size-2.5 shrink-0 rounded-full"
+                      style={{ backgroundColor: category.color }}
+                      aria-hidden="true"
+                    />
+                    <h2 className="truncate text-sm font-bold text-foreground">
+                      {category.name}
                     </h2>
-                  )}
-                  {isCustomCategory && (
-                    <button
-                      type="button"
-                      onClick={handleRemoveCategory}
-                      className="ml-1 flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-medium text-destructive hover:bg-destructive/10"
-                    >
-                      <X className="size-3" />
-                      Remove
-                    </button>
-                  )}
-                </div>
-                <p className="mt-0.5 truncate text-xs text-muted-foreground">
-                  {category?.description ??
-                    "Every video across all platforms and subjects, in one place."}
-                </p>
-                <p className="mt-0.5 flex items-center gap-1.5 text-[11px] text-muted-foreground">
-                  <Bot className="size-3" />
-                  AI assistant: {GLOBAL_AI_PERSONA.slice(0, 80)}…
-                </p>
+                  </>
+                ) : (
+                  <h2 className="text-sm font-bold text-foreground">
+                    Browse all videos
+                  </h2>
+                )}
               </div>
               <div className="flex shrink-0 items-center gap-1.5">
                 <Button variant="outline" size="sm" onClick={onOpenAi} className="h-8">
@@ -336,7 +269,7 @@ export function CategoryBrowseView({
             </div>
 
             {/* Browse sources control — country + globally popular toggle. */}
-            <div className="mt-2.5 flex flex-wrap items-center gap-2 border-t border-border pt-2.5">
+            <div className="flex flex-wrap items-center gap-2">
               <label className="flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
                 <Globe className="size-3.5" aria-hidden="true" />
                 Country
@@ -371,7 +304,7 @@ export function CategoryBrowseView({
 
             {/* Platforms selected — the platforms the Browse feed draws from. */}
             {selectedPlatforms.length > 0 && (
-              <div className="mt-2.5 flex items-center gap-1.5 border-t border-border pt-2.5">
+              <div className="flex items-center gap-1.5">
                 <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
                   Platforms selected
                 </span>
@@ -391,132 +324,6 @@ export function CategoryBrowseView({
                       {platform.name}
                     </button>
                   ))}
-                </div>
-              </div>
-            )}
-
-            {/* Category detail — subcategories + related terms, inline and
-                compact so everything stays visible without taking vertical
-                space. */}
-            {category && (
-              <div className="mt-2.5 flex flex-wrap items-start gap-x-6 gap-y-2 border-t border-border pt-2.5">
-                <div className="flex min-w-0 flex-col gap-1">
-                  <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                    Subcategories
-                  </span>
-                  <div className="flex flex-wrap gap-1">
-                    {category.subcategories.map((sub) => {
-                      const isActive = activeSub === sub.id;
-                      return (
-                        <button
-                          key={sub.id}
-                          type="button"
-                          aria-pressed={isActive}
-                          onClick={() => setActiveSub(isActive ? null : sub.id)}
-                          className={cn(
-                            "rounded-md border px-2 py-0.5 text-xs font-medium transition-colors",
-                            isActive
-                              ? "border-primary/40 bg-primary/10 text-primary"
-                              : "border-border bg-background text-muted-foreground hover:bg-accent",
-                          )}
-                        >
-                          {sub.name}
-                        </button>
-                      );
-                    })}
-                    {isCustomCategory && (
-                      <button
-                        type="button"
-                        onClick={handleAddSub}
-                        className="flex items-center gap-1 rounded-md border border-dashed px-2 py-0.5 text-xs font-medium text-primary hover:bg-accent"
-                      >
-                        <Plus className="size-3" />
-                        Add
-                      </button>
-                    )}
-                    {category.subcategories.length === 0 && !isCustomCategory && (
-                      <span className="text-xs text-muted-foreground">
-                        No subcategories yet.
-                      </span>
-                    )}
-                  </div>
-                  {isCustomCategory && subName && (
-                    <div className="flex w-full max-w-xs gap-1.5">
-                      <Input
-                        value={subName}
-                        onChange={(e) => setSubName(e.target.value)}
-                        placeholder="Subcategory name"
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter") handleAddSub();
-                        }}
-                        className="h-7 text-xs"
-                      />
-                      <Button type="button" size="sm" onClick={handleAddSub} className="h-7 shrink-0 px-2 py-0 text-xs">
-                        Add
-                      </Button>
-                    </div>
-                  )}
-                </div>
-
-                <div className="flex min-w-0 flex-col gap-1">
-                  <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                    Related terms
-                  </span>
-                  {(() => {
-                    const terms = activeSub
-                      ? category.subcategories.find((s) => s.id === activeSub)?.topics ?? []
-                      : category.subcategories.flatMap((s) => s.topics);
-                    return (
-                      <>
-                        <div className="flex flex-wrap gap-1">
-                          {terms.map((topic) => (
-                            <span
-                              key={topic}
-                              className="rounded-md border border-border bg-background px-2 py-0.5 text-xs text-muted-foreground"
-                            >
-                              {topic}
-                            </span>
-                          ))}
-                          {isCustomCategory && activeSub && (
-                            <button
-                              type="button"
-                              onClick={handleAddTopic}
-                              className="flex items-center gap-1 rounded-md border border-dashed px-2 py-0.5 text-xs font-medium text-primary hover:bg-accent"
-                            >
-                              <Plus className="size-3" />
-                              Add
-                            </button>
-                          )}
-                        </div>
-                        {terms.length === 0 && (
-                          <p className="text-xs text-muted-foreground">
-                            {activeSub ? "No terms yet." : "Pick a subcategory to see its terms."}
-                          </p>
-                        )}
-                        {isCustomCategory && activeSub && (
-                          <div className="flex w-full max-w-xs gap-1.5">
-                            <Input
-                              value={topicName}
-                              onChange={(e) => setTopicName(e.target.value)}
-                              placeholder="Term name"
-                              onKeyDown={(e) => {
-                                if (e.key === "Enter") handleAddTopic();
-                              }}
-                              className="h-7 text-xs"
-                            />
-                            <Button
-                              type="button"
-                              size="sm"
-                              onClick={handleAddTopic}
-                              className="h-7 shrink-0 px-2 py-0 text-xs"
-                            >
-                              Add
-                            </Button>
-                          </div>
-                        )}
-                      </>
-                    );
-                  })()}
                 </div>
               </div>
             )}
