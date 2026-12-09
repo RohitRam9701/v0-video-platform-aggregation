@@ -276,17 +276,20 @@ export function CategoryBrowseView({
     return longItems.filter((item) => matchesKeywords(item, keywords));
   }, [longItems, longSub]);
 
-  // Short list for the active sub-tab: my-clips (uploads), reels, or shorts.
+  // Short list for the active sub-tab: reels or shorts.
+  // "My clips" is intentionally empty: uploaded videos are not clips (the user
+  // has not clipped anything). Uploads live on the channel page (My Videos),
+  // not under clips.
   const shortItems = useMemo(() => {
     if (showRecs) return shortRecs;
-    if (shortTab === "my-clips") return sortByOption(nativeItems, sort);
+    if (shortTab === "my-clips") return [];
     const reels = shortRawItems.filter((item) => matchesKeywords(item, REEL_KEYWORDS));
     if (shortTab === "reels") return sortByOption(reels, sort);
     return sortByOption(
       shortRawItems.filter((item) => !matchesKeywords(item, REEL_KEYWORDS)),
       sort,
     );
-  }, [showRecs, shortRecs, shortTab, nativeItems, shortRawItems, sort]);
+  }, [showRecs, shortRecs, shortTab, shortRawItems, sort]);
 
   const liveItems = useMemo(
     () => (showRecs ? liveRecs : sortByOption(liveRawItems, sort)),
@@ -348,7 +351,7 @@ export function CategoryBrowseView({
         />
 
         {/* Main content */}
-        <div className="mx-auto w-full max-w-6xl p-4 lg:p-6">
+        <div className="mx-auto w-full p-4 lg:p-6">
           {/* Compact browse controls — country + selected platforms in one
               tight bar. Category detail lives in the left sidebar, so this
               stays compact and uses every available space. */}
@@ -541,7 +544,7 @@ export function CategoryBrowseView({
           {/* ---------- Short videos ---------- */}
           {videoType === "short" && (
             <section className="flex flex-col gap-4">
-              {/* Sub-tabs: My clips (your uploads) / Reels / Shorts */}
+              {/* Sub-tabs: My clips (your clipped videos) / Reels / Shorts */}
               <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Short video category">
                 {([
                   { value: "my-clips", label: "My clips" },
@@ -591,7 +594,7 @@ export function CategoryBrowseView({
                   {sort === "recommended"
                     ? "No recommended shorts right now."
                     : shortTab === "my-clips"
-                      ? "You haven't uploaded any clips yet. Use Add to upload one."
+                      ? "You haven't clipped any videos yet. Videos you upload appear on your channel page (My Videos), not under clips."
                       : "No shorts available right now."}
                 </p>
               ) : (

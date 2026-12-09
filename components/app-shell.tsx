@@ -206,7 +206,8 @@ export function AppShell() {
 
   return (
     <div className="flex h-screen overflow-hidden bg-background">
-      {/* Left navigation rail — always visible, holds all navigation. */}
+      {/* Left navigation rail — holds all navigation. Collapses to zero width
+       * when hidden, letting the mainframe expand to fill the full width. */}
       <WorkspaceSidebar
         isOpen={sidebarOpen}
         activeTab={activeTab}
@@ -217,7 +218,7 @@ export function AppShell() {
         onOpenChannelName={() => setChannelsOpen(true)}
       />
 
-      <div className="flex flex-1 flex-col overflow-hidden">
+      <div className={`flex min-w-0 flex-1 flex-col overflow-hidden transition-[max-width] duration-200 ${sidebarOpen ? "max-w-none" : "max-w-[100vw]"}`}>
         <TopBar
           onToggleSidebar={() => setSidebarOpen(!sidebarOpen)}
           onOpenSearch={() => {
