@@ -13,9 +13,7 @@ import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogHeader,
-  DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -99,14 +97,14 @@ export function ProfileApiKeysDialog({
   const content = (
         <>
         <DialogHeader className="border-b border-border px-5 py-4">
-          <DialogTitle className="flex items-center gap-2">
+          <h2 className="flex items-center gap-2 text-lg leading-none font-semibold">
             <KeyRound className="size-5" />
             API Keys · {profile?.name ?? "Profile"}
-          </DialogTitle>
-          <DialogDescription>
+          </h2>
+          <p className="text-muted-foreground text-sm">
             Each profile has its own set of video-provider API keys and controls which
             providers it can access. Changes apply only to this profile.
-          </DialogDescription>
+          </p>
         </DialogHeader>
 
         {!profile ? (

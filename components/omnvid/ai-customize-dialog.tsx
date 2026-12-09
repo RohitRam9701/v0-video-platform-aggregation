@@ -4,9 +4,7 @@ import { useState } from "react";
 import { Bot, Check, Sparkles, Wand2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
-  DialogDescription,
   DialogHeader,
-  DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -73,15 +71,15 @@ export function AiCustomizeDialog() {
     <div className="flex h-full flex-col overflow-hidden">
       <div className="flex h-full flex-col overflow-hidden">
         <div className="border-b border-border px-5 py-4">
-          <DialogTitle className="flex items-center gap-2">
+          <h2 className="flex items-center gap-2 text-lg leading-none font-semibold">
             <Bot className="size-5" />
             AI Customization
-          </DialogTitle>
-          <DialogDescription>
+          </h2>
+          <p className="text-muted-foreground text-sm">
             One global AI assistant for your profile. Describe what you want in natural language.
             Suggestions are reviewed and applied only when you confirm — nothing is applied
             automatically.
-          </DialogDescription>
+          </p>
         </div>
 
         <div className="flex flex-col gap-3">
