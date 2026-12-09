@@ -69,6 +69,9 @@ export function AdultModeDialog({
       await enableAdultMode(activeProfile.id, birthDate, pin);
       setStep("success");
       refresh();
+      // Let the shell re-read the Adult Mode status so the main frame
+      // switches to the Adult Mode layout immediately.
+      window.dispatchEvent(new Event("omnvid:adult-status-change"));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Activation failed.");
     }
@@ -80,6 +83,7 @@ export function AdultModeDialog({
       await reEnableAdultMode(activeProfile.id, pin);
       setStep("success");
       refresh();
+      window.dispatchEvent(new Event("omnvid:adult-status-change"));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Activation failed.");
     }
@@ -89,6 +93,7 @@ export function AdultModeDialog({
     disableAdultMode(activeProfile.id);
     setStep("warning");
     refresh();
+    window.dispatchEvent(new Event("omnvid:adult-status-change"));
     onOpenChange(false);
   };
 
