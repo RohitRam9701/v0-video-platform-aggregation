@@ -15,7 +15,7 @@
  */
 
 import { useState } from "react";
-import { Bot, Plus, X } from "lucide-react";
+import { Bot, Plus, ShieldCheck, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -29,10 +29,13 @@ import {
 import { GLOBAL_AI_PERSONA } from "@/lib/ai-customize";
 import { cn } from "@/lib/utils";
 import type { Platform } from "@/lib/platforms";
+import { ADULT_CATEGORIES, adultCategoryById } from "@/lib/adult-categories";
+import { filterSitesByCategory, validAdultSites, type AdultSite } from "@/lib/adult-sites";
 
 interface WorkspaceSidebarProps {
   isOpen: boolean;
   activeTab: string;
+  adult: boolean;
   selectedCountry: string;
   onSelectCountry: (code: string) => void;
   onBrowsePlatform: (platform: Platform) => void;
@@ -41,6 +44,7 @@ interface WorkspaceSidebarProps {
 export function WorkspaceSidebar({
   isOpen,
   activeTab,
+  adult,
   selectedCountry,
   onSelectCountry,
   onBrowsePlatform,
@@ -52,6 +56,12 @@ export function WorkspaceSidebar({
 
   // Browse-only: other tabs own their left layout.
   if (activeTab !== "browse") return null;
+
+  // In Adult Mode the sidebar shows the adult category panel instead — same
+  // framework and layout, serving adult content.
+  if (adult) {
+    return <AdultCategorySidebar isOpen={isOpen} />;
+  }
 
   const category =
     activeCategory !== "all"
@@ -146,9 +156,9 @@ export function WorkspaceSidebar({
             </p>
           </div>
 
-          {/* Subcategories + Related terms — side by side in two columns */}
+          {/* Subcategories, then Related terms below (stacked to save width). */}
           <ScrollArea className="min-h-0 flex-1">
-            <div className="grid grid-cols-2 gap-3 px-3 pb-3">
+            <div className="flex flex-col gap-3 px-3 pb-3">
               {/* Subcategories */}
               <div className="flex min-w-0 flex-col gap-1.5">
                 <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
@@ -213,10 +223,10 @@ export function WorkspaceSidebar({
                 )}
               </div>
 
-              {/* Related terms */}
+              {/* Related terms — placed below subcategories */}
               <div className="flex min-w-0 flex-col gap-1.5">
                 <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                  Terms
+                  Related terms
                 </span>
                 <div className="flex flex-wrap gap-1">
                   {terms.map((topic) => (
@@ -269,6 +279,121 @@ export function WorkspaceSidebar({
           </ScrollArea>
         </>
       )}
+    </aside>
+  );
+}
+
+/**
+ * Adult Mode category sidebar — the same framework and layout as the normal
+ * category detail panel (tall, narrow, full-height), but serving adult
+ * categories. Adult categories are flat, so the panel shows the category list
+ * with the active category's sites listed below as the detail.
+ */
+export function AdultCategorySidebar({ isOpen }: { isOpen: boolean }) {
+  const { adultCategory, setAdultCategory, activeProfile } = useOmnvid();
+  const active = adultCategoryById(adultCategory) ?? ADULT_CATEGORIES[0];
+  const sites = filterSitesByCategory(validAdultSites(), adultCategory);
+
+  return (
+    <aside
+      aria-label="Adult category detail"
+      className={cn(
+        "flex w-0 shrink-0 flex-col overflow-hidden border-r border-border bg-card/30 transition-[width] duration-200 lg:w-56 xl:w-60",
+        isOpen && "w-52 lg:w-56 xl:w-60",
+      )}
+    >
+      {/* Identity */}
+      <div className="shrink-0 px-3 pt-3 pb-2">
+        <div className="flex items-center gap-2">
+          <span
+            className="flex size-6 items-center justify-center rounded-md"
+            style={{ backgroundColor: "#E11D4826", color: "#E11D48" }}
+            aria-hidden="true"
+          >
+            <ShieldCheck className="size-3.5" />
+          </span>
+          <h2 className="truncate text-sm font-bold text-foreground">
+            Adult Mode
+          </h2>
+          <span
+            className="ml-auto size-2.5 shrink-0 rounded-full"
+            style={{ backgroundColor: active.color }}
+            aria-hidden="true"
+          />
+        </div>
+        <p className="mt-1.5 text-[11px] leading-relaxed text-muted-foreground">
+          {active.id === "all"
+            ? "All adult content across the configured sites."
+            : active.label}
+        </p>
+      </div>
+
+      {/* Categories + Sites below (stacked) */}
+      <ScrollArea className="min-h-0 flex-1">
+        <div className="flex flex-col gap-3 px-3 pb-3">
+          {/* Category list */}
+          <div className="flex min-w-0 flex-col gap-1.5">
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+              Categories
+            </span>
+            <div className="flex flex-col gap-1">
+              {ADULT_CATEGORIES.map((cat) => {
+                const isActive = adultCategory === cat.id;
+                return (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    aria-pressed={isActive}
+                    onClick={() => setAdultCategory(cat.id)}
+                    className={cn(
+                      "flex items-center gap-1.5 truncate rounded-md border px-1.5 py-1 text-left text-[11px] font-medium transition-colors",
+                      isActive
+                        ? "border-primary/40 bg-primary/10 text-primary"
+                        : "border-border bg-background text-muted-foreground hover:bg-accent",
+                    )}
+                  >
+                    <span
+                      className="size-1.5 shrink-0 rounded-full"
+                      style={{ backgroundColor: cat.color }}
+                      aria-hidden="true"
+                    />
+                    <span className="truncate">{cat.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Sites in the active category — the detail, placed below */}
+          <div className="flex min-w-0 flex-col gap-1.5">
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+              Sites · {sites.length}
+            </span>
+            <div className="flex flex-col gap-1">
+              {sites.length === 0 ? (
+                <span className="text-[11px] text-muted-foreground">
+                  No sites in this category.
+                </span>
+              ) : (
+                sites.map((site: AdultSite) => (
+                  <button
+                    key={site.id}
+                    type="button"
+                    onClick={() => {
+                      if (typeof window !== "undefined") {
+                        window.open(site.url, "_blank", "noopener,noreferrer");
+                      }
+                    }}
+                    className="truncate rounded-md border border-border bg-background px-1.5 py-1 text-left text-[11px] text-muted-foreground hover:bg-accent"
+                  >
+                    {site.name}
+                  </button>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      </ScrollArea>
     </aside>
   );
 }

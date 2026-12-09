@@ -232,6 +232,7 @@ export function AppShell() {
       <WorkspaceSidebar
         isOpen={sidebarOpen}
         activeTab={activeTab}
+        adult={adultActive && adultUnlocked}
         selectedCountry={country}
         onSelectCountry={setCountry}
         onBrowsePlatform={handleSelectPlatform}

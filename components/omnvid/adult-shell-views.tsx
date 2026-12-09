@@ -12,6 +12,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
+  Clapperboard,
   Clock,
   ExternalLink,
   EyeOff,
@@ -20,6 +21,7 @@ import {
   Link2,
   Lock,
   Play,
+  Radio,
   Search,
   ShieldCheck,
   ShieldX,
@@ -51,16 +53,21 @@ import type { FeedFilter, MediaItem } from "@/lib/aggregator/types";
 import { VideoCard } from "@/components/video-card";
 import { VideoPlayer } from "@/components/video-player";
 import { VideoActionsMenu } from "@/components/omnvid/video-actions-menu";
-import {
-  listSaved,
-  listFollowed,
-  recommendations,
-} from "@/lib/library";
+import { cn } from "@/lib/utils";
+import { listFollowed, recommendations } from "@/lib/library";
 
 const SORT_OPTIONS: { value: FeedFilter; label: string; icon: LucideIcon }[] = [
   { value: "trending", label: "Top Picks", icon: TrendingUp },
   { value: "latest", label: "Latest", icon: Clock },
   { value: "popular", label: "Most Viewed", icon: Flame },
+];
+
+/** The three video types shown under the Adult Browse tab's navigation bar —
+    same framework as the normal Browse tab. */
+const VIDEO_TYPES: { value: "long" | "short" | "live"; label: string; icon: LucideIcon }[] = [
+  { value: "long", label: "Long videos", icon: Clapperboard },
+  { value: "short", label: "Short videos", icon: Play },
+  { value: "live", label: "Live videos", icon: Radio },
 ];
 
 /* --------------------------- shared small components --------------------------- */
@@ -381,198 +388,326 @@ function SiteCard({ site, query }: { site: AdultSite; query: string }) {
 /* -------------------------------- Workspace tab ------------------------------ */
 
 export function AdultWorkspaceTab() {
-  const { activeProfile, refresh } = useOmnvid();
-
+  const { activeProfile, adultCategory, setAdultCategory, refresh } = useOmnvid();
   const [sort, setSort] = useState<FeedFilter>("trending");
-  const [category, setCategory] = useState("all");
+  const [videoType, setVideoType] = useState<"long" | "short" | "live">("long");
   const [playing, setPlaying] = useState<MediaItem | null>(null);
+  const [urlInput, setUrlInput] = useState("");
+  const [urlError, setUrlError] = useState<string | null>(null);
 
-  const feed = useAdultFeed(sort, category);
+  const activeCat = adultCategoryById(adultCategory) ?? ADULT_CATEGORIES[0];
 
-  const saved = listSaved(activeProfile.id);
-  const followed = listFollowed(activeProfile.id);
-  const recommended = useMemo<MediaItem[]>(
-    () => recommendations(activeProfile.id, feed.data?.items ?? [], followed),
-    [feed.data?.items, followed, activeProfile.id, sort],
-  );
+  // Per-type adult feeds. Long uses the sort filter; Short/Live use their
+  // own filters — mirroring the normal Browse tab.
+  const longFeed = useAdultFeed(sort, adultCategory);
+  const shortsFeed = useAdultFeed("shorts", adultCategory);
+  const liveFeed = useAdultFeed("live", adultCategory);
 
-  // Merge Spectrum (adult-mode uploaded) videos into the feed so they appear
+  // Merge Spectrum (adult-mode uploaded) videos into each feed so they appear
   // as an independent provider alongside the adult sites.
   const nativeItems = useMemo(
     () => nativeVideosToMediaItems(activeProfile.id, "adult"),
-    [activeProfile.id, feed.data?.fetchedAt],
+    [activeProfile.id, longFeed.data?.fetchedAt, shortsFeed.data?.fetchedAt, liveFeed.data?.fetchedAt],
   );
-  const allItems = useMemo(
-    () => [...nativeItems, ...(feed.data?.items ?? [])],
-    [nativeItems, feed.data?.items],
+
+  const filterByCategory = (items: MediaItem[]) =>
+    adultCategory === "all"
+      ? items
+      : items.filter((item) =>
+          (adultSiteById(item.platformId)?.categories ?? []).includes(adultCategory),
+        );
+
+  const longItems = useMemo(
+    () => filterByCategory([...nativeItems, ...(longFeed.data?.items ?? [])]),
+    [nativeItems, longFeed.data, adultCategory],
   );
-  const items = useMemo(() => {
-    if (category === "all") return allItems;
-    return allItems.filter((item) =>
-      (adultSiteById(item.platformId)?.categories ?? []).includes(category),
-    );
-  }, [allItems, category]);
+  const shortsItems = useMemo(
+    () => filterByCategory([...nativeItems, ...(shortsFeed.data?.items ?? [])]),
+    [nativeItems, shortsFeed.data, adultCategory],
+  );
+  const liveItems = useMemo(
+    () => filterByCategory([...nativeItems, ...(liveFeed.data?.items ?? [])]),
+    [nativeItems, liveFeed.data, adultCategory],
+  );
+
+  const followed = listFollowed(activeProfile.id);
+
+  const longRecs = useMemo<MediaItem[]>(
+    () => recommendations(activeProfile.id, longItems, followed),
+    [longItems, followed, activeProfile.id],
+  );
+  const shortRecs = useMemo<MediaItem[]>(
+    () => recommendations(activeProfile.id, shortsItems, followed).filter((i) => i.kind === "short"),
+    [shortsItems, followed, activeProfile.id],
+  );
+  const liveRecs = useMemo<MediaItem[]>(
+    () => recommendations(activeProfile.id, liveItems, followed).filter((i) => i.isLive),
+    [liveItems, followed, activeProfile.id],
+  );
+
+  const playFromUrl = () => {
+    setUrlError(null);
+    const item = resolveVideoFromUrl(urlInput);
+    if (!item) {
+      setUrlError("Couldn't recognise that URL. Paste a video page URL from a configured site.");
+      return;
+    }
+    setPlaying(item);
+    setUrlInput("");
+  };
 
   return (
-    <div className="flex flex-col gap-6 p-4 lg:p-6">
-      {/* Workspace header */}
-      <div className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-border bg-card/40 p-4">
-        <div className="flex flex-col gap-1">
-          <div className="flex items-center gap-2">
-            <span
-              className="size-2.5 rounded-full"
-              style={{ backgroundColor: "#ec4899" }}
-              aria-hidden="true"
-            />
-            <h2 className="text-xl font-bold text-foreground">Adult Mode</h2>
-            <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary">
-              <ShieldCheck className="size-3" /> Adult Mode
-            </span>
+    <div className="flex h-full flex-col">
+      <div className="min-h-0 flex-1 overflow-auto">
+        <div className="mx-auto w-full max-w-6xl p-4 lg:p-6">
+          {/* Compact context header — identity + play-by-URL control. */}
+          <div className="mb-4 flex flex-col gap-2 rounded-lg border border-border bg-card/40 p-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex min-w-0 items-center gap-2">
+                <span
+                  className="flex size-6 shrink-0 items-center justify-center rounded-md"
+                  style={{ backgroundColor: "#E11D4826", color: "#E11D48" }}
+                  aria-hidden="true"
+                >
+                  <ShieldCheck className="size-3.5" />
+                </span>
+                <h2 className="truncate text-sm font-bold text-foreground">
+                  Adult Mode
+                </h2>
+                <span
+                  className="size-2.5 shrink-0 rounded-full"
+                  style={{ backgroundColor: activeCat.color }}
+                  aria-hidden="true"
+                />
+                <span className="truncate text-sm font-semibold text-foreground">
+                  {activeCat.label}
+                </span>
+              </div>
+            </div>
+
+            {/* Play a video directly from a URL */}
+            <div className="flex items-center gap-2">
+              <Input
+                value={urlInput}
+                onChange={(event) => setUrlInput(event.target.value)}
+                placeholder="https://… video page URL from a configured site"
+                aria-label="Video URL"
+                className="h-8 text-xs"
+                onKeyDown={(event) => event.key === "Enter" && playFromUrl()}
+              />
+              <Button size="sm" onClick={playFromUrl} disabled={!urlInput.trim()} className="h-8 shrink-0">
+                <Play className="size-3.5" aria-hidden="true" />
+                Play
+              </Button>
+            </div>
+            {urlError && <p className="text-xs text-destructive">{urlError}</p>}
           </div>
-          <p className="max-w-2xl text-sm text-muted-foreground">
-            A dedicated, profile-scoped adult content directory across the whole app.
-          </p>
-        </div>
-      </div>
 
-      {/* Adult category chips */}
-      <div className="flex flex-col gap-2">
-        <div className="text-xs font-medium text-muted-foreground">Categories</div>
-        <CategoryChips category={category} onSelect={setCategory} />
-      </div>
-
-      {/* Sort */}
-      <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Sort videos">
-        {SORT_OPTIONS.map((option) => {
-          const active = sort === option.value;
-          const Icon = option.icon;
-          return (
-            <Button
-              key={option.value}
+          {/* Sub-navigation bar — the three video types, each with its own
+              recommendations. Same framework as the normal Browse tab. */}
+          <div className="mb-4 flex items-center gap-2 border-b border-border pb-2" role="group" aria-label="Video type">
+            {VIDEO_TYPES.map((type) => {
+              const active = videoType === type.value;
+              const Icon = type.icon;
+              return (
+                <Button
+                  key={type.value}
+                  type="button"
+                  size="sm"
+                  variant={active ? "default" : "outline"}
+                  className="gap-1.5"
+                  aria-pressed={active}
+                  onClick={() => setVideoType(type.value)}
+                >
+                  <Icon className="size-3.5" aria-hidden="true" />
+                  {type.label}
+                </Button>
+              );
+            })}
+            <button
               type="button"
-              size="sm"
-              variant={active ? "default" : "outline"}
-              className="gap-1.5"
-              aria-pressed={active}
-              onClick={() => setSort(option.value)}
+              onClick={() => setAdultCategory("all")}
+              className={cn(
+                "ml-auto rounded-md px-2 py-0.5 text-xs font-medium",
+                adultCategory === "all" ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-accent",
+              )}
             >
-              <Icon className="size-3.5" aria-hidden="true" />
-              {option.label}
-            </Button>
-          );
-        })}
-      </div>
-
-      {/* Recommended platforms — Spectrum (the in-app adult-mode platform)
-          is always included first so users can see their own platform. */}
-      <section className="flex flex-col gap-2">
-        <h3 className="text-sm font-semibold">Recommended platforms</h3>
-        <div className="flex flex-wrap gap-2">
-          <a
-            href="#"
-            onClick={(e) => { e.preventDefault(); setCategory("all"); }}
-            className="flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-semibold"
-            style={{ borderColor: "#E11D4855", backgroundColor: "#E11D4818", color: "#E11D48" }}
-          >
-            <span className="size-2 rounded-full" style={{ backgroundColor: "#E11D48" }} aria-hidden="true" />
-            Spectrum
-          </a>
-          {validAdultSites()
-            .filter((site) => site.kind === "video" && site.id !== "spectrum")
-            .slice(0, 6)
-            .map((site) => (
-              <a
-                key={site.id}
-                href={site.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-2 rounded-lg border border-border bg-card/40 px-3 py-1.5 text-xs hover:bg-accent"
-              >
-                <span className="size-2 rounded-full" style={{ backgroundColor: "#ef4444" }} aria-hidden="true" />
-                {site.name}
-              </a>
-            ))}
-        </div>
-      </section>
-
-      {/* Feed */}
-      <section className="flex flex-col gap-3">
-        <div className="flex items-center justify-between">
-          <h3 className="text-sm font-semibold">Adult feed</h3>
-          {feed.isLoading && <span className="text-xs text-muted-foreground">Loading…</span>}
-        </div>
-        {feed.error && (
-          <p className="rounded-lg border border-destructive/30 p-3 text-sm text-destructive">
-            Feed error: {feed.error.message}
-          </p>
-        )}
-        {items.length === 0 ? (
-          <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-border p-8 text-center">
-            <Film className="size-6 text-muted-foreground" aria-hidden="true" />
-            <p className="text-sm font-medium text-foreground">No videos loaded yet</p>
-            <p className="max-w-md text-xs text-muted-foreground">
-              Feeds load on demand from each adult site. Browse the Platforms tab or play a video by
-              URL if a site is unreachable.
-            </p>
+              {activeCat.label}
+            </button>
           </div>
-        ) : (
-          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {items.map((item) => (
-              <li key={item.id}>
-                <VideoCard item={item} onPlay={setPlaying} compact
-                  actions={<VideoActionsMenu profile={activeProfile} item={item} onChange={refresh} />}
-                />
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
 
-      {/* Saved + recommended */}
-      {saved.length > 0 && (
-        <section className="flex flex-col gap-3">
-          <h3 className="text-sm font-semibold">Saved in this profile</h3>
-          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {saved.map((item) => (
-              <li key={item.id}>
-                <VideoCard
-                  item={{
-                    id: item.id,
-                    platformId: item.platformId,
-                    title: item.title,
-                    creator: item.creator,
-                    url: item.url,
-                    thumbnail: item.thumbnail,
-                    isLive: false,
-                    kind: "long",
-                  }}
-                  onPlay={setPlaying}
-                  compact
-                  actions={<VideoActionsMenu profile={activeProfile} item={{ id: item.id, platformId: item.platformId, title: item.title, creator: item.creator, url: item.url, thumbnail: item.thumbnail, isLive: false, kind: "long" }} onChange={refresh} />}
-                />
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+          {/* ---------- Long videos ---------- */}
+          {videoType === "long" && (
+            <section className="flex flex-col gap-4">
+              <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Sort videos">
+                {SORT_OPTIONS.map((option) => {
+                  const active = sort === option.value;
+                  const Icon = option.icon;
+                  return (
+                    <Button
+                      key={option.value}
+                      type="button"
+                      size="sm"
+                      variant={active ? "default" : "outline"}
+                      className="gap-1.5"
+                      aria-pressed={active}
+                      onClick={() => setSort(option.value)}
+                    >
+                      <Icon className="size-3.5" aria-hidden="true" />
+                      {option.label}
+                    </Button>
+                  );
+                })}
+              </div>
 
-      {recommended.length > 0 && (
-        <section className="flex flex-col gap-3">
-          <h3 className="text-sm font-semibold">Recommended for you</h3>
-          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {recommended.map((item) => (
-              <li key={item.id}>
-                <VideoCard
-                  item={item}
-                  onPlay={setPlaying}
-                  compact
-                  actions={<VideoActionsMenu profile={activeProfile} item={item} onChange={refresh} />}
-                />
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+              <div className="flex flex-col gap-3">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-sm font-semibold">Adult feed · {activeCat.label}</h3>
+                  {longFeed.isLoading && <span className="text-xs text-muted-foreground">Loading…</span>}
+                </div>
+                {longFeed.error && (
+                  <p className="rounded-lg border border-destructive/30 p-3 text-sm text-destructive">
+                    Feed error: {longFeed.error.message}
+                  </p>
+                )}
+                {longItems.length === 0 ? (
+                  <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-border p-8 text-center">
+                    <Film className="size-6 text-muted-foreground" aria-hidden="true" />
+                    <p className="text-sm font-medium text-foreground">No videos loaded yet</p>
+                    <p className="max-w-md text-xs text-muted-foreground">
+                      Feeds load on demand from each adult site. Use “Play a video by URL” above, or browse a site from the Platforms tab.
+                    </p>
+                  </div>
+                ) : (
+                  <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                    {longItems.map((item) => (
+                      <li key={item.id}>
+                        <VideoCard
+                          item={item}
+                          onPlay={setPlaying}
+                          compact
+                          actions={<VideoActionsMenu profile={activeProfile} item={item} onChange={refresh} />}
+                        />
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+
+              {longRecs.length > 0 && (
+                <section className="mt-6 flex flex-col gap-3">
+                  <h3 className="text-sm font-semibold">Recommended for you</h3>
+                  <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                    {longRecs.map((item) => (
+                      <li key={item.id}>
+                        <VideoCard
+                          item={item}
+                          onPlay={setPlaying}
+                          compact
+                          actions={<VideoActionsMenu profile={activeProfile} item={item} onChange={refresh} />}
+                        />
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+            </section>
+          )}
+
+          {/* ---------- Short videos ---------- */}
+          {videoType === "short" && (
+            <section className="flex flex-col gap-4">
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-semibold">Short videos · Shorts and Reels</h3>
+                <span className="text-xs text-muted-foreground">{shortsItems.length} shorts</span>
+              </div>
+              {shortsItems.length === 0 ? (
+                <p className="py-10 text-center text-sm text-muted-foreground">
+                  No shorts available right now.
+                </p>
+              ) : (
+                <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                  {shortsItems.map((item) => (
+                    <li key={item.id}>
+                      <VideoCard
+                        item={item}
+                        onPlay={setPlaying}
+                        compact
+                        actions={<VideoActionsMenu profile={activeProfile} item={item} onChange={refresh} />}
+                      />
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {shortRecs.length > 0 && (
+                <section className="mt-6 flex flex-col gap-3">
+                  <h3 className="text-sm font-semibold">Recommended for you</h3>
+                  <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                    {shortRecs.map((item) => (
+                      <li key={item.id}>
+                        <VideoCard
+                          item={item}
+                          onPlay={setPlaying}
+                          compact
+                          actions={<VideoActionsMenu profile={activeProfile} item={item} onChange={refresh} />}
+                        />
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+            </section>
+          )}
+
+          {/* ---------- Live videos ---------- */}
+          {videoType === "live" && (
+            <section className="flex flex-col gap-4">
+              <div className="flex items-center justify-between">
+                <h3 className="flex items-center gap-1.5 text-sm font-semibold">
+                  <Radio className="size-4" />
+                  Live videos
+                </h3>
+                <span className="text-xs text-muted-foreground">{liveItems.length} live now</span>
+              </div>
+              {liveItems.length === 0 ? (
+                <p className="py-10 text-center text-sm text-muted-foreground">
+                  No live streams right now.
+                </p>
+              ) : (
+                <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                  {liveItems.map((item) => (
+                    <li key={item.id}>
+                      <VideoCard
+                        item={item}
+                        onPlay={setPlaying}
+                        compact
+                        actions={<VideoActionsMenu profile={activeProfile} item={item} onChange={refresh} />}
+                      />
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {liveRecs.length > 0 && (
+                <section className="mt-6 flex flex-col gap-3">
+                  <h3 className="text-sm font-semibold">Recommended for you</h3>
+                  <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                    {liveRecs.map((item) => (
+                      <li key={item.id}>
+                        <VideoCard
+                          item={item}
+                          onPlay={setPlaying}
+                          compact
+                          actions={<VideoActionsMenu profile={activeProfile} item={item} onChange={refresh} />}
+                        />
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+            </section>
+          )}
+        </div>
+      </div>
 
       <VideoPlayer item={playing} onOpenChange={(open) => !open && setPlaying(null)} />
     </div>
