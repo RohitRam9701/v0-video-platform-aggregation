@@ -46,7 +46,6 @@ import {
 } from "@/lib/country-platforms";
 import {
   categories,
-  getAllPlatforms,
   readableColor,
   type Platform,
   type PlatformCategory,
@@ -335,35 +334,27 @@ function PlatformDirectory({
   const scope = getCountry(country);
   const scopeEntries = platformsForScope(scope.code);
 
-  // Combine the country's scope entries with the full catalogue, de-duplicated
-  // by platform id, so every platform is listed with its access + key info.
-  const all = useMemo(() => {
-    const map = new Map<string, { platform: Platform; scopeEntry?: ScopePlatform }>();
-    for (const p of getAllPlatforms()) {
-      map.set(p.id, { platform: p });
-    }
-    // Country scope entries that aren't in the catalogue still appear.
-    for (const entry of scopeEntries) {
-      if (!entry.platform) {
-        const existing = [...map.values()].find((v) => v.platform.name === entry.name);
-        if (!existing) {
-          map.set(`scope-${entry.name}`, { platform: makeScopePlatform(entry), scopeEntry: entry });
-        }
-      }
-    }
-    return [...map.values()];
-  }, [scopeEntries]);
+  // Show ONLY the platforms for the selected scope (country or Global). Each
+  // entry is resolved to a full Platform when it exists in the catalogue, or
+  // synthesized for country platforms that are only listed by name.
+  const scopePlatforms = useMemo(
+    () =>
+      scopeEntries.map((entry) => {
+        if (entry.platform) return entry.platform;
+        return makeScopePlatform(entry, country);
+      }),
+    [scopeEntries, country],
+  );
 
-  const visible = all.filter((entry) => {
-    const p = entry.platform;
-    if (category !== "all" && !p.category.includes(category)) return false;
+  const visible = scopePlatforms.filter((platform) => {
+    if (category !== "all" && !platform.category.includes(category)) return false;
     return true;
   });
 
-  const apiCount = visible.filter((v) => v.platform.access === "api").length;
+  const apiCount = visible.filter((v) => v.access === "api").length;
   const needsKeyCount = visible.filter((v) => {
-    const provider = providerMap.get(v.platform.id);
-    return v.platform.access === "api" && provider && provider.requiredEnv.length > 0;
+    const provider = providerMap.get(v.id);
+    return v.access === "api" && provider && provider.requiredEnv.length > 0;
   }).length;
 
   return (
@@ -388,7 +379,7 @@ function PlatformDirectory({
         </p>
       )}
 
-      {/* Category filter */}
+      {/* Form filter — All / Long-form / Short-form / Live */}
       <div className="flex flex-wrap items-center gap-1.5">
         {categories.map((option) => (
           <Button
@@ -410,16 +401,16 @@ function PlatformDirectory({
           <Globe className="size-6 text-muted-foreground" aria-hidden="true" />
           <p className="text-sm font-medium text-foreground">No platforms for {scopeName}</p>
           <p className="text-xs text-muted-foreground">
-            Try a different country or category.
+            Try a different country or a different form filter.
           </p>
         </div>
       ) : (
         <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {visible.map((entry) => (
+          {visible.map((platform) => (
             <PlatformCard
-              key={entry.platform.id}
-              platform={entry.platform}
-              provider={providerMap.get(entry.platform.id)}
+              key={platform.id}
+              platform={platform}
+              provider={providerMap.get(platform.id)}
               apiConfig={apiConfig}
               onSelect={onSelect}
             />
@@ -430,17 +421,19 @@ function PlatformDirectory({
   );
 }
 
-function makeScopePlatform(entry: ScopePlatform): Platform {
+function makeScopePlatform(entry: ScopePlatform, countryCode: string): Platform {
+  const countryName = getCountry(countryCode).name;
   return {
     id: `scope-${entry.name}`,
     name: entry.name,
     url: entry.url,
     icon: entry.name.slice(0, 2).toUpperCase(),
     color: "#64748b",
-    country: getCountry(GLOBAL_CODE).name,
+    country: countryName,
     region: "global",
     category: ["long-form"],
-    description: entry.access === "api" ? "API-connected platform." : "Opens on its own website.",
+    description:
+      entry.access === "api" ? "API-connected platform." : "Opens on its own website.",
     access: entry.access === "api" ? "api" : "link",
     accessNote: entry.access === "api" ? "Browse in-app." : "Opens in a new tab.",
   };
