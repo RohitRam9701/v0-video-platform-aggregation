@@ -63,6 +63,8 @@ import {
 } from "@/lib/categories";
 import { GLOBAL_AI_PERSONA } from "@/lib/ai-customize";
 import { getActiveChannel } from "@/lib/profile-store";
+import { getActiveMode } from "@/lib/adult-mode";
+import { useTranslation } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import type { Platform } from "@/lib/platforms";
 import { ADULT_CATEGORIES, adultCategoryById } from "@/lib/adult-categories";
@@ -80,30 +82,31 @@ interface WorkspaceSidebarProps {
 /** Nav item definition for the rail. */
 interface NavItem {
   value: string;
-  label: string;
+  /** Translation key for the label. */
+  tKey: string;
   icon: typeof LayoutGrid;
   group: "nav" | "manage";
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { value: "browse", label: "Browse", icon: LayoutGrid, group: "nav" },
-  { value: "history", label: "History", icon: Clock, group: "nav" },
-  { value: "playlists", label: "Playlists", icon: ListVideo, group: "nav" },
-  { value: "watch-later", label: "Watch later", icon: Save, group: "nav" },
-  { value: "liked", label: "Liked videos", icon: Heart, group: "nav" },
-  { value: "my-videos", label: "Your videos", icon: Upload, group: "nav" },
-  { value: "clips", label: "Clips", icon: Clapperboard, group: "nav" },
-  { value: "platforms", label: "Platforms", icon: Tv, group: "nav" },
-  { value: "discover", label: "Discover", icon: Satellite, group: "nav" },
+  { value: "browse", tKey: "nav.browse", icon: LayoutGrid, group: "nav" },
+  { value: "history", tKey: "nav.history", icon: Clock, group: "nav" },
+  { value: "playlists", tKey: "nav.playlists", icon: ListVideo, group: "nav" },
+  { value: "watch-later", tKey: "nav.watchLater", icon: Save, group: "nav" },
+  { value: "liked", tKey: "nav.liked", icon: Heart, group: "nav" },
+  { value: "my-videos", tKey: "nav.myVideos", icon: Upload, group: "nav" },
+  { value: "clips", tKey: "nav.clips", icon: Clapperboard, group: "nav" },
+  { value: "platforms", tKey: "nav.platforms", icon: Tv, group: "nav" },
+  { value: "discover", tKey: "nav.discover", icon: Satellite, group: "nav" },
 ];
 
 const MANAGE_ITEMS: NavItem[] = [
-  { value: "manage:profiles", label: "Profiles & family", icon: Users, group: "manage" },
-  { value: "manage:library", label: "Library", icon: BookOpen, group: "manage" },
-  { value: "manage:sections", label: "Sections", icon: Bookmark, group: "manage" },
-  { value: "manage:ai", label: "AI customization", icon: Bot, group: "manage" },
-  { value: "manage:keys", label: "API keys", icon: KeyRound, group: "manage" },
-  { value: "manage:adult", label: "Adult Mode", icon: ShieldAlert, group: "manage" },
+  { value: "manage:profiles", tKey: "manage.profiles", icon: Users, group: "manage" },
+  { value: "manage:library", tKey: "manage.library", icon: BookOpen, group: "manage" },
+  { value: "manage:sections", tKey: "manage.sections", icon: Bookmark, group: "manage" },
+  { value: "manage:ai", tKey: "manage.ai", icon: Bot, group: "manage" },
+  { value: "manage:keys", tKey: "manage.keys", icon: KeyRound, group: "manage" },
+  { value: "manage:adult", tKey: "manage.adult", icon: ShieldAlert, group: "manage" },
 ];
 
 export function WorkspaceSidebar({
@@ -116,6 +119,7 @@ export function WorkspaceSidebar({
   onOpenClips,
 }: WorkspaceSidebarProps) {
   const { activeProfile, activeCategory, setActiveCategory, refresh } = useOmnvid();
+  const { t } = useTranslation(activeProfile.language);
   const [activeSub, setActiveSub] = useState<string | null>(null);
   const [subName, setSubName] = useState("");
   const [topicName, setTopicName] = useState("");
@@ -216,7 +220,7 @@ export function WorkspaceSidebar({
                 Your channel
               </span>
               <span className="truncate text-sm font-semibold text-foreground">
-                {getActiveChannel(activeProfile.id)?.name ?? activeProfile.name}
+                {getActiveChannel(activeProfile.id, "normal")?.name ?? activeProfile.name}
               </span>
             </div>
             <span className="ml-auto text-muted-foreground">
@@ -243,7 +247,7 @@ export function WorkspaceSidebar({
                   )}
                 >
                   <Icon className="size-4 shrink-0" aria-hidden="true" />
-                  <span className="truncate">{item.label}</span>
+                  <span className="truncate">{t(item.tKey)}</span>
                 </button>
               );
             })}
@@ -430,7 +434,7 @@ export function WorkspaceSidebar({
                   className="flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                 >
                   <Icon className="size-4 shrink-0" aria-hidden="true" />
-                  <span className="truncate">{item.label}</span>
+                  <span className="truncate">{t(item.tKey)}</span>
                 </button>
               );
             })}
@@ -463,6 +467,7 @@ function AdultNavRail({
   onOpenChannelName: () => void;
 }) {
   const { activeProfile, adultCategory, setAdultCategory } = useOmnvid();
+  const { t } = useTranslation(activeProfile.language);
   const active = adultCategoryById(adultCategory) ?? ADULT_CATEGORIES[0];
   const sites = filterSitesByCategory(validAdultSites(), adultCategory);
 
@@ -508,7 +513,7 @@ function AdultNavRail({
                 Your channel
               </span>
               <span className="truncate text-sm font-semibold text-foreground">
-                {getActiveChannel(activeProfile.id)?.name ?? activeProfile.name}
+                {getActiveChannel(activeProfile.id, "adult")?.name ?? activeProfile.name}
               </span>
             </div>
             <span className="ml-auto flex size-5 items-center justify-center rounded-md" style={{ backgroundColor: "#E11D4826", color: "#E11D48" }}>
@@ -535,7 +540,7 @@ function AdultNavRail({
                   )}
                 >
                   <Icon className="size-4 shrink-0" aria-hidden="true" />
-                  <span className="truncate">{item.label}</span>
+                  <span className="truncate">{t(item.tKey)}</span>
                 </button>
               );
             })}
@@ -622,7 +627,7 @@ function AdultNavRail({
                   className="flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                 >
                   <Icon className="size-4 shrink-0" aria-hidden="true" />
-                  <span className="truncate">{item.label}</span>
+                  <span className="truncate">{t(item.tKey)}</span>
                 </button>
               );
             })}

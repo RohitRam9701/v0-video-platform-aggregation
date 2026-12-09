@@ -32,9 +32,11 @@ import {
   unsaveVideo,
 } from "@/lib/library";
 import { platformById } from "@/lib/platforms";
+import { getActiveMode } from "@/lib/adult-mode";
 
 export function LibraryPanel() {
   const { activeProfile, refresh } = useOmnvid();
+  const mode = getActiveMode(activeProfile.id);
   const pid = activeProfile.id;
   const [syncTick, setSyncTick] = useState(0);
 
@@ -43,13 +45,13 @@ export function LibraryPanel() {
     refresh();
   };
 
-  const saved = listSaved(pid);
-  const collections = listCollections(pid);
-  const playlists = listPlaylists(pid);
-  const notes = listNotes(pid);
-  const bookmarks = listBookmarks(pid);
-  const history = listHistory(pid);
-  const searches = listSearchHistory(pid);
+  const saved = listSaved(pid, mode);
+  const collections = listCollections(pid, mode);
+  const playlists = listPlaylists(pid, mode);
+  const notes = listNotes(pid, mode);
+  const bookmarks = listBookmarks(pid, mode);
+  const history = listHistory(pid, mode);
+  const searches = listSearchHistory(pid, mode);
 
   return (
     <div className="flex h-full flex-col overflow-hidden">
@@ -96,13 +98,13 @@ export function LibraryPanel() {
               <CollectionsList pid={pid} collections={collections} onChange={sync} />
             </TabsContent>
             <TabsContent value="playlists" className="mt-0 p-4">
-              <PlaylistsList pid={pid} playlists={playlists} onChange={sync} />
+              <PlaylistsList pid={pid} mode={mode} playlists={playlists} onChange={sync} />
             </TabsContent>
             <TabsContent value="notes" className="mt-0 p-4">
-              <NotesList pid={pid} notes={notes} onChange={sync} />
+              <NotesList pid={pid} mode={mode} notes={notes} onChange={sync} />
             </TabsContent>
             <TabsContent value="bookmarks" className="mt-0 p-4">
-              <BookmarksList pid={pid} bookmarks={bookmarks} onChange={sync} />
+              <BookmarksList pid={pid} mode={mode} bookmarks={bookmarks} onChange={sync} />
             </TabsContent>
             <TabsContent value="history" className="mt-0 p-4">
               <HistoryList pid={pid} items={history} searches={searches} onChange={sync} />
@@ -213,10 +215,12 @@ function CollectionsList({
 
 function PlaylistsList({
   pid,
+  mode,
   playlists,
   onChange,
 }: {
   pid: string;
+  mode: ReturnType<typeof getActiveMode>;
   playlists: ReturnType<typeof listPlaylists>;
   onChange: () => void;
 }) {
@@ -235,7 +239,7 @@ function PlaylistsList({
               size="icon"
               className="size-7 text-destructive hover:text-destructive"
               onClick={() => {
-                deletePlaylist(pid, playlist.id);
+                deletePlaylist(pid, playlist.id, mode);
                 onChange();
               }}
               aria-label="Delete playlist"
@@ -251,10 +255,12 @@ function PlaylistsList({
 
 function NotesList({
   pid,
+  mode,
   notes,
   onChange,
 }: {
   pid: string;
+  mode: ReturnType<typeof getActiveMode>;
   notes: ReturnType<typeof listNotes>;
   onChange: () => void;
 }) {
@@ -272,7 +278,7 @@ function NotesList({
               size="icon"
               className="size-7 ml-auto text-destructive hover:text-destructive"
               onClick={() => {
-                deleteNote(pid, note.id);
+                deleteNote(pid, note.id, mode);
                 onChange();
               }}
               aria-label="Delete note"
@@ -289,10 +295,12 @@ function NotesList({
 
 function BookmarksList({
   pid,
+  mode,
   bookmarks,
   onChange,
 }: {
   pid: string;
+  mode: ReturnType<typeof getActiveMode>;
   bookmarks: ReturnType<typeof listBookmarks>;
   onChange: () => void;
 }) {
@@ -314,7 +322,7 @@ function BookmarksList({
             size="icon"
             className="size-7 text-destructive hover:text-destructive"
             onClick={() => {
-              deleteBookmark(pid, bookmark.id);
+              deleteBookmark(pid, bookmark.id, mode);
               onChange();
             }}
             aria-label="Remove bookmark"

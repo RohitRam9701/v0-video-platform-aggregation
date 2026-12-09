@@ -44,6 +44,7 @@ import {
   toggleSave,
 } from "@/lib/library";
 import type { Profile } from "@/lib/profile-store";
+import { getActiveMode } from "@/lib/adult-mode";
 
 interface VideoActionsMenuProps {
   profile: Profile;
@@ -61,17 +62,18 @@ export function VideoActionsMenu({ profile, item, onChange }: VideoActionsMenuPr
   const [error, setError] = useState("");
 
   const pid = profile.id;
-  const saved = isSaved(pid, item.id);
-  const liked = isLiked(pid, item.id);
+  const mode = getActiveMode(pid);
+  const saved = isSaved(pid, item.id, mode);
+  const liked = isLiked(pid, item.id, mode);
   const followed = isFollowed(pid, item.platformId);
 
   const handleSave = () => {
-    toggleSave(pid, item);
+    toggleSave(pid, item, mode);
     onChange?.();
   };
 
   const handleLike = () => {
-    toggleLike(pid, item);
+    toggleLike(pid, item, mode);
     onChange?.();
   };
 
@@ -86,8 +88,8 @@ export function VideoActionsMenu({ profile, item, onChange }: VideoActionsMenuPr
       setError("Enter a collection name.");
       return;
     }
-    const collection = createCollection(pid, name);
-    addToCollection(pid, collection.id, item.id);
+    const collection = createCollection(pid, name, mode);
+    addToCollection(pid, collection.id, item.id, mode);
     setCollectionName("");
     setCollectionDialog(false);
     onChange?.();
@@ -99,8 +101,8 @@ export function VideoActionsMenu({ profile, item, onChange }: VideoActionsMenuPr
       setError("Enter a playlist name.");
       return;
     }
-    const playlist = createPlaylist(pid, name);
-    addToPlaylist(pid, playlist.id, item.id);
+    const playlist = createPlaylist(pid, name, mode);
+    addToPlaylist(pid, playlist.id, item.id, mode);
     setPlaylistName("");
     setPlaylistDialog(false);
     onChange?.();
@@ -111,7 +113,7 @@ export function VideoActionsMenu({ profile, item, onChange }: VideoActionsMenuPr
       setError("Note content cannot be empty.");
       return;
     }
-    createNote(pid, item.id, item.title, noteContent.trim());
+    createNote(pid, item.id, item.title, noteContent.trim(), mode);
     setNoteContent("");
     setNoteDialog(false);
     onChange?.();
@@ -220,9 +222,9 @@ export function VideoActionsMenu({ profile, item, onChange }: VideoActionsMenuPr
             <DialogTitle>Add to playlist</DialogTitle>
             <DialogDescription>Choose an existing playlist or create a new one.</DialogDescription>
           </DialogHeader>
-          {listPlaylists(pid).length > 0 && (
+          {listPlaylists(pid, mode).length > 0 && (
             <div className="flex flex-col gap-1">
-              {listPlaylists(pid).map((playlist) => (
+              {listPlaylists(pid, mode).map((playlist) => (
                 <Button
                   key={playlist.id}
                   variant="outline"

@@ -9,6 +9,7 @@ import { VideoPlayer } from "@/components/video-player";
 import { useSearchFeed } from "@/hooks/use-feed";
 import { useAdultSearch } from "@/hooks/use-adult-feed";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
+import { getActiveMode } from "@/lib/adult-mode";
 import { recordSearch } from "@/lib/library";
 import { describeSourceGaps } from "@/components/source-chips";
 import type { MediaItem } from "@/lib/aggregator/types";
@@ -124,6 +125,7 @@ function Pagination({
 
 export function SearchView({ initialQuery = "", adult = false }: SearchViewProps) {
   const { country, activeProfile } = useOmnvid();
+  const mode = getActiveMode(activeProfile.id);
   // The search input lives in the top bar, which owns the query. Derive the
   // query straight from the prop so results always reflect what the user typed
   // (no stale internal state that could miss updates — the earlier glitch).
@@ -143,7 +145,7 @@ export function SearchView({ initialQuery = "", adult = false }: SearchViewProps
   // Record search history for the active profile.
   useEffect(() => {
     if (trimmed.length >= MIN_QUERY_LENGTH) {
-      recordSearch(activeProfile.id, trimmed);
+      recordSearch(activeProfile.id, trimmed, mode);
     }
   }, [trimmed, activeProfile.id]);
 
