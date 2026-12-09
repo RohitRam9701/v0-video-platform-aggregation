@@ -23,6 +23,7 @@ import {
   Play,
   Radio,
   Search,
+  Sparkles,
   ShieldCheck,
   ShieldX,
   TrendingUp,
@@ -49,18 +50,37 @@ import {
   type AdultSite,
 } from "@/lib/adult-sites";
 import { nativeVideosToMediaItems } from "@/lib/native-videos";
-import type { FeedFilter, MediaItem } from "@/lib/aggregator/types";
+import type { MediaItem } from "@/lib/aggregator/types";
 import { VideoCard } from "@/components/video-card";
 import { VideoPlayer } from "@/components/video-player";
 import { VideoActionsMenu } from "@/components/omnvid/video-actions-menu";
 import { cn } from "@/lib/utils";
 import { listFollowed, recommendations } from "@/lib/library";
 
-const SORT_OPTIONS: { value: FeedFilter; label: string; icon: LucideIcon }[] = [
+type SortOption = "trending" | "latest" | "popular" | "recommended";
+
+const SORT_OPTIONS: { value: SortOption; label: string; icon: LucideIcon }[] = [
   { value: "trending", label: "Top Picks", icon: TrendingUp },
   { value: "latest", label: "Latest", icon: Clock },
   { value: "popular", label: "Most Viewed", icon: Flame },
+  { value: "recommended", label: "Recommended", icon: Sparkles },
 ];
+
+function publishedTime(item: MediaItem): number {
+  return Date.parse(item.publishedAt ?? "") || 0;
+}
+
+function audience(item: MediaItem): number {
+  return item.views ?? item.likes ?? 0;
+}
+
+/** Re-sorts a list of videos by the chosen sort option. "trending" keeps the
+    feed's native (interleaved) order; "latest"/"popular" sort client-side. */
+function sortByOption(items: MediaItem[], sort: SortOption): MediaItem[] {
+  if (sort === "latest") return [...items].sort((a, b) => publishedTime(b) - publishedTime(a));
+  if (sort === "popular") return [...items].sort((a, b) => audience(b) - audience(a));
+  return items;
+}
 
 /** The three video types shown under the Adult Browse tab's navigation bar —
     same framework as the normal Browse tab. */
@@ -80,6 +100,7 @@ const LONG_SUB_FILTERS: { value: LongSubFilter; label: string }[] = [
 
 const PODCAST_KEYWORDS = ["podcast", "audio", "talk show", "interview show"];
 const COURSE_KEYWORDS = ["course", "tutorial", "lesson", "learn", "masterclass", "guide"];
+const REEL_KEYWORDS = ["reel", "reels"];
 
 function matchesKeywords(item: MediaItem, keywords: string[]): boolean {
   const haystack = `${item.title} ${item.creator} ${(item.tags ?? []).join(" ")}`.toLowerCase();
@@ -129,14 +150,14 @@ export function CategoryChips({
 
 export function AdultFeedTab() {
   const { activeProfile } = useOmnvid();
-  const [sort, setSort] = useState<FeedFilter>("trending");
+  const [sort, setSort] = useState<SortOption>("trending");
   const [category, setCategory] = useState("all");
   const [query, setQuery] = useState("");
   const [playing, setPlaying] = useState<MediaItem | null>(null);
   const [urlInput, setUrlInput] = useState("");
   const [urlError, setUrlError] = useState<string | null>(null);
 
-  const feed = useAdultFeed(sort, category);
+  const feed = useAdultFeed(sort === "recommended" ? "trending" : sort, category);
   const search = useAdultSearch(query);
 
   const searching = query.trim().length >= 2;
@@ -405,26 +426,27 @@ function SiteCard({ site, query }: { site: AdultSite; query: string }) {
 
 export function AdultWorkspaceTab() {
   const { activeProfile, adultCategory, setAdultCategory, refresh } = useOmnvid();
-  const [sort, setSort] = useState<FeedFilter>("trending");
+  const [sort, setSort] = useState<SortOption>("trending");
   const [videoType, setVideoType] = useState<"long" | "short" | "live">("long");
   const [longSub, setLongSub] = useState<LongSubFilter>("general");
+  const [shortTab, setShortTab] = useState<"my-clips" | "reels" | "shorts">("shorts");
   const [playing, setPlaying] = useState<MediaItem | null>(null);
   const [urlInput, setUrlInput] = useState("");
   const [urlError, setUrlError] = useState<string | null>(null);
 
   const activeCat = adultCategoryById(adultCategory) ?? ADULT_CATEGORIES[0];
 
-  // Per-type adult feeds. Long uses the sort filter; Short/Live use their
-  // own filters — mirroring the normal Browse tab.
-  const longFeed = useAdultFeed(sort, adultCategory);
+  // Per-type adult feeds. Long draws from the trending feed; Short/Live use
+  // their own content feeds — mirroring the normal Browse tab.
+  const longFeed = useAdultFeed("trending", adultCategory);
   const shortsFeed = useAdultFeed("shorts", adultCategory);
   const liveFeed = useAdultFeed("live", adultCategory);
 
-  // Merge Spectrum (adult-mode uploaded) videos into each feed so they appear
-  // as an independent provider alongside the adult sites.
+  // Merge Spectrum (adult-mode uploaded) videos into the long feed so they
+  // appear as an independent provider alongside the adult sites.
   const nativeItems = useMemo(
     () => nativeVideosToMediaItems(activeProfile.id, "adult"),
-    [activeProfile.id, longFeed.data?.fetchedAt, shortsFeed.data?.fetchedAt, liveFeed.data?.fetchedAt],
+    [activeProfile.id, longFeed.data?.fetchedAt],
   );
 
   const filterByCategory = (items: MediaItem[]) =>
@@ -434,39 +456,66 @@ export function AdultWorkspaceTab() {
           (adultSiteById(item.platformId)?.categories ?? []).includes(adultCategory),
         );
 
-  const longItems = useMemo(
+  const longRawItems = useMemo(
     () => filterByCategory([...nativeItems, ...(longFeed.data?.items ?? [])]),
     [nativeItems, longFeed.data, adultCategory],
   );
+  const shortRawItems = useMemo(
+    () => filterByCategory(shortsFeed.data?.items ?? []),
+    [shortsFeed.data, adultCategory],
+  );
+  const liveRawItems = useMemo(
+    () => filterByCategory(liveFeed.data?.items ?? []),
+    [liveFeed.data, adultCategory],
+  );
 
-  // Categorize the long-form feed: General (all), Podcast and Courses.
+  const followed = listFollowed(activeProfile.id);
+
+  // Recommendations for each video type, filtered to that type.
+  const longRecs = useMemo<MediaItem[]>(
+    () => recommendations(activeProfile.id, longRawItems, followed),
+    [longRawItems, followed, activeProfile.id],
+  );
+  const shortRecs = useMemo<MediaItem[]>(
+    () => recommendations(activeProfile.id, shortRawItems, followed).filter((i) => i.kind === "short"),
+    [shortRawItems, followed, activeProfile.id],
+  );
+  const liveRecs = useMemo<MediaItem[]>(
+    () => recommendations(activeProfile.id, liveRawItems, followed).filter((i) => i.isLive),
+    [liveRawItems, followed, activeProfile.id],
+  );
+
+  // The list shown for each video type: the recommendations when the
+  // "Recommended" sort is selected, otherwise the feed items re-sorted by the
+  // chosen sort — unified across Long, Short and Live.
+  const showRecs = sort === "recommended";
+  const longItems = useMemo(
+    () => (showRecs ? longRecs : sortByOption(longRawItems, sort)),
+    [showRecs, longRecs, longRawItems, sort],
+  );
+
+  // Categorize the long-form list by General / Podcast / Courses.
   const longFiltered = useMemo(() => {
     if (longSub === "general") return longItems;
     const keywords = longSub === "podcast" ? PODCAST_KEYWORDS : COURSE_KEYWORDS;
     return longItems.filter((item) => matchesKeywords(item, keywords));
   }, [longItems, longSub]);
-  const shortsItems = useMemo(
-    () => filterByCategory([...nativeItems, ...(shortsFeed.data?.items ?? [])]),
-    [nativeItems, shortsFeed.data, adultCategory],
-  );
+
+  // Short list for the active sub-tab: my-clips (uploads), reels, or shorts.
+  const shortItems = useMemo(() => {
+    if (showRecs) return shortRecs;
+    if (shortTab === "my-clips") return sortByOption(nativeItems, sort);
+    const reels = shortRawItems.filter((item) => matchesKeywords(item, REEL_KEYWORDS));
+    if (shortTab === "reels") return sortByOption(reels, sort);
+    return sortByOption(
+      shortRawItems.filter((item) => !matchesKeywords(item, REEL_KEYWORDS)),
+      sort,
+    );
+  }, [showRecs, shortRecs, shortTab, nativeItems, shortRawItems, sort]);
+
   const liveItems = useMemo(
-    () => filterByCategory([...nativeItems, ...(liveFeed.data?.items ?? [])]),
-    [nativeItems, liveFeed.data, adultCategory],
-  );
-
-  const followed = listFollowed(activeProfile.id);
-
-  const longRecs = useMemo<MediaItem[]>(
-    () => recommendations(activeProfile.id, longItems, followed),
-    [longItems, followed, activeProfile.id],
-  );
-  const shortRecs = useMemo<MediaItem[]>(
-    () => recommendations(activeProfile.id, shortsItems, followed).filter((i) => i.kind === "short"),
-    [shortsItems, followed, activeProfile.id],
-  );
-  const liveRecs = useMemo<MediaItem[]>(
-    () => recommendations(activeProfile.id, liveItems, followed).filter((i) => i.isLive),
-    [liveItems, followed, activeProfile.id],
+    () => (showRecs ? liveRecs : sortByOption(liveRawItems, sort)),
+    [showRecs, liveRecs, liveRawItems, sort],
   );
 
   const playFromUrl = () => {
@@ -639,40 +688,74 @@ export function AdultWorkspaceTab() {
                 )}
               </div>
 
-              {longRecs.length > 0 && (
-                <section className="mt-6 flex flex-col gap-3">
-                  <h3 className="text-sm font-semibold">Recommended for you</h3>
-                  <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                    {longRecs.map((item) => (
-                      <li key={item.id}>
-                        <VideoCard
-                          item={item}
-                          onPlay={setPlaying}
-                          compact
-                          actions={<VideoActionsMenu profile={activeProfile} item={item} onChange={refresh} />}
-                        />
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              )}
             </section>
           )}
 
           {/* ---------- Short videos ---------- */}
           {videoType === "short" && (
             <section className="flex flex-col gap-4">
-              <div className="flex items-center justify-between">
-                <h3 className="text-sm font-semibold">My clips · Shorts and Reels</h3>
-                <span className="text-xs text-muted-foreground">{shortsItems.length} shorts</span>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-sm font-semibold">Short videos</h3>
+                <span className="text-xs text-muted-foreground">{shortItems.length} clips</span>
               </div>
-              {shortsItems.length === 0 ? (
+
+              {/* Sub-tabs: My clips (your uploads) / Reels / Shorts */}
+              <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Short video category">
+                {([
+                  { value: "my-clips", label: "My clips" },
+                  { value: "reels", label: "Reels" },
+                  { value: "shorts", label: "Shorts" },
+                ] as const).map((tab) => {
+                  const active = shortTab === tab.value;
+                  return (
+                    <Button
+                      key={tab.value}
+                      type="button"
+                      size="sm"
+                      variant={active ? "default" : "outline"}
+                      className="gap-1.5"
+                      aria-pressed={active}
+                      onClick={() => setShortTab(tab.value)}
+                    >
+                      {tab.label}
+                    </Button>
+                  );
+                })}
+              </div>
+
+              {/* Sort bar — same Top Picks / Latest / Most Viewed / Recommended */}
+              <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Sort short videos">
+                {SORT_OPTIONS.map((option) => {
+                  const active = sort === option.value;
+                  const Icon = option.icon;
+                  return (
+                    <Button
+                      key={option.value}
+                      type="button"
+                      size="sm"
+                      variant={active ? "default" : "outline"}
+                      className="gap-1.5"
+                      aria-pressed={active}
+                      onClick={() => setSort(option.value)}
+                    >
+                      <Icon className="size-3.5" aria-hidden="true" />
+                      {option.label}
+                    </Button>
+                  );
+                })}
+              </div>
+
+              {shortItems.length === 0 ? (
                 <p className="py-10 text-center text-sm text-muted-foreground">
-                  No shorts available right now.
+                  {sort === "recommended"
+                    ? "No recommended shorts right now."
+                    : shortTab === "my-clips"
+                      ? "You haven't uploaded any clips yet."
+                      : "No shorts available right now."}
                 </p>
               ) : (
                 <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                  {shortsItems.map((item) => (
+                  {shortItems.map((item) => (
                     <li key={item.id}>
                       <VideoCard
                         item={item}
@@ -684,39 +767,47 @@ export function AdultWorkspaceTab() {
                   ))}
                 </ul>
               )}
-              {shortRecs.length > 0 && (
-                <section className="mt-6 flex flex-col gap-3">
-                  <h3 className="text-sm font-semibold">Recommended for you</h3>
-                  <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                    {shortRecs.map((item) => (
-                      <li key={item.id}>
-                        <VideoCard
-                          item={item}
-                          onPlay={setPlaying}
-                          compact
-                          actions={<VideoActionsMenu profile={activeProfile} item={item} onChange={refresh} />}
-                        />
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              )}
             </section>
           )}
 
           {/* ---------- Live videos ---------- */}
           {videoType === "live" && (
             <section className="flex flex-col gap-4">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="flex items-center gap-1.5 text-sm font-semibold">
                   <Radio className="size-4" />
                   Live videos
                 </h3>
                 <span className="text-xs text-muted-foreground">{liveItems.length} live now</span>
               </div>
+
+              {/* Sort bar — same Top Picks / Latest / Most Viewed / Recommended */}
+              <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Sort live videos">
+                {SORT_OPTIONS.map((option) => {
+                  const active = sort === option.value;
+                  const Icon = option.icon;
+                  return (
+                    <Button
+                      key={option.value}
+                      type="button"
+                      size="sm"
+                      variant={active ? "default" : "outline"}
+                      className="gap-1.5"
+                      aria-pressed={active}
+                      onClick={() => setSort(option.value)}
+                    >
+                      <Icon className="size-3.5" aria-hidden="true" />
+                      {option.label}
+                    </Button>
+                  );
+                })}
+              </div>
+
               {liveItems.length === 0 ? (
                 <p className="py-10 text-center text-sm text-muted-foreground">
-                  No live streams right now.
+                  {sort === "recommended"
+                    ? "No recommended live streams right now."
+                    : "No live streams right now."}
                 </p>
               ) : (
                 <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
@@ -731,23 +822,6 @@ export function AdultWorkspaceTab() {
                     </li>
                   ))}
                 </ul>
-              )}
-              {liveRecs.length > 0 && (
-                <section className="mt-6 flex flex-col gap-3">
-                  <h3 className="text-sm font-semibold">Recommended for you</h3>
-                  <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                    {liveRecs.map((item) => (
-                      <li key={item.id}>
-                        <VideoCard
-                          item={item}
-                          onPlay={setPlaying}
-                          compact
-                          actions={<VideoActionsMenu profile={activeProfile} item={item} onChange={refresh} />}
-                        />
-                      </li>
-                    ))}
-                  </ul>
-                </section>
               )}
             </section>
           )}

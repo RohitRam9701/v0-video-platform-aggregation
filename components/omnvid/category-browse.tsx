@@ -53,15 +53,33 @@ import { VideoActionsMenu } from "@/components/omnvid/video-actions-menu";
 import { AddVideoDialog } from "@/components/omnvid/add-video-dialog";
 import { CategoryNavigation } from "@/components/omnvid/category-navigation";
 import type { MediaItem } from "@/lib/aggregator/types";
-import type { FeedFilter } from "@/lib/aggregator/types";
 import { nativeVideosToMediaItems } from "@/lib/native-videos";
 import { getActiveMode } from "@/lib/adult-mode";
 
-const SORT_OPTIONS: { value: FeedFilter; label: string; icon: LucideIcon }[] = [
+type SortOption = "trending" | "latest" | "popular" | "recommended";
+
+const SORT_OPTIONS: { value: SortOption; label: string; icon: LucideIcon }[] = [
   { value: "trending", label: "Top Picks", icon: TrendingUp },
   { value: "latest", label: "Latest", icon: Clock },
   { value: "popular", label: "Most Viewed", icon: Flame },
+  { value: "recommended", label: "Recommended", icon: Sparkles },
 ];
+
+function publishedTime(item: MediaItem): number {
+  return Date.parse(item.publishedAt ?? "") || 0;
+}
+
+function audience(item: MediaItem): number {
+  return item.views ?? item.likes ?? 0;
+}
+
+/** Re-sorts a list of videos by the chosen sort option. "trending" keeps the
+    feed's native (interleaved) order; "latest"/"popular" sort client-side. */
+function sortByOption(items: MediaItem[], sort: SortOption): MediaItem[] {
+  if (sort === "latest") return [...items].sort((a, b) => publishedTime(b) - publishedTime(a));
+  if (sort === "popular") return [...items].sort((a, b) => audience(b) - audience(a));
+  return items;
+}
 
 /** The three video types shown under the Browse tab's own navigation bar. */
 const VIDEO_TYPES: { value: "long" | "short" | "live"; label: string; icon: LucideIcon }[] = [
@@ -81,6 +99,7 @@ const LONG_SUB_FILTERS: { value: LongSubFilter; label: string }[] = [
 /** Keyword sets used to categorize long-form videos into Podcast / Courses. */
 const PODCAST_KEYWORDS = ["podcast", "audio", "talk show", "interview show"];
 const COURSE_KEYWORDS = ["course", "tutorial", "lesson", "learn", "masterclass", "guide"];
+const REEL_KEYWORDS = ["reel", "reels"];
 
 function matchesKeywords(item: MediaItem, keywords: string[]): boolean {
   const haystack = `${item.title} ${item.creator} ${(item.tags ?? []).join(" ")}`.toLowerCase();
@@ -140,43 +159,45 @@ export function CategoryBrowseView({
   setGlobalPopular: (value: boolean) => void;
 }) {
   const { activeProfile, activeCategory, country, setCountry, refresh, setActiveCategory } = useOmnvid();
-  const [sort, setSort] = useState<FeedFilter>("trending");
+  const [sort, setSort] = useState<SortOption>("trending");
   const [videoType, setVideoType] = useState<"long" | "short" | "live">("long");
   const [longSub, setLongSub] = useState<LongSubFilter>("general");
+  const [shortTab, setShortTab] = useState<"my-clips" | "reels" | "shorts">("shorts");
   const [addOpen, setAddOpen] = useState(false);
   // Platforms shown inline before the "View all" expands the full list.
   const [platformsExpanded, setPlatformsExpanded] = useState(false);
   const PLATFORMS_COLLAPSED = 6;
 
   const category = activeCategory !== "all" ? resolveCategory(activeProfile.id, activeCategory) : undefined;
-  const { data, isLoading, error } = useFeed({ filter: sort, country });
 
-  // Merge this mode's uploaded videos (Prism in normal mode) into the feed so
-  // they appear as an independent provider alongside the aggregated platforms.
+  // Base feeds per content type. Long draws from the trending feed (all
+  // providers' trending items); Short and Live use their own content feeds.
+  const longFeed = useFeed({ filter: "trending", country });
+  const shortsFeed = useFeed({ filter: "shorts", country });
+  const liveFeed = useFeed({ filter: "live", country });
+  const isLoading = longFeed.isLoading;
+  const error = longFeed.error;
+
+  // Merge this mode's uploaded videos (Prism in normal mode) into the long
+  // feed so they appear as an independent provider alongside the platforms.
   const mode = getActiveMode(activeProfile.id);
   const nativeItems = useMemo(
     () => nativeVideosToMediaItems(activeProfile.id, mode),
-    [activeProfile.id, mode, data?.fetchedAt],
+    [activeProfile.id, mode, longFeed.data?.fetchedAt],
   );
-  const feedItems = useMemo(
-    () => [...nativeItems, ...(data?.items ?? [])],
-    [nativeItems, data?.items],
+  const followed = listFollowed(activeProfile.id);
+
+  // Raw long-form items (uploads + trending feed), filtered to long-form.
+  const longRawItems = useMemo(
+    () =>
+      [...nativeItems, ...(longFeed.data?.items ?? [])].filter(
+        (item) => !item.isLive && item.kind !== "short",
+      ),
+    [nativeItems, longFeed.data],
   );
 
-  // Categorize the long-form feed: General (all), Podcast and Courses.
-  const longFiltered = useMemo(() => {
-    if (longSub === "general") return feedItems;
-    const keywords = longSub === "podcast" ? PODCAST_KEYWORDS : COURSE_KEYWORDS;
-    return feedItems.filter((item) => matchesKeywords(item, keywords));
-  }, [feedItems, longSub]);
-
-  // Short-form and live feeds for the Short / Live views + their recommendations.
-  const shortsFeed = useFeed({ filter: "shorts", country });
-  const liveFeed = useFeed({ filter: "live", country });
-  const [shortPlayer, setShortPlayer] = useState<MediaItem | null>(null);
-  const [livePlayer, setLivePlayer] = useState<MediaItem | null>(null);
-
-  const shortsItems = useMemo(() => {
+  // Raw short-form items (shorts feed + short-kind items from the trending feed).
+  const shortRawItems = useMemo(() => {
     const seen = new Set<string>();
     const list: MediaItem[] = [];
     const push = (item?: MediaItem) => {
@@ -186,41 +207,77 @@ export function CategoryBrowseView({
       }
     };
     (shortsFeed.data?.items ?? []).forEach(push);
-    (data?.items ?? [])
+    (longFeed.data?.items ?? [])
       .filter((item) => item.kind === "short")
       .forEach(push);
     return list;
-  }, [shortsFeed.data, data?.items]);
+  }, [shortsFeed.data, longFeed.data]);
 
-  const liveItems = useMemo(
+  // Raw live items.
+  const liveRawItems = useMemo(
     () => liveFeed.data?.items ?? [],
     [liveFeed.data],
   );
 
-  const followed = listFollowed(activeProfile.id);
-
   // Recommendations for each video type, filtered to that type.
   const longRecs = useMemo<MediaItem[]>(
     () =>
-      recommendations(activeProfile.id, data?.items ?? [], followed).filter(
+      recommendations(activeProfile.id, longFeed.data?.items ?? [], followed).filter(
         (item) => !item.isLive && item.kind !== "short",
       ),
-    [data?.items, followed, activeProfile.id],
+    [longFeed.data?.items, followed, activeProfile.id],
   );
   const shortRecs = useMemo<MediaItem[]>(
     () =>
-      recommendations(activeProfile.id, shortsItems, followed).filter(
+      recommendations(activeProfile.id, shortRawItems, followed).filter(
         (item) => item.kind === "short",
       ),
-    [shortsItems, followed, activeProfile.id],
+    [shortRawItems, followed, activeProfile.id],
   );
   const liveRecs = useMemo<MediaItem[]>(
     () =>
-      recommendations(activeProfile.id, liveItems, followed).filter(
+      recommendations(activeProfile.id, liveRawItems, followed).filter(
         (item) => item.isLive,
       ),
-    [liveItems, followed, activeProfile.id],
+    [liveRawItems, followed, activeProfile.id],
   );
+
+  // The list shown for each video type: the recommendations when the
+  // "Recommended" sort is selected, otherwise the feed items re-sorted by the
+  // chosen sort. This unifies Top Picks / Latest / Most Viewed / Recommended
+  // across Long, Short and Live.
+  const showRecs = sort === "recommended";
+  const longItems = useMemo(
+    () => (showRecs ? longRecs : sortByOption(longRawItems, sort)),
+    [showRecs, longRecs, longRawItems, sort],
+  );
+
+  // Categorize the long-form list by General / Podcast / Courses.
+  const longFiltered = useMemo(() => {
+    if (longSub === "general") return longItems;
+    const keywords = longSub === "podcast" ? PODCAST_KEYWORDS : COURSE_KEYWORDS;
+    return longItems.filter((item) => matchesKeywords(item, keywords));
+  }, [longItems, longSub]);
+
+  // Short list for the active sub-tab: my-clips (uploads), reels, or shorts.
+  const shortItems = useMemo(() => {
+    if (showRecs) return shortRecs;
+    if (shortTab === "my-clips") return sortByOption(nativeItems, sort);
+    const reels = shortRawItems.filter((item) => matchesKeywords(item, REEL_KEYWORDS));
+    if (shortTab === "reels") return sortByOption(reels, sort);
+    return sortByOption(
+      shortRawItems.filter((item) => !matchesKeywords(item, REEL_KEYWORDS)),
+      sort,
+    );
+  }, [showRecs, shortRecs, shortTab, nativeItems, shortRawItems, sort]);
+
+  const liveItems = useMemo(
+    () => (showRecs ? liveRecs : sortByOption(liveRawItems, sort)),
+    [showRecs, liveRecs, liveRawItems, sort],
+  );
+
+  const [shortPlayer, setShortPlayer] = useState<MediaItem | null>(null);
+  const [livePlayer, setLivePlayer] = useState<MediaItem | null>(null);
 
   // The platforms the Browse feed draws from: the selected country's platforms,
   // plus the globally popular platforms when the toggle is on.
@@ -428,7 +485,7 @@ export function CategoryBrowseView({
                 )}
                 <FeedGrid
                   countryCode={country}
-                  filter={sort}
+                  filter={sort === "recommended" ? "trending" : sort}
                   items={longFiltered}
                   actions={(item) => (
                     <VideoActionsMenu profile={activeProfile} item={item} onChange={() => {}} />
@@ -446,38 +503,81 @@ export function CategoryBrowseView({
                   onAction={() => {}}
                 />
               )}
-
-              {longRecs.length > 0 && (
-                <section className="mt-6 flex flex-col gap-3">
-                  <h3 className="text-sm font-semibold">Recommended for you</h3>
-                  <StaticFeedGrid
-                    items={longRecs}
-                    actions={(item) => (
-                      <VideoActionsMenu profile={activeProfile} item={item} onChange={() => {}} />
-                    )}
-                  />
-                </section>
-              )}
             </section>
           )}
 
           {/* ---------- Short videos ---------- */}
           {videoType === "short" && (
             <section className="flex flex-col gap-4">
-              <div className="flex items-center justify-between">
-                <h3 className="text-sm font-semibold">My clips · Shorts and Reels</h3>
-                <span className="text-xs text-muted-foreground">{shortsItems.length} shorts</span>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-sm font-semibold">Short videos</h3>
+                <span className="text-xs text-muted-foreground">{shortItems.length} clips</span>
               </div>
-              {shortsItems.length === 0 ? (
+
+              {/* Sub-tabs: My clips (your uploads) / Reels / Shorts */}
+              <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Short video category">
+                {([
+                  { value: "my-clips", label: "My clips" },
+                  { value: "reels", label: "Reels" },
+                  { value: "shorts", label: "Shorts" },
+                ] as const).map((tab) => {
+                  const active = shortTab === tab.value;
+                  return (
+                    <Button
+                      key={tab.value}
+                      type="button"
+                      size="sm"
+                      variant={active ? "default" : "outline"}
+                      className="gap-1.5"
+                      aria-pressed={active}
+                      onClick={() => setShortTab(tab.value)}
+                    >
+                      {tab.label}
+                    </Button>
+                  );
+                })}
+              </div>
+
+              {/* Sort bar — same Top Picks / Latest / Most Viewed / Recommended as the other types */}
+              <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Sort short videos">
+                {SORT_OPTIONS.map((option) => {
+                  const active = sort === option.value;
+                  return (
+                    <Button
+                      key={option.value}
+                      type="button"
+                      size="sm"
+                      variant={active ? "default" : "outline"}
+                      className="gap-1.5"
+                      aria-pressed={active}
+                      onClick={() => setSort(option.value)}
+                    >
+                      <option.icon className="size-3.5" aria-hidden="true" />
+                      {option.label}
+                    </Button>
+                  );
+                })}
+              </div>
+
+              {shortItems.length === 0 ? (
                 <p className="py-10 text-center text-sm text-muted-foreground">
-                  No shorts available right now.
+                  {sort === "recommended"
+                    ? "No recommended shorts right now."
+                    : shortTab === "my-clips"
+                      ? "You haven't uploaded any clips yet. Use Add to upload one."
+                      : "No shorts available right now."}
                 </p>
               ) : (
                 <ScrollArea className="w-full">
                   <ul className="flex gap-3">
-                    {shortsItems.map((item) => (
+                    {shortItems.map((item) => (
                       <li key={item.id} className="w-44 shrink-0">
-                        <VideoCard item={item} onPlay={setShortPlayer} compact />
+                        <VideoCard
+                          item={item}
+                          onPlay={setShortPlayer}
+                          compact
+                          actions={<VideoActionsMenu profile={activeProfile} item={item} onChange={() => {}} />}
+                        />
                       </li>
                     ))}
                   </ul>
@@ -485,57 +585,62 @@ export function CategoryBrowseView({
                 </ScrollArea>
               )}
               <VideoPlayer item={shortPlayer} onOpenChange={(open) => !open && setShortPlayer(null)} />
-
-              {shortRecs.length > 0 && (
-                <section className="mt-6 flex flex-col gap-3">
-                  <h3 className="text-sm font-semibold">Recommended for you</h3>
-                  <StaticFeedGrid
-                    items={shortRecs}
-                    actions={(item) => (
-                      <VideoActionsMenu profile={activeProfile} item={item} onChange={() => {}} />
-                    )}
-                  />
-                </section>
-              )}
             </section>
           )}
 
           {/* ---------- Live videos ---------- */}
           {videoType === "live" && (
             <section className="flex flex-col gap-4">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="flex items-center gap-1.5 text-sm font-semibold">
                   <Radio className="size-4" />
                   Live videos
                 </h3>
                 <span className="text-xs text-muted-foreground">{liveItems.length} live now</span>
               </div>
+
+              {/* Sort bar — same Top Picks / Latest / Most Viewed / Recommended as the other types */}
+              <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Sort live videos">
+                {SORT_OPTIONS.map((option) => {
+                  const active = sort === option.value;
+                  return (
+                    <Button
+                      key={option.value}
+                      type="button"
+                      size="sm"
+                      variant={active ? "default" : "outline"}
+                      className="gap-1.5"
+                      aria-pressed={active}
+                      onClick={() => setSort(option.value)}
+                    >
+                      <option.icon className="size-3.5" aria-hidden="true" />
+                      {option.label}
+                    </Button>
+                  );
+                })}
+              </div>
+
               {liveItems.length === 0 ? (
                 <p className="py-10 text-center text-sm text-muted-foreground">
-                  No live streams right now.
+                  {sort === "recommended"
+                    ? "No recommended live streams right now."
+                    : "No live streams right now."}
                 </p>
               ) : (
                 <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                   {liveItems.map((item) => (
                     <li key={item.id}>
-                      <VideoCard item={item} onPlay={setLivePlayer} compact />
+                      <VideoCard
+                        item={item}
+                        onPlay={setLivePlayer}
+                        compact
+                        actions={<VideoActionsMenu profile={activeProfile} item={item} onChange={() => {}} />}
+                      />
                     </li>
                   ))}
                 </ul>
               )}
               <VideoPlayer item={livePlayer} onOpenChange={(open) => !open && setLivePlayer(null)} />
-
-              {liveRecs.length > 0 && (
-                <section className="mt-6 flex flex-col gap-3">
-                  <h3 className="text-sm font-semibold">Recommended for you</h3>
-                  <StaticFeedGrid
-                    items={liveRecs}
-                    actions={(item) => (
-                      <VideoActionsMenu profile={activeProfile} item={item} onChange={() => {}} />
-                    )}
-                  />
-                </section>
-              )}
             </section>
           )}
         </div>
