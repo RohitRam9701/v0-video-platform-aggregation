@@ -144,6 +144,9 @@ export function CategoryBrowseView({
   const [videoType, setVideoType] = useState<"long" | "short" | "live">("long");
   const [longSub, setLongSub] = useState<LongSubFilter>("general");
   const [addOpen, setAddOpen] = useState(false);
+  // Platforms shown inline before the "View all" expands the full list.
+  const [platformsExpanded, setPlatformsExpanded] = useState(false);
+  const PLATFORMS_COLLAPSED = 6;
 
   const category = activeCategory !== "all" ? resolveCategory(activeProfile.id, activeCategory) : undefined;
   const { data, isLoading, error } = useFeed({ filter: sort, country });
@@ -257,61 +260,27 @@ export function CategoryBrowseView({
 
         {/* Main content */}
         <div className="mx-auto w-full max-w-6xl p-4 lg:p-6">
-          {/* Compact context header — browse sources + selected platforms. The
-              category identity and its subcategories/terms now live in the
-              left sidebar, so this header stays thin and the feed gets more
-              room. */}
-          <div className="mb-4 flex flex-col gap-2 rounded-lg border border-border bg-card/40 p-3">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex min-w-0 items-center gap-2">
-                {category ? (
-                  <>
-                    <span
-                      className="size-2.5 shrink-0 rounded-full"
-                      style={{ backgroundColor: category.color }}
-                      aria-hidden="true"
-                    />
-                    <h2 className="truncate text-sm font-bold text-foreground">
-                      {category.name}
-                    </h2>
-                  </>
-                ) : (
-                  <h2 className="text-sm font-bold text-foreground">
-                    Browse all videos
-                  </h2>
-                )}
-              </div>
-              <div className="flex shrink-0 items-center gap-1.5">
-                <Button variant="outline" size="sm" onClick={onOpenAi} className="h-8">
-                  <Sparkles className="size-3.5" />
-                  AI
-                </Button>
-                <Button size="sm" onClick={() => setAddOpen(true)} className="h-8">
-                  <Plus className="size-3.5" />
-                  Add
-                </Button>
-              </div>
-            </div>
-
-            {/* Browse sources control — country + globally popular toggle. */}
-            <div className="flex flex-wrap items-center gap-2">
-              <label className="flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
-                <Globe className="size-3.5" aria-hidden="true" />
-                Country
-                <select
-                  aria-label="Browse country"
-                  value={country}
-                  onChange={(event) => setCountry(event.target.value)}
-                  className="h-7 rounded-md border border-border bg-background px-2 text-xs font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  <option value={GLOBAL_CODE}>Global</option>
-                  {COUNTRIES.map((c) => (
-                    <option key={c.code} value={c.code}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
+          {/* Compact browse controls — country + selected platforms in one
+              tight bar. Category detail lives in the left sidebar, so this
+              stays compact and uses every available space. */}
+          <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-border bg-card/40 p-2.5">
+            {/* Country + globally popular toggle */}
+            <div className="flex flex-wrap items-center gap-1.5">
+              <Globe className="size-3.5 text-muted-foreground" aria-hidden="true" />
+              <span className="text-[11px] font-medium text-muted-foreground">Country</span>
+              <select
+                aria-label="Browse country"
+                value={country}
+                onChange={(event) => setCountry(event.target.value)}
+                className="h-7 rounded-md border border-border bg-background px-2 text-xs font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <option value={GLOBAL_CODE}>Global</option>
+                {COUNTRIES.map((c) => (
+                  <option key={c.code} value={c.code}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
               <label className="flex cursor-pointer items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
                 <input
                   type="checkbox"
@@ -327,29 +296,49 @@ export function CategoryBrowseView({
               </span>
             </div>
 
-            {/* Platforms selected — the platforms the Browse feed draws from. */}
+            {/* Platforms selected — collapses to a few chips with a View all
+                expander so long platform lists don't bloat the panel. */}
             {selectedPlatforms.length > 0 && (
-              <div className="flex items-center gap-1.5">
+              <div className="flex flex-1 flex-wrap items-center gap-1">
                 <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                  Platforms selected
+                  Platforms selected · {selectedPlatforms.length}
                 </span>
-                <div className="flex flex-1 flex-wrap gap-1">
-                  {selectedPlatforms.map((platform) => (
-                    <button
-                      key={platform.id}
-                      type="button"
-                      onClick={() => onOpenPlatform(platform)}
-                      className="flex items-center gap-1.5 rounded-md border border-border bg-background px-2 py-0.5 text-xs hover:bg-accent"
-                    >
-                      <span
-                        className="size-1.5 rounded-full"
-                        style={{ backgroundColor: platform.color }}
-                        aria-hidden="true"
-                      />
-                      {platform.name}
-                    </button>
-                  ))}
-                </div>
+                {(platformsExpanded
+                  ? selectedPlatforms
+                  : selectedPlatforms.slice(0, PLATFORMS_COLLAPSED)
+                ).map((platform) => (
+                  <button
+                    key={platform.id}
+                    type="button"
+                    onClick={() => onOpenPlatform(platform)}
+                    className="flex items-center gap-1.5 rounded-md border border-border bg-background px-2 py-0.5 text-xs hover:bg-accent"
+                  >
+                    <span
+                      className="size-1.5 rounded-full"
+                      style={{ backgroundColor: platform.color }}
+                      aria-hidden="true"
+                    />
+                    {platform.name}
+                  </button>
+                ))}
+                {!platformsExpanded && selectedPlatforms.length > PLATFORMS_COLLAPSED && (
+                  <button
+                    type="button"
+                    onClick={() => setPlatformsExpanded(true)}
+                    className="rounded-md border border-dashed px-2 py-0.5 text-xs font-medium text-primary hover:bg-accent"
+                  >
+                    View all ({selectedPlatforms.length - PLATFORMS_COLLAPSED} more)
+                  </button>
+                )}
+                {platformsExpanded && (
+                  <button
+                    type="button"
+                    onClick={() => setPlatformsExpanded(false)}
+                    className="rounded-md border border-dashed px-2 py-0.5 text-xs font-medium text-muted-foreground hover:bg-accent"
+                  >
+                    Show less
+                  </button>
+                )}
               </div>
             )}
           </div>
