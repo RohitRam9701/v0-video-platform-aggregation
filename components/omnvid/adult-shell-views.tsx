@@ -70,6 +70,22 @@ const VIDEO_TYPES: { value: "long" | "short" | "live"; label: string; icon: Luci
   { value: "live", label: "Live videos", icon: Radio },
 ];
 
+/** Categorization under Long videos: General, Podcast and Courses (same as normal mode). */
+type LongSubFilter = "general" | "podcast" | "courses";
+const LONG_SUB_FILTERS: { value: LongSubFilter; label: string }[] = [
+  { value: "general", label: "General" },
+  { value: "podcast", label: "Podcast" },
+  { value: "courses", label: "Courses" },
+];
+
+const PODCAST_KEYWORDS = ["podcast", "audio", "talk show", "interview show"];
+const COURSE_KEYWORDS = ["course", "tutorial", "lesson", "learn", "masterclass", "guide"];
+
+function matchesKeywords(item: MediaItem, keywords: string[]): boolean {
+  const haystack = `${item.title} ${item.creator} ${(item.tags ?? []).join(" ")}`.toLowerCase();
+  return keywords.some((kw) => haystack.includes(kw));
+}
+
 /* --------------------------- shared small components --------------------------- */
 
 export function CategoryChips({
@@ -391,6 +407,7 @@ export function AdultWorkspaceTab() {
   const { activeProfile, adultCategory, setAdultCategory, refresh } = useOmnvid();
   const [sort, setSort] = useState<FeedFilter>("trending");
   const [videoType, setVideoType] = useState<"long" | "short" | "live">("long");
+  const [longSub, setLongSub] = useState<LongSubFilter>("general");
   const [playing, setPlaying] = useState<MediaItem | null>(null);
   const [urlInput, setUrlInput] = useState("");
   const [urlError, setUrlError] = useState<string | null>(null);
@@ -421,6 +438,13 @@ export function AdultWorkspaceTab() {
     () => filterByCategory([...nativeItems, ...(longFeed.data?.items ?? [])]),
     [nativeItems, longFeed.data, adultCategory],
   );
+
+  // Categorize the long-form feed: General (all), Podcast and Courses.
+  const longFiltered = useMemo(() => {
+    if (longSub === "general") return longItems;
+    const keywords = longSub === "podcast" ? PODCAST_KEYWORDS : COURSE_KEYWORDS;
+    return longItems.filter((item) => matchesKeywords(item, keywords));
+  }, [longItems, longSub]);
   const shortsItems = useMemo(
     () => filterByCategory([...nativeItems, ...(shortsFeed.data?.items ?? [])]),
     [nativeItems, shortsFeed.data, adultCategory],
@@ -539,6 +563,25 @@ export function AdultWorkspaceTab() {
           {/* ---------- Long videos ---------- */}
           {videoType === "long" && (
             <section className="flex flex-col gap-4">
+              {/* Categorization under Long videos: General / Podcast / Courses */}
+              <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Long video category">
+                {LONG_SUB_FILTERS.map((sub) => {
+                  const active = longSub === sub.value;
+                  return (
+                    <Button
+                      key={sub.value}
+                      type="button"
+                      size="sm"
+                      variant={active ? "default" : "outline"}
+                      className="gap-1.5"
+                      aria-pressed={active}
+                      onClick={() => setLongSub(sub.value)}
+                    >
+                      {sub.label}
+                    </Button>
+                  );
+                })}
+              </div>
               <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Sort videos">
                 {SORT_OPTIONS.map((option) => {
                   const active = sort === option.value;
@@ -562,7 +605,9 @@ export function AdultWorkspaceTab() {
 
               <div className="flex flex-col gap-3">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-semibold">Adult feed · {activeCat.label}</h3>
+                  <h3 className="text-sm font-semibold">
+                    Adult feed · {LONG_SUB_FILTERS.find((s) => s.value === longSub)?.label} · {activeCat.label}
+                  </h3>
                   {longFeed.isLoading && <span className="text-xs text-muted-foreground">Loading…</span>}
                 </div>
                 {longFeed.error && (
@@ -580,7 +625,7 @@ export function AdultWorkspaceTab() {
                   </div>
                 ) : (
                   <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                    {longItems.map((item) => (
+                    {longFiltered.map((item) => (
                       <li key={item.id}>
                         <VideoCard
                           item={item}
@@ -618,7 +663,7 @@ export function AdultWorkspaceTab() {
           {videoType === "short" && (
             <section className="flex flex-col gap-4">
               <div className="flex items-center justify-between">
-                <h3 className="text-sm font-semibold">Short videos · Shorts and Reels</h3>
+                <h3 className="text-sm font-semibold">My clips · Shorts and Reels</h3>
                 <span className="text-xs text-muted-foreground">{shortsItems.length} shorts</span>
               </div>
               {shortsItems.length === 0 ? (

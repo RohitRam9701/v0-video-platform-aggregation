@@ -70,6 +70,23 @@ const VIDEO_TYPES: { value: "long" | "short" | "live"; label: string; icon: Luci
   { value: "live", label: "Live videos", icon: Radio },
 ];
 
+/** Categorization under Long videos: General, Podcast and Courses. */
+type LongSubFilter = "general" | "podcast" | "courses";
+const LONG_SUB_FILTERS: { value: LongSubFilter; label: string }[] = [
+  { value: "general", label: "General" },
+  { value: "podcast", label: "Podcast" },
+  { value: "courses", label: "Courses" },
+];
+
+/** Keyword sets used to categorize long-form videos into Podcast / Courses. */
+const PODCAST_KEYWORDS = ["podcast", "audio", "talk show", "interview show"];
+const COURSE_KEYWORDS = ["course", "tutorial", "lesson", "learn", "masterclass", "guide"];
+
+function matchesKeywords(item: MediaItem, keywords: string[]): boolean {
+  const haystack = `${item.title} ${item.creator} ${(item.tags ?? []).join(" ")}`.toLowerCase();
+  return keywords.some((kw) => haystack.includes(kw));
+}
+
 /** Globally popular videos — fetched only when mounted (the user enables the
     "Globally popular" toggle with a specific country selected). Draws from the
     Global scope's API platforms. */
@@ -125,6 +142,7 @@ export function CategoryBrowseView({
   const { activeProfile, activeCategory, country, setCountry, refresh, setActiveCategory } = useOmnvid();
   const [sort, setSort] = useState<FeedFilter>("trending");
   const [videoType, setVideoType] = useState<"long" | "short" | "live">("long");
+  const [longSub, setLongSub] = useState<LongSubFilter>("general");
   const [addOpen, setAddOpen] = useState(false);
 
   const category = activeCategory !== "all" ? resolveCategory(activeProfile.id, activeCategory) : undefined;
@@ -141,6 +159,13 @@ export function CategoryBrowseView({
     () => [...nativeItems, ...(data?.items ?? [])],
     [nativeItems, data?.items],
   );
+
+  // Categorize the long-form feed: General (all), Podcast and Courses.
+  const longFiltered = useMemo(() => {
+    if (longSub === "general") return feedItems;
+    const keywords = longSub === "podcast" ? PODCAST_KEYWORDS : COURSE_KEYWORDS;
+    return feedItems.filter((item) => matchesKeywords(item, keywords));
+  }, [feedItems, longSub]);
 
   // Short-form and live feeds for the Short / Live views + their recommendations.
   const shortsFeed = useFeed({ filter: "shorts", country });
@@ -361,6 +386,25 @@ export function CategoryBrowseView({
           {/* ---------- Long videos ---------- */}
           {videoType === "long" && (
             <section className="flex flex-col gap-4">
+              {/* Categorization under Long videos: General / Podcast / Courses */}
+              <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Long video category">
+                {LONG_SUB_FILTERS.map((sub) => {
+                  const active = longSub === sub.value;
+                  return (
+                    <Button
+                      key={sub.value}
+                      type="button"
+                      size="sm"
+                      variant={active ? "default" : "outline"}
+                      className="gap-1.5"
+                      aria-pressed={active}
+                      onClick={() => setLongSub(sub.value)}
+                    >
+                      {sub.label}
+                    </Button>
+                  );
+                })}
+              </div>
               <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Sort videos">
                 {SORT_OPTIONS.map((option) => {
                   const active = sort === option.value;
@@ -384,7 +428,7 @@ export function CategoryBrowseView({
               <div className="flex flex-col gap-3">
                 <div className="flex items-center justify-between">
                   <h3 className="text-sm font-semibold">
-                    Long videos · {category ? category.name : "All subjects"}
+                    Long videos · {LONG_SUB_FILTERS.find((s) => s.value === longSub)?.label} · {category ? category.name : "All subjects"}
                   </h3>
                   {isLoading && <span className="text-xs text-muted-foreground">Loading…</span>}
                 </div>
@@ -396,7 +440,7 @@ export function CategoryBrowseView({
                 <FeedGrid
                   countryCode={country}
                   filter={sort}
-                  items={feedItems}
+                  items={longFiltered}
                   actions={(item) => (
                     <VideoActionsMenu profile={activeProfile} item={item} onChange={() => {}} />
                   )}
@@ -432,7 +476,7 @@ export function CategoryBrowseView({
           {videoType === "short" && (
             <section className="flex flex-col gap-4">
               <div className="flex items-center justify-between">
-                <h3 className="text-sm font-semibold">Short videos · Shorts and Reels</h3>
+                <h3 className="text-sm font-semibold">My clips · Shorts and Reels</h3>
                 <span className="text-xs text-muted-foreground">{shortsItems.length} shorts</span>
               </div>
               {shortsItems.length === 0 ? (

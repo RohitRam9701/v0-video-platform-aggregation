@@ -5,6 +5,7 @@ import {
   Bookmark,
   BookOpen,
   Check,
+  Heart,
   ListVideo,
   PencilLine,
   Plus,
@@ -34,10 +35,12 @@ import {
   createPlaylist,
   createNote,
   isSaved,
+  isLiked,
   isFollowed,
   listCollections,
   listPlaylists,
   toggleFollowPlatform,
+  toggleLike,
   toggleSave,
 } from "@/lib/library";
 import type { Profile } from "@/lib/profile-store";
@@ -59,10 +62,16 @@ export function VideoActionsMenu({ profile, item, onChange }: VideoActionsMenuPr
 
   const pid = profile.id;
   const saved = isSaved(pid, item.id);
+  const liked = isLiked(pid, item.id);
   const followed = isFollowed(pid, item.platformId);
 
   const handleSave = () => {
     toggleSave(pid, item);
+    onChange?.();
+  };
+
+  const handleLike = () => {
+    toggleLike(pid, item);
     onChange?.();
   };
 
@@ -126,6 +135,11 @@ export function VideoActionsMenu({ profile, item, onChange }: VideoActionsMenuPr
             <Save className="size-4" />
             {saved ? "Remove from library" : "Save to library"}
             {saved && <Check className="ml-auto size-3.5 text-primary" />}
+          </DropdownMenuItem>
+          <DropdownMenuItem onClick={handleLike}>
+            <Heart className="size-4" />
+            {liked ? "Remove from liked" : "Like video"}
+            {liked && <Check className="ml-auto size-3.5 text-primary" />}
           </DropdownMenuItem>
           <DropdownMenuItem onClick={handleFollow}>
             <BookOpen className="size-4" />

@@ -59,6 +59,8 @@ export interface Profile {
   api: ProfileApiConfig;
   /** Per-profile preferences. */
   language: string;
+  /** The channel name shown for this profile (Your channel). Defaults to the profile name. */
+  channelName: string;
   createdAt: string;
 }
 
@@ -133,6 +135,7 @@ function load(): Account {
       if (!profile.api.keys) profile.api.keys = {};
       if (!profile.api.enabledProviders) profile.api.enabledProviders = [];
       if (!profile.sections) profile.sections = emptySections();
+      if (!profile.channelName) profile.channelName = profile.name;
       Object.assign(profile, migrateProfile(profile));
       // Object.assign does not delete absent keys, so explicitly drop the
       // legacy workspaces field after migration.
@@ -159,6 +162,7 @@ function seedAccount(): Account {
     sections: emptySections(),
     api: defaultApiConfig(),
     language: "en",
+    channelName: "Account Owner",
     createdAt: new Date().toISOString(),
   };
   const account: Account = {
@@ -217,6 +221,7 @@ export async function createProfile(
     sections: emptySections(),
     api: defaultApiConfig(),
     language: "en",
+    channelName: input.name.trim() || "New Profile",
     createdAt: new Date().toISOString(),
   };
   account.profiles.push(profile);
@@ -226,12 +231,24 @@ export async function createProfile(
 
 export function updateProfile(
   profileId: string,
-  patch: Partial<Pick<Profile, "name" | "avatar" | "isChild" | "language">>,
+  patch: Partial<Pick<Profile, "name" | "avatar" | "isChild" | "language" | "channelName">>,
 ): void {
   const account = load();
   const profile = account.profiles.find((p) => p.id === profileId);
   if (!profile) throw new Error("Profile not found.");
   Object.assign(profile, patch);
+  save(account);
+}
+
+/**
+ * Set the channel name for a profile (Your channel). Falls back to the
+ * profile name when empty.
+ */
+export function setChannelName(profileId: string, channelName: string): void {
+  const account = load();
+  const profile = account.profiles.find((p) => p.id === profileId);
+  if (!profile) throw new Error("Profile not found.");
+  profile.channelName = channelName.trim() || profile.name;
   save(account);
 }
 
