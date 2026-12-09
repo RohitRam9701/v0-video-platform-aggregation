@@ -32,8 +32,9 @@ import {
   AdultUnlockScreen,
   AdultWorkspaceTab,
 } from "@/components/omnvid/adult-shell-views";
-import { DEFAULT_COUNTRY, getCountry } from "@/lib/countries";
-import type { Platform } from "@/lib/platforms";
+import { getCountry } from "@/lib/countries";
+import { platformById, type Platform } from "@/lib/platforms";
+import { type SelectablePlatform } from "@/lib/country-platforms";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
 import { cn } from "@/lib/utils";
 import {
@@ -94,10 +95,15 @@ function TabBar({
 }
 
 export function AppShell() {
-  const { activeProfile } = useOmnvid();
+  const {
+    activeProfile,
+    country,
+    setCountry,
+    globalPopular,
+    setGlobalPopular,
+  } = useOmnvid();
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [activeTab, setActiveTab] = useState("browse");
-  const [country, setCountry] = useState<string>(DEFAULT_COUNTRY);
   const [browsePlatform, setBrowsePlatform] = useState<Platform | null>(null);
   const [searchMode, setSearchMode] = useState(false);
   const [libraryOpen, setLibraryOpen] = useState(false);
@@ -144,6 +150,22 @@ export function AppShell() {
     setBrowsePlatform(platform);
     setSearchMode(false);
     setActiveTab("platforms");
+  }, []);
+
+  // Opening a platform from the Browse "Platforms selected" strip: catalogue
+  // platforms open in-app in the Platforms tab; country platforms that are
+  // only listed by name open their official site in a new tab.
+  const handleOpenPlatform = useCallback((platform: SelectablePlatform) => {
+    const full = platformById(platform.id);
+    if (full) {
+      setBrowsePlatform(full);
+      setSearchMode(false);
+      setActiveTab("platforms");
+      return;
+    }
+    if (typeof window !== "undefined") {
+      window.open(platform.url, "_blank", "noopener,noreferrer");
+    }
   }, []);
 
   // ProfileSwitcher triggers this event to open family management.
@@ -300,7 +322,12 @@ export function AppShell() {
             ) : (
               <>
                 <TabsContent value="browse" className="flex-1 overflow-auto">
-                  <CategoryBrowseView onOpenAi={() => setAiOpen(true)} />
+                  <CategoryBrowseView
+                    onOpenAi={() => setAiOpen(true)}
+                    onOpenPlatform={handleOpenPlatform}
+                    globalPopular={globalPopular}
+                    setGlobalPopular={setGlobalPopular}
+                  />
                 </TabsContent>
                 <TabsContent value="platforms" className="flex-1 overflow-hidden">
                   <PlatformsTab

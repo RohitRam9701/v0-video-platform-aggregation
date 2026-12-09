@@ -31,6 +31,7 @@ import { getCategories } from "@/lib/categories";
 const ACTIVE_PROFILE_KEY = "omnvid.activeProfileId";
 const ACTIVE_CATEGORY_KEY = "omnvid.activeCategory";
 const ACTIVE_COUNTRY_KEY = "omnvid.activeCountry";
+const GLOBAL_POPULAR_KEY = "omnvid.globalPopular";
 
 interface OmnvidState {
   account: ReturnType<typeof getAccount>;
@@ -38,9 +39,12 @@ interface OmnvidState {
   /** The selected category id, or "all" for the general feed. */
   activeCategory: string;
   country: string;
+  /** Whether globally popular platforms are also included in the Browse feed. */
+  globalPopular: boolean;
   setActiveProfile: (profileId: string) => void;
   setActiveCategory: (categoryId: string) => void;
   setCountry: (country: string) => void;
+  setGlobalPopular: (value: boolean) => void;
   refresh: () => void;
 }
 
@@ -62,6 +66,10 @@ export function OmnvidProvider({ children }: { children: ReactNode }) {
   });
   const [country, setCountryState] = useState<string>(() => {
     return readLocalStorage(ACTIVE_COUNTRY_KEY) ?? DEFAULT_COUNTRY;
+  });
+  const [globalPopular, setGlobalPopularState] = useState<boolean>(() => {
+    const stored = readLocalStorage(GLOBAL_POPULAR_KEY);
+    return stored === null ? true : stored === "1";
   });
 
   const activeProfile = useMemo(
@@ -95,6 +103,13 @@ export function OmnvidProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const setGlobalPopular = useCallback((value: boolean) => {
+    setGlobalPopularState(value);
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem(GLOBAL_POPULAR_KEY, value ? "1" : "0");
+    }
+  }, []);
+
   // Ensure the active category is valid for the active profile (reset to
   // "all" when the stored category no longer exists).
   useEffect(() => {
@@ -110,12 +125,14 @@ export function OmnvidProvider({ children }: { children: ReactNode }) {
       activeProfile,
       activeCategory,
       country,
+      globalPopular,
       setActiveProfile,
       setActiveCategory,
       setCountry,
+      setGlobalPopular,
       refresh,
     }),
-    [account, activeProfile, activeCategory, country, setActiveProfile, setActiveCategory, setCountry, refresh],
+    [account, activeProfile, activeCategory, country, globalPopular, setActiveProfile, setActiveCategory, setCountry, setGlobalPopular, refresh],
   );
 
   return <OmnvidContext.Provider value={value}>{children}</OmnvidContext.Provider>;

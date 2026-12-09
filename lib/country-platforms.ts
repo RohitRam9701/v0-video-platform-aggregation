@@ -256,3 +256,27 @@ export const ACCESS_LABEL: Readonly<Record<PlatformAccessKind, string>> = {
   site: "Official site",
   search: "Find official site",
 };
+
+/** A platform entry ready to be shown as a selectable chip in the Browse feed. */
+export interface SelectablePlatform {
+  id: string;
+  name: string;
+  url: string;
+  access: PlatformAccessKind;
+  color: string;
+}
+
+/**
+ * Platforms for a scope as selectable entries, for the Browse feed's
+ * "Platforms selected" strip. Catalogue platforms keep their brand color;
+ * country platforms listed only by name get a neutral color.
+ */
+export function selectablePlatformsForScope(code: string): SelectablePlatform[] {
+  return platformsForScope(code).map((entry) => ({
+    id: entry.platform?.id ?? `scope-${entry.name}`,
+    name: entry.name,
+    url: entry.url,
+    access: entry.access,
+    color: entry.platform?.color ?? "#64748b",
+  }));
+}
