@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import type { MediaItem } from "@/lib/aggregator/types";
 import { resolvePlatformBadge } from "@/lib/media";
+import { useOmnvid } from "@/hooks/use-omnvid-state";
+import { recordWatch } from "@/lib/library";
 import { VideoStage, type PlayableVideo } from "@/components/omnvid/video-stage";
 import { VideoDetails } from "@/components/omnvid/video-details";
 
@@ -47,8 +49,14 @@ function toPlayable(item: MediaItem, platformName?: string): PlayableVideo {
  * used no matter where the video came from, so there is only one player style.
  */
 export function VideoPlayer({ item, onOpenChange }: VideoPlayerProps) {
+  const { activeProfile } = useOmnvid();
   const open = item !== null;
   const platform = item ? resolvePlatformBadge(item.platformId) : undefined;
+
+  // Record the watch in this profile's history when a video opens.
+  useEffect(() => {
+    if (item) recordWatch(activeProfile.id, item, 0);
+  }, [item, activeProfile.id]);
 
   // Lock body scroll and support Esc-to-close while the player is open.
   useEffect(() => {

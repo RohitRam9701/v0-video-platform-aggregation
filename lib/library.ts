@@ -24,6 +24,17 @@ export interface SavedVideo {
   savedAt: string;
 }
 
+export interface LikedVideo {
+  id: string; // MediaItem.id
+  profileId: string;
+  title: string;
+  creator: string;
+  url: string;
+  platformId: string;
+  thumbnail?: string;
+  likedAt: string;
+}
+
 export interface Collection {
   id: string;
   profileId: string;
@@ -64,6 +75,11 @@ export interface WatchHistoryEntry {
   profileId: string;
   videoId: string;
   videoTitle: string;
+  /** Watch page URL (stored so history entries are playable). */
+  url: string;
+  platformId: string;
+  creator: string;
+  thumbnail?: string;
   watchedAt: string;
   progressSeconds: number;
 }
@@ -84,6 +100,7 @@ const KEY = "omnvid.library.v1";
 
 interface LibraryData {
   saved: SavedVideo[];
+  liked: LikedVideo[];
   collections: Collection[];
   playlists: Playlist[];
   notes: VideoNote[];
@@ -96,6 +113,7 @@ interface LibraryData {
 function emptyLibrary(): LibraryData {
   return {
     saved: [],
+    liked: [],
     collections: [],
     playlists: [],
     notes: [],
@@ -139,6 +157,19 @@ function fromMedia(profileId: string, item: MediaItem): SavedVideo {
   };
 }
 
+function fromMediaLiked(profileId: string, item: MediaItem): LikedVideo {
+  return {
+    id: item.id,
+    profileId,
+    title: item.title,
+    creator: item.creator,
+    url: item.url,
+    platformId: item.platformId,
+    thumbnail: item.thumbnail,
+    likedAt: new Date().toISOString(),
+  };
+}
+
 /* --------------------------------- Saved videos -------------------------------- */
 
 export function listSaved(profileId: string): SavedVideo[] {
@@ -172,6 +203,42 @@ export function toggleSave(profileId: string, item: MediaItem): boolean {
     return false;
   }
   saveVideo(profileId, item);
+  return true;
+}
+
+/* --------------------------------- Liked videos -------------------------------- */
+
+export function listLiked(profileId: string): LikedVideo[] {
+  return load().liked
+    .filter((v) => v.profileId === profileId)
+    .sort((a, b) => b.likedAt.localeCompare(a.likedAt));
+}
+
+export function isLiked(profileId: string, videoId: string): boolean {
+  return load().liked.some((v) => v.profileId === profileId && v.id === videoId);
+}
+
+export function likeVideo(profileId: string, item: MediaItem): void {
+  const data = load();
+  if (data.liked.some((v) => v.profileId === profileId && v.id === item.id)) return;
+  data.liked.push(fromMediaLiked(profileId, item));
+  save(data);
+}
+
+export function unlikeVideo(profileId: string, videoId: string): void {
+  const data = load();
+  data.liked = data.liked.filter(
+    (v) => !(v.profileId === profileId && v.id === videoId),
+  );
+  save(data);
+}
+
+export function toggleLike(profileId: string, item: MediaItem): boolean {
+  if (isLiked(profileId, item.id)) {
+    unlikeVideo(profileId, item.id);
+    return false;
+  }
+  likeVideo(profileId, item);
   return true;
 }
 
@@ -405,13 +472,12 @@ export function listHistory(profileId: string): WatchHistoryEntry[] {
 
 export function recordWatch(
   profileId: string,
-  videoId: string,
-  videoTitle: string,
+  item: MediaItem,
   progressSeconds: number,
 ): void {
   const data = load();
   const existing = data.history.find(
-    (h) => h.profileId === profileId && h.videoId === videoId,
+    (h) => h.profileId === profileId && h.videoId === item.id,
   );
   if (existing) {
     existing.watchedAt = new Date().toISOString();
@@ -420,14 +486,32 @@ export function recordWatch(
     data.history.push({
       id: uid("hist"),
       profileId,
-      videoId,
-      videoTitle,
+      videoId: item.id,
+      videoTitle: item.title,
+      url: item.url,
+      platformId: item.platformId,
+      creator: item.creator,
+      thumbnail: item.thumbnail,
       watchedAt: new Date().toISOString(),
       progressSeconds,
     });
   }
   data.history = data.history.slice(-500);
   save(data);
+}
+
+/** Convert a history entry back into a playable MediaItem. */
+export function historyEntryToMediaItem(entry: WatchHistoryEntry): MediaItem {
+  return {
+    id: entry.videoId,
+    platformId: entry.platformId,
+    title: entry.videoTitle,
+    creator: entry.creator,
+    url: entry.url,
+    thumbnail: entry.thumbnail,
+    isLive: false,
+    kind: "long",
+  };
 }
 
 /* ------------------------------- Search history ------------------------------- */
@@ -530,6 +614,7 @@ export function recommendations(
 export function exportLibrary(profileId: string) {
   return {
     saved: listSaved(profileId),
+    liked: listLiked(profileId),
     collections: listCollections(profileId),
     playlists: listPlaylists(profileId),
     notes: listNotes(profileId),
