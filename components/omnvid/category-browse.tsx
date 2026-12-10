@@ -94,17 +94,19 @@ const VIDEO_TYPES: { value: "long" | "short" | "live" | "subscriptions"; label: 
   { value: "subscriptions", label: "Subscriptions", icon: Bell },
 ];
 
-/** Categorization under Long videos: General, Podcast and Courses. */
-type LongSubFilter = "general" | "podcast" | "courses";
+/** Categorization under Long videos: General, Podcast, Courses and Movies. */
+type LongSubFilter = "general" | "podcast" | "courses" | "movies";
 const LONG_SUB_FILTERS: { value: LongSubFilter; label: string }[] = [
   { value: "general", label: "General" },
   { value: "podcast", label: "Podcast" },
   { value: "courses", label: "Courses" },
+  { value: "movies", label: "Movies" },
 ];
 
 /** Keyword sets used to categorize long-form videos into Podcast / Courses. */
 const PODCAST_KEYWORDS = ["podcast", "audio", "talk show", "interview show"];
 const COURSE_KEYWORDS = ["course", "tutorial", "lesson", "learn", "masterclass", "guide"];
+const MOVIE_KEYWORDS = ["movie", "film", "full movie", "cinema", "feature film", "watch movie"];
 const REEL_KEYWORDS = ["reel", "reels"];
 
 function matchesKeywords(item: MediaItem, keywords: string[]): boolean {
@@ -269,10 +271,13 @@ export function CategoryBrowseView({
     [showRecs, longRecs, longRawItems, sort],
   );
 
-  // Categorize the long-form list by General / Podcast / Courses.
+  // Categorize the long-form list by General / Podcast / Courses / Movies.
   const longFiltered = useMemo(() => {
     if (longSub === "general") return longItems;
-    const keywords = longSub === "podcast" ? PODCAST_KEYWORDS : COURSE_KEYWORDS;
+    let keywords: string[];
+    if (longSub === "podcast") keywords = PODCAST_KEYWORDS;
+    else if (longSub === "courses") keywords = COURSE_KEYWORDS;
+    else keywords = MOVIE_KEYWORDS;
     return longItems.filter((item) => matchesKeywords(item, keywords));
   }, [longItems, longSub]);
 

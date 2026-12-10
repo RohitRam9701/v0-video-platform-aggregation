@@ -75,6 +75,11 @@ export function VideoCard({ item, onPlay, actions, compact }: VideoCardProps) {
           >
             {platform?.name ?? item.platformId}
           </Badge>
+          {item.pricing === "paid" && (
+            <Badge className="absolute right-2 top-2 border-0 bg-amber-500/90 text-[10px] font-bold text-white backdrop-blur-sm">
+              Paid
+            </Badge>
+          )}
           <span className="absolute bottom-2 right-2 flex items-center gap-1.5">
             {item.isLive ? (
               <Badge className="gap-1 border-0 bg-destructive text-[10px] font-bold text-destructive-foreground">
