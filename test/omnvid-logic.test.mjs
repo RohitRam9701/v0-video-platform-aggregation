@@ -91,7 +91,7 @@ const {
   getAdultStatus,
 } = await import("@/lib/adult-mode");
 const { validAdultSites, ADULT_SITES } = await import("@/lib/adult-sites");
-const { ADULT_CATEGORIES, adultCategoryById, isAdultCategory } = await import("@/lib/adult-categories");
+const { ADULT_CATEGORIES, ADULT_CATEGORY_ALL, adultCategoryById, isAdultCategory, adultSubcategoryById, adultSubcategoriesOf, isAdultSubcategory } = await import("@/lib/adult-categories");
 const { filterSitesByCategory, videoAdultSites, adultSiteById } = await import("@/lib/adult-sites");
 const { buildIdRegex } = await import("@/lib/adult-sites");
 const { scrapeHtml } = await import("@/lib/aggregator/providers/adult-tube");
@@ -660,7 +660,7 @@ test("validAdultSites returns all https entries and drops malformed ones", () =>
       assert.ok(site.searchUrl.includes("{q}"), "searchUrl uses {q}");
     }
     for (const cat of site.categories ?? []) {
-      assert.equal(isAdultCategory(cat), true, `${site.name} uses a known category: ${cat}`);
+      assert.equal(isAdultSubcategory(cat), true, `${site.name} uses a known subcategory: ${cat}`);
     }
   }
   // Every ADULT_SITES entry is well-formed, so the valid count equals the total.
@@ -668,43 +668,62 @@ test("validAdultSites returns all https entries and drops malformed ones", () =>
 });
 
 console.log("\nAdult Mode categories");
-test("Adult categories match the requested taxonomy exactly", () => {
+test("Adult categories are a hierarchical taxonomy (not flat)", () => {
   const ids = ADULT_CATEGORIES.map((c) => c.id).sort();
   assert.deepEqual(ids, [
-    "all",
-    "audio",
-    "bdsm",
-    "cams",
-    "creators",
-    "education",
-    "family",
-    "general-video",
-    "incest",
-    "milf",
-    "stories",
-    "studios",
+    "content-themes",
+    "creator-platforms",
+    "erotic-media",
+    "fetish-bdsm",
+    "live-cams",
+    "sex-education-health",
+    "video-platforms",
   ]);
+  // Every top-level category has nested subcategories with topics.
+  for (const c of ADULT_CATEGORIES) {
+    assert.ok(c.subcategories.length >= 2, `${c.id} should have subcategories`);
+    for (const sub of c.subcategories) {
+      assert.ok(typeof sub.id === "string" && sub.id.length > 0, "subcategory has an id");
+      assert.ok(sub.topics.length > 0, `${sub.id} should list topics`);
+    }
+  }
 });
-test("adultCategoryById / isAdultCategory resolve ids", () => {
-  assert.equal(adultCategoryById("studios")?.label, "Studios & Pro");
-  assert.equal(adultCategoryById("incest")?.label, "Incest");
+test("adultCategoryById / isAdultCategory resolve top-level ids", () => {
+  assert.equal(adultCategoryById("video-platforms")?.name, "Video Platforms");
+  assert.equal(adultCategoryById("creator-platforms")?.name, "Creator Platforms");
   assert.equal(adultCategoryById("nope"), undefined);
-  assert.equal(isAdultCategory("studios"), true);
-  assert.equal(isAdultCategory("incest"), true);
-  assert.equal(isAdultCategory("all"), false, "'all' is not a real site category");
+  assert.equal(isAdultCategory("video-platforms"), true);
+  assert.equal(isAdultCategory("creator-platforms"), true);
+  assert.equal(isAdultCategory(ADULT_CATEGORY_ALL), false, "'all' is not a real category");
   assert.equal(isAdultCategory("nope"), false);
 });
-test("filterSitesByCategory filters by category, 'all' returns everything", () => {
+test("adultSubcategoryById / isAdultSubcategory resolve leaf ids", () => {
+  const freeTubes = adultSubcategoryById("video-platforms-free-tube-sites");
+  assert.equal(freeTubes?.name, "Free Tube Sites");
+  assert.equal(adultSubcategoryById("video-platforms-free-tube-sites")?.topics.length > 0, true);
+  assert.equal(isAdultSubcategory("video-platforms-free-tube-sites"), true);
+  assert.equal(isAdultSubcategory("creator-platforms-clip-markets"), true);
+  assert.equal(isAdultSubcategory("video-platforms"), false, "top-level id is not a subcategory");
+  assert.equal(isAdultSubcategory("nope"), false);
+  // subcategories resolve under their parent
+  assert.equal(adultSubcategoriesOf("video-platforms").some((s) => s.id === "video-platforms-free-tube-sites"), true);
+  assert.equal(adultSubcategoriesOf("nope").length, 0);
+});
+test("filterSitesByCategory filters by subcategory & top-level, 'all' returns everything", () => {
   const sites = [
-    { id: "a", name: "A", url: "https://a.com", categories: ["studios", "incest"] },
-    { id: "b", name: "B", url: "https://b.com", categories: ["cams"] },
+    { id: "a", name: "A", url: "https://a.com", categories: ["video-platforms-premium-studios", "content-themes-narrative-roleplay"] },
+    { id: "b", name: "B", url: "https://b.com", categories: ["live-cams-live-video-cams"] },
     { id: "c", name: "C", url: "https://c.com" },
   ];
   assert.equal(filterSitesByCategory(sites, "all").length, 3);
   assert.equal(filterSitesByCategory(sites, undefined).length, 3);
-  assert.deepEqual(filterSitesByCategory(sites, "studios").map((s) => s.id), ["a"]);
-  assert.deepEqual(filterSitesByCategory(sites, "incest").map((s) => s.id), ["a"]);
-  assert.deepEqual(filterSitesByCategory(sites, "cams").map((s) => s.id), ["b"]);
+  // Subcategory filter
+  assert.deepEqual(filterSitesByCategory(sites, "video-platforms-premium-studios").map((s) => s.id), ["a"]);
+  assert.deepEqual(filterSitesByCategory(sites, "live-cams-live-video-cams").map((s) => s.id), ["b"]);
+  // Top-level filter expands to all its subcategories
+  assert.deepEqual(filterSitesByCategory(sites, "video-platforms").map((s) => s.id), ["a"]);
+  assert.deepEqual(filterSitesByCategory(sites, "live-cams").map((s) => s.id), ["b"]);
+  assert.deepEqual(filterSitesByCategory(sites, "content-themes").map((s) => s.id), ["a"]);
   assert.deepEqual(filterSitesByCategory(sites, "nope"), []);
 });
 
@@ -912,7 +931,7 @@ test("scrapeHtml extracts duration, views, tags and description", () => {
     name: "Pornhub",
     url: "https://www.pornhub.com",
     kind: "video",
-    categories: ["general-video"],
+    categories: ["video-platforms-free-tube-sites"],
     searchUrl: "https://www.pornhub.com/search?q={q}",
     watchUrl: "https://www.pornhub.com/view_video.php?viewkey={id}",
     embedUrl: "https://www.pornhub.com/embed/{id}",
@@ -924,7 +943,7 @@ test("scrapeHtml extracts duration, views, tags and description", () => {
   const [item] = scrapeHtml(html, site, 20);
   assert.equal(item.durationSeconds, 754, "12:34 -> 754 seconds");
   assert.equal(item.views, 1200000, "1.2M views parsed");
-  assert.deepEqual(item.tags, ["general-video"], "site categories become tags");
+  assert.deepEqual(item.tags, ["video-platforms-free-tube-sites"], "site categories become tags");
   assert.ok(item.description && item.description.includes("Cool Clip"), "description derived from title");
 });
 
@@ -945,7 +964,7 @@ test("Reddit is a no-key provider and is registered as a platform", () => {
 test("scrapeHtml extracts the upload date (absolute + relative)", () => {
   const site = {
     id: "pornhub", name: "Pornhub", url: "https://www.pornhub.com", kind: "video",
-    categories: ["general-video"],
+    categories: ["video-platforms-free-tube-sites"],
     searchUrl: "https://www.pornhub.com/search?q={q}",
     watchUrl: "https://www.pornhub.com/view_video.php?viewkey={id}",
     embedUrl: "https://www.pornhub.com/embed/{id}",

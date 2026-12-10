@@ -238,16 +238,16 @@ export const PLATFORM_CATALOG: CatalogSite[] = [
   { id: "showmax", name: "Showmax", url: "https://www.showmax.com", mode: "normal", category: "long-form", country: "South Africa", countryCode: "ZA", continent: "africa", description: "South African video streaming service.", tags: ["video", "streaming"] },
 
   // ---- Adult mode: a representative set across continents/categories ----
-  { id: "pornhub", name: "Pornhub", url: "https://www.pornhub.com", mode: "adult", category: "general-video", country: "United States", countryCode: "US", continent: "north-america", description: "Large adult video platform.", tags: ["adult", "video"] },
-  { id: "xvideos", name: "XVideos", url: "https://www.xvideos.com", mode: "adult", category: "general-video", country: "Netherlands", countryCode: "NL", continent: "europe", description: "Adult video platform.", tags: ["adult", "video"] },
-  { id: "xnxx", name: "XNXX", url: "https://www.xnxx.com", mode: "adult", category: "general-video", country: "France", countryCode: "FR", continent: "europe", description: "Adult video platform.", tags: ["adult", "video"] },
-  { id: "youporn", name: "YouPorn", url: "https://www.youporn.com", mode: "adult", category: "general-video", country: "United States", countryCode: "US", continent: "north-america", description: "Adult video platform.", tags: ["adult", "video"] },
-  { id: "xhamster", name: "xHamster", url: "https://www.xhamster.com", mode: "adult", category: "general-video", country: "Netherlands", countryCode: "NL", continent: "europe", description: "Adult video platform with creators.", tags: ["adult", "video", "creator"] },
-  { id: "spankbang", name: "SpankBang", url: "https://www.spankbang.com", mode: "adult", category: "general-video", country: "United States", countryCode: "US", continent: "north-america", description: "Adult video platform.", tags: ["adult", "video"] },
-  { id: "pornhd", name: "PornHD", url: "https://www.pornhd.com", mode: "adult", category: "studios", country: "United States", countryCode: "US", continent: "north-america", description: "HD adult video platform.", tags: ["adult", "hd", "video"] },
-  { id: "hqporner", name: "HQPorner", url: "https://hqporner.com", mode: "adult", category: "studios", country: "United States", countryCode: "US", continent: "north-america", description: "Adult video platform.", tags: ["adult", "video"] },
-  { id: "camsoda", name: "CamSoda", url: "https://www.camsoda.com", mode: "adult", category: "cams", country: "United States", countryCode: "US", continent: "north-america", description: "Adult live cam platform.", tags: ["adult", "live", "cam"] },
-  { id: "bongacams", name: "BongaCams", url: "https://www.bongacams.com", mode: "adult", category: "cams", country: "Netherlands", countryCode: "NL", continent: "europe", description: "Adult live cam platform.", tags: ["adult", "live", "cam"] },
+  { id: "pornhub", name: "Pornhub", url: "https://www.pornhub.com", mode: "adult", category: "video-platforms", country: "United States", countryCode: "US", continent: "north-america", description: "Large adult video platform.", tags: ["adult", "video"] },
+  { id: "xvideos", name: "XVideos", url: "https://www.xvideos.com", mode: "adult", category: "video-platforms", country: "Netherlands", countryCode: "NL", continent: "europe", description: "Adult video platform.", tags: ["adult", "video"] },
+  { id: "xnxx", name: "XNXX", url: "https://www.xnxx.com", mode: "adult", category: "video-platforms", country: "France", countryCode: "FR", continent: "europe", description: "Adult video platform.", tags: ["adult", "video"] },
+  { id: "youporn", name: "YouPorn", url: "https://www.youporn.com", mode: "adult", category: "video-platforms", country: "United States", countryCode: "US", continent: "north-america", description: "Adult video platform.", tags: ["adult", "video"] },
+  { id: "xhamster", name: "xHamster", url: "https://www.xhamster.com", mode: "adult", category: "video-platforms", country: "Netherlands", countryCode: "NL", continent: "europe", description: "Adult video platform with creators.", tags: ["adult", "video", "creator"] },
+  { id: "spankbang", name: "SpankBang", url: "https://www.spankbang.com", mode: "adult", category: "video-platforms", country: "United States", countryCode: "US", continent: "north-america", description: "Adult video platform.", tags: ["adult", "video"] },
+  { id: "pornhd", name: "PornHD", url: "https://www.pornhd.com", mode: "adult", category: "video-platforms", country: "United States", countryCode: "US", continent: "north-america", description: "HD adult video platform.", tags: ["adult", "hd", "video"] },
+  { id: "hqporner", name: "HQPorner", url: "https://hqporner.com", mode: "adult", category: "video-platforms", country: "United States", countryCode: "US", continent: "north-america", description: "Adult video platform.", tags: ["adult", "video"] },
+  { id: "camsoda", name: "CamSoda", url: "https://www.camsoda.com", mode: "adult", category: "live-cams", country: "United States", countryCode: "US", continent: "north-america", description: "Adult live cam platform.", tags: ["adult", "live", "cam"] },
+  { id: "bongacams", name: "BongaCams", url: "https://www.bongacams.com", mode: "adult", category: "live-cams", country: "Netherlands", countryCode: "NL", continent: "europe", description: "Adult live cam platform.", tags: ["adult", "live", "cam"] },
 ];
 
 /* ------------------------------- discovery result ----------------------------- */
@@ -493,7 +493,7 @@ function regionForContinent(continent: ContinentId): PlatformRegion {
 }
 
 function categoryForPlatform(category: string): "long-form" | "short-form" | "live" {
-  if (category === "live" || category === "cams") return "live";
+  if (category === "live" || category === "live-cams") return "live";
   if (category === "short-form") return "short-form";
   return "long-form";
 }

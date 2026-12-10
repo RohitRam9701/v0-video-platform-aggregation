@@ -31,9 +31,13 @@ const CATEGORY_OPTIONS = [
   { id: "long-form", label: "Long-form" },
   { id: "short-form", label: "Short-form" },
   { id: "live", label: "Live" },
-  { id: "general-video", label: "Adult: video" },
-  { id: "studios", label: "Adult: studios" },
-  { id: "cams", label: "Adult: cams" },
+  { id: "video-platforms", label: "Adult: video platforms" },
+  { id: "creator-platforms", label: "Adult: creator platforms" },
+  { id: "live-cams", label: "Adult: live cams" },
+  { id: "fetish-bdsm", label: "Adult: fetish & BDSM" },
+  { id: "erotic-media", label: "Adult: erotic media" },
+  { id: "content-themes", label: "Adult: content themes" },
+  { id: "sex-education-health", label: "Adult: sex education" },
 ];
 
 export function DiscoveryAgentPanel({ country, setCountry }: DiscoveryAgentPanelProps) {

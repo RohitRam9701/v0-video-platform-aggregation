@@ -29,7 +29,7 @@ import {
   verifyAdultPin,
   type AdultStatus,
 } from "@/lib/adult-mode";
-import { ADULT_CATEGORIES, adultCategoryById } from "@/lib/adult-categories";
+import { ADULT_CATEGORIES, ADULT_CATEGORY_ALL, adultCategoryById, adultSubcategoryById, adultSubcategoriesOf, adultParentOfSubcategory } from "@/lib/adult-categories";
 import {
   adultSiteById,
   filterSitesByCategory,
@@ -431,6 +431,16 @@ function UnlockedExperience({
   );
 }
 
+/** Resolves a category or subcategory id to a display label. */
+function adultFilterLabel(id: string): string {
+  if (!id || id === ADULT_CATEGORY_ALL) return "All";
+  const sub = adultSubcategoryById(id);
+  if (sub) return sub.name;
+  const cat = adultCategoryById(id);
+  return cat?.name ?? id;
+}
+
+/** Renders the adult category taxonomy as a two-level chip tree. */
 function CategoryChips({
   category,
   onSelect,
@@ -438,32 +448,68 @@ function CategoryChips({
   category: string;
   onSelect: (id: string) => void;
 }) {
+  const activeParent = adultParentOfSubcategory(category)?.id ?? (adultCategoryById(category)?.id ?? null);
+  const subs = activeParent ? adultCategoryById(activeParent)?.subcategories ?? [] : [];
+  const parentColor = activeParent ? adultCategoryById(activeParent)?.color ?? "#888" : "#888";
+
   return (
-    <div className="mb-4 flex flex-wrap gap-1.5" role="group" aria-label="Filter by category">
-      {ADULT_CATEGORIES.map((cat) => {
-        const active = category === cat.id;
-        return (
-          <button
-            key={cat.id}
-            type="button"
-            onClick={() => onSelect(cat.id)}
-            aria-pressed={active}
-            className={
-              "flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors " +
-              (active
-                ? "border-foreground bg-foreground text-background"
-                : "border-border bg-background text-muted-foreground hover:text-foreground")
-            }
-          >
-            <span
-              className="size-1.5 rounded-full"
-              style={{ backgroundColor: cat.color }}
-              aria-hidden="true"
-            />
-            {cat.label}
-          </button>
-        );
-      })}
+    <div className="mb-4 flex flex-col gap-2" role="group" aria-label="Filter by category">
+      <div className="flex flex-wrap gap-1.5">
+        {[ADULT_CATEGORY_ALL, ...ADULT_CATEGORIES.map((c) => c.id)].map((id) => {
+          const active = category === id;
+          const label = id === ADULT_CATEGORY_ALL ? "All" : adultCategoryById(id)?.name ?? id;
+          const color = id === ADULT_CATEGORY_ALL ? "#888" : adultCategoryById(id)?.color ?? "#888";
+          return (
+            <button
+              key={id}
+              type="button"
+              onClick={() => onSelect(id)}
+              aria-pressed={active}
+              className={
+                "flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors " +
+                (active
+                  ? "border-foreground bg-foreground text-background"
+                  : "border-border bg-background text-muted-foreground hover:text-foreground")
+              }
+            >
+              <span
+                className="size-1.5 rounded-full"
+                style={{ backgroundColor: color }}
+                aria-hidden="true"
+              />
+              {label}
+            </button>
+          );
+        })}
+      </div>
+      {subs.length > 0 && (
+        <div className="flex flex-wrap gap-1.5 pl-1.5">
+          {subs.map((sub) => {
+            const active = category === sub.id;
+            return (
+              <button
+                key={sub.id}
+                type="button"
+                onClick={() => onSelect(sub.id)}
+                aria-pressed={active}
+                className={
+                  "flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors " +
+                  (active
+                    ? "border-foreground bg-foreground text-background"
+                    : "border-border bg-background text-muted-foreground hover:text-foreground")
+                }
+              >
+                <span
+                  className="size-1 rounded-full"
+                  style={{ backgroundColor: parentColor }}
+                  aria-hidden="true"
+                />
+                {sub.name}
+              </button>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }
@@ -481,12 +527,14 @@ function VideosView() {
   const searching = query.trim().length >= 2;
   const allItems = searching ? search.data?.items ?? [] : feed.data?.items ?? [];
 
-  // Filter videos by the source site's category (client-side).
+  // Filter videos by the source site's category or subcategory (client-side).
   const items = useMemo(() => {
     if (category === "all") return allItems;
-    return allItems.filter((item) =>
-      (adultSiteById(item.platformId)?.categories ?? []).includes(category),
-    );
+    const subIds = new Set(adultSubcategoriesOf(category).map((s) => s.id));
+    return allItems.filter((item) => {
+      const cats = adultSiteById(item.platformId)?.categories ?? [];
+      return subIds.size > 0 ? cats.some((c) => subIds.has(c)) : cats.includes(category);
+    });
   }, [allItems, category]);
 
   const sources = searching ? search.data?.sources : feed.data?.sources;
@@ -706,7 +754,7 @@ function SitesView() {
       ) : filtered.length === 0 ? (
         <p className="py-8 text-center text-sm text-muted-foreground">
           {category !== "all"
-            ? `No sites in the “${ADULT_CATEGORIES.find((c) => c.id === category)?.label ?? category}” category.`
+            ? `No sites in the “${adultFilterLabel(category)}” category.`
             : `No sites match “${query}”.`}
         </p>
       ) : (
@@ -723,7 +771,12 @@ function SitesView() {
 function SiteCard({ site, query }: { site: AdultSite; query: string }) {
   const href = siteLink(site, query);
   const cats = (site.categories ?? [])
-    .map((id) => adultCategoryById(id))
+    .map((id) => {
+      const sub = adultSubcategoryById(id);
+      if (!sub) return null;
+      const parent = adultParentOfSubcategory(id);
+      return { id: sub.id, name: sub.name, color: parent?.color ?? "#888" };
+    })
     .filter((c): c is NonNullable<typeof c> => Boolean(c));
   const hasVideo = site.kind === "video" && site.embedUrl;
   return (
@@ -745,7 +798,7 @@ function SiteCard({ site, query }: { site: AdultSite; query: string }) {
               style={{ backgroundColor: `${cat.color}22`, color: cat.color }}
             >
               <span className="size-1 rounded-full" style={{ backgroundColor: cat.color }} aria-hidden="true" />
-              {cat.label}
+              {cat.name}
             </span>
           ))}
         </div>
