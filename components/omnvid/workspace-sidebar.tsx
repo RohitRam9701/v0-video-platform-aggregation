@@ -67,7 +67,7 @@ import { getActiveMode } from "@/lib/adult-mode";
 import { useTranslation } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import type { Platform } from "@/lib/platforms";
-import { ADULT_CATEGORIES, adultCategoryById } from "@/lib/adult-categories";
+import { ADULT_CATEGORIES, ADULT_CATEGORY_ALL, adultCategoryById, adultSubcategoryById, adultParentOfSubcategory } from "@/lib/adult-categories";
 import { filterSitesByCategory, validAdultSites, type AdultSite } from "@/lib/adult-sites";
 interface WorkspaceSidebarProps {
   isOpen: boolean;
@@ -468,7 +468,14 @@ function AdultNavRail({
 }) {
   const { activeProfile, adultCategory, setAdultCategory } = useOmnvid();
   const { t } = useTranslation(activeProfile.language);
-  const active = adultCategoryById(adultCategory) ?? ADULT_CATEGORIES[0];
+  const active = (() => {
+    if (!adultCategory || adultCategory === "all") return { id: "all", label: "All", color: "#888" };
+    const cat = adultCategoryById(adultCategory);
+    if (cat) return { id: cat.id, label: cat.name, color: cat.color };
+    const parent = adultParentOfSubcategory(adultCategory);
+    const sub = adultSubcategoryById(adultCategory);
+    return { id: adultCategory, label: sub?.name ?? adultCategory, color: parent?.color ?? "#888" };
+  })();
   const sites = filterSitesByCategory(validAdultSites(), adultCategory);
 
   const adultNav = NAV_ITEMS.map((item) =>
@@ -554,14 +561,14 @@ function AdultNavRail({
                   Adult categories
                 </span>
                 <div className="flex flex-col gap-1">
-                  {ADULT_CATEGORIES.map((cat) => {
-                    const isActive = adultCategory === cat.id;
+                  {/* Virtual "All" filter */}
+                  {(() => {
+                    const isActive = adultCategory === ADULT_CATEGORY_ALL || !adultCategory;
                     return (
                       <button
-                        key={cat.id}
                         type="button"
                         aria-pressed={isActive}
-                        onClick={() => setAdultCategory(cat.id)}
+                        onClick={() => setAdultCategory(ADULT_CATEGORY_ALL)}
                         className={cn(
                           "flex items-center gap-1.5 truncate rounded-md border px-1.5 py-1 text-left text-[11px] font-medium transition-colors",
                           isActive
@@ -571,11 +578,63 @@ function AdultNavRail({
                       >
                         <span
                           className="size-1.5 shrink-0 rounded-full"
-                          style={{ backgroundColor: cat.color }}
+                          style={{ backgroundColor: "#888" }}
                           aria-hidden="true"
                         />
-                        <span className="truncate">{cat.label}</span>
+                        <span className="truncate">All</span>
                       </button>
+                    );
+                  })()}
+                  {ADULT_CATEGORIES.map((cat) => {
+                    const isActive = adultCategory === cat.id;
+                    const parentColor = cat.color;
+                    return (
+                      <div key={cat.id} className="flex flex-col gap-1">
+                        <button
+                          type="button"
+                          aria-pressed={isActive}
+                          onClick={() => setAdultCategory(cat.id)}
+                          className={cn(
+                            "flex items-center gap-1.5 truncate rounded-md border px-1.5 py-1 text-left text-[11px] font-medium transition-colors",
+                            isActive
+                              ? "border-primary/40 bg-primary/10 text-primary"
+                              : "border-border bg-background text-muted-foreground hover:bg-accent",
+                          )}
+                        >
+                          <span
+                            className="size-1.5 shrink-0 rounded-full"
+                            style={{ backgroundColor: parentColor }}
+                            aria-hidden="true"
+                          />
+                          <span className="truncate">{cat.name}</span>
+                        </button>
+                        {/* Subcategories of the active top-level (or of the parent of a selected subcategory) */}
+                        {(adultParentOfSubcategory(adultCategory)?.id ?? adultCategoryById(adultCategory)?.id) === cat.id &&
+                          cat.subcategories.map((sub) => {
+                            const subActive = adultCategory === sub.id;
+                            return (
+                              <button
+                                key={sub.id}
+                                type="button"
+                                aria-pressed={subActive}
+                                onClick={() => setAdultCategory(sub.id)}
+                                className={cn(
+                                  "flex items-center gap-1.5 truncate rounded-md border px-1.5 py-1 pl-4 text-left text-[11px] font-medium transition-colors",
+                                  subActive
+                                    ? "border-primary/40 bg-primary/10 text-primary"
+                                    : "border-border bg-background text-muted-foreground hover:bg-accent",
+                                )}
+                              >
+                                <span
+                                  className="size-1 shrink-0 rounded-full"
+                                  style={{ backgroundColor: parentColor }}
+                                  aria-hidden="true"
+                                />
+                                <span className="truncate">{sub.name}</span>
+                              </button>
+                            );
+                          })}
+                      </div>
                     );
                   })}
                 </div>
