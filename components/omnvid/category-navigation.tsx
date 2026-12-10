@@ -293,7 +293,7 @@ export function SubcategoryNavBar({
         )}
       </div>
       <nav aria-label="Subcategories" className="flex gap-1 overflow-x-auto pb-0.5">
-        {category.subcategories.map((sub) => {
+        {(category.subcategories ?? []).map((sub) => {
           const isActive = activeSub === sub.id;
           return (
             <button
@@ -327,7 +327,7 @@ export function SubcategoryNavBar({
             Sub
           </button>
         )}
-        {category.subcategories.length === 0 && !isCustom && (
+        {(category.subcategories?.length ?? 0) === 0 && !isCustom && (
           <span className="text-xs text-muted-foreground">No subcategories.</span>
         )}
       </nav>
@@ -382,7 +382,7 @@ export function RelatedTermsNavBar({
         </span>
       </div>
       <nav aria-label="Related terms" className="flex flex-wrap gap-1">
-        {subcategory.topics.map((topic) => (
+        {(subcategory.topics ?? []).map((topic) => (
           <span
             key={topic}
             className="rounded-md border border-border bg-background px-2 py-1 text-xs text-muted-foreground"
@@ -400,7 +400,7 @@ export function RelatedTermsNavBar({
             Term
           </button>
         )}
-        {subcategory.topics.length === 0 && !isCustom && (
+        {(subcategory.topics?.length ?? 0) === 0 && !isCustom && (
           <span className="text-xs text-muted-foreground">No related terms.</span>
         )}
       </nav>

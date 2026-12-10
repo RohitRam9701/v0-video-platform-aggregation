@@ -193,7 +193,7 @@ export function CategoryBrowseView({
   const category = activeCategory !== "all" ? resolveCategory(activeProfile.id, activeCategory) : undefined;
   const isCustom = Boolean((category as { custom?: boolean } | undefined)?.custom);
   const activeSubcategory =
-    category?.subcategories.find((s) => s.id === activeSub) ?? null;
+    category?.subcategories?.find((s) => s.id === activeSub) ?? null;
 
   // Sliding subcategory + related-terms navigation lives in the mainframe.
   // Selecting a category slides in the subcategory bar; selecting a subcategory
