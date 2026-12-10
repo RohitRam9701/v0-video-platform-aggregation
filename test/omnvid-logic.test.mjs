@@ -1408,5 +1408,66 @@ await testAsync("adult discovered sites wire into the live adult-site list", asy
   );
 });
 
+console.log("\nCustom-category normalization (PR #54 post-hydration crash regression)");
+test("malformed stored custom category (missing subcategories) is normalized, not crashed", () => {
+  const owner = getAccount().ownerProfileId;
+  const fresh = createProfile(owner, { name: "Norm", avatar: "🦉" });
+  const pid = fresh.id;
+  // Simulate stale localStorage: a custom category written before the
+  // hierarchical shape existed (no `subcategories`). Before the fix,
+  // category-browse.tsx did `category.subcategories.find(...)` and threw
+  // "Cannot read properties of undefined" on the first post-hydration render.
+  window.localStorage.setItem(
+    "omnvid.categories.v1",
+    JSON.stringify({
+      [pid]: [
+        { id: "cat_bad", name: "Bad", icon: "✨", color: "#64748b", description: "d", custom: true },
+      ],
+    }),
+  );
+  const cats = getCategories(pid);
+  const bad = cats.find((c) => c.id === "cat_bad");
+  assert.ok(bad, "malformed category still surfaced");
+  assert.ok(Array.isArray(bad.subcategories), "subcategories normalized to an array");
+  assert.equal(bad.subcategories.length, 0);
+  // The exact expression that threw in category-browse.tsx before the fix.
+  const activeSubcategory = bad.subcategories.find((s) => s.id === null) ?? null;
+  assert.equal(activeSubcategory, null);
+  const resolved = resolveCategory(pid, "cat_bad");
+  assert.ok(resolved);
+  assert.ok(Array.isArray(resolved.subcategories));
+  window.localStorage.removeItem("omnvid.categories.v1");
+  deleteProfile(fresh.id);
+});
+
+test("malformed stored subcategory (missing topics) is normalized", () => {
+  const owner = getAccount().ownerProfileId;
+  const fresh = createProfile(owner, { name: "Norm2", avatar: "🦉" });
+  const pid = fresh.id;
+  window.localStorage.setItem(
+    "omnvid.categories.v1",
+    JSON.stringify({
+      [pid]: [
+        {
+          id: "cat_bad2",
+          name: "Bad2",
+          icon: "✨",
+          color: "#64748b",
+          description: "d",
+          custom: true,
+          subcategories: [{ id: "sub_bad", name: "Sub" }],
+        },
+      ],
+    }),
+  );
+  const resolved = resolveCategory(pid, "cat_bad2");
+  assert.ok(resolved);
+  const sub = resolved.subcategories[0];
+  assert.ok(Array.isArray(sub.topics), "subcategory.topics normalized to an array");
+  assert.equal(sub.topics.length, 0);
+  window.localStorage.removeItem("omnvid.categories.v1");
+  deleteProfile(fresh.id);
+});
+
 console.log(`\n${passed} passed, ${failed} failed`);
 if (failed > 0) process.exit(1);

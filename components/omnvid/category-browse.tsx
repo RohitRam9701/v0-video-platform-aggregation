@@ -193,7 +193,7 @@ export function CategoryBrowseView({
   const category = activeCategory !== "all" ? resolveCategory(activeProfile.id, activeCategory) : undefined;
   const isCustom = Boolean((category as { custom?: boolean } | undefined)?.custom);
   const activeSubcategory =
-    category?.subcategories.find((s) => s.id === activeSub) ?? null;
+    category?.subcategories?.find((s) => s.id === activeSub) ?? null;
 
   // Gate the sliding nav bars behind a mounted flag. activeCategory is
   // persisted to localStorage, so it differs between SSR (default "all") and

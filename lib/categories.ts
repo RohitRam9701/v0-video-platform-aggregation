@@ -517,6 +517,53 @@ export interface StoredCustomCategory extends CategorySubject {
 
 const CUSTOM_KEY = "omnvid.categories.v1";
 
+/** Normalize a single stored custom category so the arrays the UI relies on
+  * (`subcategories`, and each subcategory's `topics`) always exist. Older
+  * persisted entries (written before the hierarchical category shape) or
+  * manually edited localStorage may lack these fields; without normalization,
+  * reading `category.subcategories` / `subcategory.topics` at render time
+  * throws "Cannot read properties of undefined" and crashes the whole app. */
+function normalizeStoredCategory(raw: unknown): StoredCustomCategory | null {
+  if (!raw || typeof raw !== "object") return null;
+  const c = raw as Record<string, unknown>;
+  if (typeof c.id !== "string" || typeof c.name !== "string") return null;
+  const subcategories: CategorySubcategory[] = Array.isArray(c.subcategories)
+    ? c.subcategories
+        .filter((s): s is Record<string, unknown> => !!s && typeof s === "object")
+        .map((s) => ({
+          id: typeof s.id === "string" ? s.id : uid("sub"),
+          name: typeof s.name === "string" ? s.name : "Untitled",
+          topics: Array.isArray(s.topics)
+            ? s.topics.filter((t): t is string => typeof t === "string")
+            : [],
+        }))
+    : [];
+  return {
+    id: c.id,
+    name: c.name,
+    icon: typeof c.icon === "string" ? c.icon : "✨",
+    color: typeof c.color === "string" ? c.color : "#64748b",
+    description: typeof c.description === "string" ? c.description : "A custom category.",
+    subcategories,
+    custom: true,
+  };
+}
+
+/** Normalize the entire persisted custom-category store. */
+function normalizeCustomStore(raw: unknown): Record<string, StoredCustomCategory[]> {
+  const out: Record<string, StoredCustomCategory[]> = {};
+  if (!raw || typeof raw !== "object") return out;
+  for (const [profileId, list] of Object.entries(raw as Record<string, unknown>)) {
+    const categories = Array.isArray(list)
+      ? list
+          .map(normalizeStoredCategory)
+          .filter((c): c is StoredCustomCategory => c !== null)
+      : [];
+    if (categories.length > 0) out[profileId] = categories;
+  }
+  return out;
+}
+
 function readCustom(): Record<string, StoredCustomCategory[]> {
   if (typeof window === "undefined") return {};
   // Until the app hydrates, return the SSR-safe default so the first
@@ -525,7 +572,7 @@ function readCustom(): Record<string, StoredCustomCategory[]> {
   if (!isHydrated()) return {};
   try {
     const raw = window.localStorage.getItem(CUSTOM_KEY);
-    return raw ? (JSON.parse(raw) as Record<string, StoredCustomCategory[]>) : {};
+    return raw ? normalizeCustomStore(JSON.parse(raw)) : {};
   } catch {
     return {};
   }
