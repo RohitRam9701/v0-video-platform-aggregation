@@ -1,7 +1,8 @@
 import { GLOBAL_CODE, getCountry, type CountryCode, type CountryConfig } from "@/lib/countries";
 import { ProviderError } from "./http";
 import { runWithEnv, hasEnv } from "./env-override";
-import { PROVIDERS } from "./providers";
+import { PROVIDERS } from "./providers/index";
+import { ADULT_PROVIDERS } from "./adult-providers";
 import { supportsCountry, type Provider } from "./providers/base";
 import { rankSearchResults } from "./search";
 import type {
@@ -207,9 +208,12 @@ export async function runSearch(
   };
 }
 
-/** Reports configuration only. Key values are checked for presence and never returned. */
-export function listProviderStatus(): ProviderStatus[] {
-  return PROVIDERS.map((provider) => ({
+/** Reports configuration only. Key values are checked for presence and never returned.
+ *  Pass `adult: true` to report the Adult Mode provider list (adult sites) instead
+ *  of the normal video-platform providers. */
+export function listProviderStatus(adult = false): ProviderStatus[] {
+  const providerSet = adult ? ADULT_PROVIDERS : PROVIDERS;
+  return providerSet.map((provider) => ({
     id: provider.id,
     name: provider.name,
     requiredEnv: [...provider.requiredEnv],

@@ -218,12 +218,14 @@ export function TopBar({
             aria-label="Search videos"
             className="h-9 w-full rounded-full border border-border/80 bg-background/50 pl-9 pr-11 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           />
-          {/* Voice-to-text mic button */}
+          {/* Voice-to-text mic button — always anchored to the search bar's
+              right edge (right-1 is kept in every state, so it never drifts
+              off the bar and overlaps the Upload button while listening). */}
           <Button
             type="button"
             variant="ghost"
             size="icon"
-            className={`absolute top-1/2 -translate-y-1/2 size-7 ${listening ? "text-destructive animate-pulse" : "right-1 text-muted-foreground hover:text-foreground"}`}
+            className={`absolute top-1/2 -translate-y-1/2 right-1 size-7 ${listening ? "text-destructive animate-pulse" : "text-muted-foreground hover:text-foreground"}`}
             onClick={() => (listening ? stopListening() : startListening())}
             aria-label={listening ? "Stop voice search" : "Search with your voice"}
             aria-pressed={listening}

@@ -20,6 +20,7 @@ import { Label } from "@/components/ui/label";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
 import { useProviderStatus } from "@/hooks/use-feed";
+import { getActiveMode } from "@/lib/adult-mode";
 import {
   canManageApiKeys,
   deleteProfileApiKey,
@@ -45,7 +46,11 @@ export function ProfileApiKeysDialog({
   onChange,
   inline,
 }: ProfileApiKeysDialogProps) {
-  const { data: statusData, isLoading } = useProviderStatus();
+  // API keys are mode-specific: normal mode shows the normal video-platform
+  // providers (YouTube, Dailymotion, etc.); adult mode shows the adult-site
+  // providers only — never the normal platforms.
+  const mode = profile ? getActiveMode(profile.id) : "normal";
+  const { data: statusData, isLoading } = useProviderStatus(mode);
   const [revealed, setRevealed] = useState<Record<string, boolean>>({});
   const [drafts, setDrafts] = useState<Record<string, string>>({});
 
@@ -121,6 +126,25 @@ export function ProfileApiKeysDialog({
             <Button variant="outline" onClick={() => onOpenChange(false)}>
               Close
             </Button>
+          </div>
+        ) : mode === "adult" ? (
+          // Adult Mode: the API Keys section shows adult-site platforms only.
+          // Adult sites are loaded via their public web pages and none of them
+          // require an API key, so there is nothing to configure here — the
+          // normal video platforms (YouTube, Dailymotion, …) are never shown.
+          <div className="flex flex-col items-center justify-center gap-3 p-8 text-center">
+            <div className="flex size-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
+              <KeyRound className="size-5" />
+            </div>
+            <div>
+              <p className="text-sm font-medium">No API-key platforms for adult mode</p>
+              <p className="mt-1 max-w-md text-sm text-muted-foreground">
+                Adult-mode platforms load through their public web pages and don't
+                use API keys, so there's nothing to configure here. Normal video
+                platforms like YouTube and Dailymotion are not available in adult
+                mode.
+              </p>
+            </div>
           </div>
         ) : (
           <ScrollArea className="h-[55vh]">
