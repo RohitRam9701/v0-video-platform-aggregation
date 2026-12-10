@@ -1,3 +1,4 @@
+import { isHydrated } from "@/lib/hydration";
 export type PlatformCategory = "all" | "long-form" | "short-form" | "live";
 export type PlatformRegion = "india" | "global" | "asia" | "americas" | "europe" | "middle-east";
 /**
@@ -131,6 +132,10 @@ const RUNTIME_PLATFORMS_KEY = "omnvid.platforms.runtime.v1";
 
 function readRuntimePlatforms(): Platform[] {
   if (typeof window === "undefined") return [];
+  // Until the app hydrates, return the SSR-safe default so the first
+  // client render matches the server HTML (avoids hydration mismatches
+  // from persisted localStorage data the server never sees).
+  if (!isHydrated()) return [];
   try {
     const raw = window.localStorage.getItem(RUNTIME_PLATFORMS_KEY);
     const parsed = raw ? (JSON.parse(raw) as Platform[]) : [];

@@ -1,3 +1,4 @@
+import { isHydrated } from "@/lib/hydration";
 /**
  * OmniVid category navigation.
  *
@@ -518,6 +519,10 @@ const CUSTOM_KEY = "omnvid.categories.v1";
 
 function readCustom(): Record<string, StoredCustomCategory[]> {
   if (typeof window === "undefined") return {};
+  // Until the app hydrates, return the SSR-safe default so the first
+  // client render matches the server HTML (avoids hydration mismatches
+  // from persisted localStorage data the server never sees).
+  if (!isHydrated()) return {};
   try {
     const raw = window.localStorage.getItem(CUSTOM_KEY);
     return raw ? (JSON.parse(raw) as Record<string, StoredCustomCategory[]>) : {};

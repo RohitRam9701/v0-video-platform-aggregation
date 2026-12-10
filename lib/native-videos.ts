@@ -13,6 +13,7 @@
  * chosen per profile and configured in-app.
  */
 
+import { isHydrated } from "@/lib/hydration";
 import {
   getActiveProvider,
   getProviderValues,
@@ -96,6 +97,10 @@ const META_KEY = "omnvid.native-videos.v1";
 
 function loadMeta(): NativeVideo[] {
   if (typeof window === "undefined") return [];
+  // Until the app hydrates, return the SSR-safe default so the first
+  // client render matches the server HTML (avoids hydration mismatches
+  // from persisted localStorage data the server never sees).
+  if (!isHydrated()) return [];
   try {
     const raw = window.localStorage.getItem(META_KEY);
     if (!raw) return [];

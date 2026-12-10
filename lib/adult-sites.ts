@@ -1,3 +1,4 @@
+import { isHydrated } from "@/lib/hydration";
 import type { MediaItem } from "@/lib/aggregator/types";
 import { adultSubcategoriesOf } from "@/lib/adult-categories";
 
@@ -225,6 +226,10 @@ const RUNTIME_ADULT_KEY = "omnvid.adult-sites.runtime.v1";
 
 function readRuntimeAdult(): AdultSite[] {
   if (typeof window === "undefined") return [];
+  // Until the app hydrates, return the SSR-safe default so the first
+  // client render matches the server HTML (avoids hydration mismatches
+  // from persisted localStorage data the server never sees).
+  if (!isHydrated()) return [];
   try {
     const raw = window.localStorage.getItem(RUNTIME_ADULT_KEY);
     const parsed = raw ? (JSON.parse(raw) as AdultSite[]) : [];

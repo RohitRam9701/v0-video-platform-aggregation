@@ -13,6 +13,7 @@
  * No DB or auth service — persistence is localStorage, matching the rest of
  * the OmniVid architecture.
  */
+import { isHydrated } from "@/lib/hydration";
 import { getProfile } from "@/lib/profile-store";
 
 const STORAGE_KEY = "omnvid.adult.v1";
@@ -42,6 +43,10 @@ interface AdultStore {
 
 function readStore(): AdultStore {
   if (typeof window === "undefined") return {};
+  // Until the app hydrates, return the SSR-safe default so the first
+  // client render matches the server HTML (avoids hydration mismatches
+  // from persisted localStorage data the server never sees).
+  if (!isHydrated()) return {};
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     return raw ? (JSON.parse(raw) as AdultStore) : {};

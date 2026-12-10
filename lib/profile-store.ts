@@ -1,3 +1,4 @@
+import { isHydrated } from "@/lib/hydration";
 /**
  * OmniVid account, family profile and permission store.
  *
@@ -196,6 +197,10 @@ function migrateChannels(profile: Profile): void {
 
 function load(): Account {
   if (typeof window === "undefined") return seedAccount();
+  // Until the app hydrates, return the SSR-safe default so the first
+  // client render matches the server HTML (avoids hydration mismatches
+  // from persisted localStorage data the server never sees).
+  if (!isHydrated()) return seedAccount();
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) {
