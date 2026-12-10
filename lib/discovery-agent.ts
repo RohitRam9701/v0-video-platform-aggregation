@@ -20,6 +20,7 @@
  * matching the rest of the OmniVid architecture.
  */
 
+import { isHydrated } from "@/lib/hydration";
 import { CONTINENTS, getCountry, isCountryCode, type ContinentId } from "@/lib/countries";
 import { addRuntimeAdultSite, removeRuntimeAdultSite } from "@/lib/adult-sites";
 import {
@@ -396,6 +397,10 @@ const DISCOVERY_KEY = "omnvid.discovery.v1";
 
 function readDiscovered(): DiscoveredSite[] {
   if (typeof window === "undefined") return [];
+  // Until the app hydrates, return the SSR-safe default so the first
+  // client render matches the server HTML (avoids hydration mismatches
+  // from persisted localStorage data the server never sees).
+  if (!isHydrated()) return [];
   try {
     const raw = window.localStorage.getItem(DISCOVERY_KEY);
     const parsed = raw ? (JSON.parse(raw) as DiscoveredSite[]) : [];

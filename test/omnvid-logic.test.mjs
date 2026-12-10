@@ -16,6 +16,12 @@ const localStorageMock = {
 };
 globalThis.window = { localStorage: localStorageMock };
 
+// Store reads are gated until the app hydrates (to avoid hydration
+// mismatches in the browser). The tests exercise the post-hydration data
+// layer, so mark hydrated so store functions read the mocked localStorage.
+const { setHydrated } = await import("@/lib/hydration");
+setHydrated(true);
+
 const {
   getAccount,
   listProfiles,

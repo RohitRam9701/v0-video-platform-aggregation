@@ -28,6 +28,7 @@ import {
 } from "@/lib/profile-store";
 import { DEFAULT_COUNTRY } from "@/lib/countries";
 import { getCategories } from "@/lib/categories";
+import { setHydrated } from "@/lib/hydration";
 
 const ACTIVE_PROFILE_KEY = "omnvid.activeProfileId";
 const ACTIVE_CATEGORY_KEY = "omnvid.activeCategory";
@@ -65,27 +66,39 @@ function readLocalStorage(key: string): string | null {
 }
 
 export function OmnvidProvider({ children }: { children: ReactNode }) {
+  // All persisted state starts at the SSR-safe default so the first client
+  // render matches the server HTML. The real persisted values are loaded in
+  // the effect below, after hydration — which also flips the store hydration
+  // gate (lib/hydration) so every localStorage-backed store returns its
+  // persisted data from then on.
   const [account, setAccount] = useState(() => getAccount());
-  const [activeProfileId, setActiveProfileId] = useState<string>(() => {
-    const stored = readLocalStorage(ACTIVE_PROFILE_KEY);
-    return stored ?? account.ownerProfileId;
-  });
-  const [activeCategory, setActiveCategoryState] = useState<string>(() => {
-    return readLocalStorage(ACTIVE_CATEGORY_KEY) ?? "all";
-  });
-  const [country, setCountryState] = useState<string>(() => {
-    return readLocalStorage(ACTIVE_COUNTRY_KEY) ?? DEFAULT_COUNTRY;
-  });
-  const [language, setLanguageState] = useState<string>(() => {
-    return readLocalStorage(ACTIVE_LANGUAGE_KEY) ?? "en";
-  });
-  const [adultCategory, setAdultCategoryState] = useState<string>(() => {
-    return readLocalStorage(ADULT_CATEGORY_KEY) ?? "all";
-  });
-  const [globalPopular, setGlobalPopularState] = useState<boolean>(() => {
-    const stored = readLocalStorage(GLOBAL_POPULAR_KEY);
-    return stored === null ? true : stored === "1";
-  });
+  const [activeProfileId, setActiveProfileId] = useState<string>(account.ownerProfileId);
+  const [activeCategory, setActiveCategoryState] = useState<string>("all");
+  const [country, setCountryState] = useState<string>(DEFAULT_COUNTRY);
+  const [language, setLanguageState] = useState<string>("en");
+  const [adultCategory, setAdultCategoryState] = useState<string>("all");
+  const [globalPopular, setGlobalPopularState] = useState<boolean>(true);
+
+  // Load the real persisted state after hydration. Before this runs, this
+  // state and every localStorage-backed store return SSR-safe defaults, so
+  // the client's first render is identical to the server's — no hydration
+  // mismatch from persisted data the server never sees.
+  useEffect(() => {
+    setHydrated(true);
+    const storedProfile = readLocalStorage(ACTIVE_PROFILE_KEY);
+    if (storedProfile) setActiveProfileId(storedProfile);
+    const storedCategory = readLocalStorage(ACTIVE_CATEGORY_KEY);
+    if (storedCategory) setActiveCategoryState(storedCategory);
+    const storedCountry = readLocalStorage(ACTIVE_COUNTRY_KEY);
+    if (storedCountry) setCountryState(storedCountry);
+    const storedLanguage = readLocalStorage(ACTIVE_LANGUAGE_KEY);
+    if (storedLanguage) setLanguageState(storedLanguage);
+    const storedAdult = readLocalStorage(ADULT_CATEGORY_KEY);
+    if (storedAdult) setAdultCategoryState(storedAdult);
+    const storedGP = readLocalStorage(GLOBAL_POPULAR_KEY);
+    if (storedGP !== null) setGlobalPopularState(storedGP === "1");
+    setAccount(getAccount());
+  }, []);
 
   const activeProfile = useMemo(
     () =>

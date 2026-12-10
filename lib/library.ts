@@ -11,6 +11,7 @@
  * followed platforms).
  */
 
+import { isHydrated } from "@/lib/hydration";
 import type { MediaItem } from "@/lib/aggregator/types";
 
 export interface SavedVideo {
@@ -151,6 +152,10 @@ function emptyLibrary(): LibraryData {
 
 function load(mode: LibraryMode = "normal"): LibraryData {
   if (typeof window === "undefined") return emptyLibrary();
+  // Until the app hydrates, return the SSR-safe default so the first
+  // client render matches the server HTML (avoids hydration mismatches
+  // from persisted localStorage data the server never sees).
+  if (!isHydrated()) return emptyLibrary();
   try {
     const raw = window.localStorage.getItem(storageKey(mode));
     if (!raw) return emptyLibrary();
