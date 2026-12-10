@@ -21,7 +21,10 @@ import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import {
   addCustomCategory,
+  addCustomSubcategory,
+  addCustomTopic,
   getCategories,
+  removeCustomCategory,
   type CategorySubject,
 } from "@/lib/categories";
 import type { Profile } from "@/lib/profile-store";
@@ -238,5 +241,185 @@ export function ExpandChevron({ open }: { open: boolean }) {
     <ChevronDown className="size-3.5" />
   ) : (
     <ChevronRight className="size-3.5" />
+  );
+}
+
+/** Subcategory sub-nav — a simple horizontal navigation bar that slides in
+ *  just below the category rail once a category is selected. Selecting a
+ *  subcategory slides in the related-terms bar beneath it. This sliding,
+ *  level-by-level pattern keeps the mainframe compact instead of listing
+ *  everything at once. */
+export function SubcategoryNavBar({
+  category,
+  activeSub,
+  setActiveSub,
+  isCustom,
+  subName,
+  setSubName,
+  onAddSub,
+  onRemoveCategory,
+}: {
+  category: CategorySubject;
+  activeSub: string | null;
+  setActiveSub: (id: string | null) => void;
+  isCustom: boolean;
+  subName: string;
+  setSubName: (value: string) => void;
+  onAddSub: () => void;
+  onRemoveCategory: () => void;
+}) {
+  return (
+    <div className="nav-slide-in mt-2 rounded-lg border border-border bg-card/40 p-2.5">
+      <div className="mb-2 flex items-center gap-2">
+        <span
+          aria-hidden="true"
+          className="flex size-5 items-center justify-center rounded-md text-sm"
+          style={{ backgroundColor: `${category.color}22`, color: category.color }}
+        >
+          {category.icon}
+        </span>
+        <span className="truncate text-sm font-semibold text-foreground">
+          {category.name}
+        </span>
+        {isCustom && (
+          <button
+            type="button"
+            onClick={onRemoveCategory}
+            className="ml-auto flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-medium text-destructive hover:bg-destructive/10"
+          >
+            <X className="size-3" />
+            Remove
+          </button>
+        )}
+      </div>
+      <nav aria-label="Subcategories" className="flex gap-1 overflow-x-auto pb-0.5">
+        {category.subcategories.map((sub) => {
+          const isActive = activeSub === sub.id;
+          return (
+            <button
+              key={sub.id}
+              type="button"
+              aria-pressed={isActive}
+              onClick={() => setActiveSub(isActive ? null : sub.id)}
+              className={cn(
+                "flex flex-shrink-0 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors",
+                isActive
+                  ? "border-primary/40 bg-primary/10 text-primary"
+                  : "border-border bg-background text-muted-foreground hover:bg-accent hover:text-foreground",
+              )}
+            >
+              <span
+                className="size-1.5 rounded-full"
+                style={{ backgroundColor: category.color }}
+                aria-hidden="true"
+              />
+              {sub.name}
+            </button>
+          );
+        })}
+        {isCustom && (
+          <button
+            type="button"
+            onClick={onAddSub}
+            className="flex flex-shrink-0 items-center gap-1 rounded-lg border border-dashed px-3 py-1.5 text-sm font-medium text-primary hover:bg-accent"
+          >
+            <Plus className="size-3.5" />
+            Sub
+          </button>
+        )}
+        {category.subcategories.length === 0 && !isCustom && (
+          <span className="text-xs text-muted-foreground">No subcategories.</span>
+        )}
+      </nav>
+      {isCustom && (
+        <div className="mt-2 flex items-center gap-2">
+          <Input
+            value={subName}
+            onChange={(e) => setSubName(e.target.value)}
+            placeholder="New subcategory"
+            className="h-7 text-xs"
+            onKeyDown={(e) => {
+              if (e.key === "Enter") onAddSub();
+            }}
+          />
+          <Button type="button" size="sm" onClick={onAddSub} className="h-7 shrink-0 px-2 py-0 text-xs">
+            Add
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Related-terms sub-nav — a horizontal chip navigation bar that slides in
+ *  just below the subcategory bar once a subcategory is selected. */
+export function RelatedTermsNavBar({
+  category,
+  subcategory,
+  isCustom,
+  topicName,
+  setTopicName,
+  onAddTopic,
+}: {
+  category: CategorySubject;
+  subcategory: { id: string; name: string; topics: string[] };
+  isCustom: boolean;
+  topicName: string;
+  setTopicName: (value: string) => void;
+  onAddTopic: () => void;
+}) {
+  return (
+    <div className="nav-slide-in mt-2 rounded-lg border border-border bg-card/40 p-2.5">
+      <div className="mb-2 flex items-center gap-2">
+        <span
+          className="size-1.5 rounded-full"
+          style={{ backgroundColor: category.color }}
+          aria-hidden="true"
+        />
+        <span className="text-sm font-semibold text-foreground">{subcategory.name}</span>
+        <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+          Related terms
+        </span>
+      </div>
+      <nav aria-label="Related terms" className="flex flex-wrap gap-1">
+        {subcategory.topics.map((topic) => (
+          <span
+            key={topic}
+            className="rounded-md border border-border bg-background px-2 py-1 text-xs text-muted-foreground"
+          >
+            {topic}
+          </span>
+        ))}
+        {isCustom && (
+          <button
+            type="button"
+            onClick={onAddTopic}
+            className="flex items-center gap-1 rounded-md border border-dashed px-2 py-1 text-xs font-medium text-primary hover:bg-accent"
+          >
+            <Plus className="size-3" />
+            Term
+          </button>
+        )}
+        {subcategory.topics.length === 0 && !isCustom && (
+          <span className="text-xs text-muted-foreground">No related terms.</span>
+        )}
+      </nav>
+      {isCustom && (
+        <div className="mt-2 flex items-center gap-2">
+          <Input
+            value={topicName}
+            onChange={(e) => setTopicName(e.target.value)}
+            placeholder="New term"
+            className="h-7 text-xs"
+            onKeyDown={(e) => {
+              if (e.key === "Enter") onAddTopic();
+            }}
+          />
+          <Button type="button" size="sm" onClick={onAddTopic} className="h-7 shrink-0 px-2 py-0 text-xs">
+            Add
+          </Button>
+        </div>
+      )}
+    </div>
   );
 }
