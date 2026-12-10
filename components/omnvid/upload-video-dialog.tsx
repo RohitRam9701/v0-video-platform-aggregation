@@ -1,7 +1,19 @@
 "use client";
 
 import { useCallback, useRef, useState } from "react";
-import { Cloud, FileUp, FolderUp, Hash, Loader2, Plus, Server, Subtitles, Users, Video } from "lucide-react";
+import {
+  Cloud,
+  Coins,
+  FileUp,
+  FolderUp,
+  Hash,
+  Loader2,
+  Plus,
+  Server,
+  Subtitles,
+  Users,
+  Video,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -52,6 +64,7 @@ export function UploadVideoDialog({
   const [dragOver, setDragOver] = useState(false);
   const [storageOpen, setStorageOpen] = useState(false);
   const [community, setCommunity] = useState(false);
+  const [pricing, setPricing] = useState<"free" | "paid">("free");
   const fileInputRef = useRef<HTMLInputElement>(null);
   const folderInputRef = useRef<HTMLInputElement>(null);
   const srtInputRef = useRef<HTMLInputElement>(null);
@@ -121,6 +134,7 @@ export function UploadVideoDialog({
         description,
         tags,
         srt: srtText,
+        pricing,
       }, mode, community);
       reset();
       refresh();
@@ -132,7 +146,7 @@ export function UploadVideoDialog({
     } finally {
       setSaving(false);
     }
-  }, [activeProfile.id, mode, description, file, onOpenChange, refresh, reset, srtText, title, tagsRaw, community]);
+  }, [activeProfile.id, mode, description, file, onOpenChange, pricing, refresh, reset, srtText, title, tagsRaw, community]);
 
   const tags = normalizeTags(
     tagsRaw
@@ -302,6 +316,42 @@ export function UploadVideoDialog({
               onCheckedChange={setCommunity}
               aria-label="Upload to Community channel"
             />
+          </div>
+
+          {/* Free / Paid — a video can be free or paid. */}
+          <div className="flex flex-col gap-1.5">
+            <Label className="flex items-center gap-1.5">
+              <Coins className="size-3.5" /> Access
+            </Label>
+            <p className="text-[11px] text-muted-foreground">
+              Mark this video as free or paid. It drives the Free / Paid filter in search.
+            </p>
+            <div
+              className="inline-flex gap-1 rounded-lg border border-border bg-card/40 p-1"
+              role="group"
+              aria-label="Access"
+            >
+              <Button
+                type="button"
+                size="sm"
+                variant={pricing === "free" ? "default" : "ghost"}
+                className="min-w-24 gap-1.5"
+                aria-pressed={pricing === "free"}
+                onClick={() => setPricing("free")}
+              >
+                Free
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant={pricing === "paid" ? "default" : "ghost"}
+                className="min-w-24 gap-1.5"
+                aria-pressed={pricing === "paid"}
+                onClick={() => setPricing("paid")}
+              >
+                Paid
+              </Button>
+            </div>
           </div>
 
           {/* Subtitles */}

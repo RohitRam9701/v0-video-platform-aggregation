@@ -24,6 +24,9 @@ import type { MediaItem } from "@/lib/aggregator/types";
 /** The two content modes. Uploaded videos are kept separate per mode. */
 export type NativeVideoMode = "normal" | "adult";
 
+/** Whether an uploaded video is free or paid. */
+export type NativeVideoPricing = "free" | "paid";
+
 /** The platform identity each mode's uploads appear under. */
 export const MODE_PLATFORM_ID: Record<NativeVideoMode, string> = {
   normal: "prism",
@@ -60,6 +63,9 @@ export interface NativeVideo {
   /** Whether this upload belongs to the profile's Community channel
    *  (community-uploaded videos) rather than the owner's personal channel. */
   community: boolean;
+  /** Whether the video is free or paid. Free by default; the user can mark
+   *  an upload as paid. Drives the Free / Paid filter in search. */
+  pricing: NativeVideoPricing;
   /** Original file name on disk. */
   fileName: string;
   fileSize: number;
@@ -125,6 +131,11 @@ function migrateMeta(videos: NativeVideo[]): NativeVideo[] {
     if (!video.mode) {
       video.mode = "normal";
       video.platformId = MODE_PLATFORM_ID.normal;
+      changed = true;
+    }
+    // Old uploads predate the free/paid field; default them to free.
+    if (!video.pricing) {
+      video.pricing = "free";
       changed = true;
     }
   }
@@ -288,6 +299,8 @@ export interface UploadDetails {
   description?: string;
   tags: string[];
   srt?: string;
+  /** Free or paid. Defaults to "free". */
+  pricing?: NativeVideoPricing;
 }
 
 /**
@@ -320,6 +333,7 @@ export async function saveNativeVideo(
     tags: normalizeTags(details.tags),
     channel: channel.trim() || "My Channel",
     community,
+    pricing: details.pricing ?? "free",
     fileName: file.name,
     fileSize: asset.size,
     mimeType: file.type || "video/mp4",
@@ -456,5 +470,6 @@ export function nativeVideosToMediaItems(
     publishedAt: video.uploadedAt,
     isLive: false,
     kind: videoKind(video.durationSeconds),
+    pricing: video.pricing,
   }));
 }

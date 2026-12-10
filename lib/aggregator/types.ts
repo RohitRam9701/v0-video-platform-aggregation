@@ -33,6 +33,9 @@ export interface MediaItem {
   publishedAt?: string;
   isLive: boolean;
   kind: MediaKind;
+  /** Whether the video is free or paid. Scraped/public platform videos are
+   *  free by default; the user can mark their own uploads as paid. */
+  pricing?: "free" | "paid";
 }
 
 export type SourceState = "ok" | "empty" | "no-key" | "unsupported" | "error";

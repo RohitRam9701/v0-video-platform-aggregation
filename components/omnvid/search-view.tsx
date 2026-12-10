@@ -11,6 +11,7 @@ import { useAdultSearch } from "@/hooks/use-adult-feed";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
 import { getActiveMode } from "@/lib/adult-mode";
 import { recordSearch } from "@/lib/library";
+import { nativeVideosToMediaItems } from "@/lib/native-videos";
 import { describeSourceGaps } from "@/components/source-chips";
 import type { MediaItem } from "@/lib/aggregator/types";
 
@@ -137,10 +138,23 @@ export function SearchView({ initialQuery = "", adult = false }: SearchViewProps
 
   const trimmed = query.trim();
   const hasQuery = trimmed.length >= MIN_QUERY_LENGTH;
+  // Free / Paid filter. Defaults to Free (matching the segmented toggle).
+  const [pricing, setPricing] = useState<"free" | "paid">("free");
   // In Adult Mode, search adult sites; otherwise search normal platforms.
   const { data, error, isLoading } = adult
     ? useAdultSearch(trimmed)
     : useSearchFeed(trimmed, country);
+
+  // Merge this mode's uploaded videos (Prism / Spectrum) into the results so
+  // the user's own free/paid uploads appear in search. Native videos match the
+  // query by title / channel / tags.
+  const nativeItems = useMemo(
+    () => nativeVideosToMediaItems(activeProfile.id, mode).filter((item) => {
+      const hay = `${item.title} ${item.creator} ${(item.tags ?? []).join(" ")}`.toLowerCase();
+      return hay.includes(trimmed.toLowerCase());
+    }),
+    [activeProfile.id, mode, trimmed],
+  );
 
   // Record search history for the active profile.
   useEffect(() => {
@@ -149,29 +163,35 @@ export function SearchView({ initialQuery = "", adult = false }: SearchViewProps
     }
   }, [trimmed, activeProfile.id]);
 
-  // Reset to the first page whenever the query changes or results refresh.
+  // Reset to the first page whenever the query, results or filters change.
   useEffect(() => {
     setPage(1);
-  }, [trimmed, data, filter]);
+  }, [trimmed, data, filter, pricing]);
 
-  const items = data?.items ?? [];
+  const items = [...nativeItems, ...(data?.items ?? [])];
   const liveSources = data?.sources.filter((source) => source.state === "ok").length ?? 0;
 
   // Apply the selected filter to the raw results. Channels / playlist filters
   // narrow to items whose creator or title matches, since the aggregator does
   // not surface those as distinct entity types.
   const filtered = useMemo(() => {
-    if (filter === "all") return items;
-    if (filter === "long") return items.filter((i) => !i.isLive && i.kind === "long");
-    if (filter === "short") return items.filter((i) => !i.isLive && i.kind === "short");
-    if (filter === "live") return items.filter((i) => i.isLive);
+    // Free / Paid filter: Free shows free videos (and unpriced public items);
+    // Paid shows only videos marked paid.
+    const priced =
+      pricing === "paid"
+        ? items.filter((i) => i.pricing === "paid")
+        : items.filter((i) => i.pricing !== "paid");
+    if (filter === "all") return priced;
+    if (filter === "long") return priced.filter((i) => !i.isLive && i.kind === "long");
+    if (filter === "short") return priced.filter((i) => !i.isLive && i.kind === "short");
+    if (filter === "live") return priced.filter((i) => i.isLive);
     const needle = trimmed.toLowerCase();
-    return items.filter(
+    return priced.filter(
       (i) =>
         i.creator.toLowerCase().includes(needle) ||
         i.title.toLowerCase().includes(needle),
     );
-  }, [items, filter, trimmed]);
+  }, [items, filter, trimmed, pricing]);
 
   const total = filtered.length;
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
@@ -209,6 +229,33 @@ export function SearchView({ initialQuery = "", adult = false }: SearchViewProps
             </Button>
           );
         })}
+        {/* Free / Paid segmented toggle — sits beside the type filters. */}
+        <div
+          className="ml-1 inline-flex gap-1 rounded-lg border border-border bg-card/40 p-1"
+          role="group"
+          aria-label="Free or paid"
+        >
+          <Button
+            type="button"
+            size="sm"
+            variant={pricing === "free" ? "default" : "ghost"}
+            className="min-w-20 gap-1.5"
+            aria-pressed={pricing === "free"}
+            onClick={() => setPricing("free")}
+          >
+            Free
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant={pricing === "paid" ? "default" : "ghost"}
+            className="min-w-20 gap-1.5"
+            aria-pressed={pricing === "paid"}
+            onClick={() => setPricing("paid")}
+          >
+            Paid
+          </Button>
+        </div>
         {filter !== "all" && (
           <Button
             type="button"

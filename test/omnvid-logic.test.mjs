@@ -1086,6 +1086,23 @@ test("native videos are scoped per-profile", () => {
   // Cleanup so this doesn't leak into other tests.
   window.localStorage.removeItem("omnvid.native-videos.v1");
 });
+test("native videos carry free/paid pricing into MediaItems", () => {
+  window.localStorage.setItem(
+    "omnvid.native-videos.v1",
+    JSON.stringify([
+      { id: "up_free", ownerProfileId: "p1", mode: "normal", platformId: "prism", title: "Free movie", channel: "C", tags: [], pricing: "free", uploadedAt: "2024-01-01T00:00:00.000Z", views: 0, likes: 0, liked: false, comments: [], storageProviderId: "local", assetId: "up_free", fileName: "f.mp4", fileSize: 1, mimeType: "video/mp4" },
+      { id: "up_paid", ownerProfileId: "p1", mode: "normal", platformId: "prism", title: "Paid movie", channel: "C", tags: [], pricing: "paid", uploadedAt: "2024-01-01T00:00:00.000Z", views: 0, likes: 0, liked: false, comments: [], storageProviderId: "local", assetId: "up_paid", fileName: "p.mp4", fileSize: 1, mimeType: "video/mp4" },
+      { id: "up_legacy", ownerProfileId: "p1", mode: "normal", platformId: "prism", title: "Old clip", channel: "C", tags: [], uploadedAt: "2024-01-01T00:00:00.000Z", views: 0, likes: 0, liked: false, comments: [], storageProviderId: "local", assetId: "up_legacy", fileName: "l.mp4", fileSize: 1, mimeType: "video/mp4" },
+    ]),
+  );
+  const items = nativeVideosToMediaItems("p1", "normal");
+  const byId = new Map(items.map((i) => [i.id, i]));
+  assert.equal(byId.get("up_free").pricing, "free");
+  assert.equal(byId.get("up_paid").pricing, "paid");
+  // Legacy upload without pricing is backfilled to free by the migration.
+  assert.equal(byId.get("up_legacy").pricing, "free");
+  window.localStorage.removeItem("omnvid.native-videos.v1");
+});
 
 test("legacy uploads (no assetId/provider) are migrated to local with assetId=id", () => {
   // Videos uploaded before the storage-provider refactor have no
