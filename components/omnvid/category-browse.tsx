@@ -195,14 +195,6 @@ export function CategoryBrowseView({
   const activeSubcategory =
     category?.subcategories.find((s) => s.id === activeSub) ?? null;
 
-  // Gate the sliding nav bars behind a mounted flag. activeCategory is
-  // persisted to localStorage, so it differs between SSR (default "all") and
-  // the client. Rendering the bars on the first client render would add
-  // elements absent from the SSR HTML, causing a hydration mismatch crash.
-  // They render only after hydration, when the persisted state is available.
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
-
   // Sliding subcategory + related-terms navigation lives in the mainframe.
   // Selecting a category slides in the subcategory bar; selecting a subcategory
   // slides in the related-terms bar.
@@ -393,7 +385,7 @@ export function CategoryBrowseView({
             below the category rail. Selecting a category slides in the
             subcategory bar; selecting a subcategory slides in the terms bar.
             This level-by-level pattern keeps the mainframe compact. */}
-        {mounted && category && (
+        {category && (
           <SubcategoryNavBar
             category={category}
             activeSub={activeSub}
@@ -405,7 +397,7 @@ export function CategoryBrowseView({
             onRemoveCategory={handleRemoveCategory}
           />
         )}
-        {mounted && category && activeSubcategory && (
+        {category && activeSubcategory && (
           <RelatedTermsNavBar
             category={category}
             subcategory={activeSubcategory}
