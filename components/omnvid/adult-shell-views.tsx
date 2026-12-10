@@ -226,8 +226,9 @@ export function AdultPlatformsTab() {
     : byCategory;
 
   return (
-    <div className="flex flex-col gap-4 p-4 lg:p-6">
-      <CategoryChips category={category} onSelect={setCategory} />
+    <div className="flex h-full flex-col">
+      <div className="min-h-0 flex-1 overflow-auto p-4 lg:p-6">
+        <CategoryChips category={category} onSelect={setCategory} />
 
       <div className="relative max-w-md">
         <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
@@ -293,6 +294,7 @@ export function AdultPlatformsTab() {
           ))}
         </ul>
       )}
+      </div>
       <VideoPlayer item={playing} onOpenChange={(open) => !open && setPlaying(null)} />
     </div>
   );
