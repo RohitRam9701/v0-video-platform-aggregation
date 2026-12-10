@@ -97,6 +97,7 @@ const { buildIdRegex } = await import("@/lib/adult-sites");
 const { scrapeHtml } = await import("@/lib/aggregator/providers/adult-tube");
 const { resolveVideoFromUrl } = await import("@/lib/adult-sites");
 const { ADULT_PROVIDERS } = await import("@/lib/aggregator/adult-providers");
+const { listProviderStatus } = await import("@/lib/aggregator/aggregate");
 const { rankSearchResults, scoreRelevance, tokenize } = await import("@/lib/aggregator/search");
 const { platformById } = await import("@/lib/platforms");
 const { redditProvider, redditEmbedUrl } = await import("@/lib/aggregator/providers/reddit");
@@ -787,6 +788,30 @@ test("ADULT_PROVIDERS are built from video sites and kept separate", () => {
   const normalIds = new Set(NORMAL_PROVIDERS.map((p) => p.id));
   for (const p of ADULT_PROVIDERS) {
     assert.equal(normalIds.has(p.id), false, `${p.id} stays out of normal feeds`);
+  }
+});
+test("listProviderStatus is mode-separated (normal vs adult platforms)", () => {
+  const normal = listProviderStatus(false);
+  const adult = listProviderStatus(true);
+
+  // Normal status lists the normal video-platform providers (YouTube, etc.).
+  assert.ok(normal.length > 0);
+  assert.ok(normal.some((p) => p.id === "youtube"), "normal status includes YouTube");
+  assert.ok(
+    normal.some((p) => p.requiredEnv.length > 0),
+    "normal status includes key-requiring platforms",
+  );
+
+  // Adult status lists adult-site providers only — never the normal platforms.
+  assert.ok(adult.length > 0);
+  const adultIds = new Set(adult.map((p) => p.id));
+  const allNormalIds = new Set(normal.map((p) => p.id));
+  for (const normalId of allNormalIds) {
+    assert.equal(adultIds.has(normalId), false, `${normalId} must not appear in adult status`);
+  }
+  // All adult platforms are keyless (no API key to configure).
+  for (const p of adult) {
+    assert.equal(p.requiredEnv.length, 0, `${p.id} has no API key requirements`);
   }
 });
 

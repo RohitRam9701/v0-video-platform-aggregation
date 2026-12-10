@@ -342,11 +342,15 @@ function UnlockedExperience({
   const [view, setView] = useState<"videos" | "uploads" | "sites">("videos");
   const [uploadOpen, setUploadOpen] = useState(false);
   const [storageOpen, setStorageOpen] = useState(false);
-  const [uploads, setUploads] = useState<NativeVideo[]>(() => listNativeVideos(activeProfile.id));
+  const [uploads, setUploads] = useState<NativeVideo[]>(() =>
+      listNativeVideos(activeProfile.id, "adult"),
+    );
   const [playing, setPlaying] = useState<NativeVideo | null>(null);
 
   const refreshUploads = () => {
-    setUploads(listNativeVideos(activeProfile.id));
+    // Adult Mode panel: only show this profile's adult-mode uploads — normal
+    // mode uploads (Prism) must never appear here.
+    setUploads(listNativeVideos(activeProfile.id, "adult"));
   };
 
   useEffect(() => {

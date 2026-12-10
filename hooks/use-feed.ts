@@ -95,9 +95,9 @@ export function useSearchFeed(query: string, country: string) {
   return { data, error, isLoading };
 }
 
-export function useProviderStatus() {
+export function useProviderStatus(mode: "normal" | "adult" = "normal") {
   const { data, error, isLoading } = useSWR<{ providers: ProviderStatus[] }, Error>(
-    "/api/status",
+    `/api/status?mode=${mode}`,
     (url: string) => fetch(url).then((r) => r.json()) as Promise<{ providers: ProviderStatus[] }>,
     SWR_OPTIONS,
   );
