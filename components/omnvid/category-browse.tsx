@@ -63,6 +63,7 @@ import {
 import type { MediaItem } from "@/lib/aggregator/types";
 import { nativeVideosToMediaItems } from "@/lib/native-videos";
 import { getActiveMode } from "@/lib/adult-mode";
+import { cn } from "@/lib/utils";
 
 const SORT_OPTIONS: { value: SortOption; label: string; icon: LucideIcon }[] = [
   { value: "trending", label: "Top Picks", icon: TrendingUp },
@@ -542,28 +543,43 @@ export function CategoryBrowseView({
                 );
               })}
             </div>
-            {/* Section 2 (middle): Free / Paid */}
-            <div className="flex items-center gap-1 border-l border-border pl-2" role="group" aria-label="Free or paid">
-              <Button
+            {/* Section 2 (middle): Free / Paid — a switch-style toggle. The
+                knob slides left (Free) / right (Paid) over the active label. */}
+            <div className="flex items-center border-l border-border pl-2" role="group" aria-label="Free or paid">
+              <button
                 type="button"
-                size="sm"
-                variant={pricing === "free" ? "default" : "outline"}
-                className="text-[11px]"
-                aria-pressed={pricing === "free"}
-                onClick={() => setPricing("free")}
+                role="switch"
+                aria-checked={pricing === "paid"}
+                aria-label="Toggle free or paid"
+                onClick={() => setPricing(pricing === "free" ? "paid" : "free")}
+                className="relative inline-flex h-7 w-28 select-none items-center justify-between rounded-full border border-border bg-muted/60 p-0.5 transition-colors hover:bg-muted/80 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0"
               >
-                Free
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                variant={pricing === "paid" ? "default" : "outline"}
-                className="text-[11px]"
-                aria-pressed={pricing === "paid"}
-                onClick={() => setPricing("paid")}
-              >
-                Paid
-              </Button>
+                <span
+                  className={cn(
+                    "text-[10px] font-bold transition-colors",
+                    pricing === "free" ? "text-foreground" : "text-muted-foreground/50",
+                  )}
+                >
+                  Free
+                </span>
+                <span
+                  className={cn(
+                    "text-[10px] font-bold transition-colors",
+                    pricing === "paid" ? "text-foreground" : "text-muted-foreground/50",
+                  )}
+                >
+                  Paid
+                </span>
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "absolute top-0.5 size-6 rounded-full bg-background shadow-sm transition-all duration-200",
+                    pricing === "paid"
+                      ? "left-[calc(100%-1.5rem-0.125rem)]"
+                      : "left-0.5",
+                  )}
+                />
+              </button>
             </div>
             {/* Section 3: Browsing context */}
             <div className="ml-auto flex items-center gap-2 border-l border-border pl-2">

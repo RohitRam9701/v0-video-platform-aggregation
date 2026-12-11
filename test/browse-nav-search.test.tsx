@@ -112,6 +112,11 @@ async function main() {
     check("bar2: Movies", hasText(container, "Movies"));
     check("bar2: Free", hasText(container, "Free"));
     check("bar2: Paid", hasText(container, "Paid"));
+    // Free/Paid is a switch-style toggle (role="switch").
+    check(
+      "bar2: Free/Paid is a switch",
+      Boolean(container.querySelector('[role="switch"][aria-label="Toggle free or paid"]')),
+    );
     check("feed renders (Long videos header)", hasText(container, "Long videos"));
     // Platforms selected strip sits above the category rail (document order).
     check("platforms strip present", hasText(container, "Platforms selected"));
