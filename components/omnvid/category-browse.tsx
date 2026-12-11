@@ -40,11 +40,7 @@ import {
 } from "@/lib/library";
 import { platformById } from "@/lib/platforms";
 import { resolveCategory } from "@/lib/categories";
-import {
-  COUNTRIES,
-  GLOBAL_CODE,
-  getCountry,
-} from "@/lib/countries";
+import { GLOBAL_CODE } from "@/lib/countries";
 import {
   selectablePlatformsForScope,
   type SelectablePlatform,
@@ -339,8 +335,6 @@ export function CategoryBrowseView({
     return list;
   }, [countryPlatforms, globalPlatforms, globalPopular, country]);
 
-  const countryName = getCountry(country).name;
-
   return (
     <div className="flex h-full flex-col">
       <div className="min-h-0 flex-1 overflow-auto">
@@ -357,42 +351,10 @@ export function CategoryBrowseView({
 
         {/* Main content */}
         <div className="mx-auto w-full p-4 lg:p-6">
-          {/* Compact browse controls — country + selected platforms in one
-              tight bar. Category detail lives in the left sidebar, so this
-              stays compact and uses every available space. */}
+          {/* Selected-platforms strip. The country selector + "Globally
+              popular" toggle now live in the top-bar Location dropdown (moved
+              there to reduce duplication); only this strip stays here. */}
           <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-border bg-card/40 p-2.5">
-            {/* Country + globally popular toggle */}
-            <div className="flex flex-wrap items-center gap-1.5">
-              <Globe className="size-3.5 text-muted-foreground" aria-hidden="true" />
-              <span className="text-[11px] font-medium text-muted-foreground">Country</span>
-              <select
-                aria-label="Browse country"
-                value={country}
-                onChange={(event) => setCountry(event.target.value)}
-                className="h-7 rounded-md border border-border bg-background px-2 text-xs font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                <option value={GLOBAL_CODE}>Global</option>
-                {COUNTRIES.map((c) => (
-                  <option key={c.code} value={c.code}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-              <label className="flex cursor-pointer items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
-                <input
-                  type="checkbox"
-                  className="size-3.5 accent-primary"
-                  checked={globalPopular}
-                  onChange={(event) => setGlobalPopular(event.target.checked)}
-                />
-                Globally popular
-              </label>
-              <span className="text-[11px] text-muted-foreground">
-                {countryName}
-                {globalPopular && country !== GLOBAL_CODE ? " + global" : ""}
-              </span>
-            </div>
-
             {/* Platforms selected — collapses to a few chips with a View all
                 expander so long platform lists don't bloat the panel. */}
             {selectedPlatforms.length > 0 && (

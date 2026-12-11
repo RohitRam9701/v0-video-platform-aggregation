@@ -256,6 +256,8 @@ export function AppShell() {
           adult={adultActive && adultUnlocked}
           country={country}
           onCountryChange={setCountry}
+          globalPopular={globalPopular}
+          onGlobalPopularChange={setGlobalPopular}
           language={language}
           onLanguageChange={setLanguage}
         />
