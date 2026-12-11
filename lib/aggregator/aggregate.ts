@@ -125,7 +125,8 @@ export async function runFeed(
   platformId?: string,
   options?: {
     envOverrides?: Record<string, string>;
-    enabledProviders?: string[];
+    /** Provider ids to EXCLUDE (deny-list). Empty/undefined = all on. */
+    disabledProviders?: string[];
     /** Provider list to run. Defaults to the global PROVIDERS (normal app).
      *  The Adult Mode routes pass ADULT_PROVIDERS so adult sites never mix
      *  with normal feeds. */
@@ -133,12 +134,12 @@ export async function runFeed(
   },
 ): Promise<FeedResponse> {
   const country = getCountry(countryCode);
-  const enabled = options?.enabledProviders;
+  const disabled = options?.disabledProviders;
   const providerSet = options?.providers ?? PROVIDERS;
   const providers = providerSet.filter(
     (provider) =>
       provider.feeds.includes(filter) &&
-      (!enabled || enabled.includes(provider.id)) &&
+      (!disabled || !disabled.includes(provider.id)) &&
       (!platformId || provider.id === platformId),
   );
 
@@ -165,19 +166,20 @@ export async function runSearch(
   platformId?: string,
   options?: {
     envOverrides?: Record<string, string>;
-    enabledProviders?: string[];
+    /** Provider ids to EXCLUDE (deny-list). Empty/undefined = all on. */
+    disabledProviders?: string[];
     /** Provider list to run. Defaults to the global PROVIDERS (normal app).
      *  The Adult Mode routes pass ADULT_PROVIDERS. */
     providers?: readonly Provider[];
   },
 ): Promise<FeedResponse> {
   const country = getCountry(countryCode);
-  const enabled = options?.enabledProviders;
+  const disabled = options?.disabledProviders;
   const providerSet = options?.providers ?? PROVIDERS;
   const providers = providerSet.filter(
     (provider) =>
       provider.fetchSearch !== undefined &&
-      (!enabled || enabled.includes(provider.id)) &&
+      (!disabled || !disabled.includes(provider.id)) &&
       (!platformId || provider.id === platformId),
   );
 

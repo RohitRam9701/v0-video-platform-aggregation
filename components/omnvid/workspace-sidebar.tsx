@@ -140,32 +140,40 @@ export function WorkspaceSidebar({
     <aside
       aria-label="Main navigation"
       className={cn(
-        "flex w-0 shrink-0 flex-col overflow-hidden border-r border-border bg-card/30 transition-[width] duration-200",
-        isOpen && "w-60 lg:w-64 xl:w-72",
+        "flex shrink-0 flex-col overflow-hidden border-r border-border bg-card/30 transition-[width] duration-200",
+        isOpen ? "w-60 lg:w-64 xl:w-72" : "w-14",
       )}
     >
       <ScrollArea className="min-h-0 flex-1">
         <div className="flex flex-col gap-1 px-3 py-3">
-          {/* Your channel */}
+          {/* Your channel — collapsed rail shows just the avatar so the user
+              can still see whose profile is active. */}
           <button
             type="button"
             onClick={onOpenChannelName}
-            className="flex items-center gap-2.5 rounded-lg border border-border bg-card/50 p-2.5 text-left transition-colors hover:bg-accent"
+            className={cn(
+              "flex items-center gap-2.5 rounded-lg border border-border bg-card/50 text-left transition-colors hover:bg-accent",
+              isOpen ? "p-2.5" : "justify-center p-2",
+            )}
           >
-            <span className="flex size-9 items-center justify-center rounded-full bg-primary/15 text-lg">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/15 text-lg">
               {activeProfile.avatar}
             </span>
-            <div className="flex min-w-0 flex-col">
-              <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                Your channel
-              </span>
-              <span className="truncate text-sm font-semibold text-foreground">
-                {getActiveChannel(activeProfile.id, "normal")?.name ?? activeProfile.name}
-              </span>
-            </div>
-            <span className="ml-auto text-muted-foreground">
-              <Pencil className="size-3.5" />
-            </span>
+            {isOpen && (
+              <>
+                <div className="flex min-w-0 flex-col">
+                  <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    Your channel
+                  </span>
+                  <span className="truncate text-sm font-semibold text-foreground">
+                    {getActiveChannel(activeProfile.id, "normal")?.name ?? activeProfile.name}
+                  </span>
+                </div>
+                <span className="ml-auto text-muted-foreground">
+                  <Pencil className="size-3.5" />
+                </span>
+              </>
+            )}
           </button>
 
           {/* Navigation */}
@@ -178,16 +186,18 @@ export function WorkspaceSidebar({
                   key={item.value}
                   type="button"
                   aria-current={active ? "page" : undefined}
+                  title={t(item.tKey)}
                   onClick={() => handleNav(item.value)}
                   className={cn(
-                    "flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm font-medium transition-colors",
+                    "flex items-center gap-2.5 rounded-md transition-colors",
+                    isOpen ? "px-2.5 py-1.5 text-sm font-medium" : "justify-center p-2",
                     active
                       ? "bg-primary/10 text-primary"
                       : "text-muted-foreground hover:bg-accent hover:text-foreground",
                   )}
                 >
                   <Icon className="size-4 shrink-0" aria-hidden="true" />
-                  <span className="truncate">{t(item.tKey)}</span>
+                  {isOpen && <span className="truncate">{t(item.tKey)}</span>}
                 </button>
               );
             })}
@@ -195,20 +205,26 @@ export function WorkspaceSidebar({
 
           {/* Manage */}
           <nav aria-label="Management" className="flex flex-col gap-0.5 pt-3">
-            <span className="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-              Manage
-            </span>
+            {isOpen && (
+              <span className="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                Manage
+              </span>
+            )}
             {MANAGE_ITEMS.map((item) => {
               const Icon = item.icon;
               return (
                 <button
                   key={item.value}
                   type="button"
+                  title={t(item.tKey)}
                   onClick={() => handleNav(item.value)}
-                  className="flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                  className={cn(
+                    "flex items-center gap-2.5 rounded-md transition-colors text-muted-foreground hover:bg-accent hover:text-foreground",
+                    isOpen ? "px-2.5 py-1.5 text-sm font-medium" : "justify-center p-2",
+                  )}
                 >
                   <Icon className="size-4 shrink-0" aria-hidden="true" />
-                  <span className="truncate">{t(item.tKey)}</span>
+                  {isOpen && <span className="truncate">{t(item.tKey)}</span>}
                 </button>
               );
             })}
@@ -274,32 +290,40 @@ function AdultNavRail({
     <aside
       aria-label="Adult mode navigation"
       className={cn(
-        "flex w-0 shrink-0 flex-col overflow-hidden border-r border-border bg-card/30 transition-[width] duration-200",
-        isOpen && "w-60 lg:w-64 xl:w-72",
+        "flex shrink-0 flex-col overflow-hidden border-r border-border bg-card/30 transition-[width] duration-200",
+        isOpen ? "w-60 lg:w-64 xl:w-72" : "w-14",
       )}
     >
       <ScrollArea className="min-h-0 flex-1">
         <div className="flex flex-col gap-1 px-3 py-3">
-          {/* Your channel (adult) */}
+          {/* Your channel (adult) — collapsed rail shows just the avatar so the
+              active profile is still visible. */}
           <button
             type="button"
             onClick={onOpenChannelName}
-            className="flex items-center gap-2.5 rounded-lg border border-border bg-card/50 p-2.5 text-left transition-colors hover:bg-accent"
+            className={cn(
+              "flex items-center gap-2.5 rounded-lg border border-border bg-card/50 text-left transition-colors hover:bg-accent",
+              isOpen ? "p-2.5" : "justify-center p-2",
+            )}
           >
-            <span className="flex size-9 items-center justify-center rounded-full bg-primary/15 text-lg">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/15 text-lg">
               {activeProfile.avatar}
             </span>
-            <div className="flex min-w-0 flex-col">
-              <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                Your channel
-              </span>
-              <span className="truncate text-sm font-semibold text-foreground">
-                {getActiveChannel(activeProfile.id, "adult")?.name ?? activeProfile.name}
-              </span>
-            </div>
-            <span className="ml-auto flex size-5 items-center justify-center rounded-md" style={{ backgroundColor: "#E11D4826", color: "#E11D48" }}>
-              <ShieldCheck className="size-3" />
-            </span>
+            {isOpen && (
+              <>
+                <div className="flex min-w-0 flex-col">
+                  <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    Your channel
+                  </span>
+                  <span className="truncate text-sm font-semibold text-foreground">
+                    {getActiveChannel(activeProfile.id, "adult")?.name ?? activeProfile.name}
+                  </span>
+                </div>
+                <span className="ml-auto flex size-5 items-center justify-center rounded-md" style={{ backgroundColor: "#E11D4826", color: "#E11D48" }}>
+                  <ShieldCheck className="size-3" />
+                </span>
+              </>
+            )}
           </button>
 
           {/* Navigation */}
@@ -312,23 +336,25 @@ function AdultNavRail({
                   key={item.value}
                   type="button"
                   aria-current={activeTabMatch ? "page" : undefined}
+                  title={t(item.tKey)}
                   onClick={() => handleNav(item.value)}
                   className={cn(
-                    "flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm font-medium transition-colors",
+                    "flex items-center gap-2.5 rounded-md transition-colors",
+                    isOpen ? "px-2.5 py-1.5 text-sm font-medium" : "justify-center p-2",
                     activeTabMatch
                       ? "bg-primary/10 text-primary"
                       : "text-muted-foreground hover:bg-accent hover:text-foreground",
                   )}
                 >
                   <Icon className="size-4 shrink-0" aria-hidden="true" />
-                  <span className="truncate">{t(item.tKey)}</span>
+                  {isOpen && <span className="truncate">{t(item.tKey)}</span>}
                 </button>
               );
             })}
           </nav>
 
-          {/* Browse detail — adult categories + sites */}
-          {activeTab === "browse" && (
+          {/* Browse detail — adult categories + sites (only when expanded) */}
+          {isOpen && activeTab === "browse" && (
             <div className="mt-3 flex flex-col gap-3 border-t border-border pt-3">
               <div className="flex flex-col gap-1.5">
                 <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
@@ -447,20 +473,26 @@ function AdultNavRail({
 
           {/* Manage */}
           <nav aria-label="Management" className="flex flex-col gap-0.5 pt-3">
-            <span className="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-              Manage
-            </span>
+            {isOpen && (
+              <span className="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                Manage
+              </span>
+            )}
             {MANAGE_ITEMS.map((item) => {
               const Icon = item.icon;
               return (
                 <button
                   key={item.value}
                   type="button"
+                  title={t(item.tKey)}
                   onClick={() => handleNav(item.value)}
-                  className="flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                  className={cn(
+                    "flex items-center gap-2.5 rounded-md transition-colors text-muted-foreground hover:bg-accent hover:text-foreground",
+                    isOpen ? "px-2.5 py-1.5 text-sm font-medium" : "justify-center p-2",
+                  )}
                 >
                   <Icon className="size-4 shrink-0" aria-hidden="true" />
-                  <span className="truncate">{t(item.tKey)}</span>
+                  {isOpen && <span className="truncate">{t(item.tKey)}</span>}
                 </button>
               );
             })}

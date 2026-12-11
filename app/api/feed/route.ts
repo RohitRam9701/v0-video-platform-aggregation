@@ -13,8 +13,8 @@ interface FeedBody {
   platform?: string;
   /** Per-profile API keys: env-var name -> key value. */
   keys?: Record<string, string>;
-  /** Provider ids this profile is allowed to access. */
-  enabledProviders?: string[];
+  /** Provider ids this profile has DISABLED (deny-list). Empty = all on. */
+  disabledProviders?: string[];
 }
 
 function sanitizeKeys(keys: Record<string, string> | undefined) {
@@ -28,9 +28,9 @@ function sanitizeKeys(keys: Record<string, string> | undefined) {
   return overrides;
 }
 
-function sanitizeEnabled(enabled: string[] | undefined) {
-  if (!enabled) return undefined;
-  return enabled.filter((id) => PROVIDER_ID_PATTERN.test(id));
+function sanitizeDisabled(disabled: string[] | undefined) {
+  if (!disabled) return undefined;
+  return disabled.filter((id) => PROVIDER_ID_PATTERN.test(id));
 }
 
 // GET: backward-compatible server-env feed (no profile keys).
@@ -76,7 +76,7 @@ export async function POST(request: Request) {
 
   const feed = await runFeed(filterRaw, countryRaw, platform ?? undefined, {
     envOverrides: sanitizeKeys(body.keys),
-    enabledProviders: sanitizeEnabled(body.enabledProviders),
+    disabledProviders: sanitizeDisabled(body.disabledProviders),
   });
   return NextResponse.json(feed);
 }

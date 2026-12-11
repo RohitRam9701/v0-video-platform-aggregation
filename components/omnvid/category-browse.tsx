@@ -558,10 +558,11 @@ export function CategoryBrowseView({
                 );
               })}
             </div>
-            {/* Section 2 (middle): Free / Paid — a clean segmented toggle. A
-                sliding highlight pill sits behind the active option; both
-                options are always visible and clearly readable. */}
-            <div className="flex items-center border-l border-border pl-4" role="group" aria-label="Free or paid">
+            {/* Section 2 (middle): Free / Paid — a clean segmented toggle,
+                enclosed by clear highlighted vertical bars so it is visually
+                separated from the left category bar. */}
+            <div className="flex items-center rounded-lg bg-muted/30 py-0.5 pl-3 pr-1" role="group" aria-label="Free or paid">
+              <span aria-hidden="true" className="block w-px self-stretch bg-primary/50" />
               <div className="relative inline-flex h-7 w-32 select-none overflow-hidden rounded-lg border border-border bg-muted/40 p-0.5">
                 <span
                   aria-hidden="true"
@@ -591,6 +592,7 @@ export function CategoryBrowseView({
                   </span>
                 </button>
               </div>
+              <span aria-hidden="true" className="block w-px self-stretch bg-primary/50" />
             </div>
             {/* Section 3: Browsing context */}
             <div className="ml-auto flex items-center gap-2 border-l border-border pl-2">

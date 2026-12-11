@@ -128,17 +128,36 @@ async function main() {
       });
     } catch (err) {
       thrown = err;
-    } finally {
+    }
+    if (thrown) {
       await act(async () => {
         root.unmount();
       });
       container.remove();
-    }
-    if (thrown) {
       console.error(`FAIL [${label}]: threw ->`, thrown);
       return false;
     }
     console.log(`PASS [${label}]: rendered without throwing`);
+    // Deny-list default: every provider's Access checkbox is ON (checked).
+    // Radix Dialog renders in a portal on document.body, so query the body.
+    const accessCheckboxes = Array.from(
+      document.body.querySelectorAll<HTMLInputElement>('input[type="checkbox"]'),
+    );
+    const allOn = accessCheckboxes.length > 0 && accessCheckboxes.every((c) => c.checked);
+    if (allOn) {
+      console.log(`PASS [${label}]: provider access defaults ON (deny-list empty)`);
+    } else {
+      console.error(`FAIL [${label}]: access checkbox not default ON`);
+      await act(async () => {
+        root.unmount();
+      });
+      container.remove();
+      return false;
+    }
+    await act(async () => {
+      root.unmount();
+    });
+    container.remove();
     return true;
   }
 

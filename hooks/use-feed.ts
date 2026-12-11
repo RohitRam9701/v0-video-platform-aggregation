@@ -26,7 +26,7 @@ function apiFingerprint(profileId: string): string {
     const config = getProfileApiConfig(profileId);
     return JSON.stringify({
       k: Object.keys(config.keys).sort(),
-      e: [...config.enabledProviders].sort(),
+      d: [...config.disabledProviders].sort(),
     });
   } catch {
     return "none";
@@ -54,7 +54,7 @@ export function useFeed({ filter, country, platform }: FeedOptions) {
         country,
         platform,
         keys: config.keys,
-        enabledProviders: config.enabledProviders,
+        disabledProviders: config.disabledProviders,
       });
     },
     { ...SWR_OPTIONS, keepPreviousData: true },
@@ -86,7 +86,7 @@ export function useSearchFeed(query: string, country: string) {
         q: query,
         country,
         keys: config.keys,
-        enabledProviders: config.enabledProviders,
+        disabledProviders: config.disabledProviders,
       });
     },
     SWR_OPTIONS,

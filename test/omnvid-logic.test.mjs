@@ -41,6 +41,7 @@ const {
   setProfileApiKey,
   deleteProfileApiKey,
   setProfileProviderEnabled,
+  setProfileProviderDisabled,
   listProfileApiKeys,
   createChannel,
   listChannels,
@@ -481,18 +482,45 @@ test("canManageApiKeys: false for child, true for non-child", () => {
   assert.equal(canManageApiKeys(nonChild), true);
   assert.equal(canManageApiKeys({ isChild: true }), false);
 });
+// --- Data-loss regression: pre-hydration reads must NOT overwrite real data ---
+// Before the fix, the seed builder saved internally, so the pre-hydration
+// first render (isHydrated() === false) overwrote the user's persisted
+// account with a blank seed, losing channels / API keys / enabled providers.
+test("Pre-hydration getAccount() does not overwrite persisted data", () => {
+  // Seed a real account with a custom channel name into localStorage.
+  const owner = getAccount().ownerProfileId;
+  updateChannel(owner, getActiveChannel(owner, "normal").id, "My Real Channel");
+  const beforeRaw = store.get("omnvid.account.v1");
+  assert.ok(beforeRaw, "account persisted before hydration toggle");
+
+  // Simulate the pre-hydration first render: not hydrated.
+  setHydrated(false);
+  const seeded = getAccount(); // must return a seed WITHOUT saving
+  setHydrated(true);
+
+  // The persisted data must be untouched.
+  const afterRaw = store.get("omnvid.account.v1");
+  assert.equal(afterRaw, beforeRaw, "pre-hydration read did not overwrite localStorage");
+
+  // And the real channel name survived.
+  const restored = getAccount().profiles.find((p) => p.id === owner);
+  const channel = restored.normalChannels.find((c) => c.id === restored.normalActiveChannelId);
+  assert.equal(channel?.name, "My Real Channel");
+});
+
 await testAsync("Child profiles cannot set API keys (enforced)", async () => {
   const owner = getAccount().ownerProfileId;
   const child = await createProfile(owner, { name: "Little", avatar: "🐰", isChild: true });
   assert.throws(() => setProfileApiKey(child.id, "youtube", "KEY"), /Child profiles cannot/i);
   assert.throws(() => setProfileProviderEnabled(child.id, "youtube", true), /Child profiles cannot/i);
 });
-test("Set API key stores it by env-var name and auto-enables the provider", () => {
+test("Set API key stores it by env-var name; provider access defaults ON", () => {
   const owner = listProfiles().find((p) => p.name === "Alex") ?? listProfiles()[0];
   setProfileApiKey(owner.id, "youtube", "YOUTUBE_API_KEY", "YT_KEY_123");
   const config = getProfileApiConfig(owner.id);
   assert.equal(config.keys.YOUTUBE_API_KEY, "YT_KEY_123");
-  assert.equal(config.enabledProviders.includes("youtube"), true);
+  // Deny-list: empty disabled list means the provider is ON by default.
+  assert.equal(config.disabledProviders.includes("youtube"), false);
 });
 test("Delete API key removes it by env-var name", () => {
   const owner = listProfiles().find((p) => p.name === "Alex") ?? listProfiles()[0];
@@ -500,16 +528,18 @@ test("Delete API key removes it by env-var name", () => {
   const config = getProfileApiConfig(owner.id);
   assert.equal(config.keys.YOUTUBE_API_KEY, undefined);
 });
-test("Provider accessibility can be toggled independently", () => {
+test("Provider accessibility can be toggled independently (deny-list)", () => {
   const owner = listProfiles().find((p) => p.name === "Alex") ?? listProfiles()[0];
   setProfileApiKey(owner.id, "vimeo", "VIMEO_ACCESS_TOKEN", "V_KEY");
-  setProfileProviderEnabled(owner.id, "vimeo", false);
+  // Turn access OFF -> provider lands in the disabled (deny-list) set.
+  setProfileProviderDisabled(owner.id, "vimeo", true);
   let config = getProfileApiConfig(owner.id);
-  assert.equal(config.enabledProviders.includes("vimeo"), false);
+  assert.equal(config.disabledProviders.includes("vimeo"), true);
   assert.equal(config.keys.VIMEO_ACCESS_TOKEN, "V_KEY"); // key retained but provider disabled
-  setProfileProviderEnabled(owner.id, "vimeo", true);
+  // Turn access back ON -> removed from the disabled set.
+  setProfileProviderDisabled(owner.id, "vimeo", false);
   config = getProfileApiConfig(owner.id);
-  assert.equal(config.enabledProviders.includes("vimeo"), true);
+  assert.equal(config.disabledProviders.includes("vimeo"), false);
 });
 test("Multi-env provider stores each required value", () => {
   const owner = listProfiles().find((p) => p.name === "Alex") ?? listProfiles()[0];
@@ -518,7 +548,7 @@ test("Multi-env provider stores each required value", () => {
   const config = getProfileApiConfig(owner.id);
   assert.equal(config.keys.REDDIT_CLIENT_ID, "RID");
   assert.equal(config.keys.REDDIT_CLIENT_SECRET, "RSEC");
-  assert.equal(config.enabledProviders.includes("reddit"), true);
+  assert.equal(config.disabledProviders.includes("reddit"), false);
 });
 test("listProfileApiKeys returns env-var entries", () => {
   const owner = listProfiles().find((p) => p.name === "Alex") ?? listProfiles()[0];

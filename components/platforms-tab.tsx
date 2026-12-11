@@ -48,7 +48,7 @@ import {
   type Platform,
   type PlatformCategory,
 } from "@/lib/platforms";
-import { getProfileApiConfig, canManageApiKeys } from "@/lib/profile-store";
+import { getProfileApiConfig, canManageApiKeys, setProfileProviderDisabled } from "@/lib/profile-store";
 import { cn } from "@/lib/utils";
 
 /** Client-safe provider metadata (id + requiredEnv), fetched via the API. */
@@ -125,7 +125,7 @@ export function PlatformsTab({
     try {
       return getProfileApiConfig(activeProfile.id);
     } catch {
-      return { keys: {} as Record<string, string>, enabledProviders: [] as string[] };
+      return { keys: {} as Record<string, string>, disabledProviders: [] as string[] };
     }
   }, [activeProfile.id, apiKeysOpen, keyTick]);
 
@@ -182,12 +182,18 @@ export function PlatformsTab({
             country={localCountry}
             browseCountry={country}
             apiConfig={apiConfig.keys}
+            disabledProviders={apiConfig.disabledProviders}
             providerMap={providerMap}
             onSelect={onSelectPlatform}
             onOpenApiKeys={(p) => {
               setApiKeysProvider(p.id);
               setApiKeysOpen(true);
             }}
+            onToggleProvider={(providerId, disabled) => {
+              setProfileProviderDisabled(activeProfile.id, providerId, disabled);
+              setKeyTick((t) => t + 1);
+            }}
+            canManage={canManageApiKeys(activeProfile)}
             onSetForBrowse={() => setCountry(localCountry)}
             isBrowseCountry={isBrowseCountry}
             scopeName={scope.name}
@@ -339,9 +345,12 @@ function PlatformDirectory({
   country,
   browseCountry,
   apiConfig,
+  disabledProviders,
   providerMap,
   onSelect,
   onOpenApiKeys,
+  onToggleProvider,
+  canManage,
   onSetForBrowse,
   isBrowseCountry,
   scopeName,
@@ -349,9 +358,12 @@ function PlatformDirectory({
   country: string;
   browseCountry: string;
   apiConfig: Record<string, string>;
+  disabledProviders: string[];
   providerMap: Map<string, ProviderMeta>;
   onSelect: (platform: Platform) => void;
   onOpenApiKeys: (platform: Platform) => void;
+  onToggleProvider: (providerId: string, disabled: boolean) => void;
+  canManage: boolean;
   onSetForBrowse: () => void;
   isBrowseCountry: boolean;
   scopeName: string;
@@ -439,8 +451,11 @@ function PlatformDirectory({
               platform={platform}
               provider={providerMap.get(platform.id)}
               apiConfig={apiConfig}
+              disabled={disabledProviders.includes(platform.id)}
+              canManage={canManage}
               onSelect={onSelect}
               onOpenApiKeys={onOpenApiKeys}
+              onToggleProvider={onToggleProvider}
             />
           ))}
         </ul>
@@ -471,14 +486,21 @@ function PlatformCard({
   platform,
   provider,
   apiConfig,
+  disabled,
+  canManage,
   onSelect,
   onOpenApiKeys,
+  onToggleProvider,
 }: {
   platform: Platform;
   provider: ProviderMeta | undefined;
   apiConfig: Record<string, string>;
+  /** Whether this platform's access is currently OFF (deny-list). */
+  disabled: boolean;
+  canManage: boolean;
   onSelect: (platform: Platform) => void;
   onOpenApiKeys: (platform: Platform) => void;
+  onToggleProvider: (providerId: string, disabled: boolean) => void;
 }) {
   const isApi = platform.access === "api";
   const providerKeys = provider?.requiredEnv ?? [];
@@ -502,7 +524,51 @@ function PlatformCard({
 
   return (
     <li>
-      <div className="group rounded-xl border border-border bg-card p-4 transition-colors hover:border-primary/40">
+      <div
+        className={cn(
+          "group rounded-xl border bg-card p-4 transition-colors hover:border-primary/40",
+          disabled
+            ? "border-border/50 opacity-60"
+            : "border-border",
+        )}
+      >
+        {/* Access on/off switch — top-right of the card. ON (default) means the
+            platform's feed is included; OFF excludes it from feeds/search. */}
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <span
+            className={cn(
+              "text-[10px] font-bold uppercase tracking-wider",
+              disabled ? "text-muted-foreground/50" : "text-emerald-600 dark:text-emerald-400",
+            )}
+          >
+            {disabled ? "Access off" : "Access on"}
+          </span>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={!disabled}
+            aria-label={`${disabled ? "Enable" : "Disable"} access to ${platform.name}`}
+            onClick={() => onToggleProvider(platform.id, !disabled)}
+            disabled={!canManage}
+            className={cn(
+              "relative inline-flex h-6 w-11 select-none items-center rounded-full border p-0.5 transition-colors",
+              disabled
+                ? "border-muted-foreground/40 bg-muted"
+                : "border-emerald-500/50 bg-emerald-500/30",
+              canManage ? "cursor-pointer" : "cursor-not-allowed opacity-50",
+              "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0",
+            )}
+          >
+            <span
+              aria-hidden="true"
+              className={cn(
+                "absolute top-0.5 size-5 rounded-full bg-background shadow-sm transition-all duration-200",
+                disabled ? "left-0.5" : "left-[calc(100%-1.375rem)]",
+              )}
+            />
+          </button>
+        </div>
+
         {/* Platform identity — clicking it opens the in-app feed (API) or the
             site view (link). */}
         <button
