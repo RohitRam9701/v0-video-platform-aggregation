@@ -189,17 +189,17 @@ export function WorkspaceSidebar({
                   title={t(item.tKey)}
                   onClick={() => handleNav(item.value)}
                   className={cn(
-                    "flex items-center gap-2.5 rounded-lg transition-colors",
-                    isOpen ? "px-2.5 py-1.5 text-sm font-medium" : "justify-center p-2.5",
+                    "flex items-center gap-2.5 rounded-lg transition-colors group",
+                    isOpen ? "px-2.5 py-1.5 text-sm font-medium" : "justify-center",
                     active
                       ? "bg-primary/10 text-primary"
-                      : "text-muted-foreground hover:bg-accent hover:text-foreground",
+                      : cn("text-muted-foreground hover:text-foreground", isOpen && "hover:bg-accent"),
                   )}
                 >
                   <span
                     className={cn(
-                      "flex size-4 shrink-0 items-center justify-center",
-                      !isOpen && "outline outline-offset-2 rounded-lg outline-transparent hover:outline-border",
+                      "flex shrink-0 items-center justify-center",
+                      isOpen ? "size-4" : "rounded-lg p-2.5 group-hover:bg-accent",
                     )}
                   >
                     <Icon className="size-4" aria-hidden="true" />
@@ -226,14 +226,15 @@ export function WorkspaceSidebar({
                   title={t(item.tKey)}
                   onClick={() => handleNav(item.value)}
                   className={cn(
-                    "flex items-center gap-2.5 rounded-lg transition-colors text-muted-foreground hover:bg-accent hover:text-foreground",
-                    isOpen ? "px-2.5 py-1.5 text-sm font-medium" : "justify-center p-2.5",
+                    "flex items-center gap-2.5 rounded-lg transition-colors group",
+                    isOpen ? "px-2.5 py-1.5 text-sm font-medium" : "justify-center",
+                    cn("text-muted-foreground hover:text-foreground", isOpen && "hover:bg-accent"),
                   )}
                 >
                   <span
                     className={cn(
-                      "flex size-4 shrink-0 items-center justify-center",
-                      !isOpen && "outline outline-offset-2 rounded-lg outline-transparent hover:outline-border",
+                      "flex shrink-0 items-center justify-center",
+                      isOpen ? "size-4" : "rounded-lg p-2.5 group-hover:bg-accent",
                     )}
                   >
                     <Icon className="size-4" aria-hidden="true" />
@@ -353,17 +354,17 @@ function AdultNavRail({
                   title={t(item.tKey)}
                   onClick={() => handleNav(item.value)}
                   className={cn(
-                    "flex items-center gap-2.5 rounded-lg transition-colors",
-                    isOpen ? "px-2.5 py-1.5 text-sm font-medium" : "justify-center p-2.5",
+                    "flex items-center gap-2.5 rounded-lg transition-colors group",
+                    isOpen ? "px-2.5 py-1.5 text-sm font-medium" : "justify-center",
                     activeTabMatch
                       ? "bg-primary/10 text-primary"
-                      : "text-muted-foreground hover:bg-accent hover:text-foreground",
+                      : cn("text-muted-foreground hover:text-foreground", isOpen && "hover:bg-accent"),
                   )}
                 >
                   <span
                     className={cn(
-                      "flex size-4 shrink-0 items-center justify-center",
-                      !isOpen && "outline outline-offset-2 rounded-lg outline-transparent hover:outline-border",
+                      "flex shrink-0 items-center justify-center",
+                      isOpen ? "size-4" : "rounded-lg p-2.5 group-hover:bg-accent",
                     )}
                   >
                     <Icon className="size-4" aria-hidden="true" />
@@ -508,14 +509,15 @@ function AdultNavRail({
                   title={t(item.tKey)}
                   onClick={() => handleNav(item.value)}
                   className={cn(
-                    "flex items-center gap-2.5 rounded-lg transition-colors text-muted-foreground hover:bg-accent hover:text-foreground",
-                    isOpen ? "px-2.5 py-1.5 text-sm font-medium" : "justify-center p-2.5",
+                    "flex items-center gap-2.5 rounded-lg transition-colors group",
+                    isOpen ? "px-2.5 py-1.5 text-sm font-medium" : "justify-center",
+                    cn("text-muted-foreground hover:text-foreground", isOpen && "hover:bg-accent"),
                   )}
                 >
                   <span
                     className={cn(
-                      "flex size-4 shrink-0 items-center justify-center",
-                      !isOpen && "outline outline-offset-2 rounded-lg outline-transparent hover:outline-border",
+                      "flex shrink-0 items-center justify-center",
+                      isOpen ? "size-4" : "rounded-lg p-2.5 group-hover:bg-accent",
                     )}
                   >
                     <Icon className="size-4" aria-hidden="true" />
