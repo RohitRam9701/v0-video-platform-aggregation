@@ -143,6 +143,29 @@ function migrateMeta(videos: NativeVideo[]): NativeVideo[] {
       video.pricing = "free";
       changed = true;
     }
+    // Heal fields accessed during render/sort. A missing `uploadedAt` would
+    // otherwise make listNativeVideos' `.sort(b.uploadedAt.localeCompare(...))`
+    // throw "Cannot read properties of undefined", crashing the whole app
+    // render (Browse / My Videos / every page) — even though the data is
+    // intact in localStorage. Default them to safe values and persist.
+    if (!video.uploadedAt || typeof video.uploadedAt !== "string") {
+      video.uploadedAt = new Date(0).toISOString();
+      changed = true;
+    }
+    if (typeof video.title !== "string") { video.title = "Untitled"; changed = true; }
+    if (typeof video.channel !== "string") { video.channel = "Unknown"; changed = true; }
+    if (typeof video.description !== "string") { video.description = ""; changed = true; }
+    if (!Array.isArray(video.tags)) { video.tags = []; changed = true; }
+    if (typeof video.durationSeconds !== "number") { video.durationSeconds = 0; changed = true; }
+    if (typeof video.views !== "number") { video.views = 0; changed = true; }
+    if (typeof video.likes !== "number") { video.likes = 0; changed = true; }
+    if (typeof video.liked !== "boolean") { video.liked = false; changed = true; }
+    if (!Array.isArray(video.comments)) { video.comments = []; changed = true; }
+    if (typeof video.community !== "boolean") { video.community = false; changed = true; }
+    if (!video.platformId) { video.platformId = MODE_PLATFORM_ID.normal; changed = true; }
+    if (typeof video.fileName !== "string") { video.fileName = video.id; changed = true; }
+    if (typeof video.fileSize !== "number") { video.fileSize = 0; changed = true; }
+    if (typeof video.mimeType !== "string") { video.mimeType = "video/mp4"; changed = true; }
   }
   if (changed) saveMeta(videos);
   return videos;
@@ -260,7 +283,7 @@ export function listNativeVideos(
         (!mode || v.mode === mode) &&
         (community === undefined || Boolean(v.community) === community),
     )
-    .sort((a, b) => b.uploadedAt.localeCompare(a.uploadedAt));
+    .sort((a, b) => (b.uploadedAt ?? "").localeCompare(a.uploadedAt ?? ""));
 }
 
 /** True when a legacy record (pre community-flag) is treated as non-community. */

@@ -1098,6 +1098,35 @@ test("native video CRUD: store metadata, increment views, like, comment", () => 
   assert.equal(getNativeVideo("up_test").comments.length, 0);
 });
 
+test("malformed native video (missing uploadedAt) does not crash list/sort", () => {
+  // Regression: a stored upload missing `uploadedAt` made listNativeVideos'
+  // `.sort(b.uploadedAt.localeCompare(...))` throw "Cannot read properties of
+  // undefined", crashing the whole app render. migrateMeta must heal it.
+  window.localStorage.setItem(
+    "omnvid.native-videos.v1",
+    JSON.stringify([
+      {
+        id: "up_malformed",
+        ownerProfileId: "owner",
+        title: "Malformed clip",
+        // uploadedAt, tags, pricing, etc. intentionally missing.
+      },
+    ]),
+  );
+  // Must not throw.
+  const listed = listNativeVideos("owner");
+  assert.equal(listed.length, 1);
+  assert.equal(listed[0].id, "up_malformed");
+  assert.ok(typeof listed[0].uploadedAt === "string" && listed[0].uploadedAt.length > 0);
+  assert.deepEqual(listed[0].tags, []);
+
+  // nativeVideosToMediaItems (used by Browse / My Videos render) must not throw.
+  const items = nativeVideosToMediaItems("owner", "normal");
+  assert.equal(items.length, 1);
+  assert.equal(items[0].id, "up_malformed");
+  assert.ok(typeof items[0].publishedAt === "string");
+});
+
 test("native videos are scoped per-profile", () => {
   window.localStorage.setItem(
     "omnvid.native-videos.v1",
