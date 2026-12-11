@@ -261,27 +261,41 @@ export function CategorySlider({
   onSelect,
   label,
   emptyText,
+  level = "subcategory",
 }: {
   items: SliderItem[];
   activeId: string | null;
   onSelect: (id: string) => void;
   label?: string;
   emptyText?: string;
+  /** Visual level in the cascade. "subcategory" is a touch smaller than the
+   *  category rail; "related" is smaller than subcategories — so the font
+   *  scales down through the hierarchy: categories > subcategories > terms. */
+  level?: "subcategory" | "related";
 }) {
+  // Font + padding scale down through the cascade for an efficient, hierarchical
+  // layout: categories (text-xs) > subcategories (text-[11px]) > related (text-[10px]).
+  const chipFont = level === "related" ? "text-[10px]" : "text-[11px]";
+  const chipPad = level === "related" ? "px-2 py-0.5" : "px-2.5 py-1";
+  const chipGap = level === "related" ? "gap-1" : "gap-1.5";
+  const labelSize = level === "related" ? "text-[9px]" : "text-[10px]";
+  const emptySize = level === "related" ? "text-[10px]" : "text-[11px]";
   return (
     <div className="flex flex-col gap-0.5">
       {label && (
-        <span className="px-3 pt-0.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+        <span
+          className={`px-3 pt-0.5 font-semibold uppercase tracking-wider text-muted-foreground ${labelSize}`}
+        >
           {label}
         </span>
       )}
       <nav
         aria-label={label ?? "Selection"}
-        className="flex gap-0.5 overflow-x-auto whitespace-nowrap px-3 pb-1.5"
+        className="flex gap-0.5 overflow-x-auto whitespace-nowrap px-3 pb-1"
       >
         {items.length === 0 ? (
           emptyText ? (
-            <span className="py-2 text-xs text-muted-foreground">{emptyText}</span>
+            <span className={`py-1.5 ${emptySize} text-muted-foreground`}>{emptyText}</span>
           ) : null
         ) : (
           items.map((item) => {
@@ -293,7 +307,7 @@ export function CategorySlider({
                 aria-pressed={active}
                 onClick={() => onSelect(item.id)}
                 className={cn(
-                  "flex flex-shrink-0 items-center gap-1.5 rounded-lg border px-3 py-1 text-xs font-semibold transition-colors",
+                  `flex flex-shrink-0 items-center rounded-lg border font-semibold transition-colors ${chipFont} ${chipPad} ${chipGap}`,
                   active
                     ? "border-primary/40 bg-primary/10 text-primary"
                     : "border-transparent text-muted-foreground hover:bg-accent hover:text-foreground",

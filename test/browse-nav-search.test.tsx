@@ -113,6 +113,18 @@ async function main() {
     check("bar2: Free", hasText(container, "Free"));
     check("bar2: Paid", hasText(container, "Paid"));
     check("feed renders (Long videos header)", hasText(container, "Long videos"));
+    // Platforms selected strip sits above the category rail (document order).
+    check("platforms strip present", hasText(container, "Platforms selected"));
+    const stripEl = Array.from(container.querySelectorAll("div")).find(
+      (d) => d.textContent?.includes("Platforms selected") && d.querySelector("button"),
+    );
+    const allBtn = Array.from(container.querySelectorAll("button")).find(
+      (b) => (b.textContent ?? "").trim() === "All",
+    );
+    check(
+      "platforms strip above category rail",
+      Boolean(stripEl && allBtn) && (stripEl!.compareDocumentPosition(allBtn!) & 4) !== 0,
+    );
     await act(async () => root.unmount());
     container.remove();
   }
