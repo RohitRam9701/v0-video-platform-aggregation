@@ -63,6 +63,7 @@ const {
 } = await import("@/lib/categories");
 
 const { runWithEnv, getEnv, hasEnv } = await import("@/lib/aggregator/env-override");
+const { kindFor } = await import("@/lib/aggregator/utils");
 const { requireEnv } = await import("@/lib/aggregator/providers/base");
 
 const {
@@ -1236,6 +1237,19 @@ test("Uploaded videos are separated by mode (normal vs adult)", () => {
   // No mode filter returns both.
   assert.equal(listNativeVideos("p1").length, 2);
   window.localStorage.removeItem("omnvid.native-videos.v1");
+});
+
+// --- kindFor: short-form length classification (15s–3min broad) ---
+test("kindFor classifies short vs long by the 3-minute broad bound", () => {
+  assert.equal(kindFor(undefined), "long"); // unknown duration -> long
+  assert.equal(kindFor(0), "long"); // 0 is not a valid duration
+  assert.equal(kindFor(-5), "long");
+  assert.equal(kindFor(15), "short"); // 15s -> short (lower bound)
+  assert.equal(kindFor(60), "short"); // 60s -> short (primary bound)
+  assert.equal(kindFor(120), "short"); // 2 min -> short (broad bound)
+  assert.equal(kindFor(180), "short"); // 3 min -> short (broad upper bound)
+  assert.equal(kindFor(181), "long"); // just over 3 min -> long
+  assert.equal(kindFor(600), "long"); // 10 min -> long
 });
 
 test("MODE_PLATFORM_ID maps normal->prism and adult->spectrum", () => {

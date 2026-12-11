@@ -101,6 +101,8 @@ async function main() {
   const { setHydrated } = await import("@/lib/hydration");
   const { getAccount } = await import("@/lib/profile-store");
   const { ProfileApiKeysDialog } = await import("@/components/omnvid/profile-api-keys-dialog");
+  const { PlatformsTab } = await import("@/components/platforms-tab");
+  const { OmnvidProvider } = await import("@/hooks/use-omnvid-state");
 
   setHydrated(true);
   const account = getAccount();
@@ -164,7 +166,40 @@ async function main() {
   const okScoped = await renderScoped("youtube", "scoped youtube");
   const okOverview = await renderScoped(null, "overview (all)");
 
-  if (okScoped && okOverview) {
+  // PlatformsTab: each API platform card has an expandable inline API section.
+  let okPlatforms = false;
+  try {
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    await act(async () => {
+      root.render(
+        <OmnvidProvider>
+          <PlatformsTab
+            country="WORLD"
+            setCountry={() => {}}
+            platform={null}
+            onSelectPlatform={() => {}}
+          />
+        </OmnvidProvider>,
+      );
+    });
+    await act(async () => {});
+    // At least one "API details" expandable section should be present.
+    okPlatforms = (container.textContent ?? "").includes("API details");
+    console.log(
+      `${okPlatforms ? "PASS" : "FAIL"} [platforms tab]: expandable API section present`,
+    );
+    await act(async () => {
+      root.unmount();
+    });
+    container.remove();
+  } catch (err) {
+    console.error("FAIL [platforms tab]: threw ->", err);
+    okPlatforms = false;
+  }
+
+  if (okScoped && okOverview && okPlatforms) {
     console.log("\nAll render checks passed — no infinite-loop / client-side exception.");
     process.exit(0);
   } else {

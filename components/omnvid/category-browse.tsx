@@ -35,6 +35,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
+import { getProfileApiConfig } from "@/lib/profile-store";
 import { useFeed } from "@/hooks/use-feed";
 import {
   recommendations,
@@ -386,14 +387,23 @@ export function CategoryBrowseView({
     [],
   );
   const selectedPlatforms = useMemo(() => {
-    const list = [...countryPlatforms];
+    // Exclude platforms whose access the user has turned OFF (deny-list), so
+    // the "Platforms selected" strip never shows a disabled platform.
+    let disabled: string[] = [];
+    try {
+      disabled = getProfileApiConfig(activeProfile.id).disabledProviders;
+    } catch {
+      disabled = [];
+    }
+    const disabledSet = new Set(disabled);
+    const list = [...countryPlatforms].filter((p) => !disabledSet.has(p.id));
     if (globalPopular && country !== GLOBAL_CODE) {
       for (const g of globalPlatforms) {
-        if (!list.some((p) => p.id === g.id)) list.push(g);
+        if (!list.some((p) => p.id === g.id) && !disabledSet.has(g.id)) list.push(g);
       }
     }
     return list;
-  }, [countryPlatforms, globalPlatforms, globalPopular, country]);
+  }, [countryPlatforms, globalPlatforms, globalPopular, country, activeProfile.id]);
 
   return (
     <div className="flex h-full flex-col">
@@ -559,40 +569,43 @@ export function CategoryBrowseView({
               })}
             </div>
             {/* Section 2 (middle): Free / Paid — a clean segmented toggle,
-                enclosed by clear highlighted vertical bars so it is visually
-                separated from the left category bar. */}
-            <div className="flex items-center rounded-lg bg-muted/30 py-0.5 pl-3 pr-1" role="group" aria-label="Free or paid">
-              <span aria-hidden="true" className="block w-px self-stretch bg-primary/50" />
-              <div className="relative inline-flex h-7 w-32 select-none overflow-hidden rounded-lg border border-border bg-muted/40 p-0.5">
-                <span
-                  aria-hidden="true"
-                  className={cn(
-                    "absolute top-0.5 bottom-0.5 left-0.5 w-1/2 rounded-md bg-background shadow-sm transition-all duration-200",
-                    pricing === "paid" && "left-[calc(50%+0.125rem)]",
-                  )}
-                />
-                <button
-                  type="button"
-                  aria-pressed={pricing === "free"}
-                  onClick={() => setPricing("free")}
-                  className="relative z-10 flex flex-1 items-center justify-center rounded-md text-[11px] font-bold transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0"
-                >
-                  <span className={cn(pricing === "free" ? "text-foreground" : "text-muted-foreground/60")}>
-                    Free
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={pricing === "paid"}
-                  onClick={() => setPricing("paid")}
-                  className="relative z-10 flex flex-1 items-center justify-center rounded-md text-[11px] font-bold transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0"
-                >
-                  <span className={cn(pricing === "paid" ? "text-foreground" : "text-muted-foreground/60")}>
-                    Paid
-                  </span>
-                </button>
+                enclosed by thick highlighted vertical bars that span the full
+                height so they sit flush against the nav-bar separator lines,
+                with proper spacing on both sides. */}
+            <div className="flex items-stretch" role="group" aria-label="Free or paid">
+              <span aria-hidden="true" className="w-1 self-stretch bg-primary/50" />
+              <div className="flex items-center gap-2 px-3">
+                <div className="relative inline-flex h-7 w-32 select-none overflow-hidden rounded-lg border border-border bg-muted/40 p-0.5">
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      "absolute top-0.5 bottom-0.5 left-0.5 w-1/2 rounded-md bg-background shadow-sm transition-all duration-200",
+                      pricing === "paid" && "left-[calc(50%+0.125rem)]",
+                    )}
+                  />
+                  <button
+                    type="button"
+                    aria-pressed={pricing === "free"}
+                    onClick={() => setPricing("free")}
+                    className="relative z-10 flex flex-1 items-center justify-center rounded-md text-[11px] font-bold transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0"
+                  >
+                    <span className={cn(pricing === "free" ? "text-foreground" : "text-muted-foreground/60")}>
+                      Free
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={pricing === "paid"}
+                    onClick={() => setPricing("paid")}
+                    className="relative z-10 flex flex-1 items-center justify-center rounded-md text-[11px] font-bold transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0"
+                  >
+                    <span className={cn(pricing === "paid" ? "text-foreground" : "text-muted-foreground/60")}>
+                      Paid
+                    </span>
+                  </button>
+                </div>
               </div>
-              <span aria-hidden="true" className="block w-px self-stretch bg-primary/50" />
+              <span aria-hidden="true" className="w-1 self-stretch bg-primary/50" />
             </div>
             {/* Section 3: Browsing context */}
             <div className="ml-auto flex items-center gap-2 border-l border-border pl-2">

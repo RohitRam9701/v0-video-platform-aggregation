@@ -69,7 +69,7 @@ function toMediaItem(media: InstagramMedia): MediaItem | null {
       ? new Date(media.taken_at * 1000).toISOString()
       : undefined,
     isLive: false,
-    kind: kindFor(durationSeconds) === "long" ? "short" : "short",
+    kind: kindFor(durationSeconds),
   };
 }
 

@@ -153,7 +153,7 @@ export function WorkspaceSidebar({
             onClick={onOpenChannelName}
             className={cn(
               "flex items-center gap-2.5 rounded-lg border border-border bg-card/50 text-left transition-colors hover:bg-accent",
-              isOpen ? "p-2.5" : "justify-center p-2",
+              isOpen ? "p-2.5" : "justify-center p-2.5",
             )}
           >
             <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/15 text-lg">
@@ -190,7 +190,7 @@ export function WorkspaceSidebar({
                   onClick={() => handleNav(item.value)}
                   className={cn(
                     "flex items-center gap-2.5 rounded-md transition-colors",
-                    isOpen ? "px-2.5 py-1.5 text-sm font-medium" : "justify-center p-2",
+                    isOpen ? "px-2.5 py-1.5 text-sm font-medium" : "justify-center p-2.5",
                     active
                       ? "bg-primary/10 text-primary"
                       : "text-muted-foreground hover:bg-accent hover:text-foreground",
@@ -220,7 +220,7 @@ export function WorkspaceSidebar({
                   onClick={() => handleNav(item.value)}
                   className={cn(
                     "flex items-center gap-2.5 rounded-md transition-colors text-muted-foreground hover:bg-accent hover:text-foreground",
-                    isOpen ? "px-2.5 py-1.5 text-sm font-medium" : "justify-center p-2",
+                    isOpen ? "px-2.5 py-1.5 text-sm font-medium" : "justify-center p-2.5",
                   )}
                 >
                   <Icon className="size-4 shrink-0" aria-hidden="true" />
@@ -303,7 +303,7 @@ function AdultNavRail({
             onClick={onOpenChannelName}
             className={cn(
               "flex items-center gap-2.5 rounded-lg border border-border bg-card/50 text-left transition-colors hover:bg-accent",
-              isOpen ? "p-2.5" : "justify-center p-2",
+              isOpen ? "p-2.5" : "justify-center p-2.5",
             )}
           >
             <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/15 text-lg">
@@ -340,7 +340,7 @@ function AdultNavRail({
                   onClick={() => handleNav(item.value)}
                   className={cn(
                     "flex items-center gap-2.5 rounded-md transition-colors",
-                    isOpen ? "px-2.5 py-1.5 text-sm font-medium" : "justify-center p-2",
+                    isOpen ? "px-2.5 py-1.5 text-sm font-medium" : "justify-center p-2.5",
                     activeTabMatch
                       ? "bg-primary/10 text-primary"
                       : "text-muted-foreground hover:bg-accent hover:text-foreground",
@@ -488,7 +488,7 @@ function AdultNavRail({
                   onClick={() => handleNav(item.value)}
                   className={cn(
                     "flex items-center gap-2.5 rounded-md transition-colors text-muted-foreground hover:bg-accent hover:text-foreground",
-                    isOpen ? "px-2.5 py-1.5 text-sm font-medium" : "justify-center p-2",
+                    isOpen ? "px-2.5 py-1.5 text-sm font-medium" : "justify-center p-2.5",
                   )}
                 >
                   <Icon className="size-4 shrink-0" aria-hidden="true" />
