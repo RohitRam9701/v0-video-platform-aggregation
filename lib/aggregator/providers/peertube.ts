@@ -40,6 +40,13 @@ function sortFor(filter: FeedFilter): string | undefined {
   }
 }
 
+/** Build a valid thumbnail URL from a possibly-relative PeerTube path. */
+export function thumbUrl(origin: string, path?: string): string | undefined {
+  if (!path) return undefined;
+  if (/^https?:/i.test(path)) return path; // already a full URL
+  return `${origin}${path.startsWith("/") ? "" : "/"}${path}`;
+}
+
 function toMediaItem(video: PeerTubeVideo): MediaItem {
   const origin = new URL(video.url).origin;
   return {
@@ -48,8 +55,8 @@ function toMediaItem(video: PeerTubeVideo): MediaItem {
     title: video.name,
     creator: video.channel?.displayName ?? "PeerTube",
     url: video.url,
-    thumbnail: video.thumbnailPath ? `${origin}${video.thumbnailPath}` : undefined,
-    embedUrl: video.embedPath ? `${origin}${video.embedPath}` : undefined,
+    thumbnail: thumbUrl(origin, video.thumbnailPath),
+    embedUrl: video.embedPath ? `${origin}${video.embedPath.startsWith("/") ? "" : "/"}${video.embedPath}` : undefined,
     description: video.description,
     tags: video.tags?.length ? video.tags : undefined,
     durationSeconds: video.duration,

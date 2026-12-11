@@ -43,6 +43,9 @@ const {
   setProfileProviderEnabled,
   setProfileProviderDisabled,
   listProfileApiKeys,
+  listCustomPlatforms,
+  addCustomPlatform,
+  deleteCustomPlatform,
   createChannel,
   listChannels,
   getActiveChannel,
@@ -109,6 +112,8 @@ const { listProviderStatus } = await import("@/lib/aggregator/aggregate");
 const { rankSearchResults, scoreRelevance, tokenize } = await import("@/lib/aggregator/search");
 const { platformById } = await import("@/lib/platforms");
 const { redditProvider, redditEmbedUrl } = await import("@/lib/aggregator/providers/reddit");
+const { thumbUrl } = await import("@/lib/aggregator/providers/peertube");
+const { normalizePic } = await import("@/lib/aggregator/providers/bilibili");
 const { odyseeEmbedUrl } = await import("@/lib/aggregator/providers/odysee");
 const {
   normalizeTags,
@@ -1250,6 +1255,70 @@ test("kindFor classifies short vs long by the 3-minute broad bound", () => {
   assert.equal(kindFor(180), "short"); // 3 min -> short (broad upper bound)
   assert.equal(kindFor(181), "long"); // just over 3 min -> long
   assert.equal(kindFor(600), "long"); // 10 min -> long
+});
+
+// --- Custom video platforms ---
+test("Custom platforms: add, list, delete per profile", () => {
+  const owner = getAccount().ownerProfileId;
+  // Start clean.
+  listCustomPlatforms(owner).forEach((c) => deleteCustomPlatform(owner, c.id));
+
+  const first = addCustomPlatform(owner, {
+    name: "MyVideoHub",
+    url: "https://myvideohub.example",
+    description: "My custom site",
+  });
+  assert.equal(first.name, "MyVideoHub");
+  assert.equal(first.url, "https://myvideohub.example");
+  assert.equal(first.icon, "MY"); // first two letters
+  assert.ok(first.color.startsWith("hsl("), "stable hash color");
+  assert.equal(first.country, "Custom");
+
+  const second = addCustomPlatform(owner, { name: "ClipZone", url: "https://clipzone.example" });
+  const list = listCustomPlatforms(owner);
+  assert.equal(list.length, 2);
+  assert.ok(list.some((c) => c.id === first.id));
+  assert.ok(list.some((c) => c.id === second.id));
+
+  deleteCustomPlatform(owner, first.id);
+  const after = listCustomPlatforms(owner);
+  assert.equal(after.length, 1);
+  assert.ok(!after.some((c) => c.id === first.id));
+});
+
+test("Custom platform add rejects empty name/url", () => {
+  const owner = getAccount().ownerProfileId;
+  assert.throws(() => addCustomPlatform(owner, { name: "", url: "https://x.com" }), /name is required/i);
+  assert.throws(() => addCustomPlatform(owner, { name: "X", url: "" }), /URL is required/i);
+});
+
+// --- Thumbnail URL fixes (PeerTube + Bilibili) ---
+test("PeerTube thumbUrl: relative path gets leading slash + origin", () => {
+  assert.equal(thumbUrl("https://peertube.example", "videos/thumb.jpg"), "https://peertube.example/videos/thumb.jpg");
+  assert.equal(thumbUrl("https://peertube.example", "/videos/thumb.jpg"), "https://peertube.example/videos/thumb.jpg");
+});
+
+test("PeerTube thumbUrl: full URL is left intact", () => {
+  const full = "https://other.cdn/thumb.jpg";
+  assert.equal(thumbUrl("https://peertube.example", full), full);
+});
+
+test("PeerTube thumbUrl: undefined path -> undefined", () => {
+  assert.equal(thumbUrl("https://peertube.example", undefined), undefined);
+});
+
+test("Bilibili normalizePic: protocol-relative URL gets https", () => {
+  assert.equal(normalizePic("//i0.hdslb.com/img.jpg"), "https://i0.hdslb.com/img.jpg");
+});
+
+test("Bilibili normalizePic: http:// upgraded to https://", () => {
+  assert.equal(normalizePic("http://i0.hdslb.com/img.jpg"), "https://i0.hdslb.com/img.jpg");
+});
+
+test("Bilibili normalizePic: https stays, undefined stays", () => {
+  assert.equal(normalizePic("https://i0.hdslb.com/img.jpg"), "https://i0.hdslb.com/img.jpg");
+  assert.equal(normalizePic(undefined), undefined);
+  assert.equal(normalizePic(""), undefined);
 });
 
 test("MODE_PLATFORM_ID maps normal->prism and adult->spectrum", () => {

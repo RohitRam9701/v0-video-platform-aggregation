@@ -26,6 +26,7 @@ import {
   KeyRound,
   Search,
   Trash2,
+  Plus,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -59,6 +60,10 @@ import {
   setProfileProviderDisabled,
   setProfileApiKey,
   deleteProfileApiKey,
+  listCustomPlatforms,
+  addCustomPlatform,
+  deleteCustomPlatform,
+  type CustomPlatform,
 } from "@/lib/profile-store";
 import { cn } from "@/lib/utils";
 
@@ -386,6 +391,32 @@ function PlatformDirectory({
   scopeName: string;
 }) {
   const [category, setCategory] = useState<PlatformCategory>("all");
+  // Custom-platform add form state.
+  const [customOpen, setCustomOpen] = useState(false);
+  const [customName, setCustomName] = useState("");
+  const [customUrl, setCustomUrl] = useState("");
+  const [customDesc, setCustomDesc] = useState("");
+  // Bump when custom platforms change so the list re-renders.
+  const [customTick, setCustomTick] = useState(0);
+
+  const handleAddCustom = () => {
+    if (!customName.trim() || !customUrl.trim()) return;
+    addCustomPlatform(profileId, {
+      name: customName,
+      url: customUrl,
+      description: customDesc.trim() || undefined,
+    });
+    setCustomName("");
+    setCustomUrl("");
+    setCustomDesc("");
+    setCustomOpen(false);
+    setCustomTick((t) => t + 1);
+  };
+
+  const handleDeleteCustom = (id: string) => {
+    deleteCustomPlatform(profileId, id);
+    setCustomTick((t) => t + 1);
+  };
 
   const scope = getCountry(country);
   const scopeEntries = platformsForScope(scope.code);
@@ -393,14 +424,28 @@ function PlatformDirectory({
   // Show ONLY the platforms for the selected scope (country or Global). Each
   // entry is resolved to a full Platform when it exists in the catalogue, or
   // synthesized for country platforms that are only listed by name.
-  const scopePlatforms = useMemo(
-    () =>
-      scopeEntries.map((entry) => {
-        if (entry.platform) return entry.platform;
-        return makeScopePlatform(entry, country);
-      }),
-    [scopeEntries, country],
-  );
+  const scopePlatforms = useMemo(() => {
+    // Merge the profile's saved custom platforms alongside the scope's built-in
+    // platforms so they appear in the same list.
+    const builtIn = scopeEntries.map((entry) => {
+      if (entry.platform) return entry.platform;
+      return makeScopePlatform(entry, country);
+    });
+    const custom: Platform[] = listCustomPlatforms(profileId).map((c) => ({
+      id: c.id,
+      name: c.name,
+      url: c.url,
+      icon: c.icon,
+      color: c.color,
+      country: c.country,
+      region: "global" as const,
+      category: c.category as Exclude<PlatformCategory, "all">[],
+      description: c.description,
+      access: "link" as const,
+      accessNote: "Opens in a new tab.",
+    }));
+    return [...builtIn, ...custom];
+  }, [scopeEntries, country, profileId]);
 
   const visible = scopePlatforms.filter((platform) => {
     if (category !== "all" && !platform.category.includes(category)) return false;
@@ -431,7 +476,9 @@ function PlatformDirectory({
       </div>
       {isBrowseCountry && (
         <p className="-mt-2 text-xs text-emerald-600 dark:text-emerald-400">
-          This country is active on the Browse tab.
+          {scope.code === GLOBAL_CODE
+            ? "Global is active on the Browse tab."
+            : `This country is active on the Browse tab.`}
         </p>
       )}
 
@@ -479,6 +526,122 @@ function PlatformDirectory({
           ))}
         </ul>
       )}
+
+      {/* Custom video platforms — the user's own saved collection. */}
+      <div className="mt-2">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-col gap-0.5">
+            <h3 className="text-sm font-semibold text-foreground">
+              Custom platforms
+            </h3>
+            <p className="text-xs text-muted-foreground">
+              {listCustomPlatforms(profileId).length} saved · open on their own website
+            </p>
+          </div>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => setCustomOpen((v) => !v)}
+          >
+            <Plus className="size-3.5" />
+            Add custom platform
+          </Button>
+        </div>
+
+        {customOpen && (
+          <div className="mt-2 flex flex-col gap-2 rounded-lg border border-border bg-card/40 p-3">
+            <div className="flex flex-col gap-2">
+              <Label className="text-[10px] font-medium text-muted-foreground">
+                Platform name
+              </Label>
+              <Input
+                value={customName}
+                onChange={(e) => setCustomName(e.target.value)}
+                placeholder="e.g. MyVideoHub"
+                className="h-8 text-xs"
+              />
+            </div>
+            <div className="flex flex-col gap-2">
+              <Label className="text-[10px] font-medium text-muted-foreground">
+                URL
+              </Label>
+              <Input
+                value={customUrl}
+                onChange={(e) => setCustomUrl(e.target.value)}
+                placeholder="https://example.com"
+                className="h-8 text-xs"
+              />
+            </div>
+            <div className="flex flex-col gap-2">
+              <Label className="text-[10px] font-medium text-muted-foreground">
+                Description (optional)
+              </Label>
+              <Input
+                value={customDesc}
+                onChange={(e) => setCustomDesc(e.target.value)}
+                placeholder="What is this platform?"
+                className="h-8 text-xs"
+              />
+            </div>
+            <div className="flex justify-end gap-1.5">
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => setCustomOpen(false)}
+              >
+                Cancel
+              </Button>
+              <Button
+                size="sm"
+                onClick={handleAddCustom}
+                disabled={!customName.trim() || !customUrl.trim()}
+              >
+                Add
+              </Button>
+            </div>
+          </div>
+        )}
+
+        {listCustomPlatforms(profileId).length > 0 && (
+          <ul className="mt-2 flex flex-col gap-2">
+            {listCustomPlatforms(profileId).map((c: CustomPlatform) => (
+              <li
+                key={c.id}
+                className="flex items-center gap-2.5 rounded-xl border border-border bg-card p-3"
+              >
+                <span
+                  className="flex size-10 shrink-0 items-center justify-center rounded-lg text-xs font-bold"
+                  style={{ backgroundColor: `${c.color}26`, color: c.color }}
+                  aria-hidden="true"
+                >
+                  {c.icon}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-medium text-foreground">
+                    {c.name}
+                  </span>
+                  <a
+                    href={c.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="block truncate text-xs text-muted-foreground hover:text-primary"
+                  >
+                    {c.url}
+                  </a>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => handleDeleteCustom(c.id)}
+                  className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-destructive"
+                  aria-label={`Delete ${c.name}`}
+                >
+                  <Trash2 className="size-4" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
     </div>
   );
 }
@@ -687,14 +850,15 @@ function PlatformCard({
         </div>
 
         {/* Inline expandable API section — unfolds below the card so API key
-            details can be filled in-place without a popup. */}
+            details can be filled in-place without a popup. Redesigned to stack
+            vertically within a padded container so nothing overflows the card. */}
         {isApi && providerKeys.length > 0 && (
-          <div className="mt-3 border-t border-border/60 pt-2">
+          <div className="mt-3">
             <button
               type="button"
               onClick={() => setApiOpen((v) => !v)}
               aria-expanded={apiOpen}
-              className="flex w-full items-center gap-1.5 rounded-md px-1 py-1 text-xs font-semibold text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+              className="flex w-full items-center gap-1.5 rounded-md px-2 py-1 text-xs font-semibold text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
             >
               {apiOpen ? (
                 <ChevronDown className="size-3.5 shrink-0" aria-hidden="true" />
@@ -710,62 +874,64 @@ function PlatformCard({
             </button>
 
             {apiOpen && (
-              <div className="mt-2 flex flex-col gap-2">
+              <div className="mt-2 flex flex-col gap-2 rounded-lg border border-border/60 bg-muted/20 p-3">
                 {providerKeys.map((envVar) => {
                   const value = drafts[envVar] ?? "";
                   const stored = Boolean(apiConfig[envVar]);
                   return (
-                    <div key={envVar} className="flex items-center gap-1.5">
-                      <Label className="w-40 shrink-0 text-[10px] text-muted-foreground">
+                    <div key={envVar} className="flex flex-col gap-1.5">
+                      <Label className="text-[10px] font-medium text-muted-foreground">
                         {envVar}
                       </Label>
-                      <Input
-                        type={revealed[envVar] ? "text" : "password"}
-                        value={value}
-                        onChange={(e) =>
-                          setDrafts((prev) => ({ ...prev, [envVar]: e.target.value }))
-                        }
-                        placeholder={stored ? "Stored (leave to keep)" : "Enter value"}
-                        className="h-8 text-xs"
-                        disabled={!canManage}
-                      />
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="size-8 shrink-0"
-                        onClick={() =>
-                          setRevealed((prev) => ({ ...prev, [envVar]: !prev[envVar] }))
-                        }
-                        aria-label={revealed[envVar] ? "Hide value" : "Show value"}
-                        disabled={!canManage}
-                      >
-                        {revealed[envVar] ? (
-                          <EyeOff className="size-3.5" />
-                        ) : (
-                          <Eye className="size-3.5" />
-                        )}
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="h-8 shrink-0 text-xs"
-                        onClick={() => handleSaveKey(envVar)}
-                        disabled={!canManage || !value.trim()}
-                      >
-                        Save
-                      </Button>
-                      {stored && (
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <Input
+                          type={revealed[envVar] ? "text" : "password"}
+                          value={value}
+                          onChange={(e) =>
+                            setDrafts((prev) => ({ ...prev, [envVar]: e.target.value }))
+                          }
+                          placeholder={stored ? "Stored (leave to keep)" : "Enter value"}
+                          className="h-8 flex-1 min-w-0 text-xs"
+                          disabled={!canManage}
+                        />
                         <Button
                           variant="ghost"
                           size="icon"
-                          className="size-8 shrink-0 text-destructive hover:text-destructive"
-                          onClick={() => handleClearKey(envVar)}
+                          className="size-8 shrink-0"
+                          onClick={() =>
+                            setRevealed((prev) => ({ ...prev, [envVar]: !prev[envVar] }))
+                          }
+                          aria-label={revealed[envVar] ? "Hide value" : "Show value"}
                           disabled={!canManage}
-                          aria-label="Clear value"
                         >
-                          <Trash2 className="size-3.5" />
+                          {revealed[envVar] ? (
+                            <EyeOff className="size-3.5" />
+                          ) : (
+                            <Eye className="size-3.5" />
+                          )}
                         </Button>
-                      )}
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="h-8 shrink-0 text-xs"
+                          onClick={() => handleSaveKey(envVar)}
+                          disabled={!canManage || !value.trim()}
+                        >
+                          Save
+                        </Button>
+                        {stored && (
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="size-8 shrink-0 text-destructive hover:text-destructive"
+                            onClick={() => handleClearKey(envVar)}
+                            disabled={!canManage}
+                            aria-label="Clear value"
+                          >
+                            <Trash2 className="size-3.5" />
+                          </Button>
+                        )}
+                      </div>
                     </div>
                   );
                 })}
