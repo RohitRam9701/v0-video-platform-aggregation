@@ -249,16 +249,17 @@ export interface SliderItem {
 }
 
 /**
- * A compact cascading-navigation section — the same "slider" chip format as
- * the category rail. Unlike the category rail (a plain horizontal rail), each
- * level is a single row: the section heading sits on the LEFT and the selectable
- * options fill the RIGHT side (same line), so the heading never stacks above
- * the options and the cascade stays space-efficient.
+ * A compact, highlighted cascading-navigation section — the same "slider" chip
+ * format as the category rail. Unlike the category rail (a plain horizontal
+ * rail), each level is a single highlighted row: a tinted background band with
+ * a primary left accent bar, the section heading as a prominent pill on the
+ * LEFT, and the selectable options filling the RIGHT side (same line) — so the
+ * heading never stacks above the options and the cascade stays space-efficient.
  *
  * Reused for subcategories and related terms so the cascading navigation
- * (category → subcategory → related terms) is visually consistent. Each level
- * only renders once the level above it has been selected, so the sections appear
- * in sequence rather than all at once.
+ * (category → subcategory → related terms) is visually consistent and each
+ * level clearly stands out. Each level only renders once the level above it
+ * has been selected, so the sections appear in sequence rather than all at once.
  */
 export function CategorySlider({
   items,
@@ -286,17 +287,17 @@ export function CategorySlider({
   const labelSize = level === "related" ? "text-[9px]" : "text-[10px]";
   const emptySize = level === "related" ? "text-[10px]" : "text-[11px]";
   return (
-    <div className="flex items-center gap-2 border-b border-border/60 px-3 py-1">
+    <div className="flex items-center gap-2 border-b border-border border-l-2 border-l-primary/60 bg-accent/40 px-3 py-1.5">
       {label && (
         <span
-          className={`shrink-0 font-semibold uppercase tracking-wider text-muted-foreground ${labelSize}`}
+          className={`shrink-0 rounded bg-background/70 px-1.5 font-bold uppercase tracking-wider text-foreground ${labelSize}`}
         >
           {label}
         </span>
       )}
       {items.length === 0 ? (
         emptyText ? (
-          <span className={`${emptySize} text-muted-foreground`}>{emptyText}</span>
+          <span className={`rounded bg-background/50 px-1.5 ${emptySize} text-muted-foreground`}>{emptyText}</span>
         ) : null
       ) : (
         <nav

@@ -143,6 +143,12 @@ async function main() {
       Boolean(subRow?.className.includes("items-center")) &&
       !subRow?.className.includes("flex-col");
     check("subcategory: heading beside options (single row, not stacked)", subRowOk);
+    // The section is highlighted: tinted band + primary left accent bar.
+    check(
+      "subcategory: section highlighted",
+      Boolean(subRow?.className.includes("bg-accent")) &&
+        Boolean(subRow?.className.includes("border-l-primary")),
+    );
     if (subButton) {
       await act(async () => {
         subButton.click();
