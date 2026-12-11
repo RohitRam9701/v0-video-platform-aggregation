@@ -130,6 +130,19 @@ async function main() {
     // 3. Click a subcategory — related-terms slider appears.
     const subButton = findButtonByText(container, "School Education");
     check("category: subcategory chip present", Boolean(subButton));
+    // Heading and options are on the SAME row (flex row, not stacked column):
+    // the "Subcategories" label and its options nav share a row container.
+    const subLabel = Array.from(container.querySelectorAll("span")).find(
+      (sp) => (sp.textContent ?? "").trim() === "Subcategories",
+    );
+    const subNav = container.querySelector('nav[aria-label="Subcategories"]');
+    const subRow = subLabel?.parentElement;
+    const subRowOk =
+      Boolean(subRow && subNav && subLabel) &&
+      subRow === subNav?.parentElement &&
+      Boolean(subRow?.className.includes("items-center")) &&
+      !subRow?.className.includes("flex-col");
+    check("subcategory: heading beside options (single row, not stacked)", subRowOk);
     if (subButton) {
       await act(async () => {
         subButton.click();

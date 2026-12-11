@@ -249,11 +249,16 @@ export interface SliderItem {
 }
 
 /**
- * Horizontal, scrollable rail of selectable chips — the same "slider" format
- * as the category rail. Reused for subcategories and related terms so the
- * cascading navigation (category → subcategory → related terms) is visually
- * consistent. Each level only renders once the level above it has been
- * selected, so the sliders appear in sequence rather than all at once.
+ * A compact cascading-navigation section — the same "slider" chip format as
+ * the category rail. Unlike the category rail (a plain horizontal rail), each
+ * level is a single row: the section heading sits on the LEFT and the selectable
+ * options fill the RIGHT side (same line), so the heading never stacks above
+ * the options and the cascade stays space-efficient.
+ *
+ * Reused for subcategories and related terms so the cascading navigation
+ * (category → subcategory → related terms) is visually consistent. Each level
+ * only renders once the level above it has been selected, so the sections appear
+ * in sequence rather than all at once.
  */
 export function CategorySlider({
   items,
@@ -281,24 +286,24 @@ export function CategorySlider({
   const labelSize = level === "related" ? "text-[9px]" : "text-[10px]";
   const emptySize = level === "related" ? "text-[10px]" : "text-[11px]";
   return (
-    <div className="flex flex-col gap-0.5">
+    <div className="flex items-center gap-2 border-b border-border/60 px-3 py-1">
       {label && (
         <span
-          className={`px-3 pt-0.5 font-semibold uppercase tracking-wider text-muted-foreground ${labelSize}`}
+          className={`shrink-0 font-semibold uppercase tracking-wider text-muted-foreground ${labelSize}`}
         >
           {label}
         </span>
       )}
-      <nav
-        aria-label={label ?? "Selection"}
-        className="flex gap-0.5 overflow-x-auto whitespace-nowrap px-3 pb-1"
-      >
-        {items.length === 0 ? (
-          emptyText ? (
-            <span className={`py-1.5 ${emptySize} text-muted-foreground`}>{emptyText}</span>
-          ) : null
-        ) : (
-          items.map((item) => {
+      {items.length === 0 ? (
+        emptyText ? (
+          <span className={`${emptySize} text-muted-foreground`}>{emptyText}</span>
+        ) : null
+      ) : (
+        <nav
+          aria-label={label ?? "Selection"}
+          className="flex flex-1 items-center gap-1 overflow-x-auto whitespace-nowrap"
+        >
+          {items.map((item) => {
             const active = activeId === item.id;
             return (
               <button
@@ -317,9 +322,9 @@ export function CategorySlider({
                 <span className="truncate">{item.label}</span>
               </button>
             );
-          })
-        )}
-      </nav>
+          })}
+        </nav>
+      )}
     </div>
   );
 }
