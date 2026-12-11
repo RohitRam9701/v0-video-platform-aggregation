@@ -26,7 +26,7 @@ import {
   deleteProfileApiKey,
   getProfileApiConfig,
   setProfileApiKey,
-  setProfileProviderEnabled,
+  setProfileProviderDisabled,
   type Profile,
 } from "@/lib/profile-store";
 
@@ -117,7 +117,8 @@ export function ProfileApiKeysDialog({
 
   const handleToggleProvider = (providerId: string, enabled: boolean) => {
     if (!profile) return;
-    setProfileProviderEnabled(profile.id, providerId, enabled);
+    // Deny-list: enabled = NOT disabled.
+    setProfileProviderDisabled(profile.id, providerId, !enabled);
     onChange?.();
   };
 
@@ -184,7 +185,7 @@ export function ProfileApiKeysDialog({
               )}
               {providers.map((provider) => {
                 const config = getProfileApiConfig(profile.id);
-                const enabled = config.enabledProviders.includes(provider.id);
+                const enabled = !config.disabledProviders.includes(provider.id);
                 const envVars = provider.requiredEnv;
                 const allSet = envVars.length > 0 && envVars.every((v) => config.keys[v]);
                 return (

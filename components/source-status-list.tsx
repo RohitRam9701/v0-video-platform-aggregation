@@ -22,7 +22,7 @@ export function SourceStatusList() {
     try {
       return getProfileApiConfig(activeProfile.id);
     } catch {
-      return { keys: {}, enabledProviders: [] as string[] };
+      return { keys: {}, disabledProviders: [] as string[] };
     }
   }, [activeProfile.id]);
 
@@ -46,7 +46,7 @@ export function SourceStatusList() {
         const allSet =
           provider.requiredEnv.length === 0 ||
           provider.requiredEnv.every((v) => Boolean(profileConfig.keys[v]));
-        const enabled = profileConfig.enabledProviders.includes(provider.id);
+        const enabled = !profileConfig.disabledProviders.includes(provider.id);
         const ready = provider.requiredEnv.length === 0 || allSet;
         return (
           <li key={provider.id} className="rounded-lg border border-border bg-card p-3">

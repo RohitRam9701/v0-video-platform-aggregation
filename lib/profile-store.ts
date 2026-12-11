@@ -43,8 +43,15 @@ export interface StoredVideoUrl {
 export interface ProfileApiConfig {
   /** Env-var name -> credential value (e.g. "YOUTUBE_API_KEY" -> "..."). */
   keys: Record<string, string>;
-  /** Provider ids this profile is allowed to access (provider accessibility). */
-  enabledProviders: string[];
+  /**
+   * Provider ids this profile has explicitly DISABLED (an on/off deny-list).
+   * Empty array = every provider is ON by default, so the user never has to
+   * re-enable access to watch videos. A platform card's on/off switch adds or
+   * removes the provider's id here. (Previously this was an allow-list
+   * (enabledProviders) where an empty array filtered out EVERY provider — the
+   * root cause of "I have to enable the access button again and again".)
+   */
+  disabledProviders: string[];
 }
 
 /** A channel owned by a profile. Each profile can create multiple channels
@@ -97,7 +104,7 @@ const STORAGE_KEY = "omnvid.account.v1";
 
 /** Default provider API-key config: no keys, all providers accessible. */
 function defaultApiConfig(): ProfileApiConfig {
-  return { keys: {}, enabledProviders: [] };
+  return { keys: {}, disabledProviders: [] };
 }
 
 function emptySections(): CustomSection[] {
@@ -196,25 +203,36 @@ function migrateChannels(profile: Profile): void {
 }
 
 function load(): Account {
-  if (typeof window === "undefined") return seedAccount();
+  if (typeof window === "undefined") return buildSeedAccount();
   // Until the app hydrates, return the SSR-safe default so the first
   // client render matches the server HTML (avoids hydration mismatches
   // from persisted localStorage data the server never sees).
-  if (!isHydrated()) return seedAccount();
+  if (!isHydrated()) return buildSeedAccount();
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) {
-      const seeded = seedAccount();
+      const seeded = buildSeedAccount();
       save(seeded);
       return seeded;
     }
     const parsed = JSON.parse(raw) as Account;
-    if (!parsed.profiles?.length) return seedAccount();
+    if (!parsed.profiles?.length) return buildSeedAccount();
     // Normalize profiles: API-key config + workspace → profile-level migration.
     for (const profile of parsed.profiles) {
       if (!profile.api) profile.api = defaultApiConfig();
       if (!profile.api.keys) profile.api.keys = {};
-      if (!profile.api.enabledProviders) profile.api.enabledProviders = [];
+      // Migrate the legacy allow-list (enabledProviders) to the deny-list
+      // (disabledProviders). An empty allow-list meant "filter everything out"
+      // under the old semantics — the bug that forced re-enabling access. With
+      // the new deny-list, the correct default is "all on" (empty disabled
+      // list). A non-empty legacy allow-list is folded into "all on" too: the
+      // user's explicit enables become redundant because everything is on by
+      // default, which is exactly the behaviour the user asked for.
+      const legacyEnabled = (profile.api as unknown as { enabledProviders?: unknown }).enabledProviders;
+      if (Array.isArray(legacyEnabled)) {
+        delete (profile.api as unknown as { enabledProviders?: unknown }).enabledProviders;
+      }
+      if (!profile.api.disabledProviders) profile.api.disabledProviders = [];
       if (!profile.sections) profile.sections = emptySections();
       migrateChannels(profile);
       Object.assign(profile, migrateProfile(profile));
@@ -224,7 +242,9 @@ function load(): Account {
     }
     return parsed;
   } catch {
-    return seedAccount();
+    // Parse error: return a non-persisting seed so we never overwrite the
+    // user's (possibly recoverable) stored data.
+    return buildSeedAccount();
   }
 }
 
@@ -233,7 +253,18 @@ function save(account: Account): void {
   window.localStorage.setItem(STORAGE_KEY, JSON.stringify(account));
 }
 
-function seedAccount(): Account {
+/**
+ * Build a fresh seed account WITHOUT writing to localStorage.
+ *
+ * NOTE: this deliberately does NOT call save(). It is used for the SSR-safe
+ * default returned before hydration and for the very first seed when no data
+ * exists. Callers that want the seed persisted must save() it explicitly.
+ * (Previously the seed builder saved internally, which - because load()
+ * returns it on the pre-hydration first render - overwrote the user's real
+ * persisted account with a blank seed on every page load, losing channels,
+ * API keys and enabled providers. Splitting build vs. save fixes the loss.)
+ */
+function buildSeedAccount(): Account {
   const ownerChannelId = uid("chan");
   const owner: Profile = {
     id: uid("prof"),
@@ -264,7 +295,6 @@ function seedAccount(): Account {
     profiles: [owner],
     createdAt: new Date().toISOString(),
   };
-  save(account);
   return account;
 }
 
@@ -594,7 +624,7 @@ export function getProfileApiConfig(profileId: string): ProfileApiConfig {
   if (!profile) throw new Error("Profile not found.");
   return {
     keys: { ...profile.api.keys },
-    enabledProviders: [...profile.api.enabledProviders],
+    disabledProviders: [...profile.api.disabledProviders],
   };
 }
 
@@ -621,9 +651,8 @@ export function setProfileApiKey(
   const trimmed = value.trim();
   if (trimmed) {
     profile.api.keys[envVarName] = trimmed;
-    if (!profile.api.enabledProviders.includes(providerId)) {
-      profile.api.enabledProviders.push(providerId);
-    }
+    // Provider access is ON by default (deny-list); saving a key no longer
+    // needs to explicitly enable the provider.
   } else {
     delete profile.api.keys[envVarName];
   }
@@ -641,24 +670,35 @@ export function deleteProfileApiKey(profileId: string, envVarName: string): void
 }
 
 /**
- * Toggle a provider's accessibility for a profile. Disabling a provider
- * removes it from the profile's accessible set (its key may remain stored
- * but the provider will not be used).
+ * Toggle a provider's access on/off for a profile via the deny-list.
+ * `disabled = true` adds the provider to the disabled set (access OFF);
+ * `disabled = false` removes it (access ON). Default is ON (empty disabled
+ * list), so users only ever turn specific platforms off — never re-enable to
+ * start watching.
  */
-export function setProfileProviderEnabled(
+export function setProfileProviderDisabled(
   profileId: string,
   providerId: string,
-  enabled: boolean,
+  disabled: boolean,
 ): void {
   const account = load();
   const profile = account.profiles.find((p) => p.id === profileId);
   if (!profile) throw new Error("Profile not found.");
   assertCanManageApiKeys(profile);
-  const set = new Set(profile.api.enabledProviders);
-  if (enabled) set.add(providerId);
+  const set = new Set(profile.api.disabledProviders);
+  if (disabled) set.add(providerId);
   else set.delete(providerId);
-  profile.api.enabledProviders = [...set];
+  profile.api.disabledProviders = [...set];
   save(account);
+}
+
+/** Backward-compat alias: enabled = NOT disabled. */
+export function setProfileProviderEnabled(
+  profileId: string,
+  providerId: string,
+  enabled: boolean,
+): void {
+  setProfileProviderDisabled(profileId, providerId, !enabled);
 }
 
 /** Summary of a profile's stored credential values (by env-var name). */
