@@ -21,11 +21,14 @@ import {
   Clapperboard,
   Clock,
   Flame,
+  LayoutGrid,
+  ListVideo,
   Play,
   Plus,
   Radio,
   Sparkles,
   TrendingUp,
+  Users,
   Globe,
   type LucideIcon,
 } from "lucide-react";
@@ -51,11 +54,15 @@ import { VideoPlayer } from "@/components/video-player";
 import { VideoActionsMenu } from "@/components/omnvid/video-actions-menu";
 import { AddVideoDialog } from "@/components/omnvid/add-video-dialog";
 import { CategoryNavigation, CategorySlider } from "@/components/omnvid/category-navigation";
+import {
+  SearchResults,
+  type SearchVideoType,
+  type PricingFilter,
+  type SortOption,
+} from "@/components/omnvid/search-view";
 import type { MediaItem } from "@/lib/aggregator/types";
 import { nativeVideosToMediaItems } from "@/lib/native-videos";
 import { getActiveMode } from "@/lib/adult-mode";
-
-type SortOption = "trending" | "latest" | "popular" | "recommended";
 
 const SORT_OPTIONS: { value: SortOption; label: string; icon: LucideIcon }[] = [
   { value: "trending", label: "Top Picks", icon: TrendingUp },
@@ -81,13 +88,16 @@ function sortByOption(items: MediaItem[], sort: SortOption): MediaItem[] {
 }
 
 /** The video types shown under the Browse tab's own navigation bar.
- *  Subscriptions sits beside Live videos and surfaces content from the
- *  platforms the profile follows. */
-const VIDEO_TYPES: { value: "long" | "short" | "live" | "subscriptions"; label: string; icon: LucideIcon }[] = [
+ *  Long / Short / Live / Subscriptions drive the feed; All / Channels /
+ *  Playlist filter search results (and All also shows every search result). */
+const VIDEO_TYPES: { value: SearchVideoType; label: string; icon: LucideIcon }[] = [
+  { value: "all", label: "All", icon: LayoutGrid },
   { value: "long", label: "Long videos", icon: Clapperboard },
   { value: "short", label: "Short videos", icon: Play },
   { value: "live", label: "Live videos", icon: Radio },
   { value: "subscriptions", label: "Subscriptions", icon: Bell },
+  { value: "channels", label: "Channels", icon: Users },
+  { value: "playlist", label: "Playlist", icon: ListVideo },
 ];
 
 /** Categorization under Long videos: General, Podcast, Courses and Movies. */
@@ -156,16 +166,24 @@ export function CategoryBrowseView({
   onOpenPlatform,
   globalPopular,
   setGlobalPopular,
+  searchQuery = "",
+  onClearSearch,
 }: {
   onOpenAi: () => void;
   onOpenPlatform: (platform: SelectablePlatform) => void;
   globalPopular: boolean;
   setGlobalPopular: (value: boolean) => void;
+  /** Active search query from the top bar (renders search results inline). */
+  searchQuery?: string;
+  /** Clear the active search (returns the mainframe to the feed). */
+  onClearSearch?: () => void;
 }) {
   const { activeProfile, activeCategory, country, setCountry, refresh, setActiveCategory } = useOmnvid();
   const [sort, setSort] = useState<SortOption>("trending");
-  const [videoType, setVideoType] = useState<"long" | "short" | "live" | "subscriptions">("long");
+  const [videoType, setVideoType] = useState<SearchVideoType>("long");
   const [longSub, setLongSub] = useState<LongSubFilter>("general");
+  // Free / Paid filter (lives in the second navigation bar, middle section).
+  const [pricing, setPricing] = useState<PricingFilter>("free");
   const [shortTab, setShortTab] = useState<"my-clips" | "reels" | "shorts">("shorts");
   const [addOpen, setAddOpen] = useState(false);
   // Platforms shown inline before the "View all" expands the full list.
@@ -203,6 +221,13 @@ export function CategoryBrowseView({
     () => category?.subcategories.find((s) => s.id === activeSubcategory) ?? null,
     [category, activeSubcategory],
   );
+
+  // Whether a search query is active — drives inline search results.
+  const hasSearch = searchQuery.trim().length >= 2;
+  // Free / Paid filter predicate: Paid shows only paid videos; Free shows
+  // everything that is not paid (free + unpriced public items).
+  const byPricing = (item: MediaItem) =>
+    pricing === "paid" ? item.pricing === "paid" : item.pricing !== "paid";
 
   // Base feeds per content type. Long draws from the trending feed (all
   // providers' trending items); Short and Live use their own content feeds.
@@ -288,32 +313,32 @@ export function CategoryBrowseView({
 
   // Categorize the long-form list by General / Podcast / Courses / Movies.
   const longFiltered = useMemo(() => {
-    if (longSub === "general") return longItems;
+    if (longSub === "general") return longItems.filter(byPricing);
     let keywords: string[];
     if (longSub === "podcast") keywords = PODCAST_KEYWORDS;
     else if (longSub === "courses") keywords = COURSE_KEYWORDS;
     else keywords = MOVIE_KEYWORDS;
-    return longItems.filter((item) => matchesKeywords(item, keywords));
-  }, [longItems, longSub]);
+    return longItems.filter((item) => matchesKeywords(item, keywords)).filter(byPricing);
+  }, [longItems, longSub, pricing]);
 
   // Short list for the active sub-tab: reels or shorts.
   // "My clips" is intentionally empty: uploaded videos are not clips (the user
   // has not clipped anything). Uploads live on the channel page (My Videos),
   // not under clips.
   const shortItems = useMemo(() => {
-    if (showRecs) return shortRecs;
+    if (showRecs) return shortRecs.filter(byPricing);
     if (shortTab === "my-clips") return [];
     const reels = shortRawItems.filter((item) => matchesKeywords(item, REEL_KEYWORDS));
-    if (shortTab === "reels") return sortByOption(reels, sort);
+    if (shortTab === "reels") return sortByOption(reels, sort).filter(byPricing);
     return sortByOption(
       shortRawItems.filter((item) => !matchesKeywords(item, REEL_KEYWORDS)),
       sort,
-    );
-  }, [showRecs, shortRecs, shortTab, shortRawItems, sort]);
+    ).filter(byPricing);
+  }, [showRecs, shortRecs, shortTab, shortRawItems, sort, pricing]);
 
   const liveItems = useMemo(
-    () => (showRecs ? liveRecs : sortByOption(liveRawItems, sort)),
-    [showRecs, liveRecs, liveRawItems, sort],
+    () => (showRecs ? liveRecs : sortByOption(liveRawItems, sort)).filter(byPricing),
+    [showRecs, liveRecs, liveRawItems, sort, pricing],
   );
 
   // Subscriptions: content from the platforms this profile follows. Built from
@@ -326,8 +351,8 @@ export function CategoryBrowseView({
           (item) => followedSet.has(item.platformId),
         ),
         sort,
-      ),
-    [nativeItems, longFeed.data, followedSet, sort],
+      ).filter(byPricing),
+    [nativeItems, longFeed.data, followedSet, sort, pricing],
   );
   const [subsPlayer, setSubsPlayer] = useState<MediaItem | null>(null);
 
@@ -491,35 +516,81 @@ export function CategoryBrowseView({
             </div>
           </div>
 
+          {/* Second navigation bar — three sections on one line, separated by
+              vertical dividers so they never overlap:
+              General/Podcast/Courses/Movies | Free/Paid | Browsing context. */}
+          <div className="mb-2 flex flex-wrap items-center gap-2 border-b border-border pb-1">
+            {/* Section 1: Long-video categorization */}
+            <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Long video category">
+              {LONG_SUB_FILTERS.map((sub) => {
+                const active = longSub === sub.value;
+                return (
+                  <Button
+                    key={sub.value}
+                    type="button"
+                    size="sm"
+                    variant={active ? "default" : "outline"}
+                    className="text-[11px]"
+                    aria-pressed={active}
+                    onClick={() => setLongSub(sub.value)}
+                  >
+                    {sub.label}
+                  </Button>
+                );
+              })}
+            </div>
+            {/* Section 2 (middle): Free / Paid */}
+            <div className="flex items-center gap-1 border-l border-border pl-2" role="group" aria-label="Free or paid">
+              <Button
+                type="button"
+                size="sm"
+                variant={pricing === "free" ? "default" : "outline"}
+                className="text-[11px]"
+                aria-pressed={pricing === "free"}
+                onClick={() => setPricing("free")}
+              >
+                Free
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant={pricing === "paid" ? "default" : "outline"}
+                className="text-[11px]"
+                aria-pressed={pricing === "paid"}
+                onClick={() => setPricing("paid")}
+              >
+                Paid
+              </Button>
+            </div>
+            {/* Section 3: Browsing context */}
+            <div className="ml-auto flex items-center gap-2 border-l border-border pl-2">
+              {(category || activeSubcategory || activeTopic) && (
+                <span className="truncate text-[11px] text-muted-foreground">
+                  Browsing: {category?.name ?? "All"}
+                  {activeSub ? ` · ${activeSub.name}` : ""}
+                  {activeTopic ? ` · ${activeTopic}` : ""}
+                </span>
+              )}
+            </div>
+          </div>
+
+          {/* Content: inline search results when searching, otherwise the feed
+              (All / Channels / Playlist tabs only filter search results). */}
+          {hasSearch ? (
+            <SearchResults
+              query={searchQuery}
+              country={country}
+              activeProfile={activeProfile}
+              mode={mode}
+              filter={videoType}
+              pricing={pricing}
+              sort={sort}
+            />
+          ) : (
+            <>
           {/* ---------- Long videos ---------- */}
           {videoType === "long" && (
             <section className="flex flex-col gap-2">
-              {/* Categorization under Long videos: General / Podcast / Courses */}
-              <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Long video category">
-                {LONG_SUB_FILTERS.map((sub) => {
-                  const active = longSub === sub.value;
-                  return (
-                    <Button
-                      key={sub.value}
-                      type="button"
-                      size="sm"
-                      variant={active ? "default" : "outline"}
-                      className="text-[11px]"
-                      aria-pressed={active}
-                      onClick={() => setLongSub(sub.value)}
-                    >
-                      {sub.label}
-                    </Button>
-                  );
-                })}
-                {(category || activeSubcategory || activeTopic) && (
-                  <span className="ml-auto truncate text-[11px] text-muted-foreground">
-                    Browsing: {category?.name ?? "All"}
-                    {activeSub ? ` · ${activeSub.name}` : ""}
-                    {activeTopic ? ` · ${activeTopic}` : ""}
-                  </span>
-                )}
-              </div>
 
               <div className="flex flex-col gap-2">
                 <div className="flex items-center justify-between">
@@ -702,6 +773,18 @@ export function CategoryBrowseView({
               )}
               <VideoPlayer item={subsPlayer} onOpenChange={(open) => !open && setSubsPlayer(null)} />
             </section>
+          )}
+          {/* All / Channels / Playlist have no feed of their own — they filter
+              search results. Show a friendly hint when picked outside search. */}
+          {!["long", "short", "live", "subscriptions"].includes(videoType) && (
+            <div className="py-16 text-center">
+              <p className="text-sm text-muted-foreground">
+                All, Channels and Playlist tabs filter search results. Type a
+                search to use them here.
+              </p>
+            </div>
+          )}
+        </>
           )}
         </div>
       </div>

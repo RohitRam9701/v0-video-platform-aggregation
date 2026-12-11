@@ -115,6 +115,14 @@ export function TopBar({
     }
   };
 
+  // Clear the search input when the mainframe's "Clear search" is triggered,
+  // so the top bar stays in sync with the inline search results.
+  useEffect(() => {
+    const handler = () => setQuery("");
+    window.addEventListener("omnvid:clear-search", handler);
+    return () => window.removeEventListener("omnvid:clear-search", handler);
+  }, []);
+
   /**
    * Voice-to-text search. Uses the browser's built-in Web Speech API
    * (SpeechRecognition) — free, no external service or key required. Speak,
