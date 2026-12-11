@@ -97,7 +97,7 @@ export function CategoryNavigation({
             onSelectCategory("all");
           }}
           className={cn(
-            "flex flex-shrink-0 items-center gap-2 rounded-lg border px-3 py-2 text-sm font-semibold transition-colors",
+            "flex flex-shrink-0 items-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors",
             vertical ? "w-full justify-start" : "",
             activeCategory === "all"
               ? "border-primary/40 bg-primary/10 text-primary"
@@ -117,7 +117,7 @@ export function CategoryNavigation({
               aria-current={isActive ? "page" : undefined}
               onClick={() => selectCategory(category.id)}
               className={cn(
-                "flex flex-shrink-0 items-center gap-2 rounded-lg border px-3 py-2 text-sm font-semibold transition-colors",
+                "flex flex-shrink-0 items-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors",
                 vertical ? "w-full justify-start" : "",
                 isActive
                   ? "border-primary/40 bg-primary/10 text-primary"
@@ -135,7 +135,7 @@ export function CategoryNavigation({
           type="button"
           onClick={() => setBuilderOpen((v) => !v)}
           className={cn(
-            "flex flex-shrink-0 items-center gap-1 rounded-lg border border-dashed px-3 py-2 text-sm font-semibold text-primary transition-colors hover:bg-accent",
+            "flex flex-shrink-0 items-center gap-1 rounded-lg border border-dashed px-3 py-2 text-xs font-semibold text-primary transition-colors hover:bg-accent",
             vertical ? "w-full justify-start" : "",
           )}
         >

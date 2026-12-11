@@ -35,6 +35,9 @@ interface ProfileApiKeysDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onChange?: () => void;
+  /** Restrict the dialog to a single provider (platform) by id. When omitted
+   *  or null, it shows the full overview of every provider. */
+  providerId?: string | null;
   /** When true, render as a full-height mainframe panel instead of a dialog. */
   inline?: boolean;
 }
@@ -44,6 +47,7 @@ export function ProfileApiKeysDialog({
   open,
   onOpenChange,
   onChange,
+  providerId = null,
   inline,
 }: ProfileApiKeysDialogProps) {
   // API keys are mode-specific: normal mode shows the normal video-platform
@@ -54,7 +58,16 @@ export function ProfileApiKeysDialog({
   const [revealed, setRevealed] = useState<Record<string, boolean>>({});
   const [drafts, setDrafts] = useState<Record<string, string>>({});
 
-  const providers = statusData?.providers ?? [];
+  const allProviders = statusData?.providers ?? [];
+  // When a specific provider is requested (a platform card's "API: Needs key"
+  // chip), show only that provider's key fields; otherwise show every
+  // provider as a full overview.
+  const providers = providerId
+    ? allProviders.filter((p) => p.id === providerId)
+    : allProviders;
+  const scopedProvider = providerId
+    ? allProviders.find((p) => p.id === providerId)
+    : undefined;
   const canManage = profile ? canManageApiKeys(profile) : false;
 
   // Reset drafts when the dialog opens for a different profile.
@@ -104,11 +117,12 @@ export function ProfileApiKeysDialog({
         <DialogHeader className="border-b border-border px-5 py-4">
           <h2 className="flex items-center gap-2 text-lg leading-none font-semibold">
             <KeyRound className="size-5" />
-            API Keys · {profile?.name ?? "Profile"}
+            API Keys · {scopedProvider?.name ?? profile?.name ?? "Profile"}
           </h2>
           <p className="text-muted-foreground text-sm">
-            Each profile has its own set of video-provider API keys and controls which
-            providers it can access. Changes apply only to this profile.
+            {scopedProvider
+              ? `Add or manage the API key for ${scopedProvider.name}. Keys are stored per profile and apply only to that profile.`
+              : `Each profile has its own set of video-provider API keys and controls which providers it can access. Changes apply only to this profile.`}
           </p>
         </DialogHeader>
 
@@ -150,6 +164,15 @@ export function ProfileApiKeysDialog({
           <ScrollArea className="h-[55vh]">
             <div className="flex flex-col gap-2 p-4">
               {isLoading && <p className="text-sm text-muted-foreground">Loading providers…</p>}
+              {!isLoading && providerId && providers.length === 0 && (
+                <div className="flex flex-col items-center gap-2 p-8 text-center">
+                  <p className="text-sm font-medium">No API-key configuration for this platform</p>
+                  <p className="max-w-md text-sm text-muted-foreground">
+                    This platform has no API key you can configure here. You can still
+                    open it via its feed or its website.
+                  </p>
+                </div>
+              )}
               {providers.map((provider) => {
                 const config = getProfileApiConfig(profile.id);
                 const enabled = config.enabledProviders.includes(provider.id);
