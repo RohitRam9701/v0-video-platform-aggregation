@@ -543,43 +543,39 @@ export function CategoryBrowseView({
                 );
               })}
             </div>
-            {/* Section 2 (middle): Free / Paid — a switch-style toggle. The
-                knob slides left (Free) / right (Paid) over the active label. */}
+            {/* Section 2 (middle): Free / Paid — a clean segmented toggle. A
+                sliding highlight pill sits behind the active option; both
+                options are always visible and clearly readable. */}
             <div className="flex items-center border-l border-border pl-2" role="group" aria-label="Free or paid">
-              <button
-                type="button"
-                role="switch"
-                aria-checked={pricing === "paid"}
-                aria-label="Toggle free or paid"
-                onClick={() => setPricing(pricing === "free" ? "paid" : "free")}
-                className="relative inline-flex h-7 w-28 select-none items-center justify-between rounded-full border border-border bg-muted/60 p-0.5 transition-colors hover:bg-muted/80 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0"
-              >
-                <span
-                  className={cn(
-                    "text-[10px] font-bold transition-colors",
-                    pricing === "free" ? "text-foreground" : "text-muted-foreground/50",
-                  )}
-                >
-                  Free
-                </span>
-                <span
-                  className={cn(
-                    "text-[10px] font-bold transition-colors",
-                    pricing === "paid" ? "text-foreground" : "text-muted-foreground/50",
-                  )}
-                >
-                  Paid
-                </span>
+              <div className="relative inline-flex h-7 w-32 select-none overflow-hidden rounded-lg border border-border bg-muted/40 p-0.5">
                 <span
                   aria-hidden="true"
                   className={cn(
-                    "absolute top-0.5 size-6 rounded-full bg-background shadow-sm transition-all duration-200",
-                    pricing === "paid"
-                      ? "left-[calc(100%-1.5rem-0.125rem)]"
-                      : "left-0.5",
+                    "absolute top-0.5 bottom-0.5 left-0.5 w-1/2 rounded-md bg-background shadow-sm transition-all duration-200",
+                    pricing === "paid" && "left-[calc(50%+0.125rem)]",
                   )}
                 />
-              </button>
+                <button
+                  type="button"
+                  aria-pressed={pricing === "free"}
+                  onClick={() => setPricing("free")}
+                  className="relative z-10 flex flex-1 items-center justify-center rounded-md text-[11px] font-bold transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0"
+                >
+                  <span className={cn(pricing === "free" ? "text-foreground" : "text-muted-foreground/60")}>
+                    Free
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={pricing === "paid"}
+                  onClick={() => setPricing("paid")}
+                  className="relative z-10 flex flex-1 items-center justify-center rounded-md text-[11px] font-bold transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0"
+                >
+                  <span className={cn(pricing === "paid" ? "text-foreground" : "text-muted-foreground/60")}>
+                    Paid
+                  </span>
+                </button>
+              </div>
             </div>
             {/* Section 3: Browsing context */}
             <div className="ml-auto flex items-center gap-2 border-l border-border pl-2">

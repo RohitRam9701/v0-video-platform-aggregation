@@ -112,10 +112,16 @@ async function main() {
     check("bar2: Movies", hasText(container, "Movies"));
     check("bar2: Free", hasText(container, "Free"));
     check("bar2: Paid", hasText(container, "Paid"));
-    // Free/Paid is a switch-style toggle (role="switch").
+    // Free/Paid is a segmented toggle with two aria-pressed buttons.
+    const fpGroup = container.querySelector('[role="group"][aria-label="Free or paid"]');
+    const fpPressed = fpGroup
+      ? Array.from(fpGroup.querySelectorAll('[aria-pressed]'))
+      : [];
     check(
-      "bar2: Free/Paid is a switch",
-      Boolean(container.querySelector('[role="switch"][aria-label="Toggle free or paid"]')),
+      "bar2: Free/Paid segmented toggle",
+      fpPressed.length === 2 &&
+        fpPressed.some((b) => b.textContent?.includes("Free")) &&
+        fpPressed.some((b) => b.textContent?.includes("Paid")),
     );
     check("feed renders (Long videos header)", hasText(container, "Long videos"));
     // Platforms selected strip sits above the category rail (document order).
