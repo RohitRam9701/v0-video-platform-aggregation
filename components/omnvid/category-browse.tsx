@@ -39,28 +39,22 @@ import {
   toggleFollowPlatform,
 } from "@/lib/library";
 import { platformById } from "@/lib/platforms";
-import {
-  addCustomSubcategory,
-  addCustomTopic,
-  removeCustomCategory,
-  resolveCategory,
-} from "@/lib/categories";
+import { resolveCategory } from "@/lib/categories";
 import {
   COUNTRIES,
   GLOBAL_CODE,
   getCountry,
 } from "@/lib/countries";
-import { type SelectablePlatform } from "@/lib/country-platforms";
+import {
+  selectablePlatformsForScope,
+  type SelectablePlatform,
+} from "@/lib/country-platforms";
 import { FeedGrid, StaticFeedGrid } from "@/components/feed-grid";
 import { VideoCard } from "@/components/video-card";
 import { VideoPlayer } from "@/components/video-player";
 import { VideoActionsMenu } from "@/components/omnvid/video-actions-menu";
 import { AddVideoDialog } from "@/components/omnvid/add-video-dialog";
-import {
-  CategoryNavigation,
-  RelatedTermsNavBar,
-  SubcategoryNavBar,
-} from "@/components/omnvid/category-navigation";
+import { CategoryNavigation } from "@/components/omnvid/category-navigation";
 import type { MediaItem } from "@/lib/aggregator/types";
 import { nativeVideosToMediaItems } from "@/lib/native-videos";
 import { getActiveMode } from "@/lib/adult-mode";
@@ -178,6 +172,9 @@ export function CategoryBrowseView({
   const [longSub, setLongSub] = useState<LongSubFilter>("general");
   const [shortTab, setShortTab] = useState<"my-clips" | "reels" | "shorts">("shorts");
   const [addOpen, setAddOpen] = useState(false);
+  // Platforms shown inline before the "View all" expands the full list.
+  const [platformsExpanded, setPlatformsExpanded] = useState(false);
+  const PLATFORMS_COLLAPSED = 6;
 
   // Open the Short-videos > My-clips view when the sidebar's "Clips" item is
   // clicked (the shell dispatches this event).
@@ -191,49 +188,6 @@ export function CategoryBrowseView({
   }, []);
 
   const category = activeCategory !== "all" ? resolveCategory(activeProfile.id, activeCategory) : undefined;
-  const isCustom = Boolean((category as { custom?: boolean } | undefined)?.custom);
-  const activeSubcategory =
-    category?.subcategories?.find((s) => s.id === activeSub) ?? null;
-
-  // Sliding subcategory + related-terms navigation lives in the mainframe.
-  // Selecting a category slides in the subcategory bar; selecting a subcategory
-  // slides in the related-terms bar.
-  const [activeSub, setActiveSub] = useState<string | null>(null);
-  const [subName, setSubName] = useState("");
-  const [topicName, setTopicName] = useState("");
-
-  const handleSelectCategory = (id: string) => {
-    setActiveCategory(id);
-    setActiveSub(null);
-  };
-  const handleAddSub = () => {
-    if (!category) return;
-    setSubName("");
-    try {
-      const sub = addCustomSubcategory(activeProfile.id, category.id, subName);
-      refresh();
-      setActiveSub(sub.id);
-    } catch {
-      /* validation error — ignore for smooth UX */
-    }
-  };
-  const handleAddTopic = () => {
-    if (!category || !activeSub) return;
-    setTopicName("");
-    try {
-      addCustomTopic(activeProfile.id, category.id, activeSub, topicName);
-      refresh();
-    } catch {
-      /* validation error — ignore for smooth UX */
-    }
-  };
-  const handleRemoveCategory = () => {
-    if (!category) return;
-    removeCustomCategory(activeProfile.id, category.id);
-    setActiveCategory("all");
-    setActiveSub(null);
-    refresh();
-  };
 
   // Base feeds per content type. Long draws from the trending feed (all
   // providers' trending items); Short and Live use their own content feeds.
@@ -365,6 +319,26 @@ export function CategoryBrowseView({
   const [shortPlayer, setShortPlayer] = useState<MediaItem | null>(null);
   const [livePlayer, setLivePlayer] = useState<MediaItem | null>(null);
 
+  // The platforms the Browse feed draws from: the selected country's platforms,
+  // plus the globally popular platforms when the toggle is on.
+  const countryPlatforms = useMemo(
+    () => selectablePlatformsForScope(country),
+    [country],
+  );
+  const globalPlatforms = useMemo(
+    () => selectablePlatformsForScope(GLOBAL_CODE),
+    [],
+  );
+  const selectedPlatforms = useMemo(() => {
+    const list = [...countryPlatforms];
+    if (globalPopular && country !== GLOBAL_CODE) {
+      for (const g of globalPlatforms) {
+        if (!list.some((p) => p.id === g.id)) list.push(g);
+      }
+    }
+    return list;
+  }, [countryPlatforms, globalPlatforms, globalPopular, country]);
+
   const countryName = getCountry(country).name;
 
   return (
@@ -375,43 +349,17 @@ export function CategoryBrowseView({
         <CategoryNavigation
           profile={activeProfile}
           activeCategory={activeCategory}
-          onSelectCategory={handleSelectCategory}
+          onSelectCategory={setActiveCategory}
           vertical={false}
           stickyRail={true}
           onRefresh={refresh}
         />
 
-        {/* Sliding subcategory + related-terms navigation — appears just
-            below the category rail. Selecting a category slides in the
-            subcategory bar; selecting a subcategory slides in the terms bar.
-            This level-by-level pattern keeps the mainframe compact. */}
-        {category && (
-          <SubcategoryNavBar
-            category={category}
-            activeSub={activeSub}
-            setActiveSub={setActiveSub}
-            isCustom={isCustom}
-            subName={subName}
-            setSubName={setSubName}
-            onAddSub={handleAddSub}
-            onRemoveCategory={handleRemoveCategory}
-          />
-        )}
-        {category && activeSubcategory && (
-          <RelatedTermsNavBar
-            category={category}
-            subcategory={activeSubcategory}
-            isCustom={isCustom}
-            topicName={topicName}
-            setTopicName={setTopicName}
-            onAddTopic={handleAddTopic}
-          />
-        )}
-
         {/* Main content */}
         <div className="mx-auto w-full p-4 lg:p-6">
-          {/* Location controls — country selector + globally popular tick
-              in one tight bar. */}
+          {/* Compact browse controls — country + selected platforms in one
+              tight bar. Category detail lives in the left sidebar, so this
+              stays compact and uses every available space. */}
           <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-border bg-card/40 p-2.5">
             {/* Country + globally popular toggle */}
             <div className="flex flex-wrap items-center gap-1.5">
@@ -445,6 +393,51 @@ export function CategoryBrowseView({
               </span>
             </div>
 
+            {/* Platforms selected — collapses to a few chips with a View all
+                expander so long platform lists don't bloat the panel. */}
+            {selectedPlatforms.length > 0 && (
+              <div className="flex flex-1 flex-wrap items-center gap-1">
+                <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  Platforms selected · {selectedPlatforms.length}
+                </span>
+                {(platformsExpanded
+                  ? selectedPlatforms
+                  : selectedPlatforms.slice(0, PLATFORMS_COLLAPSED)
+                ).map((platform) => (
+                  <button
+                    key={platform.id}
+                    type="button"
+                    onClick={() => onOpenPlatform(platform)}
+                    className="flex items-center gap-1.5 rounded-md border border-border bg-background px-2 py-0.5 text-xs hover:bg-accent"
+                  >
+                    <span
+                      className="size-1.5 rounded-full"
+                      style={{ backgroundColor: platform.color }}
+                      aria-hidden="true"
+                    />
+                    {platform.name}
+                  </button>
+                ))}
+                {!platformsExpanded && selectedPlatforms.length > PLATFORMS_COLLAPSED && (
+                  <button
+                    type="button"
+                    onClick={() => setPlatformsExpanded(true)}
+                    className="rounded-md border border-dashed px-2 py-0.5 text-xs font-medium text-primary hover:bg-accent"
+                  >
+                    View all ({selectedPlatforms.length - PLATFORMS_COLLAPSED} more)
+                  </button>
+                )}
+                {platformsExpanded && (
+                  <button
+                    type="button"
+                    onClick={() => setPlatformsExpanded(false)}
+                    className="rounded-md border border-dashed px-2 py-0.5 text-xs font-medium text-muted-foreground hover:bg-accent"
+                  >
+                    Show less
+                  </button>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Sub-navigation bar — the three video types, each with its own
