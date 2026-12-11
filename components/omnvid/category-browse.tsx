@@ -393,11 +393,11 @@ export function CategoryBrowseView({
         )}
 
         {/* Main content */}
-        <div className="mx-auto w-full p-3 lg:p-4">
+        <div className="mx-auto w-full px-3 pt-2 pb-3 lg:px-4 lg:pb-4">
           {/* Selected-platforms strip. The country selector + "Globally
               popular" toggle now live in the top-bar Location dropdown (moved
               there to reduce duplication); only this strip stays here. */}
-          <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-lg border border-border bg-card/40 p-2">
+          <div className="mb-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-lg border border-border bg-card/40 p-1.5">
             {/* Platforms selected — collapses to a few chips with a View all
                 expander so long platform lists don't bloat the panel. */}
             {selectedPlatforms.length > 0 && (
@@ -448,7 +448,7 @@ export function CategoryBrowseView({
           {/* Sub-navigation bar — the three video types, each with its own
               recommendations. Lives on the Browse tab so videos stay easy to
               browse by category. */}
-          <div className="mb-3 flex items-center gap-1.5 border-b border-border pb-1.5" role="group" aria-label="Video type">
+          <div className="mb-2 flex items-center gap-1 border-b border-border pb-1" role="group" aria-label="Video type">
             {VIDEO_TYPES.map((type) => {
               const active = videoType === type.value;
               const Icon = type.icon;
@@ -458,7 +458,7 @@ export function CategoryBrowseView({
                   type="button"
                   size="sm"
                   variant={active ? "default" : "outline"}
-                  className="gap-1.5"
+                  className="text-[11px]"
                   aria-pressed={active}
                   onClick={() => setVideoType(type.value)}
                 >
@@ -468,7 +468,7 @@ export function CategoryBrowseView({
               );
             })}
             {(category || activeSubcategory || activeTopic) && (
-              <span className="ml-auto truncate text-xs text-muted-foreground">
+              <span className="ml-auto truncate text-[11px] text-muted-foreground">
                 Browsing: {category?.name ?? "All"}
                 {activeSub ? ` · ${activeSub.name}` : ""}
                 {activeTopic ? ` · ${activeTopic}` : ""}
@@ -478,9 +478,9 @@ export function CategoryBrowseView({
 
           {/* ---------- Long videos ---------- */}
           {videoType === "long" && (
-            <section className="flex flex-col gap-3">
+            <section className="flex flex-col gap-2">
               {/* Categorization under Long videos: General / Podcast / Courses */}
-              <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Long video category">
+              <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Long video category">
                 {LONG_SUB_FILTERS.map((sub) => {
                   const active = longSub === sub.value;
                   return (
@@ -489,7 +489,7 @@ export function CategoryBrowseView({
                       type="button"
                       size="sm"
                       variant={active ? "default" : "outline"}
-                      className="gap-1.5"
+                      className="text-[11px]"
                       aria-pressed={active}
                       onClick={() => setLongSub(sub.value)}
                     >
@@ -498,7 +498,7 @@ export function CategoryBrowseView({
                   );
                 })}
               </div>
-              <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Sort videos">
+              <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Sort videos">
                 {SORT_OPTIONS.map((option) => {
                   const active = sort === option.value;
                   return (
@@ -507,7 +507,7 @@ export function CategoryBrowseView({
                       type="button"
                       size="sm"
                       variant={active ? "default" : "outline"}
-                      className="gap-1.5"
+                      className="text-[11px]"
                       aria-pressed={active}
                       onClick={() => setSort(option.value)}
                     >
@@ -520,7 +520,7 @@ export function CategoryBrowseView({
 
               <div className="flex flex-col gap-2">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-xs font-semibold">
+                  <h3 className="text-[11px] font-semibold">
                     Long videos · {LONG_SUB_FILTERS.find((s) => s.value === longSub)?.label} · {category ? category.name : "All subjects"}
                   </h3>
                   {isLoading && <span className="text-xs text-muted-foreground">Loading…</span>}
@@ -555,9 +555,9 @@ export function CategoryBrowseView({
 
           {/* ---------- Short videos ---------- */}
           {videoType === "short" && (
-            <section className="flex flex-col gap-3">
+            <section className="flex flex-col gap-2">
               {/* Sub-tabs: My clips (your clipped videos) / Reels / Shorts */}
-              <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Short video category">
+              <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Short video category">
                 {([
                   { value: "my-clips", label: "My clips" },
                   { value: "reels", label: "Reels" },
@@ -570,7 +570,7 @@ export function CategoryBrowseView({
                       type="button"
                       size="sm"
                       variant={active ? "default" : "outline"}
-                      className="gap-1.5"
+                      className="text-[11px]"
                       aria-pressed={active}
                       onClick={() => setShortTab(tab.value)}
                     >
@@ -581,7 +581,7 @@ export function CategoryBrowseView({
               </div>
 
               {/* Sort bar — same Top Picks / Latest / Most Viewed / Recommended as the other types */}
-              <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Sort short videos">
+              <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Sort short videos">
                 {SORT_OPTIONS.map((option) => {
                   const active = sort === option.value;
                   return (
@@ -590,7 +590,7 @@ export function CategoryBrowseView({
                       type="button"
                       size="sm"
                       variant={active ? "default" : "outline"}
-                      className="gap-1.5"
+                      className="text-[11px]"
                       aria-pressed={active}
                       onClick={() => setSort(option.value)}
                     >
@@ -602,7 +602,7 @@ export function CategoryBrowseView({
               </div>
 
               {shortItems.length === 0 ? (
-                <p className="py-10 text-center text-sm text-muted-foreground">
+                <p className="py-6 text-center text-xs text-muted-foreground">
                   {sort === "recommended"
                     ? "No recommended shorts right now."
                     : shortTab === "my-clips"
@@ -632,9 +632,9 @@ export function CategoryBrowseView({
 
           {/* ---------- Live videos ---------- */}
           {videoType === "live" && (
-            <section className="flex flex-col gap-3">
+            <section className="flex flex-col gap-2">
               {/* Sort bar — same Top Picks / Latest / Most Viewed / Recommended as the other types */}
-              <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Sort live videos">
+              <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Sort live videos">
                 {SORT_OPTIONS.map((option) => {
                   const active = sort === option.value;
                   return (
@@ -643,7 +643,7 @@ export function CategoryBrowseView({
                       type="button"
                       size="sm"
                       variant={active ? "default" : "outline"}
-                      className="gap-1.5"
+                      className="text-[11px]"
                       aria-pressed={active}
                       onClick={() => setSort(option.value)}
                     >
@@ -655,7 +655,7 @@ export function CategoryBrowseView({
               </div>
 
               {liveItems.length === 0 ? (
-                <p className="py-10 text-center text-sm text-muted-foreground">
+                <p className="py-6 text-center text-xs text-muted-foreground">
                   {sort === "recommended"
                     ? "No recommended live streams right now."
                     : "No live streams right now."}
@@ -680,7 +680,7 @@ export function CategoryBrowseView({
 
           {/* ---------- Subscriptions ---------- */}
           {videoType === "subscriptions" && (
-            <section className="flex flex-col gap-3">
+            <section className="flex flex-col gap-2">
               {/* Followed platforms — chips with an unfollow toggle so the user
                   can manage subscriptions directly. */}
               <div className="flex flex-wrap items-center gap-1.5">
@@ -718,7 +718,7 @@ export function CategoryBrowseView({
               </div>
 
               {/* Sort bar — same Top Picks / Latest / Most Viewed / Recommended */}
-              <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Sort subscriptions">
+              <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Sort subscriptions">
                 {SORT_OPTIONS.map((option) => {
                   const active = sort === option.value;
                   return (
@@ -727,7 +727,7 @@ export function CategoryBrowseView({
                       type="button"
                       size="sm"
                       variant={active ? "default" : "outline"}
-                      className="gap-1.5"
+                      className="text-[11px]"
                       aria-pressed={active}
                       onClick={() => setSort(option.value)}
                     >
@@ -739,7 +739,7 @@ export function CategoryBrowseView({
               </div>
 
               {subscriptionsItems.length === 0 ? (
-                <p className="py-10 text-center text-sm text-muted-foreground">
+                <p className="py-6 text-center text-xs text-muted-foreground">
                   {followed.length === 0
                     ? "Follow platforms to see their videos here."
                     : "No videos from your subscriptions right now."}
