@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint .",
     "test": "node --experimental-strip-types test/omnvid-logic.test.mjs",
-    "test:render": "tsx test/scoped-api-keys-dialog.test.tsx"
+    "test:render": "tsx test/scoped-api-keys-dialog.test.tsx",
+    "test:render-cascade": "tsx test/cascading-sliders.test.tsx"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.9.1",

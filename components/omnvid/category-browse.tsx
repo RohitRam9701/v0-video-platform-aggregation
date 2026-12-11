@@ -50,7 +50,7 @@ import { VideoCard } from "@/components/video-card";
 import { VideoPlayer } from "@/components/video-player";
 import { VideoActionsMenu } from "@/components/omnvid/video-actions-menu";
 import { AddVideoDialog } from "@/components/omnvid/add-video-dialog";
-import { CategoryNavigation } from "@/components/omnvid/category-navigation";
+import { CategoryNavigation, CategorySlider } from "@/components/omnvid/category-navigation";
 import type { MediaItem } from "@/lib/aggregator/types";
 import { nativeVideosToMediaItems } from "@/lib/native-videos";
 import { getActiveMode } from "@/lib/adult-mode";
@@ -172,6 +172,18 @@ export function CategoryBrowseView({
   const [platformsExpanded, setPlatformsExpanded] = useState(false);
   const PLATFORMS_COLLAPSED = 6;
 
+  // Cascading category selection: the subcategory slider appears only when a
+  // category is selected, and the related-terms slider appears only when a
+  // subcategory is selected — they are not fixed, they render in sequence.
+  const [activeSubcategory, setActiveSubcategory] = useState<string | null>(null);
+  const [activeTopic, setActiveTopic] = useState<string | null>(null);
+  // Selecting a different category resets the deeper levels so the cascade
+  // always reflects the current category's subcategories and topics.
+  useEffect(() => {
+    setActiveSubcategory(null);
+    setActiveTopic(null);
+  }, [activeCategory]);
+
   // Open the Short-videos > My-clips view when the sidebar's "Clips" item is
   // clicked (the shell dispatches this event).
   useEffect(() => {
@@ -184,6 +196,13 @@ export function CategoryBrowseView({
   }, []);
 
   const category = activeCategory !== "all" ? resolveCategory(activeProfile.id, activeCategory) : undefined;
+
+  // The selected subcategory (only valid within the selected category) and its
+  // related terms — drives the cascading subcategory / related-terms sliders.
+  const activeSub = useMemo(
+    () => category?.subcategories.find((s) => s.id === activeSubcategory) ?? null,
+    [category, activeSubcategory],
+  );
 
   // Base feeds per content type. Long draws from the trending feed (all
   // providers' trending items); Short and Live use their own content feeds.
@@ -349,6 +368,30 @@ export function CategoryBrowseView({
           onRefresh={refresh}
         />
 
+        {/* Cascading sliders — the subcategory slider appears only when a
+            category is selected, and the related-terms slider appears only
+            when a subcategory is selected. Each uses the same slider format
+            as the category rail and renders in sequence (not fixed). */}
+        {category && (
+          <CategorySlider
+            label="Subcategories"
+            items={category.subcategories.map((s) => ({ id: s.id, label: s.name }))}
+            activeId={activeSubcategory}
+            onSelect={(id) => {
+              setActiveSubcategory(id);
+              setActiveTopic(null);
+            }}
+          />
+        )}
+        {activeSub && (
+          <CategorySlider
+            label="Related terms"
+            items={activeSub.topics.map((t) => ({ id: t, label: t }))}
+            activeId={activeTopic}
+            onSelect={setActiveTopic}
+          />
+        )}
+
         {/* Main content */}
         <div className="mx-auto w-full p-4 lg:p-6">
           {/* Selected-platforms strip. The country selector + "Globally
@@ -424,9 +467,11 @@ export function CategoryBrowseView({
                 </Button>
               );
             })}
-            {category && (
-              <span className="ml-auto text-xs text-muted-foreground">
-                Browsing: {category.name}
+            {(category || activeSubcategory || activeTopic) && (
+              <span className="ml-auto truncate text-xs text-muted-foreground">
+                Browsing: {category?.name ?? "All"}
+                {activeSub ? ` · ${activeSub.name}` : ""}
+                {activeTopic ? ` · ${activeTopic}` : ""}
               </span>
             )}
           </div>
