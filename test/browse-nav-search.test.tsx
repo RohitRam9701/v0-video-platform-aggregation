@@ -65,6 +65,7 @@ async function main() {
   const { setHydrated } = await import("@/lib/hydration");
   const { OmnvidProvider } = await import("@/hooks/use-omnvid-state");
   const { CategoryBrowseView } = await import("@/components/omnvid/category-browse");
+  const { setProfileProviderDisabled, getAccount } = await import("@/lib/profile-store");
 
   setHydrated(true);
 
@@ -123,6 +124,13 @@ async function main() {
         fpPressed.some((b) => b.textContent?.includes("Free")) &&
         fpPressed.some((b) => b.textContent?.includes("Paid")),
     );
+    // Free/Paid is enclosed by thick highlighted vertical bars.
+    const fpBars = fpGroup
+      ? Array.from(fpGroup.querySelectorAll("span")).filter((el) =>
+          el.className.includes("bg-primary/50"),
+        )
+      : [];
+    check("bar2: Free/Paid enclosed by vertical bars", fpBars.length === 2);
     // Default view is "All" — the feed header should say "All videos", not "Long videos".
     check("feed renders (All videos header, not Long)", hasText(container, "All videos"));
     // Platforms selected strip sits above the category rail (document order).
@@ -165,6 +173,24 @@ async function main() {
       await act(async () => {});
       check("channels (non-search): hint shown", hasText(container, "filter search results"));
     }
+    await act(async () => root.unmount());
+    container.remove();
+  }
+
+  // 4. Disabling a platform removes it from the "Platforms selected" strip.
+  {
+    const owner = getAccount().ownerProfileId;
+    // Disable YouTube access (deny-list) — it must not appear in the strip.
+    setProfileProviderDisabled(owner, "youtube", true);
+    const { container, root } = await render({});
+    const stripText = (container.textContent ?? "").slice(
+      0,
+      (container.textContent ?? "").indexOf("Platforms selected") + 400,
+    );
+    check("disabled platform: YouTube not in selected strip", !stripText.includes("YouTube"));
+    check("disabled platform: strip still present", hasText(container, "Platforms selected"));
+    // Re-enable so subsequent tests / state are clean.
+    setProfileProviderDisabled(owner, "youtube", false);
     await act(async () => root.unmount());
     container.remove();
   }

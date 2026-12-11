@@ -16,15 +16,20 @@
 
 import { useEffect, useMemo, useState } from "react";
 import {
+  Check,
   ChevronDown,
   ChevronRight,
+  Eye,
+  EyeOff,
   ExternalLink,
   Globe,
   KeyRound,
   Search,
+  Trash2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { PlatformBrowser } from "@/components/platform-browser";
 import { ProfileApiKeysDialog } from "@/components/omnvid/profile-api-keys-dialog";
@@ -48,7 +53,13 @@ import {
   type Platform,
   type PlatformCategory,
 } from "@/lib/platforms";
-import { getProfileApiConfig, canManageApiKeys, setProfileProviderDisabled } from "@/lib/profile-store";
+import {
+  getProfileApiConfig,
+  canManageApiKeys,
+  setProfileProviderDisabled,
+  setProfileApiKey,
+  deleteProfileApiKey,
+} from "@/lib/profile-store";
 import { cn } from "@/lib/utils";
 
 /** Client-safe provider metadata (id + requiredEnv), fetched via the API. */
@@ -194,6 +205,8 @@ export function PlatformsTab({
               setKeyTick((t) => t + 1);
             }}
             canManage={canManageApiKeys(activeProfile)}
+            profileId={activeProfile.id}
+            onChange={() => setKeyTick((t) => t + 1)}
             onSetForBrowse={() => setCountry(localCountry)}
             isBrowseCountry={isBrowseCountry}
             scopeName={scope.name}
@@ -351,6 +364,8 @@ function PlatformDirectory({
   onOpenApiKeys,
   onToggleProvider,
   canManage,
+  profileId,
+  onChange,
   onSetForBrowse,
   isBrowseCountry,
   scopeName,
@@ -364,6 +379,8 @@ function PlatformDirectory({
   onOpenApiKeys: (platform: Platform) => void;
   onToggleProvider: (providerId: string, disabled: boolean) => void;
   canManage: boolean;
+  profileId: string;
+  onChange?: () => void;
   onSetForBrowse: () => void;
   isBrowseCountry: boolean;
   scopeName: string;
@@ -456,6 +473,8 @@ function PlatformDirectory({
               onSelect={onSelect}
               onOpenApiKeys={onOpenApiKeys}
               onToggleProvider={onToggleProvider}
+              profileId={profileId}
+              onChange={onChange}
             />
           ))}
         </ul>
@@ -491,6 +510,8 @@ function PlatformCard({
   onSelect,
   onOpenApiKeys,
   onToggleProvider,
+  profileId,
+  onChange,
 }: {
   platform: Platform;
   provider: ProviderMeta | undefined;
@@ -501,6 +522,8 @@ function PlatformCard({
   onSelect: (platform: Platform) => void;
   onOpenApiKeys: (platform: Platform) => void;
   onToggleProvider: (providerId: string, disabled: boolean) => void;
+  profileId: string;
+  onChange?: () => void;
 }) {
   const isApi = platform.access === "api";
   const providerKeys = provider?.requiredEnv ?? [];
@@ -521,6 +544,36 @@ function PlatformCard({
         }
       : { label: "API: no key needed", tone: "muted" as const, interactive: false }
     : { label: "API key: not available", tone: "muted" as const, interactive: false };
+
+  // Inline expandable API section — unfolds below the card so API details can
+  // be filled without a popup. Each card manages its own open state + drafts.
+  const [apiOpen, setApiOpen] = useState(false);
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const [revealed, setRevealed] = useState<Record<string, boolean>>({});
+
+  // Pre-fill drafts from stored keys when the section opens (or the stored
+  // config changes), so existing values show up ready to keep/edit.
+  useEffect(() => {
+    if (!apiOpen) return;
+    setDrafts((prev) => {
+      const next = { ...prev };
+      for (const envVar of providerKeys) {
+        if (!next[envVar]) next[envVar] = apiConfig[envVar] ?? "";
+      }
+      return next;
+    });
+  }, [apiOpen, providerKeys, apiConfig]);
+
+  const handleSaveKey = (envVar: string) => {
+    setProfileApiKey(profileId, platform.id, envVar, drafts[envVar] ?? "");
+    onChange?.();
+  };
+
+  const handleClearKey = (envVar: string) => {
+    deleteProfileApiKey(profileId, envVar);
+    setDrafts((prev) => ({ ...prev, [envVar]: "" }));
+    onChange?.();
+  };
 
   return (
     <li>
@@ -612,7 +665,8 @@ function PlatformCard({
           {keyChip.interactive ? (
             <button
               type="button"
-              onClick={() => onOpenApiKeys(platform)}
+              onClick={() => setApiOpen((v) => !v)}
+              aria-expanded={apiOpen}
               className={chipClass(keyChip.tone, true)}
             >
               {keyChip.label}
@@ -631,6 +685,99 @@ function PlatformCard({
             <ExternalLink className="size-3" aria-hidden="true" />
           </a>
         </div>
+
+        {/* Inline expandable API section — unfolds below the card so API key
+            details can be filled in-place without a popup. */}
+        {isApi && providerKeys.length > 0 && (
+          <div className="mt-3 border-t border-border/60 pt-2">
+            <button
+              type="button"
+              onClick={() => setApiOpen((v) => !v)}
+              aria-expanded={apiOpen}
+              className="flex w-full items-center gap-1.5 rounded-md px-1 py-1 text-xs font-semibold text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+            >
+              {apiOpen ? (
+                <ChevronDown className="size-3.5 shrink-0" aria-hidden="true" />
+              ) : (
+                <ChevronRight className="size-3.5 shrink-0" aria-hidden="true" />
+              )}
+              API details
+              {allKeysSet && (
+                <span className="ml-auto inline-flex items-center gap-1 rounded-full border border-emerald-500/40 px-1.5 py-0.5 text-[9px] font-bold text-emerald-600 dark:text-emerald-400">
+                  <Check className="size-2.5" /> configured
+                </span>
+              )}
+            </button>
+
+            {apiOpen && (
+              <div className="mt-2 flex flex-col gap-2">
+                {providerKeys.map((envVar) => {
+                  const value = drafts[envVar] ?? "";
+                  const stored = Boolean(apiConfig[envVar]);
+                  return (
+                    <div key={envVar} className="flex items-center gap-1.5">
+                      <Label className="w-40 shrink-0 text-[10px] text-muted-foreground">
+                        {envVar}
+                      </Label>
+                      <Input
+                        type={revealed[envVar] ? "text" : "password"}
+                        value={value}
+                        onChange={(e) =>
+                          setDrafts((prev) => ({ ...prev, [envVar]: e.target.value }))
+                        }
+                        placeholder={stored ? "Stored (leave to keep)" : "Enter value"}
+                        className="h-8 text-xs"
+                        disabled={!canManage}
+                      />
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="size-8 shrink-0"
+                        onClick={() =>
+                          setRevealed((prev) => ({ ...prev, [envVar]: !prev[envVar] }))
+                        }
+                        aria-label={revealed[envVar] ? "Hide value" : "Show value"}
+                        disabled={!canManage}
+                      >
+                        {revealed[envVar] ? (
+                          <EyeOff className="size-3.5" />
+                        ) : (
+                          <Eye className="size-3.5" />
+                        )}
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="h-8 shrink-0 text-xs"
+                        onClick={() => handleSaveKey(envVar)}
+                        disabled={!canManage || !value.trim()}
+                      >
+                        Save
+                      </Button>
+                      {stored && (
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="size-8 shrink-0 text-destructive hover:text-destructive"
+                          onClick={() => handleClearKey(envVar)}
+                          disabled={!canManage}
+                          aria-label="Clear value"
+                        >
+                          <Trash2 className="size-3.5" />
+                        </Button>
+                      )}
+                    </div>
+                  );
+                })}
+                {!canManage && (
+                  <p className="text-[10px] text-muted-foreground">
+                    Child profiles cannot manage API keys.
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
+        )}
       </div>
     </li>
   );
