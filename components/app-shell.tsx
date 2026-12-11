@@ -21,7 +21,6 @@ import { LibraryPanel } from "@/components/omnvid/library-panel";
 import { SectionsDialog } from "@/components/omnvid/sections-dialog";
 import { AiCustomizeDialog } from "@/components/omnvid/ai-customize-dialog";
 import { ProfileManagerDialog } from "@/components/omnvid/profile-manager-dialog";
-import { ProfileApiKeysDialog } from "@/components/omnvid/profile-api-keys-dialog";
 import { SearchView } from "@/components/omnvid/search-view";
 import { MyVideosPanel } from "@/components/omnvid/my-videos-panel";
 import { UploadVideoDialog } from "@/components/omnvid/upload-video-dialog";
@@ -67,7 +66,6 @@ const MANAGE_TAB_VALUES = [
   "manage:library",
   "manage:sections",
   "manage:ai",
-  "manage:keys",
   "manage:adult",
 ] as const;
 
@@ -94,14 +92,6 @@ function ManageTabs({ profile }: { profile: ReturnType<typeof useOmnvid>["active
       </TabsContent>
       <TabsContent value="manage:ai" className="flex-1 overflow-auto">
         <AiCustomizeDialog />
-      </TabsContent>
-      <TabsContent value="manage:keys" className="flex-1 overflow-auto">
-        <ProfileApiKeysDialog
-          profile={profile}
-          open={false}
-          onOpenChange={() => {}}
-          inline
-        />
       </TabsContent>
       <TabsContent value="manage:adult" className="flex-1 overflow-auto">
         <AdultModePanel />

@@ -13,7 +13,7 @@
  *   • Browse detail  — the active category's subcategories + related terms
  *                      (shown on the Browse tab, below the nav)
  *   • Manage         — Profiles & family, Library, Sections, AI customization,
- *                      API keys, Adult Mode
+ *                      Adult Mode
  *
  * The top bar is deliberately minimal (OmniVid name + search + upload); all
  * other controls live here so the search bar gets room and the sidebar is
@@ -31,7 +31,6 @@ import {
   Heart,
   LayoutGrid,
   ListVideo,
-  KeyRound,
   Plus,
   Radio,
   Save,
@@ -105,7 +104,6 @@ const MANAGE_ITEMS: NavItem[] = [
   { value: "manage:library", tKey: "manage.library", icon: BookOpen, group: "manage" },
   { value: "manage:sections", tKey: "manage.sections", icon: Bookmark, group: "manage" },
   { value: "manage:ai", tKey: "manage.ai", icon: Bot, group: "manage" },
-  { value: "manage:keys", tKey: "manage.keys", icon: KeyRound, group: "manage" },
   { value: "manage:adult", tKey: "manage.adult", icon: ShieldAlert, group: "manage" },
 ];
 
