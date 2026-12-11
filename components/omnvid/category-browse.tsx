@@ -467,13 +467,28 @@ export function CategoryBrowseView({
                 </Button>
               );
             })}
-            {(category || activeSubcategory || activeTopic) && (
-              <span className="ml-auto truncate text-[11px] text-muted-foreground">
-                Browsing: {category?.name ?? "All"}
-                {activeSub ? ` · ${activeSub.name}` : ""}
-                {activeTopic ? ` · ${activeTopic}` : ""}
-              </span>
-            )}
+            {/* Sort options — Top Picks / Latest / Most Viewed / Recommended,
+                moved to the far right of the nav bar (shared by every video
+                type) so per-section sort bars are no longer needed. */}
+            <div className="ml-auto flex items-center gap-1 border-l border-border pl-3" role="group" aria-label="Sort videos">
+              {SORT_OPTIONS.map((option) => {
+                const active = sort === option.value;
+                return (
+                  <Button
+                    key={option.value}
+                    type="button"
+                    size="sm"
+                    variant={active ? "default" : "outline"}
+                    className="text-[11px]"
+                    aria-pressed={active}
+                    onClick={() => setSort(option.value)}
+                  >
+                    <option.icon className="size-3.5" aria-hidden="true" />
+                    {option.label}
+                  </Button>
+                );
+              })}
+            </div>
           </div>
 
           {/* ---------- Long videos ---------- */}
@@ -497,25 +512,13 @@ export function CategoryBrowseView({
                     </Button>
                   );
                 })}
-              </div>
-              <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Sort videos">
-                {SORT_OPTIONS.map((option) => {
-                  const active = sort === option.value;
-                  return (
-                    <Button
-                      key={option.value}
-                      type="button"
-                      size="sm"
-                      variant={active ? "default" : "outline"}
-                      className="text-[11px]"
-                      aria-pressed={active}
-                      onClick={() => setSort(option.value)}
-                    >
-                      <option.icon className="size-3.5" aria-hidden="true" />
-                      {option.label}
-                    </Button>
-                  );
-                })}
+                {(category || activeSubcategory || activeTopic) && (
+                  <span className="ml-auto truncate text-[11px] text-muted-foreground">
+                    Browsing: {category?.name ?? "All"}
+                    {activeSub ? ` · ${activeSub.name}` : ""}
+                    {activeTopic ? ` · ${activeTopic}` : ""}
+                  </span>
+                )}
               </div>
 
               <div className="flex flex-col gap-2">
@@ -581,25 +584,6 @@ export function CategoryBrowseView({
               </div>
 
               {/* Sort bar — same Top Picks / Latest / Most Viewed / Recommended as the other types */}
-              <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Sort short videos">
-                {SORT_OPTIONS.map((option) => {
-                  const active = sort === option.value;
-                  return (
-                    <Button
-                      key={option.value}
-                      type="button"
-                      size="sm"
-                      variant={active ? "default" : "outline"}
-                      className="text-[11px]"
-                      aria-pressed={active}
-                      onClick={() => setSort(option.value)}
-                    >
-                      <option.icon className="size-3.5" aria-hidden="true" />
-                      {option.label}
-                    </Button>
-                  );
-                })}
-              </div>
 
               {shortItems.length === 0 ? (
                 <p className="py-6 text-center text-xs text-muted-foreground">
@@ -634,25 +618,6 @@ export function CategoryBrowseView({
           {videoType === "live" && (
             <section className="flex flex-col gap-2">
               {/* Sort bar — same Top Picks / Latest / Most Viewed / Recommended as the other types */}
-              <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Sort live videos">
-                {SORT_OPTIONS.map((option) => {
-                  const active = sort === option.value;
-                  return (
-                    <Button
-                      key={option.value}
-                      type="button"
-                      size="sm"
-                      variant={active ? "default" : "outline"}
-                      className="text-[11px]"
-                      aria-pressed={active}
-                      onClick={() => setSort(option.value)}
-                    >
-                      <option.icon className="size-3.5" aria-hidden="true" />
-                      {option.label}
-                    </Button>
-                  );
-                })}
-              </div>
 
               {liveItems.length === 0 ? (
                 <p className="py-6 text-center text-xs text-muted-foreground">
@@ -718,25 +683,6 @@ export function CategoryBrowseView({
               </div>
 
               {/* Sort bar — same Top Picks / Latest / Most Viewed / Recommended */}
-              <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Sort subscriptions">
-                {SORT_OPTIONS.map((option) => {
-                  const active = sort === option.value;
-                  return (
-                    <Button
-                      key={option.value}
-                      type="button"
-                      size="sm"
-                      variant={active ? "default" : "outline"}
-                      className="text-[11px]"
-                      aria-pressed={active}
-                      onClick={() => setSort(option.value)}
-                    >
-                      <option.icon className="size-3.5" aria-hidden="true" />
-                      {option.label}
-                    </Button>
-                  );
-                })}
-              </div>
 
               {subscriptionsItems.length === 0 ? (
                 <p className="py-6 text-center text-xs text-muted-foreground">
