@@ -382,47 +382,10 @@ export function CategoryBrowseView({
   return (
     <div className="flex h-full flex-col">
       <div className="min-h-0 flex-1 overflow-auto">
-        {/* Horizontal category navigation bar — pinned to the top of the main
-            frame so it stays visible while scrolling. */}
-        <CategoryNavigation
-          profile={activeProfile}
-          activeCategory={activeCategory}
-          onSelectCategory={setActiveCategory}
-          vertical={false}
-          stickyRail={true}
-          onRefresh={refresh}
-        />
-
-        {/* Cascading sliders — the subcategory slider appears only when a
-            category is selected, and the related-terms slider appears only
-            when a subcategory is selected. Each uses the same slider format
-            as the category rail and renders in sequence (not fixed). */}
-        {category && (
-          <CategorySlider
-            label="Subcategories"
-            items={category.subcategories.map((s) => ({ id: s.id, label: s.name }))}
-            activeId={activeSubcategory}
-            onSelect={(id) => {
-              setActiveSubcategory(id);
-              setActiveTopic(null);
-            }}
-          />
-        )}
-        {activeSub && (
-          <CategorySlider
-            label="Related terms"
-            items={activeSub.topics.map((t) => ({ id: t, label: t }))}
-            activeId={activeTopic}
-            onSelect={setActiveTopic}
-          />
-        )}
-
-        {/* Main content */}
-        <div className="mx-auto w-full px-3 pt-2 pb-3 lg:px-4 lg:pb-4">
-          {/* Selected-platforms strip. The country selector + "Globally
-              popular" toggle now live in the top-bar Location dropdown (moved
-              there to reduce duplication); only this strip stays here. */}
-          <div className="mb-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-lg border border-border bg-card/40 p-1.5">
+        {/* Platforms selected strip — placed above the category rail for an
+            efficient, top-anchored layout. */}
+        <div className="px-3 pt-2 lg:px-4">
+          <div className="mb-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-lg border border-border bg-card/40 p-1.5">
             {/* Platforms selected — collapses to a few chips with a View all
                 expander so long platform lists don't bloat the panel. */}
             {selectedPlatforms.length > 0 && (
@@ -469,7 +432,47 @@ export function CategoryBrowseView({
               </div>
             )}
           </div>
+        </div>
 
+        {/* Horizontal category navigation bar — pinned to the top of the main
+            frame so it stays visible while scrolling. */}
+        <CategoryNavigation
+          profile={activeProfile}
+          activeCategory={activeCategory}
+          onSelectCategory={setActiveCategory}
+          vertical={false}
+          stickyRail={true}
+          onRefresh={refresh}
+        />
+
+        {/* Cascading sliders — the subcategory slider appears only when a
+            category is selected, and the related-terms slider appears only
+            when a subcategory is selected. Each uses the same slider format
+            as the category rail and renders in sequence (not fixed). */}
+        {category && (
+          <CategorySlider
+            label="Subcategories"
+            level="subcategory"
+            items={category.subcategories.map((s) => ({ id: s.id, label: s.name }))}
+            activeId={activeSubcategory}
+            onSelect={(id) => {
+              setActiveSubcategory(id);
+              setActiveTopic(null);
+            }}
+          />
+        )}
+        {activeSub && (
+          <CategorySlider
+            label="Related terms"
+            level="related"
+            items={activeSub.topics.map((t) => ({ id: t, label: t }))}
+            activeId={activeTopic}
+            onSelect={setActiveTopic}
+          />
+        )}
+
+        {/* Main content */}
+        <div className="mx-auto w-full px-3 pt-2 pb-3 lg:px-4 lg:pb-4">
           {/* Sub-navigation bar — the three video types, each with its own
               recommendations. Lives on the Browse tab so videos stay easy to
               browse by category. */}
