@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Check,
   Eye,
@@ -58,16 +58,25 @@ export function ProfileApiKeysDialog({
   const [revealed, setRevealed] = useState<Record<string, boolean>>({});
   const [drafts, setDrafts] = useState<Record<string, string>>({});
 
-  const allProviders = statusData?.providers ?? [];
+  // Memoize the provider list so its reference is stable across renders.
+  // Without this, the filter below creates a new array every render, which
+  // would make the draft pre-fill effect (depending on `providers`) loop
+  // forever — the client-side exception seen when opening the scoped popup.
+  const allProviders = statusData?.providers;
   // When a specific provider is requested (a platform card's "API: Needs key"
   // chip), show only that provider's key fields; otherwise show every
   // provider as a full overview.
-  const providers = providerId
-    ? allProviders.filter((p) => p.id === providerId)
-    : allProviders;
-  const scopedProvider = providerId
-    ? allProviders.find((p) => p.id === providerId)
-    : undefined;
+  const providers = useMemo(() => {
+    const list = allProviders ?? [];
+    return providerId ? list.filter((p) => p.id === providerId) : list;
+  }, [allProviders, providerId]);
+  const scopedProvider = useMemo(
+    () =>
+      providerId
+        ? (allProviders ?? []).find((p) => p.id === providerId)
+        : undefined,
+    [allProviders, providerId],
+  );
   const canManage = profile ? canManageApiKeys(profile) : false;
 
   // Reset drafts when the dialog opens for a different profile.
