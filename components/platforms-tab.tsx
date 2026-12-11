@@ -20,6 +20,7 @@ import {
   ChevronRight,
   ExternalLink,
   Globe,
+  KeyRound,
   Search,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -47,7 +48,7 @@ import {
   type Platform,
   type PlatformCategory,
 } from "@/lib/platforms";
-import { getProfileApiConfig } from "@/lib/profile-store";
+import { getProfileApiConfig, canManageApiKeys } from "@/lib/profile-store";
 import { cn } from "@/lib/utils";
 
 /** Client-safe provider metadata (id + requiredEnv), fetched via the API. */
@@ -88,6 +89,13 @@ export function PlatformsTab({
 }) {
   const { activeProfile } = useOmnvid();
   const [apiKeysOpen, setApiKeysOpen] = useState(false);
+  // Which provider the API-keys dialog is scoped to: null = full overview
+  // (the header "Manage API Keys" button); a provider id = the specific
+  // platform popup opened from a card's "API: Needs key" / "API: Key set" chip.
+  const [apiKeysProvider, setApiKeysProvider] = useState<string | null>(null);
+  // Bumped whenever a key is saved/cleared so the per-platform key chips
+  // recompute their "Needs key" / "Key set" status without reopening.
+  const [keyTick, setKeyTick] = useState(0);
 
   // The country picked in the left listing is a local selection. The main
   // portion shows platforms for it; "Set for Browse" applies it to the
@@ -119,7 +127,7 @@ export function PlatformsTab({
     } catch {
       return { keys: {} as Record<string, string>, enabledProviders: [] as string[] };
     }
-  }, [activeProfile.id, apiKeysOpen]);
+  }, [activeProfile.id, apiKeysOpen, keyTick]);
 
   if (platform) {
     return (
@@ -129,7 +137,8 @@ export function PlatformsTab({
           profile={activeProfile}
           open={apiKeysOpen}
           onOpenChange={setApiKeysOpen}
-          onChange={() => {}}
+          providerId={apiKeysProvider}
+          onChange={() => setKeyTick((t) => t + 1)}
         />
       </div>
     );
@@ -148,6 +157,18 @@ export function PlatformsTab({
             Regions, platforms and API sources — all in one place.
           </p>
         </div>
+        {canManageApiKeys(activeProfile) && (
+          <Button
+            size="sm"
+            onClick={() => {
+              setApiKeysProvider(null);
+              setApiKeysOpen(true);
+            }}
+          >
+            <KeyRound className="size-4" />
+            Manage API Keys
+          </Button>
+        )}
       </header>
 
       <div className="flex min-h-0 flex-1 overflow-hidden">
@@ -163,7 +184,10 @@ export function PlatformsTab({
             apiConfig={apiConfig.keys}
             providerMap={providerMap}
             onSelect={onSelectPlatform}
-            onOpenApiKeys={() => setApiKeysOpen(true)}
+            onOpenApiKeys={(p) => {
+              setApiKeysProvider(p.id);
+              setApiKeysOpen(true);
+            }}
             onSetForBrowse={() => setCountry(localCountry)}
             isBrowseCountry={isBrowseCountry}
             scopeName={scope.name}
@@ -175,7 +199,8 @@ export function PlatformsTab({
         profile={activeProfile}
         open={apiKeysOpen}
         onOpenChange={setApiKeysOpen}
-        onChange={() => {}}
+        providerId={apiKeysProvider}
+        onChange={() => setKeyTick((t) => t + 1)}
       />
     </div>
   );
@@ -326,7 +351,7 @@ function PlatformDirectory({
   apiConfig: Record<string, string>;
   providerMap: Map<string, ProviderMeta>;
   onSelect: (platform: Platform) => void;
-  onOpenApiKeys: () => void;
+  onOpenApiKeys: (platform: Platform) => void;
   onSetForBrowse: () => void;
   isBrowseCountry: boolean;
   scopeName: string;
@@ -453,7 +478,7 @@ function PlatformCard({
   provider: ProviderMeta | undefined;
   apiConfig: Record<string, string>;
   onSelect: (platform: Platform) => void;
-  onOpenApiKeys: () => void;
+  onOpenApiKeys: (platform: Platform) => void;
 }) {
   const isApi = platform.access === "api";
   const providerKeys = provider?.requiredEnv ?? [];
@@ -521,7 +546,7 @@ function PlatformCard({
           {keyChip.interactive ? (
             <button
               type="button"
-              onClick={onOpenApiKeys}
+              onClick={() => onOpenApiKeys(platform)}
               className={chipClass(keyChip.tone, true)}
             >
               {keyChip.label}
