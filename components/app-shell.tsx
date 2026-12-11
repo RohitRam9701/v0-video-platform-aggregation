@@ -187,6 +187,16 @@ export function AppShell() {
     setActiveTab(value);
   }, []);
 
+  // Clear the active search: resets the query (mainframe returns to the feed)
+  // and tells the top-bar search input to clear too.
+  const handleClearSearch = useCallback(() => {
+    setSearchQuery("");
+    setSearchMode(false);
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("omnvid:clear-search"));
+    }
+  }, []);
+
   // "Clips" opens the Browse tab's Short-videos > My-clips view.
   const handleOpenClips = useCallback(() => {
     setSearchMode(false);
@@ -259,13 +269,15 @@ export function AppShell() {
           </div>
         ) : (
         <>
-        {/* Search view (in-page) OR the section tabs */}
-        {searchMode ? (
+        {/* Search: in Adult Mode this opens a dedicated search page; in normal
+            mode search results render inline in the Browse mainframe (no new
+            page) via the searchQuery passed to CategoryBrowseView. */}
+        {adultActive && adultUnlocked && searchMode ? (
           <div className="flex flex-1 flex-col overflow-hidden">
             <SearchView
               initialQuery={searchQuery}
               onQueryChange={setSearchQuery}
-              adult={adultActive && adultUnlocked}
+              adult={true}
             />
           </div>
         ) : (
@@ -316,6 +328,8 @@ export function AppShell() {
                     onOpenPlatform={handleOpenPlatform}
                     globalPopular={globalPopular}
                     setGlobalPopular={setGlobalPopular}
+                    searchQuery={searchQuery}
+                    onClearSearch={handleClearSearch}
                   />
                 </TabsContent>
                 <TabsContent value="history" className="flex-1 overflow-hidden">

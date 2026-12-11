@@ -10,7 +10,7 @@ import { useSearchFeed } from "@/hooks/use-feed";
 import { useAdultSearch } from "@/hooks/use-adult-feed";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
 import { getActiveMode } from "@/lib/adult-mode";
-import { recordSearch } from "@/lib/library";
+import { recordSearch, listFollowed } from "@/lib/library";
 import { nativeVideosToMediaItems } from "@/lib/native-videos";
 import { describeSourceGaps } from "@/components/source-chips";
 import type { MediaItem } from "@/lib/aggregator/types";
@@ -121,6 +121,209 @@ function Pagination({
         <ChevronRight className="size-4" />
       </Button>
     </nav>
+  );
+}
+
+/** Sort options shared with the Browse mainframe (kept here to avoid a
+    circular import with category-browse). */
+export type SortOption = "trending" | "latest" | "popular" | "recommended";
+/** Video types the inline search / browse nav can filter by. */
+export type SearchVideoType =
+  | "all"
+  | "long"
+  | "short"
+  | "live"
+  | "subscriptions"
+  | "channels"
+  | "playlist";
+export type PricingFilter = "free" | "paid";
+
+function publishedTime(item: MediaItem): number {
+  return Date.parse(item.publishedAt ?? "") || 0;
+}
+function audience(item: MediaItem): number {
+  return item.views ?? item.likes ?? 0;
+}
+function sortByOption(items: MediaItem[], sort: SortOption): MediaItem[] {
+  if (sort === "latest") return [...items].sort((a, b) => publishedTime(b) - publishedTime(a));
+  if (sort === "popular") return [...items].sort((a, b) => audience(b) - audience(a));
+  return items;
+}
+
+/**
+ * Inline search results rendered inside the Browse mainframe (no separate
+ * page). Filtered by the active video-type tab, Free/Paid and the sort
+ * option, with pagination and an in-place player — so searching never leaves
+ * the mainframe.
+ */
+export function SearchResults({
+  query,
+  country,
+  activeProfile,
+  mode,
+  filter,
+  pricing,
+  sort,
+}: {
+  query: string;
+  country: string;
+  activeProfile: ReturnType<typeof useOmnvid>["activeProfile"];
+  mode: "normal" | "adult";
+  filter: SearchVideoType;
+  pricing: PricingFilter;
+  sort: SortOption;
+}) {
+  const trimmed = query.trim();
+  const hasQuery = trimmed.length >= MIN_QUERY_LENGTH;
+  const { data, error, isLoading } =
+    mode === "adult" ? useAdultSearch(trimmed) : useSearchFeed(trimmed, country);
+
+  // Merge this mode's uploaded videos (matched by title / creator / tags)
+  // into the results so the user's own free/paid uploads appear in search.
+  const nativeItems = useMemo(
+    () =>
+      nativeVideosToMediaItems(activeProfile.id, mode).filter((item) => {
+        const hay = `${item.title} ${item.creator} ${(item.tags ?? []).join(" ")}`.toLowerCase();
+        return hay.includes(trimmed.toLowerCase());
+      }),
+    [activeProfile.id, mode, trimmed],
+  );
+
+  // Record search history for the active profile.
+  useEffect(() => {
+    if (trimmed.length >= MIN_QUERY_LENGTH) {
+      recordSearch(activeProfile.id, trimmed, mode);
+    }
+  }, [trimmed, activeProfile.id, mode]);
+
+  const followed = useMemo(() => listFollowed(activeProfile.id), [activeProfile.id]);
+  const followedSet = useMemo(() => new Set(followed), [followed]);
+
+  const items = [...nativeItems, ...(data?.items ?? [])];
+
+  // Apply the video-type filter and the Free / Paid filter.
+  const filtered = useMemo(() => {
+    const priced =
+      pricing === "paid"
+        ? items.filter((i) => i.pricing === "paid")
+        : items.filter((i) => i.pricing !== "paid");
+    if (!hasQuery) return priced;
+    const needle = trimmed.toLowerCase();
+    const byType = (i: MediaItem) => {
+      switch (filter) {
+        case "all":
+          return true;
+        case "long":
+          return !i.isLive && i.kind === "long";
+        case "short":
+          return !i.isLive && i.kind === "short";
+        case "live":
+          return i.isLive;
+        case "subscriptions":
+          return followedSet.has(i.platformId);
+        case "channels":
+          return i.creator.toLowerCase().includes(needle);
+        case "playlist":
+          return i.title.toLowerCase().includes(needle);
+        default:
+          return true;
+      }
+    };
+    return priced.filter(byType);
+  }, [items, pricing, filter, trimmed, hasQuery, followedSet]);
+
+  const sorted = useMemo(() => sortByOption(filtered, sort), [filtered, sort]);
+  const total = sorted.length;
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const [page, setPage] = useState(1);
+  useEffect(() => {
+    setPage(1);
+  }, [sorted]);
+  const currentPage = Math.min(page, totalPages);
+  const startIndex = (currentPage - 1) * PAGE_SIZE;
+  const visible = sorted.slice(startIndex, startIndex + PAGE_SIZE);
+  const liveSources = data?.sources.filter((s) => s.state === "ok").length ?? 0;
+  const [expanded, setExpanded] = useState<MediaItem | null>(null);
+  const resultsRef = useRef<HTMLDivElement>(null);
+
+  const handlePageChange = (next: number) => {
+    setPage(next);
+    resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  return (
+    <div className="mx-auto flex w-full flex-col gap-4 p-3 lg:p-4">
+      {!hasQuery ? (
+        <div className="flex flex-col items-center gap-3 py-16 text-center">
+          <Search className="size-8 text-muted-foreground" aria-hidden="true" />
+          <p className="text-sm font-medium text-foreground">
+            {mode === "adult" ? "Search adult videos" : "Search all platforms"}
+          </p>
+          <p className="max-w-md text-xs text-muted-foreground">
+            {mode === "adult"
+              ? "Type to search across every configured adult site. Results appear here in the main page — click any result to expand and play it in place."
+              : "Type to search across every connected video platform. Results appear here in the main page — click any result to expand and play it in place."}
+          </p>
+        </div>
+      ) : error ? (
+        <div role="alert" className="flex flex-col items-center gap-3 py-16 text-center">
+          <AlertCircle className="size-8 text-destructive/60" aria-hidden="true" />
+          <p className="text-sm font-medium text-foreground">Search failed</p>
+          <p className="text-xs text-destructive">{error.message}</p>
+        </div>
+      ) : isLoading && !data ? (
+        <div className={`${GRID_CLASS} gap-4`}>
+          {Array.from({ length: 12 }, (_, index) => (
+            <div key={index} className="overflow-hidden rounded-xl border border-border bg-card">
+              <div className="aspect-video w-full animate-pulse bg-muted" />
+              <div className="space-y-2 p-3">
+                <div className="h-4 w-full animate-pulse bg-muted" />
+                <div className="h-3 w-2/3 animate-pulse bg-muted" />
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : items.length === 0 ? (
+        <div className="py-16 text-center">
+          <p className="text-sm text-muted-foreground">
+            {describeSourceGaps(data?.sources ?? []) ?? "No results for this search."}
+          </p>
+        </div>
+      ) : (
+        <>
+          <p className="text-xs text-muted-foreground">
+            {total} result{total > 1 ? "s" : ""} from {liveSources} live source
+            {liveSources === 1 ? "" : "s"} · showing {visible.length} on this page · click a
+            result to play in place
+          </p>
+          <ul className={`${GRID_CLASS} gap-4`}>
+            {visible.map((item) => (
+              <li key={item.id}>
+                <VideoCard
+                  item={item}
+                  onPlay={setExpanded}
+                  compact
+                  actions={
+                    <VideoActionsMenu
+                      profile={activeProfile}
+                      item={item}
+                      onChange={() => {}}
+                    />
+                  }
+                />
+              </li>
+            ))}
+          </ul>
+          <div className="flex flex-col items-center gap-3 pt-2">
+            <Pagination page={currentPage} totalPages={totalPages} onChange={handlePageChange} />
+            <p className="text-xs text-muted-foreground">
+              Page {currentPage} of {totalPages} · {PAGE_SIZE} per page
+            </p>
+          </div>
+        </>
+      )}
+      <VideoPlayer item={expanded} onOpenChange={(open) => !open && setExpanded(null)} />
+    </div>
   );
 }
 
