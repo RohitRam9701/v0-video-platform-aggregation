@@ -11,6 +11,7 @@ import { useTheme } from "next-themes";
 import {
   Check,
   ChevronDown,
+  Globe,
   Languages,
   MapPin,
   Mic,
@@ -74,6 +75,10 @@ interface TopBarProps {
   /** Current browse country + setter (Location control). */
   country: string;
   onCountryChange: (country: string) => void;
+  /** Whether globally popular platforms are also included in the Browse feed.
+   *  Merged into the Location dropdown (moved out of the Browse mainframe). */
+  globalPopular: boolean;
+  onGlobalPopularChange: (value: boolean) => void;
   /** Current display language + setter (Display language control). */
   language: string;
   onLanguageChange: (language: string) => void;
@@ -87,6 +92,8 @@ export function TopBar({
   adult,
   country,
   onCountryChange,
+  globalPopular,
+  onGlobalPopularChange,
   language,
   onLanguageChange,
 }: TopBarProps) {
@@ -309,7 +316,9 @@ export function TopBar({
           </DropdownMenuContent>
         </DropdownMenu>
 
-        {/* Location */}
+        {/* Location — country selector + "Globally popular" toggle merged
+            into one dropdown (the toggle moved here from the Browse mainframe
+            to reduce duplication; the country list is unchanged). */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
@@ -321,11 +330,30 @@ export function TopBar({
               <span className="hidden md:inline text-xs font-medium max-w-[80px] truncate">
                 {countryName}
               </span>
+              {globalPopular && country !== GLOBAL_CODE && (
+                <Globe className="size-3.5 text-primary" aria-hidden="true" />
+              )}
               <ChevronDown className="size-3.5" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-52 max-h-72 overflow-y-auto">
             <DropdownMenuLabel>{t("location")}</DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              onClick={() => onGlobalPopularChange(!globalPopular)}
+            >
+              <span className="flex items-center gap-2 flex-1">
+                <input
+                  type="checkbox"
+                  className="size-3.5 accent-primary"
+                  checked={globalPopular}
+                  onChange={(event) => onGlobalPopularChange(event.target.checked)}
+                  onClick={(event) => event.stopPropagation()}
+                  aria-label="Globally popular"
+                />
+                Globally popular
+              </span>
+            </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem
               onClick={() => onCountryChange(GLOBAL_CODE)}
