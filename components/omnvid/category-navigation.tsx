@@ -240,3 +240,72 @@ export function ExpandChevron({ open }: { open: boolean }) {
     <ChevronRight className="size-3.5" />
   );
 }
+
+/** A single selectable chip in a cascading slider rail. */
+export interface SliderItem {
+  id: string;
+  label: string;
+  icon?: string;
+}
+
+/**
+ * Horizontal, scrollable rail of selectable chips — the same "slider" format
+ * as the category rail. Reused for subcategories and related terms so the
+ * cascading navigation (category → subcategory → related terms) is visually
+ * consistent. Each level only renders once the level above it has been
+ * selected, so the sliders appear in sequence rather than all at once.
+ */
+export function CategorySlider({
+  items,
+  activeId,
+  onSelect,
+  label,
+  emptyText,
+}: {
+  items: SliderItem[];
+  activeId: string | null;
+  onSelect: (id: string) => void;
+  label?: string;
+  emptyText?: string;
+}) {
+  return (
+    <div className="flex flex-col gap-1">
+      {label && (
+        <span className="px-4 pt-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+          {label}
+        </span>
+      )}
+      <nav
+        aria-label={label ?? "Selection"}
+        className="flex gap-1 overflow-x-auto whitespace-nowrap px-4 pb-2"
+      >
+        {items.length === 0 ? (
+          emptyText ? (
+            <span className="py-2 text-xs text-muted-foreground">{emptyText}</span>
+          ) : null
+        ) : (
+          items.map((item) => {
+            const active = activeId === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => onSelect(item.id)}
+                className={cn(
+                  "flex flex-shrink-0 items-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors",
+                  active
+                    ? "border-primary/40 bg-primary/10 text-primary"
+                    : "border-transparent text-muted-foreground hover:bg-accent hover:text-foreground",
+                )}
+              >
+                {item.icon && <span aria-hidden="true">{item.icon}</span>}
+                <span className="truncate">{item.label}</span>
+              </button>
+            );
+          })
+        )}
+      </nav>
+    </div>
+  );
+}
