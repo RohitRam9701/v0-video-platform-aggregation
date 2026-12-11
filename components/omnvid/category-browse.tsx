@@ -124,8 +124,8 @@ function GlobalPopularSection({
   const items = data?.items ?? [];
 
   return (
-    <section className="mt-6 flex flex-col gap-3">
-      <h3 className="flex items-center gap-1.5 text-sm font-semibold">
+    <section className="mt-4 flex flex-col gap-2">
+      <h3 className="flex items-center gap-1.5 text-xs font-semibold">
         <Globe className="size-4" />
         Globally popular
       </h3>
@@ -393,11 +393,11 @@ export function CategoryBrowseView({
         )}
 
         {/* Main content */}
-        <div className="mx-auto w-full p-4 lg:p-6">
+        <div className="mx-auto w-full p-3 lg:p-4">
           {/* Selected-platforms strip. The country selector + "Globally
               popular" toggle now live in the top-bar Location dropdown (moved
               there to reduce duplication); only this strip stays here. */}
-          <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-border bg-card/40 p-2.5">
+          <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-lg border border-border bg-card/40 p-2">
             {/* Platforms selected — collapses to a few chips with a View all
                 expander so long platform lists don't bloat the panel. */}
             {selectedPlatforms.length > 0 && (
@@ -448,7 +448,7 @@ export function CategoryBrowseView({
           {/* Sub-navigation bar — the three video types, each with its own
               recommendations. Lives on the Browse tab so videos stay easy to
               browse by category. */}
-          <div className="mb-4 flex items-center gap-2 border-b border-border pb-2" role="group" aria-label="Video type">
+          <div className="mb-3 flex items-center gap-1.5 border-b border-border pb-1.5" role="group" aria-label="Video type">
             {VIDEO_TYPES.map((type) => {
               const active = videoType === type.value;
               const Icon = type.icon;
@@ -478,9 +478,9 @@ export function CategoryBrowseView({
 
           {/* ---------- Long videos ---------- */}
           {videoType === "long" && (
-            <section className="flex flex-col gap-4">
+            <section className="flex flex-col gap-3">
               {/* Categorization under Long videos: General / Podcast / Courses */}
-              <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Long video category">
+              <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Long video category">
                 {LONG_SUB_FILTERS.map((sub) => {
                   const active = longSub === sub.value;
                   return (
@@ -498,7 +498,7 @@ export function CategoryBrowseView({
                   );
                 })}
               </div>
-              <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Sort videos">
+              <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Sort videos">
                 {SORT_OPTIONS.map((option) => {
                   const active = sort === option.value;
                   return (
@@ -518,9 +518,9 @@ export function CategoryBrowseView({
                 })}
               </div>
 
-              <div className="flex flex-col gap-3">
+              <div className="flex flex-col gap-2">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-semibold">
+                  <h3 className="text-xs font-semibold">
                     Long videos · {LONG_SUB_FILTERS.find((s) => s.value === longSub)?.label} · {category ? category.name : "All subjects"}
                   </h3>
                   {isLoading && <span className="text-xs text-muted-foreground">Loading…</span>}
@@ -555,7 +555,7 @@ export function CategoryBrowseView({
 
           {/* ---------- Short videos ---------- */}
           {videoType === "short" && (
-            <section className="flex flex-col gap-4">
+            <section className="flex flex-col gap-3">
               {/* Sub-tabs: My clips (your clipped videos) / Reels / Shorts */}
               <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Short video category">
                 {([
@@ -581,7 +581,7 @@ export function CategoryBrowseView({
               </div>
 
               {/* Sort bar — same Top Picks / Latest / Most Viewed / Recommended as the other types */}
-              <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Sort short videos">
+              <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Sort short videos">
                 {SORT_OPTIONS.map((option) => {
                   const active = sort === option.value;
                   return (
@@ -632,9 +632,9 @@ export function CategoryBrowseView({
 
           {/* ---------- Live videos ---------- */}
           {videoType === "live" && (
-            <section className="flex flex-col gap-4">
+            <section className="flex flex-col gap-3">
               {/* Sort bar — same Top Picks / Latest / Most Viewed / Recommended as the other types */}
-              <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Sort live videos">
+              <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Sort live videos">
                 {SORT_OPTIONS.map((option) => {
                   const active = sort === option.value;
                   return (
@@ -680,7 +680,7 @@ export function CategoryBrowseView({
 
           {/* ---------- Subscriptions ---------- */}
           {videoType === "subscriptions" && (
-            <section className="flex flex-col gap-4">
+            <section className="flex flex-col gap-3">
               {/* Followed platforms — chips with an unfollow toggle so the user
                   can manage subscriptions directly. */}
               <div className="flex flex-wrap items-center gap-1.5">
@@ -718,7 +718,7 @@ export function CategoryBrowseView({
               </div>
 
               {/* Sort bar — same Top Picks / Latest / Most Viewed / Recommended */}
-              <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Sort subscriptions">
+              <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Sort subscriptions">
                 {SORT_OPTIONS.map((option) => {
                   const active = sort === option.value;
                   return (

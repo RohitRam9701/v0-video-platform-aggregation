@@ -76,7 +76,7 @@ export function CategoryNavigation({
     <div
       aria-label="Category navigation"
       className={cn(
-        "flex flex-col gap-1",
+        "flex flex-col gap-0.5",
         vertical ? "w-full" : "w-full",
       )}
     >
@@ -84,9 +84,9 @@ export function CategoryNavigation({
       <nav
         aria-label="Video categories"
         className={cn(
-          "flex gap-1 overflow-x-auto",
+          "flex gap-0.5 overflow-x-auto",
           vertical ? "flex-col overflow-visible" : "flex-row whitespace-nowrap",
-          stickyRail && !vertical && "sticky top-0 z-20 border-b border-border bg-background/95 px-4 py-2 backdrop-blur",
+          stickyRail && !vertical && "sticky top-0 z-20 border-b border-border bg-background/95 px-3 py-1.5 backdrop-blur",
         )}
       >
         {/* "All" reset — returns to browsing every video across all subjects */}
@@ -97,7 +97,7 @@ export function CategoryNavigation({
             onSelectCategory("all");
           }}
           className={cn(
-            "flex flex-shrink-0 items-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors",
+            "flex flex-shrink-0 items-center gap-1.5 rounded-lg border px-3 py-1 text-xs font-semibold transition-colors",
             vertical ? "w-full justify-start" : "",
             activeCategory === "all"
               ? "border-primary/40 bg-primary/10 text-primary"
@@ -117,7 +117,7 @@ export function CategoryNavigation({
               aria-current={isActive ? "page" : undefined}
               onClick={() => selectCategory(category.id)}
               className={cn(
-                "flex flex-shrink-0 items-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors",
+                "flex flex-shrink-0 items-center gap-1.5 rounded-lg border px-3 py-1 text-xs font-semibold transition-colors",
                 vertical ? "w-full justify-start" : "",
                 isActive
                   ? "border-primary/40 bg-primary/10 text-primary"
@@ -135,7 +135,7 @@ export function CategoryNavigation({
           type="button"
           onClick={() => setBuilderOpen((v) => !v)}
           className={cn(
-            "flex flex-shrink-0 items-center gap-1 rounded-lg border border-dashed px-3 py-2 text-xs font-semibold text-primary transition-colors hover:bg-accent",
+            "flex flex-shrink-0 items-center gap-1 rounded-lg border border-dashed px-3 py-1 text-xs font-semibold text-primary transition-colors hover:bg-accent",
             vertical ? "w-full justify-start" : "",
           )}
         >
@@ -269,15 +269,15 @@ export function CategorySlider({
   emptyText?: string;
 }) {
   return (
-    <div className="flex flex-col gap-1">
+    <div className="flex flex-col gap-0.5">
       {label && (
-        <span className="px-4 pt-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+        <span className="px-3 pt-0.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
           {label}
         </span>
       )}
       <nav
         aria-label={label ?? "Selection"}
-        className="flex gap-1 overflow-x-auto whitespace-nowrap px-4 pb-2"
+        className="flex gap-0.5 overflow-x-auto whitespace-nowrap px-3 pb-1.5"
       >
         {items.length === 0 ? (
           emptyText ? (
@@ -293,7 +293,7 @@ export function CategorySlider({
                 aria-pressed={active}
                 onClick={() => onSelect(item.id)}
                 className={cn(
-                  "flex flex-shrink-0 items-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors",
+                  "flex flex-shrink-0 items-center gap-1.5 rounded-lg border px-3 py-1 text-xs font-semibold transition-colors",
                   active
                     ? "border-primary/40 bg-primary/10 text-primary"
                     : "border-transparent text-muted-foreground hover:bg-accent hover:text-foreground",
