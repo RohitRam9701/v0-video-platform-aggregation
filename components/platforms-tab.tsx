@@ -20,10 +20,8 @@ import {
   ChevronRight,
   ExternalLink,
   Globe,
-  KeyRound,
   Search,
 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -41,7 +39,6 @@ import {
 import {
   countryPlatformCount,
   platformsForScope,
-  type PlatformAccessKind,
   type ScopePlatform,
 } from "@/lib/country-platforms";
 import {
@@ -50,7 +47,7 @@ import {
   type Platform,
   type PlatformCategory,
 } from "@/lib/platforms";
-import { getProfileApiConfig, canManageApiKeys } from "@/lib/profile-store";
+import { getProfileApiConfig } from "@/lib/profile-store";
 import { cn } from "@/lib/utils";
 
 /** Client-safe provider metadata (id + requiredEnv), fetched via the API. */
@@ -60,21 +57,22 @@ const ROW_BASE = "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-lef
 const ROW_IDLE = "text-sidebar-foreground hover:bg-sidebar-accent";
 const ROW_ACTIVE = "bg-sidebar-primary/10 font-medium text-sidebar-primary";
 
-function keyStatus(requiredEnv: readonly string[], keys: Record<string, string>) {
-  if (requiredEnv.length === 0) return { label: "No key needed", tone: "muted" as const };
-  const allSet = requiredEnv.every((v) => Boolean(keys[v]));
-  return { label: allSet ? "Key set" : "Needs key", tone: allSet ? "ok" as const : "warn" as const };
-}
-
-function accessBadge(access: PlatformAccessKind) {
-  if (access === "api") return { label: "API feed", tone: "primary" as const };
-  if (access === "site") return { label: "Opens on site", tone: "muted" as const };
-  return { label: "Search", tone: "muted" as const };
-}
-
-function opensLabel(access: PlatformAccessKind) {
-  if (access === "api") return { label: "In-app", tone: "primary" as const };
-  return { label: "New tab", tone: "muted" as const };
+/** Visual style for the per-platform action chips (clickable or inert). */
+function chipClass(
+  tone: "primary" | "ok" | "warn" | "muted",
+  interactive = false,
+) {
+  return cn(
+    "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold",
+    interactive &&
+      "cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+    tone === "primary" && "border-primary/40 text-primary hover:bg-primary/10",
+    tone === "ok" &&
+      "border-emerald-500/40 text-emerald-600 dark:text-emerald-400",
+    tone === "warn" &&
+      "border-amber-500/40 text-amber-600 dark:text-amber-400",
+    tone === "muted" && "border-muted-foreground/40 text-muted-foreground",
+  );
 }
 
 export function PlatformsTab({
@@ -150,12 +148,6 @@ export function PlatformsTab({
             Regions, platforms and API sources — all in one place.
           </p>
         </div>
-        {canManageApiKeys(activeProfile) && (
-          <Button size="sm" onClick={() => setApiKeysOpen(true)}>
-            <KeyRound className="size-4" />
-            Manage API Keys
-          </Button>
-        )}
       </header>
 
       <div className="flex min-h-0 flex-1 overflow-hidden">
@@ -171,6 +163,7 @@ export function PlatformsTab({
             apiConfig={apiConfig.keys}
             providerMap={providerMap}
             onSelect={onSelectPlatform}
+            onOpenApiKeys={() => setApiKeysOpen(true)}
             onSetForBrowse={() => setCountry(localCountry)}
             isBrowseCountry={isBrowseCountry}
             scopeName={scope.name}
@@ -323,6 +316,7 @@ function PlatformDirectory({
   apiConfig,
   providerMap,
   onSelect,
+  onOpenApiKeys,
   onSetForBrowse,
   isBrowseCountry,
   scopeName,
@@ -332,6 +326,7 @@ function PlatformDirectory({
   apiConfig: Record<string, string>;
   providerMap: Map<string, ProviderMeta>;
   onSelect: (platform: Platform) => void;
+  onOpenApiKeys: () => void;
   onSetForBrowse: () => void;
   isBrowseCountry: boolean;
   scopeName: string;
@@ -420,6 +415,7 @@ function PlatformDirectory({
               provider={providerMap.get(platform.id)}
               apiConfig={apiConfig}
               onSelect={onSelect}
+              onOpenApiKeys={onOpenApiKeys}
             />
           ))}
         </ul>
@@ -451,78 +447,100 @@ function PlatformCard({
   provider,
   apiConfig,
   onSelect,
+  onOpenApiKeys,
 }: {
   platform: Platform;
   provider: ProviderMeta | undefined;
   apiConfig: Record<string, string>;
   onSelect: (platform: Platform) => void;
+  onOpenApiKeys: () => void;
 }) {
-  const access = accessBadge(platform.access === "api" ? "api" : "site");
-  const opens = opensLabel(platform.access === "api" ? "api" : "site");
+  const isApi = platform.access === "api";
   const providerKeys = provider?.requiredEnv ?? [];
-  const key = keyStatus(providerKeys, apiConfig);
+  const allKeysSet =
+    providerKeys.length > 0 && providerKeys.every((v) => Boolean(apiConfig[v]));
+
+  // API-key status per platform:
+  //   - needs a key and it is missing  → "API: Needs key" (clickable → add key)
+  //   - needs a key and it is set      → "API: Key set"  (clickable → manage)
+  //   - API platform with no key req   → "API: no key needed" (inert)
+  //   - non-API (link) platform        → "API key: not available" (inert)
+  const keyChip = isApi
+    ? providerKeys.length > 0
+      ? {
+          label: allKeysSet ? "API: Key set" : "API: Needs key",
+          tone: allKeysSet ? ("ok" as const) : ("warn" as const),
+          interactive: true,
+        }
+      : { label: "API: no key needed", tone: "muted" as const, interactive: false }
+    : { label: "API key: not available", tone: "muted" as const, interactive: false };
 
   return (
     <li>
-      <button
-        type="button"
-        onClick={() => onSelect(platform)}
-        className="flex w-full items-start gap-3 rounded-xl border border-border bg-card p-4 text-left transition-colors hover:border-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-      >
-        <span
-          className="flex size-10 shrink-0 items-center justify-center rounded-lg text-xs font-bold"
-          style={{ backgroundColor: `${platform.color}26`, color: readableColor(platform.color) }}
-          aria-hidden="true"
+      <div className="group rounded-xl border border-border bg-card p-4 transition-colors hover:border-primary/40">
+        {/* Platform identity — clicking it opens the in-app feed (API) or the
+            site view (link). */}
+        <button
+          type="button"
+          onClick={() => onSelect(platform)}
+          className="flex w-full items-start gap-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          {platform.icon}
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-medium text-foreground">{platform.name}</span>
-          <span className="mt-0.5 block text-xs text-muted-foreground">{platform.country}</span>
-          <span className="mt-1 line-clamp-2 block text-xs text-muted-foreground">
-            {platform.description}
+          <span
+            className="flex size-10 shrink-0 items-center justify-center rounded-lg text-xs font-bold"
+            style={{ backgroundColor: `${platform.color}26`, color: readableColor(platform.color) }}
+            aria-hidden="true"
+          >
+            {platform.icon}
           </span>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-sm font-medium text-foreground">{platform.name}</span>
+            <span className="mt-0.5 block text-xs text-muted-foreground">{platform.country}</span>
+            <span className="mt-1 line-clamp-2 block text-xs text-muted-foreground">
+              {platform.description}
+            </span>
+          </span>
+        </button>
 
-          <div className="mt-3 flex flex-wrap items-center gap-1.5">
-            <Badge
-              variant="outline"
-              className={cn(
-                "text-[10px]",
-                access.tone === "primary" ? "border-primary/40 text-primary" : "border-muted-foreground/40 text-muted-foreground",
-              )}
+        {/* Action chips — API feed / In-app / API key / Open in new tab.
+            "In-app" is a context tag and intentionally not clickable. */}
+        <div className="mt-3 flex flex-wrap items-center gap-1.5">
+          {isApi ? (
+            <button
+              type="button"
+              onClick={() => onSelect(platform)}
+              className={chipClass("primary", true)}
             >
-              {access.label}
-            </Badge>
-            <Badge
-              variant="outline"
-              className={cn(
-                "text-[10px]",
-                opens.tone === "primary" ? "border-primary/40 text-primary" : "border-muted-foreground/40 text-muted-foreground",
-              )}
+              API feed
+            </button>
+          ) : (
+            <span className={chipClass("muted")}>Opens on site</span>
+          )}
+
+          {isApi && <span className={chipClass("primary")}>In-app</span>}
+
+          {keyChip.interactive ? (
+            <button
+              type="button"
+              onClick={onOpenApiKeys}
+              className={chipClass(keyChip.tone, true)}
             >
-              {opens.label}
-            </Badge>
-            {platform.access === "api" && (
-              <Badge
-                variant="outline"
-                className={cn(
-                  "text-[10px]",
-                  key.tone === "ok"
-                    ? "border-emerald-500/40 text-emerald-600 dark:text-emerald-400"
-                    : key.tone === "warn"
-                      ? "border-amber-500/40 text-amber-600 dark:text-amber-400"
-                      : "border-muted-foreground/40 text-muted-foreground",
-                )}
-              >
-                {providerKeys.length > 0 ? `API: ${key.label}` : "API: no key"}
-              </Badge>
-            )}
-          </div>
-        </span>
-        {platform.access === "link" && (
-          <ExternalLink className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
-        )}
-      </button>
+              {keyChip.label}
+            </button>
+          ) : (
+            <span className={chipClass(keyChip.tone)}>{keyChip.label}</span>
+          )}
+
+          <a
+            href={platform.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={chipClass("muted", true)}
+          >
+            Open in new tab
+            <ExternalLink className="size-3" aria-hidden="true" />
+          </a>
+        </div>
+      </div>
     </li>
   );
 }
