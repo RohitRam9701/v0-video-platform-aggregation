@@ -190,13 +190,20 @@ export function WorkspaceSidebar({
                   onClick={() => handleNav(item.value)}
                   className={cn(
                     "flex items-center gap-2.5 rounded-lg transition-colors",
-                    isOpen ? "px-2.5 py-1.5 text-sm font-medium" : "justify-center p-2.5 border border-transparent hover:border-border",
+                    isOpen ? "px-2.5 py-1.5 text-sm font-medium" : "justify-center p-2.5",
                     active
                       ? "bg-primary/10 text-primary"
                       : "text-muted-foreground hover:bg-accent hover:text-foreground",
                   )}
                 >
-                  <Icon className="size-4 shrink-0" aria-hidden="true" />
+                  <span
+                    className={cn(
+                      "flex size-4 shrink-0 items-center justify-center",
+                      !isOpen && "outline outline-offset-2 rounded-lg outline-transparent hover:outline-border",
+                    )}
+                  >
+                    <Icon className="size-4" aria-hidden="true" />
+                  </span>
                   {isOpen && <span className="truncate">{t(item.tKey)}</span>}
                 </button>
               );
@@ -220,10 +227,17 @@ export function WorkspaceSidebar({
                   onClick={() => handleNav(item.value)}
                   className={cn(
                     "flex items-center gap-2.5 rounded-lg transition-colors text-muted-foreground hover:bg-accent hover:text-foreground",
-                    isOpen ? "px-2.5 py-1.5 text-sm font-medium" : "justify-center p-2.5 border border-transparent hover:border-border",
+                    isOpen ? "px-2.5 py-1.5 text-sm font-medium" : "justify-center p-2.5",
                   )}
                 >
-                  <Icon className="size-4 shrink-0" aria-hidden="true" />
+                  <span
+                    className={cn(
+                      "flex size-4 shrink-0 items-center justify-center",
+                      !isOpen && "outline outline-offset-2 rounded-lg outline-transparent hover:outline-border",
+                    )}
+                  >
+                    <Icon className="size-4" aria-hidden="true" />
+                  </span>
                   {isOpen && <span className="truncate">{t(item.tKey)}</span>}
                 </button>
               );
@@ -340,13 +354,20 @@ function AdultNavRail({
                   onClick={() => handleNav(item.value)}
                   className={cn(
                     "flex items-center gap-2.5 rounded-lg transition-colors",
-                    isOpen ? "px-2.5 py-1.5 text-sm font-medium" : "justify-center p-2.5 border border-transparent hover:border-border",
+                    isOpen ? "px-2.5 py-1.5 text-sm font-medium" : "justify-center p-2.5",
                     activeTabMatch
                       ? "bg-primary/10 text-primary"
                       : "text-muted-foreground hover:bg-accent hover:text-foreground",
                   )}
                 >
-                  <Icon className="size-4 shrink-0" aria-hidden="true" />
+                  <span
+                    className={cn(
+                      "flex size-4 shrink-0 items-center justify-center",
+                      !isOpen && "outline outline-offset-2 rounded-lg outline-transparent hover:outline-border",
+                    )}
+                  >
+                    <Icon className="size-4" aria-hidden="true" />
+                  </span>
                   {isOpen && <span className="truncate">{t(item.tKey)}</span>}
                 </button>
               );
@@ -488,10 +509,17 @@ function AdultNavRail({
                   onClick={() => handleNav(item.value)}
                   className={cn(
                     "flex items-center gap-2.5 rounded-lg transition-colors text-muted-foreground hover:bg-accent hover:text-foreground",
-                    isOpen ? "px-2.5 py-1.5 text-sm font-medium" : "justify-center p-2.5 border border-transparent hover:border-border",
+                    isOpen ? "px-2.5 py-1.5 text-sm font-medium" : "justify-center p-2.5",
                   )}
                 >
-                  <Icon className="size-4 shrink-0" aria-hidden="true" />
+                  <span
+                    className={cn(
+                      "flex size-4 shrink-0 items-center justify-center",
+                      !isOpen && "outline outline-offset-2 rounded-lg outline-transparent hover:outline-border",
+                    )}
+                  >
+                    <Icon className="size-4" aria-hidden="true" />
+                  </span>
                   {isOpen && <span className="truncate">{t(item.tKey)}</span>}
                 </button>
               );
