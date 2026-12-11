@@ -123,7 +123,8 @@ async function main() {
         fpPressed.some((b) => b.textContent?.includes("Free")) &&
         fpPressed.some((b) => b.textContent?.includes("Paid")),
     );
-    check("feed renders (Long videos header)", hasText(container, "Long videos"));
+    // Default view is "All" — the feed header should say "All videos", not "Long videos".
+    check("feed renders (All videos header, not Long)", hasText(container, "All videos"));
     // Platforms selected strip sits above the category rail (document order).
     check("platforms strip present", hasText(container, "Platforms selected"));
     const stripEl = Array.from(container.querySelectorAll("div")).find(

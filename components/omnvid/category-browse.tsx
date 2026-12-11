@@ -181,7 +181,7 @@ export function CategoryBrowseView({
 }) {
   const { activeProfile, activeCategory, country, setCountry, refresh, setActiveCategory } = useOmnvid();
   const [sort, setSort] = useState<SortOption>("trending");
-  const [videoType, setVideoType] = useState<SearchVideoType>("long");
+  const [videoType, setVideoType] = useState<SearchVideoType>("all");
   const [longSub, setLongSub] = useState<LongSubFilter>("general");
   // Free / Paid filter (lives in the second navigation bar, middle section).
   const [pricing, setPricing] = useState<PricingFilter>("free");
@@ -341,6 +341,21 @@ export function CategoryBrowseView({
     () => (showRecs ? liveRecs : sortByOption(liveRawItems, sort)).filter(byPricing),
     [showRecs, liveRecs, liveRawItems, sort, pricing],
   );
+
+  // "All" view: a single combined feed of long + short + live items,
+  // de-duplicated by id and pricing-filtered, shown under the "All" tab.
+  const allItems = useMemo(() => {
+    const seen = new Set<string>();
+    const list: MediaItem[] = [];
+    const push = (item?: MediaItem) => {
+      if (item && !seen.has(item.id)) {
+        seen.add(item.id);
+        list.push(item);
+      }
+    };
+    [...longItems, ...shortItems, ...liveItems].forEach(push);
+    return list;
+  }, [longItems, shortItems, liveItems]);
 
   // Subscriptions: content from the platforms this profile follows. Built from
   // the long-form feed (uploads + trending) filtered to followed platform IDs.
@@ -546,7 +561,7 @@ export function CategoryBrowseView({
             {/* Section 2 (middle): Free / Paid — a clean segmented toggle. A
                 sliding highlight pill sits behind the active option; both
                 options are always visible and clearly readable. */}
-            <div className="flex items-center border-l border-border pl-2" role="group" aria-label="Free or paid">
+            <div className="flex items-center border-l border-border pl-4" role="group" aria-label="Free or paid">
               <div className="relative inline-flex h-7 w-32 select-none overflow-hidden rounded-lg border border-border bg-muted/40 p-0.5">
                 <span
                   aria-hidden="true"
@@ -603,6 +618,39 @@ export function CategoryBrowseView({
             />
           ) : (
             <>
+          {/* ---------- All videos (default) ---------- */}
+          {videoType === "all" && (
+            <section className="flex flex-col gap-2">
+              <div className="flex flex-col gap-2">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-[11px] font-semibold">
+                    All videos · {category ? category.name : "All subjects"}
+                  </h3>
+                  {isLoading && <span className="text-xs text-muted-foreground">Loading…</span>}
+                </div>
+                {error && (
+                  <p className="rounded-lg border border-destructive/30 p-3 text-sm text-destructive">
+                    Feed error: {error.message}
+                  </p>
+                )}
+                <FeedGrid
+                  countryCode={country}
+                  filter={sort === "recommended" ? "trending" : sort}
+                  items={allItems}
+                  actions={(item) => (
+                    <VideoActionsMenu profile={activeProfile} item={item} onChange={() => {}} />
+                  )}
+                />
+              </div>
+              {globalPopular && country !== GLOBAL_CODE && (
+                <GlobalPopularSection
+                  profile={activeProfile}
+                  onAction={() => {}}
+                />
+              )}
+            </section>
+          )}
+
           {/* ---------- Long videos ---------- */}
           {videoType === "long" && (
             <section className="flex flex-col gap-2">
