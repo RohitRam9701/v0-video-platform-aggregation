@@ -189,8 +189,8 @@ export function WorkspaceSidebar({
                   title={t(item.tKey)}
                   onClick={() => handleNav(item.value)}
                   className={cn(
-                    "flex items-center gap-2.5 rounded-md transition-colors",
-                    isOpen ? "px-2.5 py-1.5 text-sm font-medium" : "justify-center p-2.5",
+                    "flex items-center gap-2.5 rounded-lg transition-colors",
+                    isOpen ? "px-2.5 py-1.5 text-sm font-medium" : "justify-center p-2.5 border border-transparent hover:border-border",
                     active
                       ? "bg-primary/10 text-primary"
                       : "text-muted-foreground hover:bg-accent hover:text-foreground",
@@ -219,8 +219,8 @@ export function WorkspaceSidebar({
                   title={t(item.tKey)}
                   onClick={() => handleNav(item.value)}
                   className={cn(
-                    "flex items-center gap-2.5 rounded-md transition-colors text-muted-foreground hover:bg-accent hover:text-foreground",
-                    isOpen ? "px-2.5 py-1.5 text-sm font-medium" : "justify-center p-2.5",
+                    "flex items-center gap-2.5 rounded-lg transition-colors text-muted-foreground hover:bg-accent hover:text-foreground",
+                    isOpen ? "px-2.5 py-1.5 text-sm font-medium" : "justify-center p-2.5 border border-transparent hover:border-border",
                   )}
                 >
                   <Icon className="size-4 shrink-0" aria-hidden="true" />
@@ -339,8 +339,8 @@ function AdultNavRail({
                   title={t(item.tKey)}
                   onClick={() => handleNav(item.value)}
                   className={cn(
-                    "flex items-center gap-2.5 rounded-md transition-colors",
-                    isOpen ? "px-2.5 py-1.5 text-sm font-medium" : "justify-center p-2.5",
+                    "flex items-center gap-2.5 rounded-lg transition-colors",
+                    isOpen ? "px-2.5 py-1.5 text-sm font-medium" : "justify-center p-2.5 border border-transparent hover:border-border",
                     activeTabMatch
                       ? "bg-primary/10 text-primary"
                       : "text-muted-foreground hover:bg-accent hover:text-foreground",
@@ -487,8 +487,8 @@ function AdultNavRail({
                   title={t(item.tKey)}
                   onClick={() => handleNav(item.value)}
                   className={cn(
-                    "flex items-center gap-2.5 rounded-md transition-colors text-muted-foreground hover:bg-accent hover:text-foreground",
-                    isOpen ? "px-2.5 py-1.5 text-sm font-medium" : "justify-center p-2.5",
+                    "flex items-center gap-2.5 rounded-lg transition-colors text-muted-foreground hover:bg-accent hover:text-foreground",
+                    isOpen ? "px-2.5 py-1.5 text-sm font-medium" : "justify-center p-2.5 border border-transparent hover:border-border",
                   )}
                 >
                   <Icon className="size-4 shrink-0" aria-hidden="true" />

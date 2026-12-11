@@ -54,6 +54,21 @@ export interface ProfileApiConfig {
   disabledProviders: string[];
 }
 
+/** A user-defined custom video platform saved to a profile's collection.
+ *  Custom platforms open on their own website (link access) — they have no
+ *  API feed integration, but they appear in the Platforms section alongside the
+ *  built-in platforms so the user can curate their own collection. */
+export interface CustomPlatform {
+  id: string;
+  name: string;
+  url: string;
+  icon: string;
+  color: string;
+  country: string;
+  category: ("long-form" | "short-form" | "live")[];
+  description: string;
+}
+
 /** A channel owned by a profile. Each profile can create multiple channels
  *  and switch between them; the active channel is the one used for uploads and
  *  shown as "Your channel" in the navigation. */
@@ -90,6 +105,8 @@ export interface Profile {
   normalActiveChannelId: string;
   /** The active channel id for adult mode. */
   adultActiveChannelId: string;
+  /** Custom video platforms saved to this profile's collection. */
+  customPlatforms: CustomPlatform[];
   createdAt: string;
 }
 
@@ -233,6 +250,7 @@ function load(): Account {
         delete (profile.api as unknown as { enabledProviders?: unknown }).enabledProviders;
       }
       if (!profile.api.disabledProviders) profile.api.disabledProviders = [];
+      if (!profile.customPlatforms) profile.customPlatforms = [];
       if (!profile.sections) profile.sections = emptySections();
       migrateChannels(profile);
       Object.assign(profile, migrateProfile(profile));
@@ -279,6 +297,7 @@ function buildSeedAccount(): Account {
     adultChannels: [],
     normalActiveChannelId: "",
     adultActiveChannelId: "",
+    customPlatforms: [],
     createdAt: new Date().toISOString(),
   };
   // Each mode gets its own default channel with a DISTINCT name, kept separate
@@ -348,6 +367,7 @@ export async function createProfile(
     adultChannels: [],
     normalActiveChannelId: "",
     adultActiveChannelId: "",
+    customPlatforms: [],
     createdAt: new Date().toISOString(),
   };
   // Each mode gets its own default channel, kept separate (no crossover).
@@ -596,6 +616,63 @@ export function deleteVideoUrl(
   if (!section) return;
   section.videoUrls = section.videoUrls.filter((v) => v.id !== videoId);
   save(account);
+}
+
+/* ------------------------------ Custom platforms ----------------------------- */
+
+/** List the custom video platforms saved to a profile's collection. */
+export function listCustomPlatforms(profileId: string): CustomPlatform[] {
+  const profile = getProfile(profileId);
+  return profile ? [...profile.customPlatforms] : [];
+}
+
+/**
+ * Add a custom video platform to a profile's collection. The icon is derived
+ * from the first two letters of the name; the color is a stable hash-based
+ * hue so each platform gets a consistent brand color.
+ */
+export function addCustomPlatform(
+  profileId: string,
+  input: { name: string; url: string; category?: ("long-form" | "short-form" | "live")[]; description?: string },
+): CustomPlatform {
+  const account = load();
+  const profile = account.profiles.find((p) => p.id === profileId);
+  if (!profile) throw new Error("Profile not found.");
+  const name = input.name.trim();
+  const url = input.url.trim();
+  if (!name) throw new Error("Platform name is required.");
+  if (!url) throw new Error("Platform URL is required.");
+  const custom: CustomPlatform = {
+    id: uid("plat"),
+    name,
+    url,
+    icon: name.slice(0, 2).toUpperCase(),
+    color: `hsl(${hashHue(name)}, 60%, 45%)`,
+    country: "Custom",
+    category: input.category ?? ["long-form"],
+    description: input.description ?? "Custom video platform. Opens on its own website.",
+  };
+  profile.customPlatforms.push(custom);
+  save(account);
+  return custom;
+}
+
+/** Delete a custom platform from a profile's collection. */
+export function deleteCustomPlatform(profileId: string, platformId: string): void {
+  const account = load();
+  const profile = account.profiles.find((p) => p.id === profileId);
+  if (!profile) throw new Error("Profile not found.");
+  profile.customPlatforms = profile.customPlatforms.filter((p) => p.id !== platformId);
+  save(account);
+}
+
+/** Deterministic hue (0-359) from a string, for stable custom-platform colors. */
+function hashHue(text: string): number {
+  let hash = 0;
+  for (let i = 0; i < text.length; i++) {
+    hash = (hash * 31 + text.charCodeAt(i)) >>> 0;
+  }
+  return hash % 360;
 }
 
 /* --------------------------------- Adult Mode -------------------------------- */

@@ -22,6 +22,13 @@ interface BilibiliPopularResponse {
   data?: { list?: BilibiliVideo[] };
 }
 
+/** Normalize a Bilibili picture URL to a safe https URL. Handles protocol
+ *  relative (//host/path) and http:// prefixes. Returns undefined when absent. */
+export function normalizePic(pic?: string): string | undefined {
+  if (!pic) return undefined;
+  return pic.replace(/^http:/, "https:").replace(/^\/\//, "https://");
+}
+
 function toMediaItem(video: BilibiliVideo): MediaItem {
   return {
     id: `bilibili:${video.bvid}`,
@@ -29,7 +36,7 @@ function toMediaItem(video: BilibiliVideo): MediaItem {
     title: video.title,
     creator: video.owner?.name ?? "Bilibili",
     url: `https://www.bilibili.com/video/${video.bvid}`,
-    thumbnail: video.pic?.replace(/^http:/, "https:"),
+    thumbnail: normalizePic(video.pic),
     embedUrl: `https://player.bilibili.com/player.html?bvid=${video.bvid}&high_quality=1`,
     description: video.desc,
     durationSeconds: video.duration,
