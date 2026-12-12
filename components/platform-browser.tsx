@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ArrowLeft, ExternalLink } from "lucide-react";
+import { ArrowLeft, ExternalLink, Monitor } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FeedGrid } from "@/components/feed-grid";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
@@ -21,10 +21,11 @@ import { cn } from "@/lib/utils";
 interface PlatformBrowserProps {
   platform: Platform | null;
   onSelectPlatform: (platform: Platform | null) => void;
+  onOpenWebview: (platform: Platform) => void;
   country: string;
 }
 
-export function PlatformBrowser({ platform, onSelectPlatform, country }: PlatformBrowserProps) {
+export function PlatformBrowser({ platform, onSelectPlatform, onOpenWebview, country }: PlatformBrowserProps) {
   const { activeProfile } = useOmnvid();
   const mode = getActiveMode(activeProfile.id);
   const prismItems = useMemo(
@@ -88,12 +89,18 @@ export function PlatformBrowser({ platform, onSelectPlatform, country }: Platfor
           <p className="max-w-md text-sm text-muted-foreground">
             {platform.description} {platform.accessNote}
           </p>
-          <Button asChild className="gap-2">
-            <a href={platform.url} target="_blank" rel="noopener noreferrer">
-              Open on {platform.name}
-              <ExternalLink className="size-4" aria-hidden="true" />
-            </a>
-          </Button>
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <Button onClick={() => onOpenWebview(platform)} className="gap-2">
+              <Monitor className="size-4" aria-hidden="true" />
+              Open in mainframe
+            </Button>
+            <Button asChild variant="outline" className="gap-2">
+              <a href={platform.url} target="_blank" rel="noopener noreferrer">
+                Open on {platform.name}
+                <ExternalLink className="size-4" aria-hidden="true" />
+              </a>
+            </Button>
+          </div>
         </div>
       </div>
     );
