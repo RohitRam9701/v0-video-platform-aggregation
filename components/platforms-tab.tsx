@@ -24,6 +24,7 @@ import {
   ExternalLink,
   Globe,
   KeyRound,
+  Monitor,
   Search,
   Trash2,
   Plus,
@@ -33,6 +34,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { PlatformBrowser } from "@/components/platform-browser";
+import { PlatformWebView } from "@/components/platform-web-view";
 import { ProfileApiKeysDialog } from "@/components/omnvid/profile-api-keys-dialog";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
 import { useProviderStatus } from "@/hooks/use-feed";
@@ -105,6 +107,10 @@ export function PlatformsTab({
 }) {
   const { activeProfile } = useOmnvid();
   const [apiKeysOpen, setApiKeysOpen] = useState(false);
+  // A platform whose own website is loaded in the mainframe as an embedded
+  // web page (the "Open in mainframe" option). When set, it replaces the
+  // in-app PlatformBrowser view.
+  const [webview, setWebview] = useState<Platform | null>(null);
   // Which provider the API-keys dialog is scoped to: null = full overview
   // (the header "Manage API Keys" button); a provider id = the specific
   // platform popup opened from a card's "API: Needs key" / "API: Key set" chip.
@@ -157,10 +163,32 @@ export function PlatformsTab({
     }
   }, [activeProfile.id, apiKeysOpen, keyTick]);
 
+  // When a platform's website is loaded in the mainframe, show the embedded
+  // web view (with the API-keys dialog still available behind it).
+  if (webview) {
+    return (
+      <div className="flex h-full flex-col">
+        <PlatformWebView platform={webview} onBack={() => setWebview(null)} />
+        <ProfileApiKeysDialog
+          profile={activeProfile}
+          open={apiKeysOpen}
+          onOpenChange={setApiKeysOpen}
+          providerId={apiKeysProvider}
+          onChange={() => setKeyTick((t) => t + 1)}
+        />
+      </div>
+    );
+  }
+
   if (platform) {
     return (
       <div className="flex h-full flex-col">
-        <PlatformBrowser platform={platform} onSelectPlatform={onSelectPlatform} country={country} />
+        <PlatformBrowser
+          platform={platform}
+          onSelectPlatform={onSelectPlatform}
+          onOpenWebview={(p) => setWebview(p)}
+          country={country}
+        />
         <ProfileApiKeysDialog
           profile={activeProfile}
           open={apiKeysOpen}
@@ -223,6 +251,7 @@ export function PlatformsTab({
               setApiKeysProvider(p.id);
               setApiKeysOpen(true);
             }}
+            onOpenWebview={(p) => setWebview(p)}
             onToggleProvider={(providerId, disabled) => {
               setProfileProviderDisabled(activeProfile.id, providerId, disabled);
               setKeyTick((t) => t + 1);
@@ -526,6 +555,7 @@ function PlatformDirectory({
   onSelect,
   onOpenApiKeys,
   onToggleProvider,
+  onOpenWebview,
   canManage,
   profileId,
   onChange,
@@ -544,6 +574,7 @@ function PlatformDirectory({
   onSelect: (platform: Platform) => void;
   onOpenApiKeys: (platform: Platform) => void;
   onToggleProvider: (providerId: string, disabled: boolean) => void;
+  onOpenWebview: (platform: Platform) => void;
   canManage: boolean;
   profileId: string;
   onChange?: () => void;
@@ -694,6 +725,7 @@ function PlatformDirectory({
                   onSelect={onSelect}
                   onOpenApiKeys={onOpenApiKeys}
                   onToggleProvider={onToggleProvider}
+                  onOpenWebview={onOpenWebview}
                   profileId={profileId}
                   onChange={onChange}
                   onDelete={() => handleDeleteCustom(c.id)}
@@ -791,6 +823,7 @@ function PlatformDirectory({
                   onSelect={onSelect}
                   onOpenApiKeys={onOpenApiKeys}
                   onToggleProvider={onToggleProvider}
+                  onOpenWebview={onOpenWebview}
                   profileId={profileId}
                   onChange={onChange}
                   onDelete={
@@ -835,6 +868,7 @@ function PlatformCard({
   onSelect,
   onOpenApiKeys,
   onToggleProvider,
+  onOpenWebview,
   profileId,
   onChange,
   onDelete,
@@ -848,6 +882,7 @@ function PlatformCard({
   onSelect: (platform: Platform) => void;
   onOpenApiKeys: (platform: Platform) => void;
   onToggleProvider: (providerId: string, disabled: boolean) => void;
+  onOpenWebview: (platform: Platform) => void;
   profileId: string;
   onChange?: () => void;
   onDelete?: (id: string) => void;
@@ -1013,6 +1048,17 @@ function PlatformCard({
           ) : (
             <span className={chipClass(keyChip.tone)}>{keyChip.label}</span>
           )}
+
+          {/* Open the platform's own website inside the mainframe as an
+              embedded web page — for users without an API key. */}
+          <button
+            type="button"
+            onClick={() => onOpenWebview(platform)}
+            className={chipClass("primary", true)}
+          >
+            <Monitor className="size-3" aria-hidden="true" />
+            Open in mainframe
+          </button>
 
           <a
             href={platform.url}
