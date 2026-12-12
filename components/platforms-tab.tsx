@@ -125,34 +125,17 @@ export function PlatformsTab({
     setLocalCountry(country);
   }, [country]);
 
-  // Custom video platform add/edit state — lifted up from PlatformDirectory so
-  // the section lives in the region sidebar (alongside the continent/country
-  // list) while the platform grid still merges saved custom platforms.
-  const [customOpen, setCustomOpen] = useState(false);
-  const [customName, setCustomName] = useState("");
-  const [customUrl, setCustomUrl] = useState("");
-  const [customDesc, setCustomDesc] = useState("");
-  // Bump when custom platforms change so the merged list re-renders.
+  // "Custom video platforms" is a selectable directory — a left-sidebar
+  // entry just like Global. The add form and saved-platform cards live in
+  // the main frame; adding/deleting bumps customTick so the sidebar count
+  // and the merged platform list re-render.
+  const [customView, setCustomView] = useState(false);
   const [customTick, setCustomTick] = useState(0);
-
-  const handleAddCustom = () => {
-    if (!customName.trim() || !customUrl.trim()) return;
-    addCustomPlatform(activeProfile.id, {
-      name: customName,
-      url: customUrl,
-      description: customDesc.trim() || undefined,
-    });
-    setCustomName("");
-    setCustomUrl("");
-    setCustomDesc("");
-    setCustomOpen(false);
-    setCustomTick((t) => t + 1);
-  };
-
-  const handleDeleteCustom = (id: string) => {
-    deleteCustomPlatform(activeProfile.id, id);
-    setCustomTick((t) => t + 1);
-  };
+  const onCustomChange = () => setCustomTick((t) => t + 1);
+  const customCount = useMemo(
+    () => listCustomPlatforms(activeProfile.id).length,
+    [activeProfile.id, customTick],
+  );
 
   // Provider metadata (id + requiredEnv) fetched client-safe via the API, so
   // we never import the server-only PROVIDERS list into the client bundle.
@@ -219,19 +202,13 @@ export function PlatformsTab({
       <div className="flex min-h-0 flex-1 overflow-hidden">
         <RegionSelector
           selectedCountry={localCountry}
-          onSelectCountry={setLocalCountry}
-          profileId={activeProfile.id}
-          customOpen={customOpen}
-          setCustomOpen={setCustomOpen}
-          customName={customName}
-          setCustomName={setCustomName}
-          customUrl={customUrl}
-          setCustomUrl={setCustomUrl}
-          customDesc={customDesc}
-          setCustomDesc={setCustomDesc}
-          customTick={customTick}
-          handleAddCustom={handleAddCustom}
-          handleDeleteCustom={handleDeleteCustom}
+          onSelectCountry={(code) => {
+            setCustomView(false);
+            setLocalCountry(code);
+          }}
+          onSelectCustom={() => setCustomView(true)}
+          customActive={customView}
+          customCount={customCount}
         />
 
         <div className="min-w-0 flex-1 overflow-auto p-4">
@@ -255,8 +232,10 @@ export function PlatformsTab({
             onChange={() => setKeyTick((t) => t + 1)}
             onSetForBrowse={() => setCountry(localCountry)}
             isBrowseCountry={isBrowseCountry}
-            scopeName={scope.name}
+            scopeName={customView ? "Custom" : scope.name}
+            mode={customView ? "custom" : "country"}
             customTick={customTick}
+            onCustomChange={onCustomChange}
           />
         </div>
       </div>
@@ -277,33 +256,15 @@ export function PlatformsTab({
 function RegionSelector({
   selectedCountry,
   onSelectCountry,
-  profileId,
-  customOpen,
-  setCustomOpen,
-  customName,
-  setCustomName,
-  customUrl,
-  setCustomUrl,
-  customDesc,
-  setCustomDesc,
-  customTick,
-  handleAddCustom,
-  handleDeleteCustom,
+  onSelectCustom,
+  customActive,
+  customCount,
 }: {
   selectedCountry: string;
   onSelectCountry: (code: string) => void;
-  profileId: string;
-  customOpen: boolean;
-  setCustomOpen: React.Dispatch<React.SetStateAction<boolean>>;
-  customName: string;
-  setCustomName: (v: string) => void;
-  customUrl: string;
-  setCustomUrl: (v: string) => void;
-  customDesc: string;
-  setCustomDesc: (v: string) => void;
-  customTick: number;
-  handleAddCustom: () => void;
-  handleDeleteCustom: (id: string) => void;
+  onSelectCustom: () => void;
+  customActive: boolean;
+  customCount: number;
 }) {
   const [query, setQuery] = useState("");
   const [openContinents, setOpenContinents] = useState<Set<ContinentId>>(() => {
@@ -362,6 +323,19 @@ function RegionSelector({
             <span className="ml-auto text-[10px] text-muted-foreground">Worldwide</span>
           </button>
 
+          {/* Custom video platforms — a directory entry like Global. Selecting
+              it shows the user's own custom platforms in the main frame. */}
+          <button
+            type="button"
+            aria-pressed={customActive}
+            onClick={onSelectCustom}
+            className={cn(ROW_BASE, "mb-1", customActive ? ROW_ACTIVE : ROW_IDLE)}
+          >
+            <Plus className="size-4 shrink-0" aria-hidden="true" />
+            <span>Custom video platforms</span>
+            <span className="ml-auto shrink-0 text-[10px] text-muted-foreground">{customCount}</span>
+          </button>
+
           <nav aria-label="Continents and countries">
             <p className="px-2 pt-1 pb-1.5 text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
               Continents
@@ -418,126 +392,126 @@ function RegionSelector({
             )}
           </nav>
 
-          {/* Custom video platforms — the user's own saved collection.
-              Lives in this sidebar so it sits right with the continent and
-              country list, not far below. */}
-          <div className="mt-3 border-t border-border pt-3">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex flex-col gap-0.5">
-                <h3 className="text-sm font-semibold text-foreground">
-                  Custom video platforms
-                </h3>
-                <p className="text-xs text-muted-foreground">
-                  {listCustomPlatforms(profileId).length} saved · open on their own website
-                </p>
-              </div>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => setCustomOpen((v) => !v)}
-              >
-                <Plus className="size-3.5" />
-                Add custom video platform
-              </Button>
-            </div>
-
-            {customOpen && (
-              <div className="mt-2 flex flex-col gap-2 rounded-lg border border-border bg-card/40 p-3">
-                <div className="flex flex-col gap-2">
-                  <Label className="text-[10px] font-medium text-muted-foreground">
-                    Platform name
-                  </Label>
-                  <Input
-                    value={customName}
-                    onChange={(e) => setCustomName(e.target.value)}
-                    placeholder="e.g. MyVideoHub"
-                    className="h-8 text-xs"
-                  />
-                </div>
-                <div className="flex flex-col gap-2">
-                  <Label className="text-[10px] font-medium text-muted-foreground">
-                    URL
-                  </Label>
-                  <Input
-                    value={customUrl}
-                    onChange={(e) => setCustomUrl(e.target.value)}
-                    placeholder="https://example.com"
-                    className="h-8 text-xs"
-                  />
-                </div>
-                <div className="flex flex-col gap-2">
-                  <Label className="text-[10px] font-medium text-muted-foreground">
-                    Description (optional)
-                  </Label>
-                  <Input
-                    value={customDesc}
-                    onChange={(e) => setCustomDesc(e.target.value)}
-                    placeholder="What is this platform?"
-                    className="h-8 text-xs"
-                  />
-                </div>
-                <div className="flex justify-end gap-1.5">
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => setCustomOpen(false)}
-                  >
-                    Cancel
-                  </Button>
-                  <Button
-                    size="sm"
-                    onClick={handleAddCustom}
-                    disabled={!customName.trim() || !customUrl.trim()}
-                  >
-                    Add
-                  </Button>
-                </div>
-              </div>
-            )}
-
-            {listCustomPlatforms(profileId).length > 0 && (
-              <ul className="mt-2 flex flex-col gap-2">
-                {listCustomPlatforms(profileId).map((c: CustomPlatform) => (
-                  <li
-                    key={c.id}
-                    className="flex items-center gap-2.5 rounded-xl border border-border bg-card p-3"
-                  >
-                    <span
-                      className="flex size-10 shrink-0 items-center justify-center rounded-lg text-xs font-bold"
-                      style={{ backgroundColor: `${c.color}26`, color: c.color }}
-                      aria-hidden="true"
-                    >
-                      {c.icon}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-medium text-foreground">
-                        {c.name}
-                      </span>
-                      <a
-                        href={c.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="block truncate text-xs text-muted-foreground hover:text-primary"
-                      >
-                        {c.url}
-                      </a>
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteCustom(c.id)}
-                      className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-destructive"
-                      aria-label={`Delete ${c.name}`}
-                    >
-                      <Trash2 className="size-4" />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
         </div>
       </ScrollArea>
     </aside>
+  );
+}
+
+function customToPlatform(c: CustomPlatform): Platform {
+  return {
+    id: c.id,
+    name: c.name,
+    url: c.url,
+    icon: c.icon,
+    color: c.color,
+    country: c.country,
+    region: "global",
+    category: c.category as Exclude<PlatformCategory, "all">[],
+    description: c.description,
+    access: "link" as const,
+    accessNote: "Opens in a new tab.",
+  };
+}
+
+/** Inline add-platform form used in both the country view (country pre-set to
+ *  the current country) and the custom-directory view (country defaults to
+ *  "Custom"). */
+function CustomAddForm({
+  open,
+  onOpenChange,
+  name,
+  setName,
+  url,
+  setUrl,
+  desc,
+  setDesc,
+  country,
+  setCountry,
+  defaultCountry,
+  onAdd,
+  countries,
+}: {
+  open: boolean;
+  onOpenChange: (v: boolean) => void;
+  name: string;
+  setName: (v: string) => void;
+  url: string;
+  setUrl: (v: string) => void;
+  desc: string;
+  setDesc: (v: string) => void;
+  country: string;
+  setCountry: (v: string) => void;
+  defaultCountry: string;
+  onAdd: () => void;
+  countries: { code: string; name: string }[];
+}) {
+  if (!open) return null;
+  return (
+    <div className="mt-2 flex flex-col gap-2 rounded-lg border border-border bg-card/40 p-3">
+      <div className="flex flex-col gap-2">
+        <Label className="text-[10px] font-medium text-muted-foreground">
+          Platform name
+        </Label>
+        <Input
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder="e.g. MyVideoHub"
+          className="h-8 text-xs"
+        />
+      </div>
+      <div className="flex flex-col gap-2">
+        <Label className="text-[10px] font-medium text-muted-foreground">
+          URL
+        </Label>
+        <Input
+          value={url}
+          onChange={(e) => setUrl(e.target.value)}
+          placeholder="https://example.com"
+          className="h-8 text-xs"
+        />
+      </div>
+      <div className="flex flex-col gap-2">
+        <Label className="text-[10px] font-medium text-muted-foreground">
+          Country
+        </Label>
+        <select
+          value={country || defaultCountry}
+          onChange={(e) => setCountry(e.target.value)}
+          className="h-8 text-xs rounded-md border border-border bg-background px-2"
+        >
+          <option value="Custom">Custom (not country-specific)</option>
+          {countries.map((c) => (
+            <option key={c.code} value={c.name}>
+              {c.name}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className="flex flex-col gap-2">
+        <Label className="text-[10px] font-medium text-muted-foreground">
+          Description (optional)
+        </Label>
+        <Input
+          value={desc}
+          onChange={(e) => setDesc(e.target.value)}
+          placeholder="What is this platform?"
+          className="h-8 text-xs"
+        />
+      </div>
+      <div className="flex justify-end gap-1.5">
+        <Button size="sm" variant="ghost" onClick={() => onOpenChange(false)}>
+          Cancel
+        </Button>
+        <Button
+          size="sm"
+          onClick={onAdd}
+          disabled={!name.trim() || !url.trim()}
+        >
+          Add
+        </Button>
+      </div>
+    </div>
   );
 }
 
@@ -558,7 +532,9 @@ function PlatformDirectory({
   onSetForBrowse,
   isBrowseCountry,
   scopeName,
+  mode,
   customTick,
+  onCustomChange,
 }: {
   country: string;
   browseCountry: string;
@@ -574,38 +550,80 @@ function PlatformDirectory({
   onSetForBrowse: () => void;
   isBrowseCountry: boolean;
   scopeName: string;
+  mode: "country" | "custom";
   customTick: number;
+  onCustomChange: () => void;
 }) {
   const [category, setCategory] = useState<PlatformCategory>("all");
 
-  const scope = getCountry(country);
-  const scopeEntries = platformsForScope(scope.code);
+  const scope = mode === "custom" ? null : getCountry(country);
+  const scopeEntries = scope ? platformsForScope(scope.code) : [];
+  const countryName = scope ? scope.name : "Custom";
 
-  // Show ONLY the platforms for the selected scope (country or Global). Each
-  // entry is resolved to a full Platform when it exists in the catalogue, or
-  // synthesized for country platforms that are only listed by name.
+  // Flat country list for the add-form's country selector.
+  const countries = useMemo(
+    () => CONTINENTS.flatMap((c) => countriesInContinent(c.id)),
+    [],
+  );
+
+  // All saved custom platforms (for the custom directory view).
+  const allCustom = useMemo(
+    () => listCustomPlatforms(profileId),
+    [profileId, customTick],
+  );
+
+  // Custom platforms to merge into this country's grid: those scoped to this
+  // country (country-wise) plus legacy "Custom" entries.
+  const scopeCustom = useMemo(
+    () => allCustom.filter((c) => c.country === countryName || c.country === "Custom"),
+    [allCustom, countryName],
+  );
+
+  // Platforms for the selected scope, merged with the profile's country-scoped
+  // custom platforms so they appear in the same list.
   const scopePlatforms = useMemo(() => {
-    // Merge the profile's saved custom platforms alongside the scope's built-in
-    // platforms so they appear in the same list.
     const builtIn = scopeEntries.map((entry) => {
       if (entry.platform) return entry.platform;
       return makeScopePlatform(entry, country);
     });
-    const custom: Platform[] = listCustomPlatforms(profileId).map((c) => ({
-      id: c.id,
-      name: c.name,
-      url: c.url,
-      icon: c.icon,
-      color: c.color,
-      country: c.country,
-      region: "global" as const,
-      category: c.category as Exclude<PlatformCategory, "all">[],
-      description: c.description,
-      access: "link" as const,
-      accessNote: "Opens in a new tab.",
-    }));
+    const custom: Platform[] = scopeCustom.map(customToPlatform);
     return [...builtIn, ...custom];
-  }, [scopeEntries, country, profileId, customTick]);
+  }, [scopeEntries, country, profileId, customTick, scopeCustom]);
+
+  // Custom-platform add form state.
+  const [customOpen, setCustomOpen] = useState(false);
+  const [customName, setCustomName] = useState("");
+  const [customUrl, setCustomUrl] = useState("");
+  const [customDesc, setCustomDesc] = useState("");
+  const [customCountry, setCustomCountry] = useState("");
+
+  // Default the country field to the current scope when the form opens.
+  useEffect(() => {
+    if (customOpen) {
+      setCustomCountry(mode === "country" ? countryName : "Custom");
+    }
+  }, [customOpen, mode, countryName, setCustomCountry]);
+
+  const handleAddCustom = () => {
+    if (!customName.trim() || !customUrl.trim()) return;
+    addCustomPlatform(profileId, {
+      name: customName,
+      url: customUrl,
+      description: customDesc.trim() || undefined,
+      country: customCountry || undefined,
+    });
+    setCustomName("");
+    setCustomUrl("");
+    setCustomDesc("");
+    setCustomCountry("");
+    setCustomOpen(false);
+    onCustomChange();
+  };
+
+  const handleDeleteCustom = (id: string) => {
+    deleteCustomPlatform(profileId, id);
+    onCustomChange();
+  };
 
   const visible = scopePlatforms.filter((platform) => {
     if (category !== "all" && !platform.category.includes(category)) return false;
@@ -618,75 +636,174 @@ function PlatformDirectory({
     return v.access === "api" && provider && provider.requiredEnv.length > 0;
   }).length;
 
+  const customIds = new Set(allCustom.map((c) => c.id));
+
   return (
     <div className="flex flex-col gap-4">
-      {/* Heading — platforms in the selected country */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-col gap-0.5">
-          <h2 className="text-base font-semibold text-foreground">
-            Platforms in {scopeName}
-          </h2>
-          <p className="text-xs text-muted-foreground">
-            {visible.length} platforms · {apiCount} with API feeds · {needsKeyCount} ask for an API key
-          </p>
-        </div>
-        <Button size="sm" onClick={onSetForBrowse} variant={isBrowseCountry ? "default" : "outline"}>
-          {isBrowseCountry ? "Set for Browse" : "Set for Browse"}
-        </Button>
-      </div>
-      {isBrowseCountry && (
-        <p className="-mt-2 text-xs text-emerald-600 dark:text-emerald-400">
-          {scope.code === GLOBAL_CODE
-            ? "Global is active on the Browse tab."
-            : `This country is active on the Browse tab.`}
-        </p>
-      )}
+      {mode === "custom" ? (
+        <>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-col gap-0.5">
+              <h2 className="text-base font-semibold text-foreground">
+                Custom video platforms
+              </h2>
+              <p className="text-xs text-muted-foreground">
+                {allCustom.length} saved · your own video platforms
+              </p>
+            </div>
+            <Button size="sm" onClick={() => setCustomOpen((v) => !v)}>
+              <Plus className="size-3.5" />
+              Add platform
+            </Button>
+          </div>
 
-      {/* Form filter — All / Long-form / Short-form / Live */}
-      <div className="flex flex-wrap items-center gap-1.5">
-        {categories.map((option) => (
-          <Button
-            key={option.value}
-            type="button"
-            size="sm"
-            variant={category === option.value ? "default" : "outline"}
-            className="h-7 text-xs"
-            aria-pressed={category === option.value}
-            onClick={() => setCategory(option.value)}
-          >
-            {option.label}
-          </Button>
-        ))}
-      </div>
+          <CustomAddForm
+            open={customOpen}
+            onOpenChange={setCustomOpen}
+            name={customName}
+            setName={setCustomName}
+            url={customUrl}
+            setUrl={setCustomUrl}
+            desc={customDesc}
+            setDesc={setCustomDesc}
+            country={customCountry}
+            setCountry={setCustomCountry}
+            defaultCountry="Custom"
+            onAdd={handleAddCustom}
+            countries={countries}
+          />
 
-      {visible.length === 0 ? (
-        <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-border p-10 text-center">
-          <Globe className="size-6 text-muted-foreground" aria-hidden="true" />
-          <p className="text-sm font-medium text-foreground">No platforms for {scopeName}</p>
-          <p className="text-xs text-muted-foreground">
-            Try a different country or a different form filter.
-          </p>
-        </div>
+          {allCustom.length === 0 ? (
+            <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-border p-10 text-center">
+              <Plus className="size-6 text-muted-foreground" />
+              <p className="text-sm font-medium text-foreground">No custom video platforms yet</p>
+              <p className="text-xs text-muted-foreground">
+                Add your own video platform to get started.
+              </p>
+            </div>
+          ) : (
+            <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              {allCustom.map((c) => (
+                <PlatformCard
+                  key={c.id}
+                  platform={customToPlatform(c)}
+                  provider={providerMap.get(c.id)}
+                  apiConfig={apiConfig}
+                  disabled={disabledProviders.includes(c.id)}
+                  canManage={canManage}
+                  onSelect={onSelect}
+                  onOpenApiKeys={onOpenApiKeys}
+                  onToggleProvider={onToggleProvider}
+                  profileId={profileId}
+                  onChange={onChange}
+                  onDelete={() => handleDeleteCustom(c.id)}
+                />
+              ))}
+            </ul>
+          )}
+        </>
       ) : (
-        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {visible.map((platform) => (
-            <PlatformCard
-              key={platform.id}
-              platform={platform}
-              provider={providerMap.get(platform.id)}
-              apiConfig={apiConfig}
-              disabled={disabledProviders.includes(platform.id)}
-              canManage={canManage}
-              onSelect={onSelect}
-              onOpenApiKeys={onOpenApiKeys}
-              onToggleProvider={onToggleProvider}
-              profileId={profileId}
-              onChange={onChange}
-            />
-          ))}
-        </ul>
-      )}
+        <>
+          {/* Heading — platforms in the selected country */}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-col gap-0.5">
+              <h2 className="text-base font-semibold text-foreground">
+                Platforms in {scopeName}
+              </h2>
+              <p className="text-xs text-muted-foreground">
+                {visible.length} platforms · {apiCount} with API feeds · {needsKeyCount} ask for an API key
+              </p>
+            </div>
+            <Button size="sm" onClick={onSetForBrowse} variant={isBrowseCountry ? "default" : "outline"}>
+              {isBrowseCountry ? "Set for Browse" : "Set for Browse"}
+            </Button>
+          </div>
+          {isBrowseCountry && (
+            <p className="-mt-2 text-xs text-emerald-600 dark:text-emerald-400">
+              {scope?.code === GLOBAL_CODE
+                ? "Global is active on the Browse tab."
+                : `This country is active on the Browse tab.`}
+            </p>
+          )}
 
+          {/* Form filter — All / Long-form / Short-form / Live */}
+          <div className="flex flex-wrap items-center gap-1.5">
+            {categories.map((option) => (
+              <Button
+                key={option.value}
+                type="button"
+                size="sm"
+                variant={category === option.value ? "default" : "outline"}
+                className="h-7 text-xs"
+                aria-pressed={category === option.value}
+                onClick={() => setCategory(option.value)}
+              >
+                {option.label}
+              </Button>
+            ))}
+          </div>
+
+          {/* Add a custom video platform, scoped to this country. */}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs text-muted-foreground">
+              Add your own video platform for {countryName}
+            </p>
+            <Button size="sm" variant="outline" onClick={() => setCustomOpen((v) => !v)}>
+              <Plus className="size-3.5" />
+              Add platform
+            </Button>
+          </div>
+
+          <CustomAddForm
+            open={customOpen}
+            onOpenChange={setCustomOpen}
+            name={customName}
+            setName={setCustomName}
+            url={customUrl}
+            setUrl={setCustomUrl}
+            desc={customDesc}
+            setDesc={setCustomDesc}
+            country={customCountry}
+            setCountry={setCustomCountry}
+            defaultCountry={countryName}
+            onAdd={handleAddCustom}
+            countries={countries}
+          />
+
+          {visible.length === 0 ? (
+            <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-border p-10 text-center">
+              <Globe className="size-6 text-muted-foreground" />
+              <p className="text-sm font-medium text-foreground">No platforms for {scopeName}</p>
+              <p className="text-xs text-muted-foreground">
+                Try a different country or a different form filter.
+              </p>
+            </div>
+          ) : (
+            <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              {visible.map((platform) => (
+                <PlatformCard
+                  key={platform.id}
+                  platform={platform}
+                  provider={providerMap.get(platform.id)}
+                  apiConfig={apiConfig}
+                  disabled={disabledProviders.includes(platform.id)}
+                  canManage={canManage}
+                  onSelect={onSelect}
+                  onOpenApiKeys={onOpenApiKeys}
+                  onToggleProvider={onToggleProvider}
+                  profileId={profileId}
+                  onChange={onChange}
+                  onDelete={
+                    customIds.has(platform.id)
+                      ? () => handleDeleteCustom(platform.id)
+                      : undefined
+                  }
+                />
+              ))}
+            </ul>
+          )}
+        </>
+      )}
     </div>
   );
 }
@@ -720,6 +837,7 @@ function PlatformCard({
   onToggleProvider,
   profileId,
   onChange,
+  onDelete,
 }: {
   platform: Platform;
   provider: ProviderMeta | undefined;
@@ -732,6 +850,7 @@ function PlatformCard({
   onToggleProvider: (providerId: string, disabled: boolean) => void;
   profileId: string;
   onChange?: () => void;
+  onDelete?: (id: string) => void;
 }) {
   const isApi = platform.access === "api";
   const providerKeys = provider?.requiredEnv ?? [];
@@ -804,30 +923,42 @@ function PlatformCard({
           >
             {disabled ? "Access off" : "Access on"}
           </span>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={!disabled}
-            aria-label={`${disabled ? "Enable" : "Disable"} access to ${platform.name}`}
-            onClick={() => onToggleProvider(platform.id, !disabled)}
-            disabled={!canManage}
-            className={cn(
-              "relative inline-flex h-6 w-11 select-none items-center rounded-full border p-0.5 transition-colors",
-              disabled
-                ? "border-muted-foreground/40 bg-muted"
-                : "border-emerald-500/50 bg-emerald-500/30",
-              canManage ? "cursor-pointer" : "cursor-not-allowed opacity-50",
-              "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0",
+          <div className="flex items-center gap-1.5">
+            {onDelete && (
+              <button
+                type="button"
+                onClick={() => onDelete(platform.id)}
+                aria-label={`Delete ${platform.name}`}
+                className="rounded-md p-1 text-muted-foreground transition-colors hover:bg-accent hover:text-destructive"
+              >
+                <Trash2 className="size-4" />
+              </button>
             )}
-          >
-            <span
-              aria-hidden="true"
+            <button
+              type="button"
+              role="switch"
+              aria-checked={!disabled}
+              aria-label={`${disabled ? "Enable" : "Disable"} access to ${platform.name}`}
+              onClick={() => onToggleProvider(platform.id, !disabled)}
+              disabled={!canManage}
               className={cn(
-                "absolute top-0.5 size-5 rounded-full bg-background shadow-sm transition-all duration-200",
-                disabled ? "left-0.5" : "left-[calc(100%-1.375rem)]",
+                "relative inline-flex h-6 w-11 select-none items-center rounded-full border p-0.5 transition-colors",
+                disabled
+                  ? "border-muted-foreground/40 bg-muted"
+                  : "border-emerald-500/50 bg-emerald-500/30",
+                canManage ? "cursor-pointer" : "cursor-not-allowed opacity-50",
+                "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0",
               )}
-            />
-          </button>
+            >
+              <span
+                aria-hidden="true"
+                className={cn(
+                  "absolute top-0.5 size-5 rounded-full bg-background shadow-sm transition-all duration-200",
+                  disabled ? "left-0.5" : "left-[calc(100%-1.375rem)]",
+                )}
+              />
+            </button>
+          </div>
         </div>
 
         {/* Platform identity — clicking it opens the in-app feed (API) or the
