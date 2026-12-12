@@ -125,6 +125,35 @@ export function PlatformsTab({
     setLocalCountry(country);
   }, [country]);
 
+  // Custom video platform add/edit state — lifted up from PlatformDirectory so
+  // the section lives in the region sidebar (alongside the continent/country
+  // list) while the platform grid still merges saved custom platforms.
+  const [customOpen, setCustomOpen] = useState(false);
+  const [customName, setCustomName] = useState("");
+  const [customUrl, setCustomUrl] = useState("");
+  const [customDesc, setCustomDesc] = useState("");
+  // Bump when custom platforms change so the merged list re-renders.
+  const [customTick, setCustomTick] = useState(0);
+
+  const handleAddCustom = () => {
+    if (!customName.trim() || !customUrl.trim()) return;
+    addCustomPlatform(activeProfile.id, {
+      name: customName,
+      url: customUrl,
+      description: customDesc.trim() || undefined,
+    });
+    setCustomName("");
+    setCustomUrl("");
+    setCustomDesc("");
+    setCustomOpen(false);
+    setCustomTick((t) => t + 1);
+  };
+
+  const handleDeleteCustom = (id: string) => {
+    deleteCustomPlatform(activeProfile.id, id);
+    setCustomTick((t) => t + 1);
+  };
+
   // Provider metadata (id + requiredEnv) fetched client-safe via the API, so
   // we never import the server-only PROVIDERS list into the client bundle.
   const providerStatus = useProviderStatus();
@@ -191,6 +220,18 @@ export function PlatformsTab({
         <RegionSelector
           selectedCountry={localCountry}
           onSelectCountry={setLocalCountry}
+          profileId={activeProfile.id}
+          customOpen={customOpen}
+          setCustomOpen={setCustomOpen}
+          customName={customName}
+          setCustomName={setCustomName}
+          customUrl={customUrl}
+          setCustomUrl={setCustomUrl}
+          customDesc={customDesc}
+          setCustomDesc={setCustomDesc}
+          customTick={customTick}
+          handleAddCustom={handleAddCustom}
+          handleDeleteCustom={handleDeleteCustom}
         />
 
         <div className="min-w-0 flex-1 overflow-auto p-4">
@@ -215,6 +256,7 @@ export function PlatformsTab({
             onSetForBrowse={() => setCountry(localCountry)}
             isBrowseCountry={isBrowseCountry}
             scopeName={scope.name}
+            customTick={customTick}
           />
         </div>
       </div>
@@ -235,9 +277,33 @@ export function PlatformsTab({
 function RegionSelector({
   selectedCountry,
   onSelectCountry,
+  profileId,
+  customOpen,
+  setCustomOpen,
+  customName,
+  setCustomName,
+  customUrl,
+  setCustomUrl,
+  customDesc,
+  setCustomDesc,
+  customTick,
+  handleAddCustom,
+  handleDeleteCustom,
 }: {
   selectedCountry: string;
   onSelectCountry: (code: string) => void;
+  profileId: string;
+  customOpen: boolean;
+  setCustomOpen: React.Dispatch<React.SetStateAction<boolean>>;
+  customName: string;
+  setCustomName: (v: string) => void;
+  customUrl: string;
+  setCustomUrl: (v: string) => void;
+  customDesc: string;
+  setCustomDesc: (v: string) => void;
+  customTick: number;
+  handleAddCustom: () => void;
+  handleDeleteCustom: (id: string) => void;
 }) {
   const [query, setQuery] = useState("");
   const [openContinents, setOpenContinents] = useState<Set<ContinentId>>(() => {
@@ -351,6 +417,124 @@ function RegionSelector({
               <p className="px-2 py-4 text-xs text-muted-foreground">No countries match {`"${query}"`}.</p>
             )}
           </nav>
+
+          {/* Custom video platforms — the user's own saved collection.
+              Lives in this sidebar so it sits right with the continent and
+              country list, not far below. */}
+          <div className="mt-3 border-t border-border pt-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-col gap-0.5">
+                <h3 className="text-sm font-semibold text-foreground">
+                  Custom video platforms
+                </h3>
+                <p className="text-xs text-muted-foreground">
+                  {listCustomPlatforms(profileId).length} saved · open on their own website
+                </p>
+              </div>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => setCustomOpen((v) => !v)}
+              >
+                <Plus className="size-3.5" />
+                Add custom video platform
+              </Button>
+            </div>
+
+            {customOpen && (
+              <div className="mt-2 flex flex-col gap-2 rounded-lg border border-border bg-card/40 p-3">
+                <div className="flex flex-col gap-2">
+                  <Label className="text-[10px] font-medium text-muted-foreground">
+                    Platform name
+                  </Label>
+                  <Input
+                    value={customName}
+                    onChange={(e) => setCustomName(e.target.value)}
+                    placeholder="e.g. MyVideoHub"
+                    className="h-8 text-xs"
+                  />
+                </div>
+                <div className="flex flex-col gap-2">
+                  <Label className="text-[10px] font-medium text-muted-foreground">
+                    URL
+                  </Label>
+                  <Input
+                    value={customUrl}
+                    onChange={(e) => setCustomUrl(e.target.value)}
+                    placeholder="https://example.com"
+                    className="h-8 text-xs"
+                  />
+                </div>
+                <div className="flex flex-col gap-2">
+                  <Label className="text-[10px] font-medium text-muted-foreground">
+                    Description (optional)
+                  </Label>
+                  <Input
+                    value={customDesc}
+                    onChange={(e) => setCustomDesc(e.target.value)}
+                    placeholder="What is this platform?"
+                    className="h-8 text-xs"
+                  />
+                </div>
+                <div className="flex justify-end gap-1.5">
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => setCustomOpen(false)}
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    size="sm"
+                    onClick={handleAddCustom}
+                    disabled={!customName.trim() || !customUrl.trim()}
+                  >
+                    Add
+                  </Button>
+                </div>
+              </div>
+            )}
+
+            {listCustomPlatforms(profileId).length > 0 && (
+              <ul className="mt-2 flex flex-col gap-2">
+                {listCustomPlatforms(profileId).map((c: CustomPlatform) => (
+                  <li
+                    key={c.id}
+                    className="flex items-center gap-2.5 rounded-xl border border-border bg-card p-3"
+                  >
+                    <span
+                      className="flex size-10 shrink-0 items-center justify-center rounded-lg text-xs font-bold"
+                      style={{ backgroundColor: `${c.color}26`, color: c.color }}
+                      aria-hidden="true"
+                    >
+                      {c.icon}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-medium text-foreground">
+                        {c.name}
+                      </span>
+                      <a
+                        href={c.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="block truncate text-xs text-muted-foreground hover:text-primary"
+                      >
+                        {c.url}
+                      </a>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteCustom(c.id)}
+                      className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-destructive"
+                      aria-label={`Delete ${c.name}`}
+                    >
+                      <Trash2 className="size-4" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
         </div>
       </ScrollArea>
     </aside>
@@ -374,6 +558,7 @@ function PlatformDirectory({
   onSetForBrowse,
   isBrowseCountry,
   scopeName,
+  customTick,
 }: {
   country: string;
   browseCountry: string;
@@ -389,34 +574,9 @@ function PlatformDirectory({
   onSetForBrowse: () => void;
   isBrowseCountry: boolean;
   scopeName: string;
+  customTick: number;
 }) {
   const [category, setCategory] = useState<PlatformCategory>("all");
-  // Custom-platform add form state.
-  const [customOpen, setCustomOpen] = useState(false);
-  const [customName, setCustomName] = useState("");
-  const [customUrl, setCustomUrl] = useState("");
-  const [customDesc, setCustomDesc] = useState("");
-  // Bump when custom platforms change so the list re-renders.
-  const [customTick, setCustomTick] = useState(0);
-
-  const handleAddCustom = () => {
-    if (!customName.trim() || !customUrl.trim()) return;
-    addCustomPlatform(profileId, {
-      name: customName,
-      url: customUrl,
-      description: customDesc.trim() || undefined,
-    });
-    setCustomName("");
-    setCustomUrl("");
-    setCustomDesc("");
-    setCustomOpen(false);
-    setCustomTick((t) => t + 1);
-  };
-
-  const handleDeleteCustom = (id: string) => {
-    deleteCustomPlatform(profileId, id);
-    setCustomTick((t) => t + 1);
-  };
 
   const scope = getCountry(country);
   const scopeEntries = platformsForScope(scope.code);
@@ -445,7 +605,7 @@ function PlatformDirectory({
       accessNote: "Opens in a new tab.",
     }));
     return [...builtIn, ...custom];
-  }, [scopeEntries, country, profileId]);
+  }, [scopeEntries, country, profileId, customTick]);
 
   const visible = scopePlatforms.filter((platform) => {
     if (category !== "all" && !platform.category.includes(category)) return false;
@@ -527,121 +687,6 @@ function PlatformDirectory({
         </ul>
       )}
 
-      {/* Custom video platforms — the user's own saved collection. */}
-      <div className="mt-2">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex flex-col gap-0.5">
-            <h3 className="text-sm font-semibold text-foreground">
-              Custom video platforms
-            </h3>
-            <p className="text-xs text-muted-foreground">
-              {listCustomPlatforms(profileId).length} saved · open on their own website
-            </p>
-          </div>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => setCustomOpen((v) => !v)}
-          >
-            <Plus className="size-3.5" />
-            Add custom video platform
-          </Button>
-        </div>
-
-        {customOpen && (
-          <div className="mt-2 flex flex-col gap-2 rounded-lg border border-border bg-card/40 p-3">
-            <div className="flex flex-col gap-2">
-              <Label className="text-[10px] font-medium text-muted-foreground">
-                Platform name
-              </Label>
-              <Input
-                value={customName}
-                onChange={(e) => setCustomName(e.target.value)}
-                placeholder="e.g. MyVideoHub"
-                className="h-8 text-xs"
-              />
-            </div>
-            <div className="flex flex-col gap-2">
-              <Label className="text-[10px] font-medium text-muted-foreground">
-                URL
-              </Label>
-              <Input
-                value={customUrl}
-                onChange={(e) => setCustomUrl(e.target.value)}
-                placeholder="https://example.com"
-                className="h-8 text-xs"
-              />
-            </div>
-            <div className="flex flex-col gap-2">
-              <Label className="text-[10px] font-medium text-muted-foreground">
-                Description (optional)
-              </Label>
-              <Input
-                value={customDesc}
-                onChange={(e) => setCustomDesc(e.target.value)}
-                placeholder="What is this platform?"
-                className="h-8 text-xs"
-              />
-            </div>
-            <div className="flex justify-end gap-1.5">
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={() => setCustomOpen(false)}
-              >
-                Cancel
-              </Button>
-              <Button
-                size="sm"
-                onClick={handleAddCustom}
-                disabled={!customName.trim() || !customUrl.trim()}
-              >
-                Add
-              </Button>
-            </div>
-          </div>
-        )}
-
-        {listCustomPlatforms(profileId).length > 0 && (
-          <ul className="mt-2 flex flex-col gap-2">
-            {listCustomPlatforms(profileId).map((c: CustomPlatform) => (
-              <li
-                key={c.id}
-                className="flex items-center gap-2.5 rounded-xl border border-border bg-card p-3"
-              >
-                <span
-                  className="flex size-10 shrink-0 items-center justify-center rounded-lg text-xs font-bold"
-                  style={{ backgroundColor: `${c.color}26`, color: c.color }}
-                  aria-hidden="true"
-                >
-                  {c.icon}
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-medium text-foreground">
-                    {c.name}
-                  </span>
-                  <a
-                    href={c.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="block truncate text-xs text-muted-foreground hover:text-primary"
-                  >
-                    {c.url}
-                  </a>
-                </span>
-                <button
-                  type="button"
-                  onClick={() => handleDeleteCustom(c.id)}
-                  className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-destructive"
-                  aria-label={`Delete ${c.name}`}
-                >
-                  <Trash2 className="size-4" />
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
     </div>
   );
 }
