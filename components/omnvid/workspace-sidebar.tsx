@@ -152,7 +152,7 @@ export function WorkspaceSidebar({
             type="button"
             onClick={onOpenChannelName}
             className={cn(
-              "flex items-center gap-2.5 rounded-lg border border-border bg-card/50 text-left transition-colors hover:bg-accent",
+              "flex items-center gap-2.5 rounded-lg border border-border bg-card/50 text-left transition-colors hover:bg-primary/15",
               isOpen ? "p-2.5" : "justify-center",
             )}
           >
@@ -192,8 +192,8 @@ export function WorkspaceSidebar({
                     "flex h-10 items-center gap-2.5 rounded-lg transition-colors",
                     isOpen ? "px-2.5 text-sm font-medium" : "justify-center w-full",
                     active
-                      ? "bg-accent text-foreground"
-                      : "text-muted-foreground hover:text-foreground hover:bg-accent",
+                      ? "bg-primary/15 text-foreground"
+                      : "text-muted-foreground hover:text-foreground hover:bg-primary/15",
                   )}
                 >
                   <Icon className="size-4 shrink-0" aria-hidden="true" />
@@ -221,7 +221,7 @@ export function WorkspaceSidebar({
                   className={cn(
                     "flex h-10 items-center gap-2.5 rounded-lg transition-colors",
                     isOpen ? "px-2.5 text-sm font-medium" : "justify-center w-full",
-                    "text-muted-foreground hover:text-foreground hover:bg-accent",
+                    "text-muted-foreground hover:text-foreground hover:bg-primary/15",
                   )}
                 >
                   <Icon className="size-4 shrink-0" aria-hidden="true" />
@@ -303,7 +303,7 @@ function AdultNavRail({
             type="button"
             onClick={onOpenChannelName}
             className={cn(
-              "flex items-center gap-2.5 rounded-lg border border-border bg-card/50 text-left transition-colors hover:bg-accent",
+              "flex items-center gap-2.5 rounded-lg border border-border bg-card/50 text-left transition-colors hover:bg-primary/15",
               isOpen ? "p-2.5" : "justify-center",
             )}
           >
@@ -343,8 +343,8 @@ function AdultNavRail({
                     "flex h-10 items-center gap-2.5 rounded-lg transition-colors",
                     isOpen ? "px-2.5 text-sm font-medium" : "justify-center w-full",
                     activeTabMatch
-                      ? "bg-accent text-foreground"
-                      : "text-muted-foreground hover:text-foreground hover:bg-accent",
+                      ? "bg-primary/15 text-foreground"
+                      : "text-muted-foreground hover:text-foreground hover:bg-primary/15",
                   )}
                 >
                   <Icon className="size-4 shrink-0" aria-hidden="true" />
@@ -490,7 +490,7 @@ function AdultNavRail({
                   className={cn(
                     "flex h-10 items-center gap-2.5 rounded-lg transition-colors",
                     isOpen ? "px-2.5 text-sm font-medium" : "justify-center w-full",
-                    "text-muted-foreground hover:text-foreground hover:bg-accent",
+                    "text-muted-foreground hover:text-foreground hover:bg-primary/15",
                   )}
                 >
                   <Icon className="size-4 shrink-0" aria-hidden="true" />

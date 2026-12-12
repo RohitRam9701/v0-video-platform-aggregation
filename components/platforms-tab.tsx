@@ -532,7 +532,7 @@ function PlatformDirectory({
         <div className="flex items-center justify-between gap-2">
           <div className="flex flex-col gap-0.5">
             <h3 className="text-sm font-semibold text-foreground">
-              Custom platforms
+              Custom video platforms
             </h3>
             <p className="text-xs text-muted-foreground">
               {listCustomPlatforms(profileId).length} saved · open on their own website
@@ -544,7 +544,7 @@ function PlatformDirectory({
             onClick={() => setCustomOpen((v) => !v)}
           >
             <Plus className="size-3.5" />
-            Add custom platform
+            Add custom video platform
           </Button>
         </div>
 
