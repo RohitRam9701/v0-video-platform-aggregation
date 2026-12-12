@@ -189,24 +189,14 @@ export function WorkspaceSidebar({
                   title={t(item.tKey)}
                   onClick={() => handleNav(item.value)}
                   className={cn(
-                    "flex items-center gap-2.5 rounded-lg transition-colors group",
-                    isOpen ? "px-2.5 py-1.5 text-sm font-medium" : "justify-center",
+                    "flex h-10 items-center gap-2.5 rounded-lg transition-colors",
+                    isOpen ? "px-2.5 text-sm font-medium" : "justify-center w-full",
                     active
-                      ? "text-foreground"
-                      : "text-muted-foreground hover:text-foreground",
-                    isOpen && (active ? "bg-accent" : "hover:bg-accent"),
+                      ? "bg-accent text-foreground"
+                      : "text-muted-foreground hover:text-foreground hover:bg-accent",
                   )}
                 >
-                  <span
-                    className={cn(
-                      "flex shrink-0 items-center justify-center",
-                      isOpen
-                        ? "size-4"
-                        : cn("rounded-lg p-1.5", active ? "bg-accent" : "group-hover:bg-accent"),
-                    )}
-                  >
-                    <Icon className="size-4" aria-hidden="true" />
-                  </span>
+                  <Icon className="size-4 shrink-0" aria-hidden="true" />
                   {isOpen && <span className="truncate">{t(item.tKey)}</span>}
                 </button>
               );
@@ -229,19 +219,12 @@ export function WorkspaceSidebar({
                   title={t(item.tKey)}
                   onClick={() => handleNav(item.value)}
                   className={cn(
-                    "flex items-center gap-2.5 rounded-lg transition-colors group",
-                    isOpen ? "px-2.5 py-1.5 text-sm font-medium" : "justify-center",
-                    cn("text-muted-foreground hover:text-foreground", isOpen && "hover:bg-accent"),
+                    "flex h-10 items-center gap-2.5 rounded-lg transition-colors",
+                    isOpen ? "px-2.5 text-sm font-medium" : "justify-center w-full",
+                    "text-muted-foreground hover:text-foreground hover:bg-accent",
                   )}
                 >
-                  <span
-                    className={cn(
-                      "flex shrink-0 items-center justify-center",
-                      isOpen ? "size-4" : "rounded-lg p-1.5 group-hover:bg-accent",
-                    )}
-                  >
-                    <Icon className="size-4" aria-hidden="true" />
-                  </span>
+                  <Icon className="size-4 shrink-0" aria-hidden="true" />
                   {isOpen && <span className="truncate">{t(item.tKey)}</span>}
                 </button>
               );
@@ -357,24 +340,14 @@ function AdultNavRail({
                   title={t(item.tKey)}
                   onClick={() => handleNav(item.value)}
                   className={cn(
-                    "flex items-center gap-2.5 rounded-lg transition-colors group",
-                    isOpen ? "px-2.5 py-1.5 text-sm font-medium" : "justify-center",
+                    "flex h-10 items-center gap-2.5 rounded-lg transition-colors",
+                    isOpen ? "px-2.5 text-sm font-medium" : "justify-center w-full",
                     activeTabMatch
-                      ? "text-foreground"
-                      : "text-muted-foreground hover:text-foreground",
-                    isOpen && (activeTabMatch ? "bg-accent" : "hover:bg-accent"),
+                      ? "bg-accent text-foreground"
+                      : "text-muted-foreground hover:text-foreground hover:bg-accent",
                   )}
                 >
-                  <span
-                    className={cn(
-                      "flex shrink-0 items-center justify-center",
-                      isOpen
-                        ? "size-4"
-                        : cn("rounded-lg p-1.5", activeTabMatch ? "bg-accent" : "group-hover:bg-accent"),
-                    )}
-                  >
-                    <Icon className="size-4" aria-hidden="true" />
-                  </span>
+                  <Icon className="size-4 shrink-0" aria-hidden="true" />
                   {isOpen && <span className="truncate">{t(item.tKey)}</span>}
                 </button>
               );
@@ -515,19 +488,12 @@ function AdultNavRail({
                   title={t(item.tKey)}
                   onClick={() => handleNav(item.value)}
                   className={cn(
-                    "flex items-center gap-2.5 rounded-lg transition-colors group",
-                    isOpen ? "px-2.5 py-1.5 text-sm font-medium" : "justify-center",
-                    cn("text-muted-foreground hover:text-foreground", isOpen && "hover:bg-accent"),
+                    "flex h-10 items-center gap-2.5 rounded-lg transition-colors",
+                    isOpen ? "px-2.5 text-sm font-medium" : "justify-center w-full",
+                    "text-muted-foreground hover:text-foreground hover:bg-accent",
                   )}
                 >
-                  <span
-                    className={cn(
-                      "flex shrink-0 items-center justify-center",
-                      isOpen ? "size-4" : "rounded-lg p-1.5 group-hover:bg-accent",
-                    )}
-                  >
-                    <Icon className="size-4" aria-hidden="true" />
-                  </span>
+                  <Icon className="size-4 shrink-0" aria-hidden="true" />
                   {isOpen && <span className="truncate">{t(item.tKey)}</span>}
                 </button>
               );
