@@ -22,7 +22,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { AvatarPicker, AvatarVisual } from "@/components/omnvid/avatar-picker";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -42,8 +42,6 @@ import {
   verifyProfilePin,
   type Profile,
 } from "@/lib/profile-store";
-
-const AVATARS = ["👤", "👑", "🐱", "🐶", "🦊", "🐼", "🦁", "🐸", "🐵", "🐰", "🦉", "🐧"];
 
 export function ProfileManagerDialog() {
   const { account, activeProfile, setActiveProfile, refresh } = useOmnvid();
@@ -191,9 +189,9 @@ export function ProfileManagerDialog() {
               key={profile.id}
               className="flex items-center gap-3 rounded-lg border border-border bg-card/40 p-3"
             >
-              <Avatar className="size-9">
-                <AvatarFallback className="text-base">{profile.avatar}</AvatarFallback>
-              </Avatar>
+              <div className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary/15">
+                <AvatarVisual value={profile.avatar} className="size-full" />
+              </div>
               <div className="flex flex-col min-w-0">
                 <span className="flex items-center gap-2 text-sm font-medium">
                   {profile.name}
@@ -290,23 +288,8 @@ export function ProfileManagerDialog() {
               />
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label>Avatar</Label>
-              <div className="flex flex-wrap gap-1.5">
-                {AVATARS.map((avatar) => (
-                  <button
-                    key={avatar}
-                    type="button"
-                    onClick={() => setNewAvatar(avatar)}
-                    className={`size-8 rounded-md border text-sm transition ${
-                      newAvatar === avatar
-                        ? "border-primary bg-primary/10"
-                        : "border-border hover:bg-accent"
-                    }`}
-                  >
-                    {avatar}
-                  </button>
-                ))}
-              </div>
+              <Label>Display picture</Label>
+              <AvatarPicker value={newAvatar} onChange={setNewAvatar} compact />
             </div>
             <label className="flex items-center gap-2 text-sm">
               <input
@@ -352,23 +335,8 @@ export function ProfileManagerDialog() {
                 <Input id="edit-name" value={editName} onChange={(e) => setEditName(e.target.value)} />
               </div>
               <div className="flex flex-col gap-1.5">
-                <Label>Avatar</Label>
-                <div className="flex flex-wrap gap-1.5">
-                  {AVATARS.map((avatar) => (
-                    <button
-                      key={avatar}
-                      type="button"
-                      onClick={() => setEditAvatar(avatar)}
-                      className={`size-8 rounded-md border text-sm transition ${
-                        editAvatar === avatar
-                          ? "border-primary bg-primary/10"
-                          : "border-border hover:bg-accent"
-                      }`}
-                    >
-                      {avatar}
-                    </button>
-                  ))}
-                </div>
+                <Label>Display picture</Label>
+                <AvatarPicker value={editAvatar} onChange={setEditAvatar} compact />
               </div>
               <Button onClick={handleSaveEdit}>Save changes</Button>
             </div>
