@@ -1439,6 +1439,13 @@ await testAsync("Atlas has a name and a populated search-engine registry", async
   assert.ok(ids.includes("bing"));
   assert.ok(ids.includes("baidu"), "regional Asian engine");
   assert.ok(ids.includes("yandex"), "regional European engine");
+  assert.ok(ids.includes("sogou"), "China search engine");
+  assert.ok(ids.includes("so360"), "China search engine");
+  assert.ok(ids.includes("qmamu"), "India search engine");
+  assert.ok(ids.includes("searxng-garuda"), "metasearch provider");
+  assert.ok(ids.includes("google-video"), "video-specific search engine");
+  assert.ok(ids.includes("social-searcher"), "social search provider");
+  assert.ok(SEARCH_ENGINES.some((engine) => engine.kind === "video"));
 });
 
 await testAsync("search engines are personalised per country", async () => {
