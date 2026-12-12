@@ -11,3 +11,7 @@ node_modules/
 package-lock.json
 # TypeScript build cache
 tsconfig.tsbuildinfo
+
+# Electron desktop build output
+release/
+desktop-dist/
