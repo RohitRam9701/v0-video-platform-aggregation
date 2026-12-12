@@ -633,7 +633,13 @@ export function listCustomPlatforms(profileId: string): CustomPlatform[] {
  */
 export function addCustomPlatform(
   profileId: string,
-  input: { name: string; url: string; category?: ("long-form" | "short-form" | "live")[]; description?: string },
+  input: {
+    name: string;
+    url: string;
+    category?: ("long-form" | "short-form" | "live")[];
+    description?: string;
+    country?: string;
+  },
 ): CustomPlatform {
   const account = load();
   const profile = account.profiles.find((p) => p.id === profileId);
@@ -648,7 +654,7 @@ export function addCustomPlatform(
     url,
     icon: name.slice(0, 2).toUpperCase(),
     color: `hsl(${hashHue(name)}, 60%, 45%)`,
-    country: "Custom",
+    country: input.country ?? "Custom",
     category: input.category ?? ["long-form"],
     description: input.description ?? "Custom video platform. Opens on its own website.",
   };
