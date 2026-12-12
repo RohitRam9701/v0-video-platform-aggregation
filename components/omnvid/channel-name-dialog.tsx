@@ -10,6 +10,7 @@
 import { useEffect, useState } from "react";
 import { Check, CircleDot, Pencil, Plus, Radio, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { AvatarPicker, AvatarVisual } from "@/components/omnvid/avatar-picker";
 import {
   Dialog,
   DialogContent,
@@ -44,9 +45,11 @@ export function ChannelNameDialog({
   const mode = getActiveMode(activeProfile.id);
   const [channels, setChannels] = useState<Channel[]>([]);
   const [newName, setNewName] = useState("");
+  const [newAvatar, setNewAvatar] = useState("");
   const [error, setError] = useState("");
   const [editing, setEditing] = useState<Channel | null>(null);
   const [editName, setEditName] = useState("");
+  const [editAvatar, setEditAvatar] = useState("");
 
   const sync = () => {
     setChannels(listChannels(activeProfile.id, mode));
@@ -58,7 +61,10 @@ export function ChannelNameDialog({
   }, [open, activeProfile.id, mode, refresh]);
 
   useEffect(() => {
-    if (editing) setEditName(editing.name);
+    if (editing) {
+      setEditName(editing.name);
+      setEditAvatar(editing.avatar ?? "");
+    }
   }, [editing]);
 
   const activeId =
@@ -70,8 +76,9 @@ export function ChannelNameDialog({
     const name = newName.trim();
     if (!name) return;
     try {
-      createChannel(activeProfile.id, name, mode);
+      createChannel(activeProfile.id, name, mode, newAvatar || undefined);
       setNewName("");
+      setNewAvatar("");
       sync();
       refresh();
     } catch (err) {
@@ -89,7 +96,13 @@ export function ChannelNameDialog({
     if (!editing) return;
     setError("");
     try {
-      updateChannel(activeProfile.id, editing.id, editName, mode);
+      updateChannel(
+        activeProfile.id,
+        editing.id,
+        editName,
+        mode,
+        editAvatar,
+      );
       setEditing(null);
       sync();
       refresh();
@@ -145,13 +158,15 @@ export function ChannelNameDialog({
                     }`}
                   >
                     <span
-                      className={`flex size-7 items-center justify-center rounded-md ${
+                      className={`flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-md ${
                         isActive
                           ? "bg-primary/15 text-primary"
                           : "bg-muted text-muted-foreground"
                       }`}
                     >
-                      {isActive ? (
+                      {channel.avatar ? (
+                        <AvatarVisual value={channel.avatar} className="size-full" />
+                      ) : isActive ? (
                         <CircleDot className="size-3.5" />
                       ) : (
                         <Radio className="size-3.5" />
@@ -186,7 +201,7 @@ export function ChannelNameDialog({
                       size="icon"
                       className="size-7"
                       onClick={() => setEditing(channel)}
-                      aria-label="Rename channel"
+                      aria-label="Edit channel"
                     >
                       <Pencil className="size-3.5" />
                     </Button>
@@ -216,7 +231,7 @@ export function ChannelNameDialog({
 
         <div className="rounded-lg border border-dashed border-border p-3">
           <h3 className="mb-2 text-sm font-semibold">Add a new channel</h3>
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-3">
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="channel-name">Channel name</Label>
               <Input
@@ -226,6 +241,10 @@ export function ChannelNameDialog({
                 placeholder="e.g. Tech Reviews"
                 onKeyDown={(e) => e.key === "Enter" && handleCreate()}
               />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label>Display picture</Label>
+              <AvatarPicker value={newAvatar} onChange={setNewAvatar} compact />
             </div>
             <Button onClick={handleCreate} disabled={!newName.trim()}>
               <Plus className="size-4" />
@@ -243,11 +262,14 @@ export function ChannelNameDialog({
           </Button>
         </DialogFooter>
 
-        {/* Rename channel dialog */}
+        {/* Edit channel dialog — rename + display picture */}
         <Dialog open={Boolean(editing)} onOpenChange={(v) => !v && setEditing(null)}>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Rename channel</DialogTitle>
+              <DialogTitle>Edit channel</DialogTitle>
+              <DialogDescription>
+                Update the channel name and its display picture.
+              </DialogDescription>
             </DialogHeader>
             <div className="flex flex-col gap-3">
               <div className="flex flex-col gap-1.5">
@@ -258,6 +280,10 @@ export function ChannelNameDialog({
                   onChange={(e) => setEditName(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && handleSaveEdit()}
                 />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label>Display picture</Label>
+                <AvatarPicker value={editAvatar} onChange={setEditAvatar} compact />
               </div>
               <Button onClick={handleSaveEdit} disabled={!editName.trim()}>
                 Save changes

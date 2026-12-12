@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { ChevronDown, Plus, Users } from "lucide-react";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { AvatarVisual } from "@/components/omnvid/avatar-picker";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -29,9 +29,9 @@ export function ProfileSwitcher() {
           aria-label="Switch profile"
         >
           <Users className="size-3.5 text-muted-foreground" />
-          <Avatar className="size-5">
-            <AvatarFallback className="text-xs">{activeProfile.avatar}</AvatarFallback>
-          </Avatar>
+          <span className="flex size-5 items-center justify-center overflow-hidden rounded-full bg-primary/15">
+            <AvatarVisual value={activeProfile.avatar} className="size-full" />
+          </span>
           <span className="max-w-[8rem] truncate text-sm">{activeProfile.name}</span>
           <ChevronDown className="size-3.5 text-muted-foreground" />
         </Button>
@@ -50,9 +50,9 @@ export function ProfileSwitcher() {
             }}
             className="gap-2.5"
           >
-            <Avatar className="size-7">
-              <AvatarFallback className="text-sm">{profile.avatar}</AvatarFallback>
-            </Avatar>
+            <span className="flex size-7 items-center justify-center overflow-hidden rounded-full bg-primary/15">
+              <AvatarVisual value={profile.avatar} className="size-full" />
+            </span>
             <div className="flex flex-col">
               <span className="flex items-center gap-1.5 text-sm">
                 {profile.name}

@@ -75,6 +75,8 @@ export interface CustomPlatform {
 export interface Channel {
   id: string;
   name: string;
+  /** Display picture: an emoji, or an image data URL (uploaded picture). */
+  avatar?: string;
 }
 
 /** The content mode a channel set belongs to. Normal and adult channels are
@@ -86,7 +88,7 @@ export type ChannelMode = "normal" | "adult";
 export interface Profile {
   id: string;
   name: string;
-  avatar: string; // emoji
+  avatar: string; // display picture: emoji or an uploaded image data URL
   isChild: boolean;
   /** PIN hash (sha-256 hex) or null. */
   pinHash: string | null;
@@ -428,12 +430,17 @@ export function createChannel(
   profileId: string,
   name: string,
   mode: ChannelMode = "normal",
+  avatar?: string,
 ): Channel {
   const account = load();
   const profile = account.profiles.find((p) => p.id === profileId);
   if (!profile) throw new Error("Profile not found.");
   const set = channelSet(profile, mode);
-  const channel: Channel = { id: uid("chan"), name: name.trim() || "New Channel" };
+  const channel: Channel = {
+    id: uid("chan"),
+    name: name.trim() || "New Channel",
+    avatar,
+  };
   set.channels.push(channel);
   if (mode === "adult") {
     profile.adultActiveChannelId = channel.id;
@@ -444,12 +451,14 @@ export function createChannel(
   return channel;
 }
 
-/** Rename an existing channel in the given mode. */
+/** Rename an existing channel in the given mode. Pass `avatar` to set or
+ *  clear (empty string) the channel's display picture. */
 export function updateChannel(
   profileId: string,
   channelId: string,
   name: string,
   mode: ChannelMode = "normal",
+  avatar?: string,
 ): void {
   const account = load();
   const profile = account.profiles.find((p) => p.id === profileId);
@@ -457,6 +466,9 @@ export function updateChannel(
   const channel = channelSet(profile, mode).channels.find((c) => c.id === channelId);
   if (!channel) throw new Error("Channel not found.");
   channel.name = name.trim() || channel.name;
+  if (avatar !== undefined) {
+    channel.avatar = avatar || undefined;
+  }
   save(account);
 }
 

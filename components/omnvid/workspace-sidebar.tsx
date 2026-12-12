@@ -48,6 +48,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
+import { AvatarVisual } from "@/components/omnvid/avatar-picker";
 import { getActiveChannel } from "@/lib/profile-store";
 import { getActiveMode } from "@/lib/adult-mode";
 import { useTranslation } from "@/lib/i18n";
@@ -156,8 +157,11 @@ export function WorkspaceSidebar({
               isOpen ? "p-2.5" : "justify-center",
             )}
           >
-            <span className={cn("flex shrink-0 items-center justify-center rounded-full bg-primary/15 text-lg", isOpen ? "size-9" : "size-8")}>
-              {activeProfile.avatar}
+            <span className={cn("flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary/15 text-lg", isOpen ? "size-9" : "size-8")}>
+              <AvatarVisual
+                value={getActiveChannel(activeProfile.id, "normal")?.avatar ?? activeProfile.avatar}
+                className="size-full"
+              />
             </span>
             {isOpen && (
               <>
@@ -307,8 +311,11 @@ function AdultNavRail({
               isOpen ? "p-2.5" : "justify-center",
             )}
           >
-            <span className={cn("flex shrink-0 items-center justify-center rounded-full bg-primary/15 text-lg", isOpen ? "size-9" : "size-8")}>
-              {activeProfile.avatar}
+            <span className={cn("flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary/15 text-lg", isOpen ? "size-9" : "size-8")}>
+              <AvatarVisual
+                value={getActiveChannel(activeProfile.id, "adult")?.avatar ?? activeProfile.avatar}
+                className="size-full"
+              />
             </span>
             {isOpen && (
               <>
