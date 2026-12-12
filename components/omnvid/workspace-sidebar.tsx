@@ -153,10 +153,10 @@ export function WorkspaceSidebar({
             onClick={onOpenChannelName}
             className={cn(
               "flex items-center gap-2.5 rounded-lg border border-border bg-card/50 text-left transition-colors hover:bg-accent",
-              isOpen ? "p-2.5" : "justify-center p-2.5",
+              isOpen ? "p-2.5" : "justify-center",
             )}
           >
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/15 text-lg">
+            <span className={cn("flex shrink-0 items-center justify-center rounded-full bg-primary/15 text-lg", isOpen ? "size-9" : "size-8")}>
               {activeProfile.avatar}
             </span>
             {isOpen && (
@@ -192,14 +192,17 @@ export function WorkspaceSidebar({
                     "flex items-center gap-2.5 rounded-lg transition-colors group",
                     isOpen ? "px-2.5 py-1.5 text-sm font-medium" : "justify-center",
                     active
-                      ? "bg-primary/10 text-primary"
-                      : cn("text-muted-foreground hover:text-foreground", isOpen && "hover:bg-accent"),
+                      ? "text-foreground"
+                      : "text-muted-foreground hover:text-foreground",
+                    isOpen && (active ? "bg-accent" : "hover:bg-accent"),
                   )}
                 >
                   <span
                     className={cn(
                       "flex shrink-0 items-center justify-center",
-                      isOpen ? "size-4" : "rounded-lg p-1.5 group-hover:bg-accent",
+                      isOpen
+                        ? "size-4"
+                        : cn("rounded-lg p-1.5", active ? "bg-accent" : "group-hover:bg-accent"),
                     )}
                   >
                     <Icon className="size-4" aria-hidden="true" />
@@ -318,10 +321,10 @@ function AdultNavRail({
             onClick={onOpenChannelName}
             className={cn(
               "flex items-center gap-2.5 rounded-lg border border-border bg-card/50 text-left transition-colors hover:bg-accent",
-              isOpen ? "p-2.5" : "justify-center p-2.5",
+              isOpen ? "p-2.5" : "justify-center",
             )}
           >
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/15 text-lg">
+            <span className={cn("flex shrink-0 items-center justify-center rounded-full bg-primary/15 text-lg", isOpen ? "size-9" : "size-8")}>
               {activeProfile.avatar}
             </span>
             {isOpen && (
@@ -357,14 +360,17 @@ function AdultNavRail({
                     "flex items-center gap-2.5 rounded-lg transition-colors group",
                     isOpen ? "px-2.5 py-1.5 text-sm font-medium" : "justify-center",
                     activeTabMatch
-                      ? "bg-primary/10 text-primary"
-                      : cn("text-muted-foreground hover:text-foreground", isOpen && "hover:bg-accent"),
+                      ? "text-foreground"
+                      : "text-muted-foreground hover:text-foreground",
+                    isOpen && (activeTabMatch ? "bg-accent" : "hover:bg-accent"),
                   )}
                 >
                   <span
                     className={cn(
                       "flex shrink-0 items-center justify-center",
-                      isOpen ? "size-4" : "rounded-lg p-1.5 group-hover:bg-accent",
+                      isOpen
+                        ? "size-4"
+                        : cn("rounded-lg p-1.5", activeTabMatch ? "bg-accent" : "group-hover:bg-accent"),
                     )}
                   >
                     <Icon className="size-4" aria-hidden="true" />
