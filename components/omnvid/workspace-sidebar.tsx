@@ -199,7 +199,7 @@ export function WorkspaceSidebar({
                   <span
                     className={cn(
                       "flex shrink-0 items-center justify-center",
-                      isOpen ? "size-4" : "rounded-lg p-2 group-hover:bg-accent",
+                      isOpen ? "size-4" : "rounded-lg p-1.5 group-hover:bg-accent",
                     )}
                   >
                     <Icon className="size-4" aria-hidden="true" />
@@ -234,7 +234,7 @@ export function WorkspaceSidebar({
                   <span
                     className={cn(
                       "flex shrink-0 items-center justify-center",
-                      isOpen ? "size-4" : "rounded-lg p-2 group-hover:bg-accent",
+                      isOpen ? "size-4" : "rounded-lg p-1.5 group-hover:bg-accent",
                     )}
                   >
                     <Icon className="size-4" aria-hidden="true" />
@@ -364,7 +364,7 @@ function AdultNavRail({
                   <span
                     className={cn(
                       "flex shrink-0 items-center justify-center",
-                      isOpen ? "size-4" : "rounded-lg p-2 group-hover:bg-accent",
+                      isOpen ? "size-4" : "rounded-lg p-1.5 group-hover:bg-accent",
                     )}
                   >
                     <Icon className="size-4" aria-hidden="true" />
@@ -517,7 +517,7 @@ function AdultNavRail({
                   <span
                     className={cn(
                       "flex shrink-0 items-center justify-center",
-                      isOpen ? "size-4" : "rounded-lg p-2 group-hover:bg-accent",
+                      isOpen ? "size-4" : "rounded-lg p-1.5 group-hover:bg-accent",
                     )}
                   >
                     <Icon className="size-4" aria-hidden="true" />
