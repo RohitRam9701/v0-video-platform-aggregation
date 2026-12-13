@@ -198,11 +198,13 @@ export function CategoryBrowseView({
   // subcategory is selected — they are not fixed, they render in sequence.
   const [activeSubcategory, setActiveSubcategory] = useState<string | null>(null);
   const [activeTopic, setActiveTopic] = useState<string | null>(null);
+  const [activeSubTopic, setActiveSubTopic] = useState<string | null>(null);
   // Selecting a different category resets the deeper levels so the cascade
   // always reflects the current category's subcategories and topics.
   useEffect(() => {
     setActiveSubcategory(null);
     setActiveTopic(null);
+    setActiveSubTopic(null);
   }, [activeCategory]);
 
   // Open the Short-videos > My-clips view when the sidebar's "Clips" item is
@@ -501,11 +503,27 @@ export function CategoryBrowseView({
           <CategorySlider
             label="Related terms"
             level="related"
-            items={activeSub.topics.map((t) => ({ id: t, label: t }))}
+            items={activeSub.topics.map((t) => ({ id: t.name, label: t.name }))}
             activeId={activeTopic}
-            onSelect={setActiveTopic}
+            onSelect={(id) => {
+              setActiveTopic(id);
+              setActiveSubTopic(null);
+            }}
           />
         )}
+        {activeTopic && (() => {
+          const activeTopicObj = activeSub?.topics.find((t) => t.name === activeTopic);
+          if (!activeTopicObj || activeTopicObj.subRelatedTerms.length === 0) return null;
+          return (
+            <CategorySlider
+              label="Sub-related terms"
+              level="subRelated"
+              items={activeTopicObj.subRelatedTerms.map((s) => ({ id: s, label: s }))}
+              activeId={activeSubTopic}
+              onSelect={setActiveSubTopic}
+            />
+          );
+        })()}
 
         {/* Main content */}
         <div className="mx-auto w-full px-3 pt-2 pb-3 lg:px-4 lg:pb-4">
@@ -619,11 +637,12 @@ export function CategoryBrowseView({
             </div>
             {/* Section 3: Browsing context + refresh button on the far right */}
             <div className="ml-auto flex items-center gap-2 border-l border-border pl-2">
-              {(category || activeSubcategory || activeTopic) && (
+              {(category || activeSubcategory || activeTopic || activeSubTopic) && (
                 <span className="truncate text-[11px] text-muted-foreground">
                   Browsing: {category?.name ?? "All"}
                   {activeSub ? ` · ${activeSub.name}` : ""}
                   {activeTopic ? ` · ${activeTopic}` : ""}
+                  {activeSubTopic ? ` · ${activeSubTopic}` : ""}
                 </span>
               )}
               <Button

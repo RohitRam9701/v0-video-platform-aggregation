@@ -169,8 +169,10 @@ async function testAsync(name, fn) {
 }
 
 console.log("Category navigation");
-test("There are 30 built-in subject categories", () => {
-  assert.equal(CATEGORIES.length, 30);
+test("There are 26 built-in subject categories", () => {
+  // Animation's 5 dimensions are merged into ONE Animation category (was 30
+  // before the merge; 30 - 4 standalone animation categories = 26).
+  assert.equal(CATEGORIES.length, 26);
 });
 test("The new industry categories are present", () => {
   const ids = CATEGORIES.map((c) => c.id);
@@ -193,8 +195,8 @@ test("Careers, Jobs & Occupations has industries as subcategories with occupatio
   assert.ok(careers.subcategories.length >= 30, "careers has 30+ industry subcategories");
   const agri = careers.subcategories.find((s) => s.name === "Agriculture & Farming");
   assert.ok(agri, "Agriculture & Farming subcategory exists");
-  assert.ok(agri.topics.includes("Farmer"), "Farmer occupation is a topic");
-  assert.ok(agri.topics.includes("Agricultural Engineer"), "Agricultural Engineer is a topic");
+  assert.ok(agri.topics.some((t) => t.name === "Farmer"), "Farmer occupation is a topic");
+  assert.ok(agri.topics.some((t) => t.name === "Agricultural Engineer"), "Agricultural Engineer is a topic");
 });
 test("Specialised career fields include collar classification and filters", () => {
   assert.ok(CAREER_FIELDS.length >= 4, "at least 4 field groups");
@@ -230,49 +232,74 @@ test("categoryById resolves a built-in category", () => {
   assert.equal(categoryById("education-learning")?.name, "Education & Learning");
 });
 
-test("Animation classification has five independent categories", () => {
-  const ids = ["animation", "animation-technique", "animation-content", "animation-genre", "animation-format"];
-  for (const id of ids) {
-    const cat = categoryById(id);
-    assert.ok(cat, `${id} category exists`);
-    assert.ok(cat.subcategories.length > 0, `${id} has subcategories`);
-    for (const sub of cat.subcategories) {
-      assert.ok(Array.isArray(sub.topics) && sub.topics.length > 0, `${id}/${sub.name} has related terms`);
+test("Animation is ONE category with five subcategory dimensions", () => {
+  const cat = categoryById("animation");
+  assert.ok(cat, "animation category exists");
+  assert.equal(cat.subcategories.length, 5, "animation has exactly 5 subcategory dimensions");
+  const names = cat.subcategories.map((s) => s.name);
+  for (const dim of ["Animation by Origin", "Animation Technique", "Animation Content", "Animation Genre", "Animation Format"]) {
+    assert.ok(names.includes(dim), `${dim} subcategory exists`);
+  }
+  for (const sub of cat.subcategories) {
+    assert.ok(Array.isArray(sub.topics) && sub.topics.length > 0, `${sub.name} has related terms`);
+    for (const topic of sub.topics) {
+      assert.ok(Array.isArray(topic.subRelatedTerms), `${sub.name}/${topic.name} has subRelatedTerms`);
     }
+  }
+  // The 5 old separate category ids no longer exist.
+  for (const oldId of ["animation-technique", "animation-content", "animation-genre", "animation-format"]) {
+    assert.equal(categoryById(oldId), undefined, `${oldId} is merged into Animation`);
   }
 });
 
-test("Animation (origin) uses descriptive-name-(common-term) subcategories", () => {
+test("Animation by Origin includes Japanese Animation (Anime) and other regions", () => {
   const cat = categoryById("animation");
-  const names = cat.subcategories.map((s) => s.name);
+  const origin = cat.subcategories.find((s) => s.name === "Animation by Origin");
+  assert.ok(origin, "Animation by Origin subcategory exists");
+  const names = origin.topics.map((t) => t.name);
   assert.ok(names.includes("Japanese Animation (Anime)"));
   assert.ok(names.includes("Chinese Animation (Donghua)"));
   assert.ok(names.includes("Korean Animation (Aeni)"));
   assert.ok(names.includes("Western Animation (Cartoons)"));
 });
 
-test("Animation Technique subcategories include 2D, 3D CGI and Stop Motion", () => {
-  const cat = categoryById("animation-technique");
-  const names = cat.subcategories.map((s) => s.name);
-  assert.ok(names.includes("Traditional 2D"));
-  assert.ok(names.includes("3D CGI"));
-  assert.ok(names.includes("Stop Motion"));
-  assert.ok(names.includes("Rotoscoping"));
+test("Animation Technique topics include 2D, 3D CGI and Stop Motion", () => {
+  const cat = categoryById("animation");
+  const tech = cat.subcategories.find((s) => s.name === "Animation Technique");
+  assert.ok(tech, "Animation Technique subcategory exists");
+  const names = tech.topics.map((t) => t.name);
+  for (const t of ["Traditional 2D", "3D CGI", "Stop Motion", "Rotoscoping"]) {
+    assert.ok(names.includes(t), `${t} technique present`);
+  }
 });
 
-test("Animation Genre subcategories include action, fantasy, mecha and isekai", () => {
-  const cat = categoryById("animation-genre");
-  const names = cat.subcategories.map((s) => s.name);
+test("Animation Genre topics include action, fantasy, mecha and isekai", () => {
+  const cat = categoryById("animation");
+  const genre = cat.subcategories.find((s) => s.name === "Animation Genre");
+  assert.ok(genre, "Animation Genre subcategory exists");
+  const names = genre.topics.map((t) => t.name);
   for (const g of ["Action", "Fantasy", "Mecha", "Isekai", "Slice of Life"]) {
     assert.ok(names.includes(g), `${g} genre present`);
   }
 });
 
-test("Animation Format subcategories include OVA, ONA and Feature Film", () => {
-  const cat = categoryById("animation-format");
-  const names = cat.subcategories.map((s) => s.name);
+test("Animation Format topics include OVA, ONA and Feature Film", () => {
+  const cat = categoryById("animation");
+  const fmt = cat.subcategories.find((s) => s.name === "Animation Format");
+  assert.ok(fmt, "Animation Format subcategory exists");
+  const names = fmt.topics.map((t) => t.name);
   for (const f of ["Animated Feature Film", "OVA", "ONA", "Animated Music Video"]) {
     assert.ok(names.includes(f), `${f} format present`);
+  }
+});
+
+test("Every topic carries sub-related terms (4-level hierarchy)", () => {
+  for (const category of CATEGORIES) {
+    for (const sub of category.subcategories) {
+      for (const topic of sub.topics) {
+        assert.ok(Array.isArray(topic.subRelatedTerms), `${category.id}/${sub.name}/${topic.name} has subRelatedTerms array`);
+      }
+    }
   }
 });
 
@@ -405,7 +432,7 @@ test("Add custom category, subcategory and topic", () => {
   assert.ok(sub.id);
   addCustomTopic(owner, category.id, sub.id, "Joinery");
   const found = getCategories(owner).find((c) => c.id === category.id);
-  assert.ok(found?.subcategories[0].topics.includes("Joinery"));
+  assert.ok(found?.subcategories[0].topics.some((t) => t.name === "Joinery"));
 });
 test("Duplicate custom category name is rejected", () => {
   const owner = getAccount().ownerProfileId;
