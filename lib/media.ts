@@ -90,6 +90,30 @@ export function resolveEmbedSrc(item: MediaItem, hostname: string): string | und
   return item.embedUrl;
 }
 
+/**
+ * Builds the working Dailymotion embed URL for a video id.
+ *
+ * Dailymotion now requires a Player ID in every embed URL (enforced since
+ * Feb 2026); the legacy geo.dailymotion.com/player.html?video={id} URL returns
+ * HTTP 403 "Forbidden" without one. Any URL of the form
+ * geo.dailymotion.com/player/{PLAYER_ID}.html?video={id} works from any
+ * third-party site once it names a Player ID — including Dailymotion's own
+ * publicly-documented default. So we always build a working embed URL: using
+ * the caller's Player ID when set, otherwise the documented public default.
+ * This keeps Dailymotion on the normal embed-player path (like PeerTube), not
+ * an in-app browser.
+ */
+export const DEFAULT_DAILYMOTION_PLAYER_ID = "x8lr5";
+
+export function dailymotionEmbedUrl(
+  videoId: string,
+  playerId?: string | null,
+): string {
+  const id =
+    playerId && playerId.trim() ? playerId : DEFAULT_DAILYMOTION_PLAYER_ID;
+  return `https://geo.dailymotion.com/player/${id}.html?video=${videoId}`;
+}
+
 export function formatCount(value?: number): string {
   return value === undefined ? "" : compactNumber.format(value);
 }
