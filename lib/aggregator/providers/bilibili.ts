@@ -24,7 +24,11 @@ interface BilibiliVideo {
   pic?: string;
   duration?: number | string;
   owner?: { name?: string };
+  /** Popular feed: desc. Search results: description (with HTML <em> tags). */
   desc?: string;
+  description?: string;
+  /** Popular feed: owner.name. Search results: author (flat string). */
+  author?: string;
   stat?: { view?: number; like?: number; danmaku?: number };
   pubdate?: number;
   tag?: string;
@@ -62,20 +66,29 @@ export function normalizePic(pic?: string): string | undefined {
   return pic.replace(/^http:/, "https:").replace(/^\/\//, "https://");
 }
 
+/** Strips HTML tags (e.g. <em class="keyword">…</em>) from Bilibili titles. */
+function stripHtml(text: string): string {
+  return text.replace(/<[^>]*>/g, "");
+}
+
 function toMediaItem(video: BilibiliVideo): MediaItem {
   const durationSeconds =
     typeof video.duration === "number"
       ? video.duration
       : parseRuntime(typeof video.duration === "string" ? video.duration : undefined);
+  // Search results title contains <em> highlight tags; popular feed is plain.
+  const title = stripHtml(video.title);
+  // Search results use `author`; popular feed uses `owner.name`.
+  const creator = video.author ?? video.owner?.name ?? "Bilibili";
   return {
     id: `bilibili:${video.bvid}`,
     platformId: "bilibili",
-    title: video.title,
-    creator: video.owner?.name ?? "Bilibili",
+    title,
+    creator,
     url: `https://www.bilibili.com/video/${video.bvid}`,
     thumbnail: normalizePic(video.pic),
     embedUrl: `https://player.bilibili.com/player.html?bvid=${video.bvid}&high_quality=1`,
-    description: video.desc,
+    description: video.description ?? video.desc,
     durationSeconds,
     views: video.stat?.view,
     likes: video.stat?.like,
@@ -113,7 +126,16 @@ function getMixinKey(imgKey: string, subKey: string): string {
 
 /**
  * Computes the WBI signature for a set of query params.
- * Adds wts, sorts, encodes, concatenates, then MD5s with the mixin key.
+ * Adds wts, sorts, URL-encodes, joins with &, then MD5s encoded + mixinKey.
+ *
+ * Per the official WBI spec:
+ *   1. Add wts (Unix seconds).
+ *   2. Sort params by key ascending.
+ *   3. URL-encode each key and value (encodeURIComponent; values have
+ *      !'()* stripped before encoding).
+ *   4. Join as "k1=v1&k2=v2&..." (NOT empty-concatenated).
+ *   5. w_rid = MD5(encoded + mixinKey) — mixinKey is appended AFTER the
+ *      encoded query string, not before.
  */
 function wbiSign(params: QueryParams, mixinKey: string): Record<string, string> {
   const signed: Record<string, string> = {};
@@ -122,13 +144,17 @@ function wbiSign(params: QueryParams, mixinKey: string): Record<string, string> 
     signed[key] = Array.isArray(value) ? value.join(",") : String(value);
   }
   signed.wts = String(Math.floor(Date.now() / 1000));
-  // Sort by key, then build the concatenated string for hashing.
+  // Sort by key, then build the URL-encoded query string for hashing.
   const keys = Object.keys(signed).sort();
+  const chrFilter = /[!'()*]/g;
   const encoded = keys
-    .map((k) => `${k}=${signed[k]}`)
-    .join("")
-    .replace(/[!'()*]/g, "");
-  const wRid = createHash("md5").update(mixinKey + encoded).digest("hex");
+    .map((k) => {
+      const value = signed[k].replace(chrFilter, "");
+      return `${encodeURIComponent(k)}=${encodeURIComponent(value)}`;
+    })
+    .join("&");
+  // w_rid = MD5(encoded_query + mixinKey) — mixinKey appended AFTER.
+  const wRid = createHash("md5").update(encoded + mixinKey).digest("hex");
   signed.w_rid = wRid;
   return signed;
 }

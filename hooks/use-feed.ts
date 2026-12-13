@@ -69,13 +69,13 @@ export function useFeed({ filter, country, platform }: FeedOptions) {
   };
 }
 
-export function useSearchFeed(query: string, country: string) {
+export function useSearchFeed(query: string, country: string, platform?: string) {
   const { activeProfile } = useOmnvid();
   const profileId = activeProfile.id;
 
   const key =
     query.length >= 2
-      ? `/api/search:${query}:${country}:${apiFingerprint(profileId)}`
+      ? `/api/search:${query}:${country}:${platform ?? ""}:${apiFingerprint(profileId)}`
       : null;
 
   const { data, error, isLoading } = useSWR<FeedResponse, Error>(
@@ -85,6 +85,7 @@ export function useSearchFeed(query: string, country: string) {
       return fetchPost<FeedResponse>("/api/search", {
         q: query,
         country,
+        platform,
         keys: config.keys,
         disabledProviders: config.disabledProviders,
       });

@@ -1,10 +1,12 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ArrowLeft, ExternalLink, Monitor } from "lucide-react";
+import { ArrowLeft, ExternalLink, Monitor, Search, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { FeedGrid } from "@/components/feed-grid";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
+import { useSearchFeed } from "@/hooks/use-feed";
 import { nativeVideosToMediaItems } from "@/lib/native-videos";
 import { getActiveMode } from "@/lib/adult-mode";
 import {
@@ -107,6 +109,47 @@ export function PlatformBrowser({ platform, onSelectPlatform, onOpenWebview, cou
   }
 
   return (
+    <PlatformApiView
+      platform={platform}
+      onSelectPlatform={onSelectPlatform}
+      onOpenWebview={onOpenWebview}
+      country={country}
+    />
+  );
+}
+
+/** Renders an API platform's in-app feed with a platform-scoped search bar.
+ *  The search bar above the feed searches ONLY this platform — typing a query
+ *  switches from the trending feed to platform-specific search results. */
+function PlatformApiView({
+  platform,
+  onSelectPlatform,
+  onOpenWebview,
+  country,
+}: {
+  platform: Platform;
+  onSelectPlatform: (platform: Platform | null) => void;
+  onOpenWebview: (platform: Platform) => void;
+  country: string;
+}) {
+  const backButton = (
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon-sm"
+      onClick={() => onSelectPlatform(null)}
+      aria-label="Back to all platforms"
+    >
+      <ArrowLeft className="size-4" />
+    </Button>
+  );
+
+  const [query, setQuery] = useState("");
+  const trimmed = query.trim();
+  const hasQuery = trimmed.length >= 2;
+  const { data, error, isLoading } = useSearchFeed(trimmed, country, platform.id);
+
+  return (
     <div className="flex h-full flex-col">
       <div className="flex items-center gap-3 border-b border-border px-4 py-3">
         {backButton}
@@ -121,12 +164,103 @@ export function PlatformBrowser({ platform, onSelectPlatform, onOpenWebview, cou
           </a>
         </Button>
       </div>
+
+      {/* Platform-scoped search bar — searches ONLY this platform. */}
+      <div className="border-b border-border bg-card/40 px-4 py-2">
+        <div className="relative">
+          <Search className="absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+          <Input
+            aria-label={`Search ${platform.name}`}
+            placeholder={`Search ${platform.name}…`}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            className="h-8 pl-8 pr-8 text-xs"
+          />
+          {query && (
+            <button
+              type="button"
+              onClick={() => setQuery("")}
+              aria-label="Clear search"
+              className="absolute top-1/2 right-2 -translate-y-1/2 rounded p-0.5 text-muted-foreground hover:text-foreground"
+            >
+              <X className="size-3.5" />
+            </button>
+          )}
+        </div>
+      </div>
+
       <div className="min-h-0 flex-1 overflow-auto">
         <div className="p-4 lg:p-6">
-          <FeedGrid key={platform.id} countryCode={country} filter="trending" platformId={platform.id} />
+          {hasQuery ? (
+            <PlatformSearchResults
+              query={trimmed}
+              platformName={platform.name}
+              data={data}
+              error={error}
+              isLoading={isLoading}
+            />
+          ) : (
+            <FeedGrid key={platform.id} countryCode={country} filter="trending" platformId={platform.id} />
+          )}
         </div>
       </div>
     </div>
+  );
+}
+
+/** Inline search results for a single platform, rendered in the same grid. */
+function PlatformSearchResults({
+  query,
+  platformName,
+  data,
+  error,
+  isLoading,
+}: {
+  query: string;
+  platformName: string;
+  data: ReturnType<typeof useSearchFeed>["data"];
+  error: ReturnType<typeof useSearchFeed>["error"];
+  isLoading: boolean;
+}) {
+  if (error) {
+    return (
+      <div className="py-16 text-center">
+        <p className="text-sm text-destructive">Search failed: {error.message}</p>
+      </div>
+    );
+  }
+  if (isLoading && !data) {
+    return (
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+        {Array.from({ length: 12 }, (_, i) => (
+          <div key={i} className="overflow-hidden rounded-xl border border-border bg-card">
+            <div className="aspect-video w-full animate-pulse bg-muted" />
+            <div className="space-y-2 p-3">
+              <div className="h-4 w-full animate-pulse bg-muted" />
+              <div className="h-3 w-2/3 animate-pulse bg-muted" />
+            </div>
+          </div>
+        ))}
+      </div>
+    );
+  }
+  const items = data?.items ?? [];
+  if (items.length === 0) {
+    return (
+      <div className="py-16 text-center">
+        <p className="text-sm text-muted-foreground">
+          No results for "{query}" on {platformName}.
+        </p>
+      </div>
+    );
+  }
+  return (
+    <>
+      <p className="mb-3 text-xs text-muted-foreground">
+        {items.length} result{items.length > 1 ? "s" : ""} on {platformName} · click a result to play in place
+      </p>
+      <FeedGrid countryCode={data?.country ?? "WORLD"} filter="trending" items={items} platformId={undefined} />
+    </>
   );
 }
 
