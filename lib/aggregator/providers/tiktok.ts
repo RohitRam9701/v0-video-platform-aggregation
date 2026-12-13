@@ -50,6 +50,11 @@ interface TikTokDiscoverResponse {
 const PUBLIC_USER_AGENT =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36";
 
+/** Builds TikTok's official Embed Player iframe URL from a video id. */
+export function tiktokEmbedUrl(videoId: string): string {
+  return `https://www.tiktok.com/player/v1/${videoId}`;
+}
+
 function toMediaItem(item: TikTokItem): MediaItem | null {
   const id = item.id;
   if (!id) return null;
@@ -62,6 +67,8 @@ function toMediaItem(item: TikTokItem): MediaItem | null {
     title: item.item_title || item.desc || "TikTok video",
     creator: creator.startsWith("@") ? creator : `@${creator}`,
     url: `https://www.tiktok.com/@${creator.replace("@", "")}/video/${id}`,
+    // TikTok's official Embed Player iframe — plays the video in-app.
+    embedUrl: tiktokEmbedUrl(id),
     thumbnail,
     description: item.desc,
     durationSeconds,

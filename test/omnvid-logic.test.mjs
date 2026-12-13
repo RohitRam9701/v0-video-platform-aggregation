@@ -116,6 +116,9 @@ const { thumbUrl } = await import("@/lib/aggregator/providers/peertube");
 const { normalizePic } = await import("@/lib/aggregator/providers/bilibili");
 const { odyseeEmbedUrl } = await import("@/lib/aggregator/providers/odysee");
 const { dailymotionEmbedUrl, dailymotionProvider } = await import("@/lib/aggregator/providers/dailymotion");
+const { tiktokEmbedUrl, tiktokProvider } = await import("@/lib/aggregator/providers/tiktok");
+const { instagramEmbedUrl, instagramProvider } = await import("@/lib/aggregator/providers/instagram");
+const { niconicoProvider } = await import("@/lib/aggregator/providers/niconico");
 const {
   normalizeTags,
   parseSrt,
@@ -1054,6 +1057,41 @@ test("Embed-capable providers resolve a platform badge for in-app playback", () 
   // Odysee and Reddit now expose embedUrl, so their cards play in-app.
   assert.equal(odyseeEmbedUrl("n", "id").startsWith("https://odysee.com/$/embed/"), true);
   assert.equal(redditEmbedUrl("/r/x/comments/1/y/").startsWith("https://www.reddit.com/media/embed/"), true);
+});
+
+test("TikTok embed URL uses the official Embed Player iframe", () => {
+  // TikTok's official Embed Player plays a public video in-app from any
+  // third-party site: https://www.tiktok.com/player/v1/{videoId}
+  assert.equal(tiktokEmbedUrl("6718335390845095173"), "https://www.tiktok.com/player/v1/6718335390845095173");
+  assert.equal(tiktokEmbedUrl("123").startsWith("https://www.tiktok.com/player/v1/"), true);
+});
+
+test("Instagram reel embed URL uses the official embed iframe", () => {
+  // Instagram's official embed iframe for a reel plays in-app:
+  // https://www.instagram.com/reel/{id}/embed
+  assert.equal(instagramEmbedUrl("BsOGulcndj-"), "https://www.instagram.com/reel/BsOGulcndj-/embed");
+  assert.equal(instagramEmbedUrl("abc").startsWith("https://www.instagram.com/reel/abc/embed"), true);
+});
+
+test("TikTok and Instagram providers expose embed-capable feeds", () => {
+  // Both feed trending/shorts and produce embedUrl so cards play in-app.
+  assert.ok(tiktokProvider.feeds.includes("trending"));
+  assert.ok(tiktokProvider.feeds.includes("shorts"));
+  assert.ok(instagramProvider.feeds.includes("trending"));
+  assert.ok(instagramProvider.feeds.includes("shorts"));
+  assert.deepEqual(tiktokProvider.requiredEnv, []);
+  assert.deepEqual(instagramProvider.requiredEnv, []);
+});
+
+test("Niconico provider has a feed (not search-only)", () => {
+  // Niconico must appear in the global feed. The snapshot API supports a
+  // keyword-less search sorted by view count, so trending/latest/popular are
+  // backed by the popular endpoint.
+  assert.ok(niconicoProvider.fetchFeed, "niconico has a fetchFeed");
+  assert.ok(niconicoProvider.feeds.includes("trending"));
+  assert.ok(niconicoProvider.feeds.includes("popular"));
+  assert.ok(niconicoProvider.feeds.includes("latest"));
+  assert.deepEqual(niconicoProvider.requiredEnv, []);
 });
 
 test("Dailymotion embed URL always embeds (no 403 Forbidden)", () => {
