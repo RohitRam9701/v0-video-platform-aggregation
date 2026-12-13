@@ -36,6 +36,9 @@ export interface MediaItem {
   /** Whether the video is free or paid. Scraped/public platform videos are
    *  free by default; the user can mark their own uploads as paid. */
   pricing?: "free" | "paid";
+  /** Platform-specific note shown on the video card when the content can't be
+   *  embedded inline (e.g. a platform that blocks third-party embedding). */
+  note?: string;
 }
 
 export type SourceState = "ok" | "empty" | "no-key" | "unsupported" | "error";

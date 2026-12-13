@@ -749,7 +749,7 @@ function PlatformDirectory({
                 Platforms in {scopeName}
               </h2>
               <p className="text-xs text-muted-foreground">
-                {visible.length} platforms · {apiCount} with API feeds · {needsKeyCount} ask for an API key
+                {visible.length} platforms · {apiCount} with feeds · {needsKeyCount} ask for an API key
               </p>
             </div>
             <Button size="sm" onClick={onSetForBrowse} variant={isBrowseCountry ? "default" : "outline"}>
@@ -1025,7 +1025,7 @@ function PlatformCard({
           </span>
         </button>
 
-        {/* Action chips — API feed / In-app / API key / Open in new tab.
+        {/* Action chips — feed / In-app / API key / Open in new tab.
             "In-app" is a context tag and intentionally not clickable. */}
         <div className="mt-3 flex flex-wrap items-center gap-1.5">
           {isApi ? (
@@ -1034,7 +1034,7 @@ function PlatformCard({
               onClick={() => onSelect(platform)}
               className={chipClass("primary", true)}
             >
-              API feed
+              feed
             </button>
           ) : (
             <span className={chipClass("muted")}>Opens on site</span>
