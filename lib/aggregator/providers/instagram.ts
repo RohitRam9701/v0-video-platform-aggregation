@@ -41,6 +41,11 @@ interface InstagramExploreResponse {
 const PUBLIC_USER_AGENT =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36";
 
+/** Builds Instagram's official embed iframe URL for a reel. */
+export function instagramEmbedUrl(mediaId: string): string {
+  return `https://www.instagram.com/reel/${mediaId}/embed`;
+}
+
 function toMediaItem(media: InstagramMedia): MediaItem | null {
   const id = media.id ?? media.code;
   if (!id) return null;
@@ -60,6 +65,8 @@ function toMediaItem(media: InstagramMedia): MediaItem | null {
     title: media.caption?.text || `Reel by @${username}`,
     creator: `@${username}`,
     url: `https://www.instagram.com/reel/${id}`,
+    // Instagram's official embed iframe for a reel — plays in-app.
+    embedUrl: instagramEmbedUrl(id),
     thumbnail,
     description: media.caption?.text,
     durationSeconds,
