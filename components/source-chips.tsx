@@ -25,8 +25,21 @@ export function summarizeSources(sources: SourceStatus[]): string {
 
 export function describeSourceGaps(sources: SourceStatus[]): string | undefined {
   const missing = sources.filter((source) => source.state === "no-key");
-  if (missing.length === 0) return undefined;
-  return `Add API keys to load ${missing.map((source) => source.name).join(", ")}. See Sources for details.`;
+  const failing = sources.filter(
+    (source) => source.state === "error" && source.message,
+  );
+  if (missing.length === 0 && failing.length === 0) return undefined;
+  const parts: string[] = [];
+  if (missing.length > 0) {
+    parts.push(`Add API keys to load ${missing.map((source) => source.name).join(", ")}.`);
+  }
+  if (failing.length > 0) {
+    const details = failing.map(
+      (source) => `${source.name}: ${source.message}`,
+    );
+    parts.push(`Failing — ${details.join("; ")}.`);
+  }
+  return parts.join(" ");
 }
 
 export function SourceChips({ sources, activeId, onSelect }: SourceChipsProps) {
