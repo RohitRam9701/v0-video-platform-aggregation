@@ -48,12 +48,14 @@ export function LiveSection({ country }: LiveSectionProps) {
         <Button
           type="button"
           variant="ghost"
-          size="icon-sm"
+          size="sm"
+          className="gap-1"
           onClick={() => refresh()}
           disabled={isValidating}
           aria-label="Refresh live streams"
         >
           <RefreshCw className={cn("size-4", isValidating && "animate-spin")} />
+          Refresh
         </Button>
       </div>
 

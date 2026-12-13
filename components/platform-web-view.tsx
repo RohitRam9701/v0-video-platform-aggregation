@@ -162,11 +162,13 @@ export function UrlWebView({ url, title, color, icon, onBack }: UrlWebViewProps)
         <Button
           type="button"
           variant="ghost"
-          size="icon-sm"
+          size="sm"
+          className="gap-1"
           onClick={handleReload}
           aria-label="Reload page"
         >
           <RefreshCw className="size-4" />
+          Refresh
         </Button>
         <Button asChild variant="outline" size="sm" className="gap-1.5">
           <a href={url} target="_blank" rel="noopener noreferrer">

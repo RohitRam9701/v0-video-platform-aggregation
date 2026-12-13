@@ -699,8 +699,8 @@ export function CategoryBrowseView({
               <Button
                 type="button"
                 variant="ghost"
-                size="icon"
-                className="size-7 shrink-0 text-muted-foreground hover:text-foreground"
+                size="sm"
+                className="h-7 gap-1 shrink-0 text-muted-foreground hover:text-foreground"
                 onClick={handleRefresh}
                 disabled={isRefreshing}
                 aria-label="Refresh feed"
@@ -709,6 +709,7 @@ export function CategoryBrowseView({
                 <RefreshCw
                   className={`size-3.5 ${isRefreshing ? "animate-spin" : ""}`}
                 />
+                Refresh
               </Button>
             </div>
           </div>
