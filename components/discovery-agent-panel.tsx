@@ -257,7 +257,7 @@ function EngineInfo({
         <>
           <div className="mb-3 text-xs text-muted-foreground">
             {summary?.country} ({summary?.countryCode}) · {summary?.continent} ·{" "}
-            {engines.length} engines searched
+            {engines.length} search engines selected
           </div>
           <div className="flex flex-wrap gap-1.5">
             {engines.map((e) => (

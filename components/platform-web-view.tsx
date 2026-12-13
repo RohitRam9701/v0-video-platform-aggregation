@@ -59,6 +59,10 @@ export function UrlWebView({ url, title, color, icon, onBack }: UrlWebViewProps)
   useEffect(() => {
     if (!desktop.isDesktop) return;
     desktop.open(url, activeProfile.id);
+
+    return () => {
+      desktop.close();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [desktop.isDesktop, url, activeProfile.id]);
 

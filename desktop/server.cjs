@@ -1,80 +1,129 @@
-"use strict";
+﻿"use strict";
 
-/**
- * Starts the bundled Next.js production server on a free local port and waits
- * until it responds. This lets the packaged desktop app run the full Next.js
- * application (including API routes) locally, with no external server.
- *
- * Falls back to null when no build is present — the main process then loads a
- * configured URL (or http://localhost:3000 for dev, where `next dev` runs
- * separately).
- */
-
-const { spawn } = require("child_process");
+const { app, utilityProcess } = require("electron");
 const net = require("net");
 const path = require("path");
 const fs = require("fs");
 
+let serverProcess = null;
+
 async function startAppServer() {
-  const appRoot = path.join(__dirname, "..");
+  const appRoot = path.resolve(__dirname, "..");
   const buildDir = path.join(appRoot, ".next");
+  const workerPath = path.join(appRoot, "desktop", "server-worker.cjs");
 
   if (!fs.existsSync(path.join(buildDir, "BUILD_ID"))) {
-    return null;
+    throw new Error("Next.js production build not found: " + buildDir);
   }
 
-  // Resolve the Next.js CLI entry.
-  let nextBin;
-  try {
-    nextBin = require.resolve("next/dist/bin/next");
-  } catch (_) {
-    return null;
+  if (!fs.existsSync(workerPath)) {
+    throw new Error("Next.js server worker not found: " + workerPath);
   }
 
   const port = await getFreePort();
-  const child = spawn(process.execPath, [nextBin, "start", "-p", String(port)], {
-    cwd: appRoot,
-    env: { ...process.env, PORT: String(port), HOSTNAME: "127.0.0.1" },
-    stdio: "ignore",
-  });
-  child.on("exit", (code) => {
-    if (code !== null && code !== 0) {
-      console.error("[omnvid] bundled Next.js server exited with code", code);
-    }
-  });
-
   const url = `http://127.0.0.1:${port}`;
-  await waitForServer(url);
-  return url;
+
+  return new Promise((resolve, reject) => {
+    let settled = false;
+
+    const child = utilityProcess.fork(
+      workerPath,
+      [appRoot, String(port)],
+      {
+        cwd: appRoot,
+        env: {
+          ...process.env,
+          NODE_ENV: "production",
+          HOSTNAME: "127.0.0.1",
+          PORT: String(port),
+        },
+        stdio: "inherit",
+        serviceName: "OmniVid Next.js Server",
+      }
+    );
+
+    serverProcess = child;
+
+    const timeout = setTimeout(() => {
+      fail(new Error("Next.js server startup timed out after 60 seconds."));
+    }, 60000);
+
+    function cleanup() {
+      clearTimeout(timeout);
+      child.removeListener("message", onMessage);
+      child.removeListener("exit", onExit);
+    }
+
+    function fail(error) {
+      if (settled) return;
+      settled = true;
+      cleanup();
+
+      if (child.pid !== undefined) {
+        child.kill();
+      }
+
+      reject(error);
+    }
+
+    function onMessage(message) {
+      if (!message || typeof message !== "object") return;
+
+      if (message.type === "ready") {
+        if (settled) return;
+        settled = true;
+        cleanup();
+
+        console.log("[omnvid] Next.js server ready:", message.url);
+        resolve(message.url);
+      }
+
+      if (message.type === "error") {
+        fail(new Error(message.message || "Next.js worker failed."));
+      }
+    }
+
+    function onExit(code) {
+      if (!settled) {
+        fail(new Error(
+          `Next.js server worker exited before becoming ready. Exit code: ${code}`
+        ));
+      } else {
+        console.error("[omnvid] Next.js server worker exited:", code);
+        serverProcess = null;
+      }
+    }
+
+    child.on("message", onMessage);
+    child.on("exit", onExit);
+  });
 }
 
 function getFreePort() {
   return new Promise((resolve, reject) => {
-    const srv = net.createServer();
-    srv.unref();
-    srv.on("error", reject);
-    srv.listen(0, "127.0.0.1", () => {
-      const port = srv.address().port;
-      srv.close(() => resolve(port));
+    const server = net.createServer();
+
+    server.on("error", reject);
+
+    server.listen(0, "127.0.0.1", () => {
+      const port = server.address().port;
+      server.close((error) => {
+        if (error) reject(error);
+        else resolve(port);
+      });
     });
   });
 }
 
-function waitForServer(url) {
-  const start = Date.now();
-  const tick = async () => {
-    try {
-      const res = await fetch(url + "/api/status");
-      if (res.ok) return;
-    } catch (_) {
-      // not up yet
-    }
-    if (Date.now() - start > 30000) return; // give up; caller falls back
-    setTimeout(tick, 300);
-  };
-  return new Promise((resolve) => {
-    tick().then(resolve);
-  });
+function stopAppServer() {
+  if (serverProcess && serverProcess.pid !== undefined) {
+    serverProcess.kill();
+    serverProcess = null;
+  }
 }
 
-module.exports = { startAppServer };
+module.exports = {
+  startAppServer,
+  stopAppServer,
+};
+
