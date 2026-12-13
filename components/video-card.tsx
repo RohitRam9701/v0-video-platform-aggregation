@@ -1,11 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { Clock, ExternalLink, Eye, Radio, Tag } from "lucide-react";
+import { Clock, Globe, Eye, Radio, Tag } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import type { MediaItem } from "@/lib/aggregator/types";
 import { canEmbed, formatAgo, formatCount, formatDuration, resolvePlatformBadge } from "@/lib/media";
 import { readableColor } from "@/lib/platforms";
+import { useOmnvid } from "@/hooks/use-omnvid-state";
 
 interface VideoCardProps {
   item: MediaItem;
@@ -18,6 +19,7 @@ interface VideoCardProps {
 
 export function VideoCard({ item, onPlay, actions, compact }: VideoCardProps) {
   const [imageFailed, setImageFailed] = useState(false);
+  const { openInMainframe } = useOmnvid();
   const platform = resolvePlatformBadge(item.platformId);
   const embeddable = canEmbed(item);
   const showImage = Boolean(item.thumbnail) && !imageFailed;
@@ -35,9 +37,13 @@ export function VideoCard({ item, onPlay, actions, compact }: VideoCardProps) {
   const tagClass = compact ? "mt-1.5 text-[9px]" : "mt-2 text-[11px]";
   const visibleTags = (item.tags ?? []).filter(Boolean).slice(0, compact ? 3 : 5);
 
+  // Embeddable videos open the built-in player. Videos that can't be embedded
+  // (e.g. Dailymotion without a Player ID, which 403s on embed) open in the
+  // mainframe's in-app browser so they actually play in-app instead of in a
+  // new tab.
   const activate = () => {
     if (embeddable) onPlay(item);
-    else window.open(item.url, "_blank", "noopener,noreferrer");
+    else openInMainframe(item.url, item.title);
   };
 
   return (
@@ -45,7 +51,7 @@ export function VideoCard({ item, onPlay, actions, compact }: VideoCardProps) {
       <button
         type="button"
         onClick={activate}
-        aria-label={`${embeddable ? "Play" : "Open on platform"}: ${item.title}`}
+        aria-label={`${embeddable ? "Play" : "Open in app browser"}: ${item.title}`}
         className="block w-full text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <span className="relative block aspect-video overflow-hidden bg-muted">
@@ -95,8 +101,11 @@ export function VideoCard({ item, onPlay, actions, compact }: VideoCardProps) {
             )}
           </span>
           {!embeddable && (
-            <span className="absolute right-2 top-2 flex size-6 items-center justify-center rounded-full bg-background/85 text-foreground">
-              <ExternalLink className="size-3" aria-hidden="true" />
+            <span
+              className="absolute right-2 top-2 flex size-6 items-center justify-center rounded-full bg-background/85 text-foreground"
+              title="Opens in the in-app browser"
+            >
+              <Globe className="size-3" aria-hidden="true" />
             </span>
           )}
         </span>

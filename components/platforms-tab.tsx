@@ -34,7 +34,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { PlatformBrowser } from "@/components/platform-browser";
-import { PlatformWebView } from "@/components/platform-web-view";
+import { UrlWebView } from "@/components/platform-web-view";
 import { ProfileApiKeysDialog } from "@/components/omnvid/profile-api-keys-dialog";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
 import { useProviderStatus } from "@/hooks/use-feed";
@@ -168,7 +168,13 @@ export function PlatformsTab({
   if (webview) {
     return (
       <div className="flex h-full flex-col">
-        <PlatformWebView platform={webview} onBack={() => setWebview(null)} />
+        <UrlWebView
+          url={webview.url}
+          title={webview.name}
+          color={webview.color}
+          icon={webview.icon}
+          onBack={() => setWebview(null)}
+        />
         <ProfileApiKeysDialog
           profile={activeProfile}
           open={apiKeysOpen}
