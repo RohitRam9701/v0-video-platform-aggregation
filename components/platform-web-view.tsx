@@ -50,10 +50,15 @@ export function PlatformWebView({
 
   // Desktop mode: open the site in the embedded browser (custom browser).
   useEffect(() => {
-    if (!desktop.isDesktop) return;
-    desktop.open(platform.url, activeProfile.id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [desktop.isDesktop, platform.url, activeProfile.id]);
+  if (!desktop.isDesktop) return;
+
+  desktop.open(platform.url, activeProfile.id);
+
+  return () => {
+    desktop.close();
+  };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+}, [desktop.isDesktop, platform.url, activeProfile.id]);
 
   // Desktop mode: keep the embedded browser aligned with the mainframe area.
   useEffect(() => {

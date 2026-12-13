@@ -1,12 +1,12 @@
-"use strict";
+﻿"use strict";
 
 /**
- * OmniVid desktop — Electron main process.
+ * OmniVid desktop â€” Electron main process.
  *
  * Wraps the existing Next.js OmniVid application in a desktop window and
  * provides the "custom browser": an embedded Chromium (WebContentsView) that
  * loads any video platform's website in a real browser context, with local
- * audio/video and natural input. The browser engine is invisible — the user
+ * audio/video and natural input. The browser engine is invisible â€” the user
  * only sees the website in the mainframe.
  *
  * The renderer (Next.js) keeps a single "Open in Mainframe" button. It detects
@@ -15,15 +15,15 @@
  * button uses the web embed. No two buttons, one consistent option.
  *
  * App loading:
- *   - OMNVID_APP_URL set → load that URL (dev: `next dev` on :3000).
- *   - Otherwise → start the bundled Next.js server (packaged app) and load it.
- *   - Fallback → http://localhost:3000.
+ *   - OMNVID_APP_URL set â†’ load that URL (dev: `next dev` on :3000).
+ *   - Otherwise â†’ start the bundled Next.js server (packaged app) and load it.
+ *   - Fallback â†’ http://localhost:3000.
  */
 
 const { app, BrowserWindow, ipcMain, Menu, shell } = require("electron");
 const path = require("path");
-const { BrowserViewManager } = require("./browser-view");
-const { startAppServer } = require("./server");
+const { BrowserViewManager } = require("./browser-view.cjs");
+const { startAppServer, stopAppServer } = require("./server.cjs");
 
 const APP_URL = process.env.OMNVID_APP_URL || "";
 
@@ -96,12 +96,29 @@ function createWindow() {
 
 async function bootAppUrl() {
   if (!mainWindow) return;
-  if (APP_URL) {
-    await mainWindow.loadURL(APP_URL);
-    return;
+
+  try {
+    if (APP_URL) {
+      await mainWindow.loadURL(APP_URL);
+      return;
+    }
+
+    const url = await startAppServer();
+    await mainWindow.loadURL(url);
+  } catch (error) {
+    console.error("[omnvid] Application startup failed:", error);
+
+    if (mainWindow) {
+      await mainWindow.loadURL(
+        "data:text/html;charset=utf-8," +
+        encodeURIComponent(
+          "<h2>OmniVid could not start</h2><p>" +
+          String(error.message || error) +
+          "</p><p>Check the application logs for details.</p>"
+        )
+      );
+    }
   }
-  const url = await startAppServer();
-  await mainWindow.loadURL(url || "http://localhost:3000");
 }
 
 // ---- IPC: embedded browser controls (driven by the renderer) ----
@@ -135,4 +152,8 @@ app.on("window-all-closed", () => {
 
 app.on("before-quit", () => {
   viewManager?.destroy();
+  stopAppServer();
 });
+
+
+
