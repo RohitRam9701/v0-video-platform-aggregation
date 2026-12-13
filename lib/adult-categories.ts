@@ -1,9 +1,11 @@
 /**
- * SEPARATE ADULT MODE — CATEGORY TAXONOMY (hierarchical).
+ * SEPARATE ADULT MODE — CATEGORY TAXONOMY (hierarchical, 4 levels).
  *
  * Mirrors the normal mode's category structure: a rail of top-level subject
- * categories, each expanding into subcategories, and each subcategory listing
- * related topics — the browse-by-subject navigation for Adult Mode.
+ * categories, each expanding into subcategories, each subcategory listing
+ * related topics, and each topic carrying sub-related terms (synonyms,
+ * specific types, search keywords) — the browse-by-subject navigation for
+ * Adult Mode.
  *
  * Each site in `lib/adult-sites.ts` declares one or more **subcategory ids**
  * (the leaf level). A site belongs to a top-level category through its
@@ -21,13 +23,15 @@
 
 export interface AdultCategoryTopic {
   name: string;
+  /** 4th-level terms: synonyms, specific types, search keywords. */
+  subRelatedTerms: string[];
 }
 
 export interface AdultCategorySubcategory {
   id: string;
   name: string;
-  /** Related terms / topics under this subcategory. */
-  topics: string[];
+  /** 3rd-level: related terms (each may have sub-related terms). */
+  topics: AdultCategoryTopic[];
 }
 
 export interface AdultCategorySubject {
@@ -51,7 +55,7 @@ function build(
   icon: string,
   color: string,
   description: string,
-  rows: Array<[string, string[]]>,
+  rows: Array<[string, Array<[string, string[]]>]>,
 ): AdultCategorySubject {
   return {
     id: slug(name),
@@ -62,7 +66,10 @@ function build(
     subcategories: rows.map(([subName, topics]) => ({
       id: slug(`${slug(name)}-${subName}`),
       name: subName,
-      topics,
+      topics: topics.map(([topicName, subTerms]) => ({
+        name: topicName,
+        subRelatedTerms: subTerms,
+      })),
     })),
   };
 }
@@ -80,13 +87,36 @@ export const ADULT_CATEGORIES: AdultCategorySubject[] = [
     [
       [
         "Free Tube Sites",
-        ["Amateur", "Gonzo", "Hardcore", "Softcore", "Reality", "Point-of-View", "Verified Creators", "Trending"],
+        [
+          ["Amateur", ["Real Amateur", "User Uploads", "DIY Content"]],
+          ["Gonzo", ["Gonzo Style", "Direct-to-camera", "POV-adjacent"]],
+          ["Hardcore", ["Explicit", "Hardcore Content", "Uncensored"]],
+          ["Softcore", ["Sensual", "Softcore", "Suggestive"]],
+          ["Reality", ["Reality Style", "Staged Reality", "Pseudo-reality"]],
+          ["Point-of-View", ["POV", "First-person", "Viewer POV"]],
+          ["Verified Creators", ["Verified Amateurs", "ID-verified", "Real Couples"]],
+          ["Trending", ["Popular Now", "Trending Clips", "Current Hits"]],
+        ],
       ],
       [
         "Premium Studios",
-        ["Feature Films", "Series", "High Production", "Exclusive Content", "Subscriptions", "Interracial"],
+        [
+          ["Feature Films", ["Feature-length", "Producer Films", "Studio Films"]],
+          ["Series", ["Episodic", "Series Content", "Multi-episode"]],
+          ["High Production", ["High-end", "Cinematic", "Studio Quality"]],
+          ["Exclusive Content", ["Exclusives", "Member Content", "Subscriber-only"]],
+          ["Subscriptions", ["Subscriptions", "Membership", "Recurring"]],
+          ["Interracial", ["Cross-race", "Interracial Content"]],
+        ],
       ],
-      ["In-App Platform", ["Spectrum", "Own Uploads", "Private Collection"]],
+      [
+        "In-App Platform",
+        [
+          ["Spectrum", ["Spectrum App", "In-app Spectrum", "Built-in"]],
+          ["Own Uploads", ["User Uploads", "Personal Uploads", "Own Content"]],
+          ["Private Collection", ["Private Vault", "Saved Content", "Personal Library"]],
+        ],
+      ],
     ],
   ),
   build(
@@ -97,9 +127,23 @@ export const ADULT_CATEGORIES: AdultCategorySubject[] = [
     [
       [
         "Subscription Platforms",
-        ["Pay-per-Content", "Custom Content", "Direct Messaging", "Tip-based", "Exclusive Feeds"],
+        [
+          ["Pay-per-Content", ["PPV", "Pay-per-view", "Per-content Payment"]],
+          ["Custom Content", ["Custom Requests", "Made-to-order", "Custom Videos"]],
+          ["Direct Messaging", ["DMs", "Direct Chat", "Private Messages"]],
+          ["Tip-based", ["Tipping", "Tips", "Gift-based"]],
+          ["Exclusive Feeds", ["Subscriber Feed", "Exclusive Feed", "Member Feed"]],
+        ],
       ],
-      ["Clip Markets", ["Fetish Clips", "Custom Requests", "Selling Content", "Clip Sales"]],
+      [
+        "Clip Markets",
+        [
+          ["Fetish Clips", ["Fetish Clip", "Niche Clips", "Specialty Clips"]],
+          ["Custom Requests", ["Requested Content", "Custom Orders", "Bespoke"]],
+          ["Selling Content", ["Content Sales", "Selling Clips", "Creator Sales"]],
+          ["Clip Sales", ["Clip Store", "Clip Market", "Selling Videos"]],
+        ],
+      ],
     ],
   ),
   build(
@@ -110,9 +154,23 @@ export const ADULT_CATEGORIES: AdultCategorySubject[] = [
     [
       [
         "Live Video Cams",
-        ["Interactive Shows", "Tip-based Shows", "Private Shows", "Group Shows", "Cam Performers"],
+        [
+          ["Interactive Shows", ["Live Interaction", "Interactive Cam", "Two-way Cam"]],
+          ["Tip-based Shows", ["Tip Shows", "Tip-driven", "Tip-goal Shows"]],
+          ["Private Shows", ["Private Sessions", "Private Cam", "One-on-one"]],
+          ["Group Shows", ["Group Sessions", "Multi-viewer", "Public Group"]],
+          ["Cam Performers", ["Cam Models", "Cam Performers", "Live Performers"]],
+        ],
       ],
-      ["Phone & Chat", ["Phone Sex", "Text Chat", "Direct Calls", "Paid Chat"]],
+      [
+        "Phone & Chat",
+        [
+          ["Phone Sex", ["Phone Calls", "Phone Service", "Audio Calls"]],
+          ["Text Chat", ["Texting", "Chat Service", "Messaging"]],
+          ["Direct Calls", ["Direct Line", "1-on-1 Calls", "Personal Calls"]],
+          ["Paid Chat", ["Paid Messaging", "Paid Text", "Subscription Chat"]],
+        ],
+      ],
     ],
   ),
   build(
@@ -123,11 +181,26 @@ export const ADULT_CATEGORIES: AdultCategorySubject[] = [
     [
       [
         "BDSM & Domination",
-        ["Bondage", "Domination", "Submission", "Pain Play", "Rope Play", "Discipline", "Dominant Women"],
+        [
+          ["Bondage", ["Restraint", "Tie-up", "Restrained Play"]],
+          ["Domination", ["Dominant Play", "Control", "Power Exchange"]],
+          ["Submission", ["Submissive Play", "Surrender", "Obedience"]],
+          ["Pain Play", ["Impact Play", "Pain Play", "Sensation Play"]],
+          ["Rope Play", ["Shibari", "Rope Bondage", "Rope Art"]],
+          ["Discipline", ["Discipline Play", "Training", "Rules & Protocols"]],
+          ["Dominant Women", ["Dominatrix", "Femdom", "Dominant Women"]],
+        ],
       ],
       [
         "Fetish Sites",
-        ["Foot Fetish", "Fetish Gear", "Tickling", "Wet & Messy", "Body Fetish", "Roleplay"],
+        [
+          ["Foot Fetish", ["Foot Worship", "Feet Content", "Foot Play"]],
+          ["Fetish Gear", ["Leather", "Latex", "Fetish Equipment", "Rigging Gear"]],
+          ["Tickling", ["Tickle Play", "Tickling Fetish", "Tickle Content"]],
+          ["Wet & Messy", ["WAM", "Wet Play", "Messy Content"]],
+          ["Body Fetish", ["Body Worship", "Body Focus", "Curves"]],
+          ["Roleplay", ["Fantasy Roleplay", "Character Roleplay", "Scenario Play"]],
+        ],
       ],
     ],
   ),
@@ -139,11 +212,25 @@ export const ADULT_CATEGORIES: AdultCategorySubject[] = [
     [
       [
         "Erotic Stories",
-        ["Erotica", "Fanfiction", "Memoir", "Audio Erotica", "Literary Works", "Romance"],
+        [
+          ["Erotica", ["Erotic Writing", "Erotic Literature", "Sensual Fiction"]],
+          ["Fanfiction", ["Fan Fiction", "Fan Stories", "Fan Works"]],
+          ["Memoir", ["Personal Memoir", "Real-life Memoir", "Autobiographical"]],
+          ["Audio Erotica", ["Audio Erotica", "Erotic Audio", "Audio Stories"]],
+          ["Literary Works", ["Literary Erotica", "Fiction", "Written Content"]],
+          ["Romance", ["Romantic Fiction", "Romance", "Love Stories"]],
+        ],
       ],
       [
         "Erotic Audio",
-        ["ASMR", "Audio Erotica", "Soundgasm", "Voice Roleplay", "Audio Stories", "Hypnosis"],
+        [
+          ["ASMR", ["ASMR Audio", "Sensory Audio", "Whisper Audio"]],
+          ["Audio Erotica", ["Audio Erotica", "Erotic Audio", "Sound Erotica"]],
+          ["Soundgasm", ["Soundgasm", "Audio Climax", "Sound Release"]],
+          ["Voice Roleplay", ["Voice Acting", "Voice Roleplay", "Voice Stories"]],
+          ["Audio Stories", ["Audio Fiction", "Narrative Audio", "Story Audio"]],
+          ["Hypnosis", ["Erotic Hypnosis", "Hypnotic Audio", "Trance Audio"]],
+        ],
       ],
     ],
   ),
@@ -155,13 +242,42 @@ export const ADULT_CATEGORIES: AdultCategorySubject[] = [
     [
       [
         "Performer & Orientation",
-        ["Amateur", "MILF", "LGBTQ+", "Interracial", "BBW", "Transgender", "Lesbian", "Gay", "Mature", "Verified"],
+        [
+          ["Amateur", ["Real Amateur", "Non-pro", "Unprofessional"]],
+          ["MILF", ["Mature Woman", "Older Woman", "MILF Content"]],
+          ["LGBTQ+", ["Queer Content", "LGBTQ+ Content", "Diverse Orientation"]],
+          ["Interracial", ["Cross-race", "Interracial Content", "Mixed Race"]],
+          ["BBW", ["Fuller Figure", "BBW Content", "Plus-size"]],
+          ["Transgender", ["Trans Content", "Transgender", "Trans Performers"]],
+          ["Lesbian", ["Lesbian Content", "Female-female", "Girl-girl"]],
+          ["Gay", ["Gay Content", "Male-male", "Gay Performers"]],
+          ["Mature", ["Older Performers", "Mature Content", "Experienced"]],
+          ["Verified", ["ID-verified", "Verified Performers", "Verified Content"]],
+        ],
       ],
       [
         "Narrative & Roleplay",
-        ["Fauxcest", "Step-family", "Romance", "Erotic Hypnosis", "Roleplay", "Taboo", "Hypnosis"],
+        [
+          ["Fauxcest", ["Faux-family", "Step-roleplay", "Fictional Family"]],
+          ["Step-family", ["Step-relationship", "Step-roleplay", "Fictional Step"]],
+          ["Romance", ["Romantic", "Romantic Content", "Love-themed"]],
+          ["Erotic Hypnosis", ["Hypnotic Play", "Mind-control", "Hypnotic Theme"]],
+          ["Roleplay", ["Character Play", "Scenario", "Role-play"]],
+          ["Taboo", ["Taboo Theme", "Forbidden Theme", "Taboo Fantasy"]],
+          ["Hypnosis", ["Hypnotic Theme", "Mind Play", "Hypnotic Content"]],
+        ],
       ],
-      ["Anime & Animation", ["Hentai", "Anime", "Furry", "Cartoon", "3D Animation", "Illustration"]],
+      [
+        "Anime & Animation",
+        [
+          ["Hentai", ["Hentai Content", "Anime Erotica", "Animated Erotica"]],
+          ["Anime", ["Anime Style", "Japanese Animation", "Anime Genre"]],
+          ["Furry", ["Furry Content", "Fursuit", "Anthropomorphic"]],
+          ["Cartoon", ["Cartoon Style", "Animated Cartoon", "Stylized"]],
+          ["3D Animation", ["3D Animated", "CGI Erotica", "3D Rendered"]],
+          ["Illustration", ["Illustration", "Artwork", "Static Art"]],
+        ],
+      ],
     ],
   ),
   build(
@@ -172,11 +288,26 @@ export const ADULT_CATEGORIES: AdultCategorySubject[] = [
     [
       [
         "Sex Education",
-        ["Reproduction", "Contraception", "Sexual Health", "Consent", "Anatomy", "STI Awareness", "Relationships"],
+        [
+          ["Reproduction", ["Reproductive Health", "Fertility", "Reproduction Basics"]],
+          ["Contraception", ["Birth Control", "Contraceptive", "Protection"]],
+          ["Sexual Health", ["Sexual Wellness", "Health Basics", "Sexual Health Care"]],
+          ["Consent", ["Consent Basics", "Consensual Practice", "Consent Education"]],
+          ["Anatomy", ["Body Anatomy", "Physiology", "Anatomical Basics"]],
+          ["STI Awareness", ["STD Awareness", "Sexual Health Awareness", "Infection Prevention"]],
+          ["Relationships", ["Relational Health", "Partnership", "Relationship Basics"]],
+        ],
       ],
       [
         "Sexual Wellness",
-        ["Pleasure", "Wellness", "Communication", "Boundaries", "Self-Care", "Intimacy"],
+        [
+          ["Pleasure", ["Pleasure Education", "Enjoyment", "Sensual Wellness"]],
+          ["Wellness", ["Sexual Wellness", "Wellbeing", "Holistic Wellness"]],
+          ["Communication", ["Communication Skills", "Partner Communication", "Talking About Sex"]],
+          ["Boundaries", ["Setting Boundaries", "Personal Limits", "Boundary Setting"]],
+          ["Self-Care", ["Self-care", "Personal Wellness", "Self-nurture"]],
+          ["Intimacy", ["Intimate Health", "Closeness", "Intimate Wellness"]],
+        ],
       ],
     ],
   ),

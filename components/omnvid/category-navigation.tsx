@@ -256,10 +256,11 @@ export interface SliderItem {
  * LEFT, and the selectable options filling the RIGHT side (same line) — so the
  * heading never stacks above the options and the cascade stays space-efficient.
  *
- * Reused for subcategories and related terms so the cascading navigation
- * (category → subcategory → related terms) is visually consistent and each
- * level clearly stands out. Each level only renders once the level above it
- * has been selected, so the sections appear in sequence rather than all at once.
+ * Reused for subcategories, related terms and sub-related terms so the
+ * cascading navigation (category → subcategory → related terms → sub-related
+ * terms) is visually consistent and each level clearly stands out. Each level
+ * only renders once the level above it has been selected, so the sections
+ * appear in sequence rather than all at once.
  */
 export function CategorySlider({
   items,
@@ -275,17 +276,23 @@ export function CategorySlider({
   label?: string;
   emptyText?: string;
   /** Visual level in the cascade. "subcategory" is a touch smaller than the
-   *  category rail; "related" is smaller than subcategories — so the font
-   *  scales down through the hierarchy: categories > subcategories > terms. */
-  level?: "subcategory" | "related";
+   *  category rail; "related" is smaller than subcategories; "subRelated"
+   *  is smaller than related — so the font scales down through the
+   *  hierarchy: categories > subcategories > related terms > sub-related. */
+  level?: "subcategory" | "related" | "subRelated";
 }) {
   // Font + padding scale down through the cascade for an efficient, hierarchical
-  // layout: categories (text-xs) > subcategories (text-[11px]) > related (text-[10px]).
-  const chipFont = level === "related" ? "text-[10px]" : "text-[11px]";
-  const chipPad = level === "related" ? "px-2 py-0.5" : "px-2.5 py-1";
-  const chipGap = level === "related" ? "gap-1" : "gap-1.5";
-  const labelSize = level === "related" ? "text-[9px]" : "text-[10px]";
-  const emptySize = level === "related" ? "text-[10px]" : "text-[11px]";
+  // layout: categories (text-xs) > subcategories (text-[11px]) > related
+  // (text-[10px]) > sub-related (text-[9px]).
+  const chipFont =
+    level === "subRelated" ? "text-[9px]" : level === "related" ? "text-[10px]" : "text-[11px]";
+  const chipPad =
+    level === "subRelated" ? "px-1.5 py-0.5" : level === "related" ? "px-2 py-0.5" : "px-2.5 py-1";
+  const chipGap = level === "subRelated" ? "gap-0.5" : level === "related" ? "gap-1" : "gap-1.5";
+  const labelSize =
+    level === "subRelated" ? "text-[8px]" : level === "related" ? "text-[9px]" : "text-[10px]";
+  const emptySize =
+    level === "subRelated" ? "text-[9px]" : level === "related" ? "text-[10px]" : "text-[11px]";
   return (
     <div className="flex items-center gap-2 border-b border-border border-l-2 border-l-primary/60 bg-accent/40 px-3 py-1.5">
       {label && (
