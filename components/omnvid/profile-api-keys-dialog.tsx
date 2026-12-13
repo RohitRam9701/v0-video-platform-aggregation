@@ -6,8 +6,10 @@ import {
   Eye,
   EyeOff,
   KeyRound,
+  Loader2,
   ShieldOff,
   Trash2,
+  X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -51,6 +53,9 @@ interface ApiKeyFieldProps {
   onToggleReveal: () => void;
   onSave: () => void;
   onClear: () => void;
+  onTest?: () => void;
+  testState?: "idle" | "testing" | "ok" | "error";
+  testMessage?: string;
 }
 
 function ApiKeyField({
@@ -62,6 +67,9 @@ function ApiKeyField({
   onToggleReveal,
   onSave,
   onClear,
+  onTest,
+  testState,
+  testMessage,
 }: ApiKeyFieldProps) {
   return (
     <div className="flex items-center gap-2">
@@ -85,6 +93,25 @@ function ApiKeyField({
       <Button variant="outline" size="sm" className="h-9" onClick={onSave} disabled={!value.trim()}>
         Save
       </Button>
+      {onTest && (
+        <Button
+          variant="outline"
+          size="sm"
+          className="h-9"
+          onClick={onTest}
+          disabled={!value.trim() || testState === "testing"}
+        >
+          {testState === "testing" ? (
+            <Loader2 className="size-3.5 animate-spin" />
+          ) : testState === "ok" ? (
+            <Check className="size-3.5" />
+          ) : testState === "error" ? (
+            <X className="size-3.5" />
+          ) : (
+            "Test"
+          )}
+        </Button>
+      )}
       {stored && (
         <Button
           variant="ghost"
@@ -95,6 +122,12 @@ function ApiKeyField({
         >
           <Trash2 className="size-4" />
         </Button>
+      )}
+      {testState === "ok" && testMessage && (
+        <span className="text-xs text-emerald-600 dark:text-emerald-400">{testMessage}</span>
+      )}
+      {testState === "error" && testMessage && (
+        <span className="text-xs text-destructive">{testMessage}</span>
       )}
     </div>
   );
@@ -115,6 +148,8 @@ export function ProfileApiKeysDialog({
   const { data: statusData, isLoading } = useProviderStatus(mode);
   const [revealed, setRevealed] = useState<Record<string, boolean>>({});
   const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const [testStates, setTestStates] = useState<Record<string, "idle" | "testing" | "ok" | "error">>({});
+  const [testMessages, setTestMessages] = useState<Record<string, string>>({});
 
   // Memoize the provider list so its reference is stable across renders.
   // Without this, the filter below creates a new array every render, which
@@ -142,6 +177,8 @@ export function ProfileApiKeysDialog({
     if (open) {
       setRevealed({});
       setDrafts({});
+      setTestStates({});
+      setTestMessages({});
     }
   }, [open, profile?.id]);
 
@@ -170,7 +207,30 @@ export function ProfileApiKeysDialog({
     if (!profile) return;
     deleteProfileApiKey(profile.id, envVar);
     setDrafts((prev) => ({ ...prev, [envVar]: "" }));
+    setTestStates((prev) => ({ ...prev, [envVar]: "idle" }));
+    setTestMessages((prev) => ({ ...prev, [envVar]: "" }));
     onChange?.();
+  };
+
+  const handleTest = async (providerId: string, envVar: string) => {
+    const value = drafts[envVar] ?? "";
+    if (!value.trim()) return;
+    setTestStates((prev) => ({ ...prev, [envVar]: "testing" }));
+    setTestMessages((prev) => ({ ...prev, [envVar]: "" }));
+    try {
+      const res = await fetch("/api/test-connection", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ providerId, keys: { [envVar]: value } }),
+      });
+      const result = (await res.json()) as { ok: boolean; message: string };
+      setTestStates((prev) => ({ ...prev, [envVar]: result.ok ? "ok" : "error" }));
+      setTestMessages((prev) => ({ ...prev, [envVar]: result.message }));
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Test failed.";
+      setTestStates((prev) => ({ ...prev, [envVar]: "error" }));
+      setTestMessages((prev) => ({ ...prev, [envVar]: message }));
+    }
   };
 
   const handleToggleProvider = (providerId: string, enabled: boolean) => {
@@ -294,6 +354,9 @@ export function ProfileApiKeysDialog({
                             }
                             onSave={() => handleSaveKey(provider.id, envVar)}
                             onClear={() => handleClearKey(envVar)}
+                            onTest={() => handleTest(provider.id, envVar)}
+                            testState={testStates[envVar]}
+                            testMessage={testMessages[envVar]}
                           />
                         ))}
                       </div>
@@ -317,6 +380,9 @@ export function ProfileApiKeysDialog({
                             }
                             onSave={() => handleSaveKey(provider.id, envVar)}
                             onClear={() => handleClearKey(envVar)}
+                            onTest={() => handleTest(provider.id, envVar)}
+                            testState={testStates[envVar]}
+                            testMessage={testMessages[envVar]}
                           />
                         ))}
                       </div>
