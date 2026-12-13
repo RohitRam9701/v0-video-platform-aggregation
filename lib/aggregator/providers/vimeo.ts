@@ -65,8 +65,14 @@ function toMediaItem(video: VimeoVideo): MediaItem {
 
 async function list(params: QueryParams): Promise<MediaItem[]> {
   const token = requireEnv("VIMEO_ACCESS_TOKEN");
+  // Vimeo requires `direction` to accompany `sort`. Sending `direction`
+  // without `sort` triggers HTTP 400 "invalid parameter" (error 2204).
+  // Only include direction when sort is present.
+  const hasSort = params.sort !== undefined;
+  const baseParams: QueryParams = { per_page: "30" };
+  if (hasSort) baseParams.direction = "desc";
   const data = await requestJson<VimeoListResponse>(
-    buildUrl(API_URL, { per_page: "30", direction: "desc", ...params }),
+    buildUrl(API_URL, { ...baseParams, ...params }),
     {
       headers: {
         Accept: "application/vnd.vimeo.*+json;version=3.4",
