@@ -22,6 +22,7 @@ interface BilibiliVideo {
   bvid: string;
   title: string;
   pic?: string;
+  /** Popular feed: number. Search results: string like "39:58:14". */
   duration?: number | string;
   owner?: { name?: string };
   /** Popular feed: desc. Search results: description (with HTML <em> tags). */
@@ -29,7 +30,12 @@ interface BilibiliVideo {
   description?: string;
   /** Popular feed: owner.name. Search results: author (flat string). */
   author?: string;
+  /** Popular feed: stat.view. Search results: play (flat number). */
   stat?: { view?: number; like?: number; danmaku?: number };
+  play?: number;
+  /** Search results: like (flat number). Popular feed: stat.like. */
+  like?: number;
+  video_review?: number;
   pubdate?: number;
   tag?: string;
 }
@@ -80,6 +86,9 @@ function toMediaItem(video: BilibiliVideo): MediaItem {
   const title = stripHtml(video.title);
   // Search results use `author`; popular feed uses `owner.name`.
   const creator = video.author ?? video.owner?.name ?? "Bilibili";
+  // Search results use flat `play`/`like`; popular feed uses stat.view/stat.like.
+  const views = video.stat?.view ?? video.play;
+  const likes = video.stat?.like ?? video.like;
   return {
     id: `bilibili:${video.bvid}`,
     platformId: "bilibili",
@@ -90,8 +99,8 @@ function toMediaItem(video: BilibiliVideo): MediaItem {
     embedUrl: `https://player.bilibili.com/player.html?bvid=${video.bvid}&high_quality=1`,
     description: video.description ?? video.desc,
     durationSeconds,
-    views: video.stat?.view,
-    likes: video.stat?.like,
+    views,
+    likes,
     tags: video.tag?.split(/[,，]/).filter(Boolean) ?? undefined,
     publishedAt: video.pubdate ? new Date(video.pubdate * 1000).toISOString() : undefined,
     isLive: false,

@@ -88,5 +88,7 @@ export const vimeoProvider: Provider = {
     const sort = sortFor(filter);
     return sort ? list({ sort, query: country.keyword || undefined }) : [];
   },
-  fetchSearch: (query) => list({ query, sort: "relevant" }),
+  // Vimeo /videos only accepts sort = date | plays | likes. "relevant"
+  // is NOT valid and returns HTTP 400. Omit sort for default relevance.
+  fetchSearch: (query) => list({ query }),
 };
