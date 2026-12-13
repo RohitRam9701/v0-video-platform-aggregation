@@ -61,7 +61,18 @@ async function appToken(): Promise<string> {
   });
 }
 
-/** Builds Reddit's official media-embed iframe URL for a post permalink. */
+/**
+ * Reddit does not allow third-party sites to embed its hosted videos via an
+ * iframe. The official `reddit.com/media/embed/` endpoint is restricted, has
+ * been repeatedly broken for Reddit-hosted video posts (returning the
+ * Reddit homepage instead of the player), and Reddit's Embeds terms restrict
+ * third-party display. So Reddit videos are NOT embeddable inline — they open
+ * in the in-app browser on reddit.com, which plays them reliably.
+ */
+export const REDDIT_EMBED_NOTE =
+  "Reddit doesn't allow its videos to be embedded on other websites — this video opens in the in-app browser on reddit.com.";
+
+/** Kept for reference; not used as an embed because Reddit blocks it. */
 export function redditEmbedUrl(permalink: string): string {
   return `https://www.reddit.com/media/embed/?url=${encodeURIComponent(`https://www.reddit.com${permalink}`)}`;
 }
@@ -80,9 +91,9 @@ function toMediaItem(post: RedditPost): MediaItem | null {
     title: post.title,
     creator,
     url: `https://www.reddit.com${post.permalink}`,
-    embedUrl: redditEmbedUrl(post.permalink),
     thumbnail,
     description: post.title,
+    note: REDDIT_EMBED_NOTE,
     tags: post.subreddit_name_prefixed
       ? post.subreddit_name_prefixed.replace(/^r\//, "").split(/[_\s-]+/).filter(Boolean)
       : undefined,

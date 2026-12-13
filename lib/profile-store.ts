@@ -56,7 +56,7 @@ export interface ProfileApiConfig {
 
 /** A user-defined custom video platform saved to a profile's collection.
  *  Custom platforms open on their own website (link access) — they have no
- *  API feed integration, but they appear in the Platforms section alongside the
+ *  feed integration, but they appear in the Platforms section alongside the
  *  built-in platforms so the user can curate their own collection. */
 export interface CustomPlatform {
   id: string;

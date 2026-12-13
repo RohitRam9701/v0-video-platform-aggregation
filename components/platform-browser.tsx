@@ -194,7 +194,7 @@ function PlatformDirectory({ onSelectPlatform }: PlatformDirectoryProps) {
 
       <div className="min-h-0 flex-1 overflow-auto p-4">
         <p className="mb-4 text-xs text-muted-foreground">
-          {visible.length} platforms · {apiCount} with live API feeds
+          {visible.length} platforms · {apiCount} with live feeds
           {discoveredCount > 0 ? ` · ${discoveredCount} discovered` : ""}
         </p>
         <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -222,7 +222,7 @@ function PlatformDirectory({ onSelectPlatform }: PlatformDirectoryProps) {
                       platform.access === "api" ? "bg-primary/15 text-primary" : "bg-muted text-muted-foreground",
                     )}
                   >
-                    {platform.access === "api" ? "Live API feed" : "Opens on site"}
+                    {platform.access === "api" ? "Live feed" : "Opens on site"}
                   </span>
                 </span>
               </button>

@@ -142,6 +142,12 @@ export function VideoCard({ item, onPlay, actions, compact }: VideoCardProps) {
               ))}
             </span>
           )}
+          {item.note && (
+            <span className="mt-2 flex items-start gap-1 text-[10px] leading-snug text-muted-foreground">
+              <Globe className="mt-0.5 size-3 shrink-0" aria-hidden="true" />
+              <span className="line-clamp-2">{item.note}</span>
+            </span>
+          )}
           {actions && <div className="mt-2 flex justify-end">{actions}</div>}
         </span>
       </button>

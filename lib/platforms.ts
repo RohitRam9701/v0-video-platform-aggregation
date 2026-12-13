@@ -109,7 +109,7 @@ export const platforms: Platform[] = [
 
   // Americas, Europe, Middle East
   linkPlatform({ id: "globoplay", name: "Globoplay", url: "https://globoplay.globo.com", icon: "GP", color: "#E50A1F", country: "Brazil", region: "americas", category: ["long-form", "live"], description: "Brazilian streaming service for TV channels and shows." }),
-  linkPlatform({ id: "x-video", name: "X (Twitter) Video", url: "https://x.com/explore/tabs/videos", icon: "X", color: "#010101", country: "United States", region: "americas", category: ["long-form", "short-form"], description: "Video posts on X." }),
+  apiPlatform({ id: "x-video", name: "X (Twitter) Video", url: "https://x.com/explore/tabs/videos", icon: "X", color: "#010101", country: "United States", region: "americas", category: ["long-form", "short-form"], description: "Video posts on X." }, "X API v2 search. Needs X_BEARER_TOKEN. Only the latest feed is available via the search API."),
   linkPlatform({ id: "vk-video", name: "VK Video", url: "https://vk.com/video", icon: "VK", color: "#0077FF", country: "Russia", region: "europe", category: ["long-form", "live"], description: "Russian video platform owned by VK." }),
   linkPlatform({ id: "rutube", name: "Rutube", url: "https://rutube.ru", icon: "RT", color: "#00A3FF", country: "Russia", region: "europe", category: ["long-form"], description: "Russian video-sharing platform." }),
   linkPlatform({ id: "shahid", name: "Shahid", url: "https://shahid.mbc.net", icon: "SH", color: "#6B1F7C", country: "Saudi Arabia", region: "middle-east", category: ["long-form"], description: "Arabic streaming service for series and films." }),

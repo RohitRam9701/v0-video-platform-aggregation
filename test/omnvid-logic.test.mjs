@@ -111,7 +111,7 @@ const { ADULT_PROVIDERS } = await import("@/lib/aggregator/adult-providers");
 const { listProviderStatus } = await import("@/lib/aggregator/aggregate");
 const { rankSearchResults, scoreRelevance, tokenize } = await import("@/lib/aggregator/search");
 const { platformById } = await import("@/lib/platforms");
-const { redditProvider, redditEmbedUrl } = await import("@/lib/aggregator/providers/reddit");
+const { redditProvider, redditEmbedUrl, REDDIT_EMBED_NOTE } = await import("@/lib/aggregator/providers/reddit");
 const { thumbUrl } = await import("@/lib/aggregator/providers/peertube");
 const { normalizePic } = await import("@/lib/aggregator/providers/bilibili");
 const { odyseeEmbedUrl } = await import("@/lib/aggregator/providers/odysee");
@@ -1054,9 +1054,19 @@ test("Reddit media-embed URL is well-formed", () => {
 });
 
 test("Embed-capable providers resolve a platform badge for in-app playback", () => {
-  // Odysee and Reddit now expose embedUrl, so their cards play in-app.
+  // Odysee exposes embedUrl, so its cards play in-app. Reddit does NOT:
+  // Reddit blocks third-party embedding, so redditEmbedUrl is retained only
+  // for reference and is not attached to media items.
   assert.equal(odyseeEmbedUrl("n", "id").startsWith("https://odysee.com/$/embed/"), true);
   assert.equal(redditEmbedUrl("/r/x/comments/1/y/").startsWith("https://www.reddit.com/media/embed/"), true);
+});
+
+test("Reddit videos are not embeddable and carry an in-app-browser note", () => {
+  // Reddit does not allow its hosted videos to be embedded on third-party
+  // sites, so items must NOT set embedUrl (they open in the in-app browser)
+  // and must carry a specific note explaining this on the video card.
+  assert.equal(REDDIT_EMBED_NOTE.includes("Reddit"), true);
+  assert.equal(REDDIT_EMBED_NOTE.includes("in-app browser"), true);
 });
 
 test("TikTok embed URL uses the official Embed Player iframe", () => {
