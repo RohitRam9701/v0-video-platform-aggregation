@@ -1,5 +1,5 @@
 import type { CountryConfig } from "@/lib/countries";
-import { buildUrl, requestJson } from "../http";
+import { buildUrl, ProviderError, requestJson, type QueryParams } from "../http";
 import type { FeedFilter, MediaItem } from "../types";
 import { kindFor } from "../utils";
 import type { Provider } from "./base";
@@ -7,96 +7,164 @@ import type { Provider } from "./base";
 /**
  * TikTok provider.
  *
- * TikTok has no official public API for third-party video discovery, so this
- * provider uses TikTok's public web "trending/discover" endpoint (the same
- * endpoint the TikTok web app uses to populate the For You / trending feed).
- * It is unofficial and may change without notice; the provider is keyless and
- * fails gracefully — when the endpoint is unavailable the aggregator simply
- * reports TikTok as a source gap instead of breaking the feed.
+ * TikTok has no official public API for third-party video discovery, and its
+ * web "discover/item-list" endpoint requires cryptographic request signing
+ * (X-Bogus / X-Argus) plus datacenter-IP blocking, so it cannot be called
+ * keyless from a server. Instead this provider reads TikTok's Creative Center
+ * "Top Contents" endpoint, which is the public trending data TikTok shows to
+ * logged-out visitors. It is unofficial and may change without notice; it is
+ * keyless and fails gracefully — when the endpoint is unavailable the
+ * aggregator reports TikTok as a source gap instead of breaking the feed.
  *
- * Sources consulted for a free, keyless approach:
- * - github.com/AntoinePaix/tokscrape (TikTok web API pagination)
- * - github.com/ThibaultJanBeyer/tiktok-scraper (TikTok web API scraping)
+ * The endpoint is unsigned: it needs only browser-like headers (Origin,
+ * Referer, agw-js-conv). Logged out it returns trending videos for the US
+ * region; we combine multiple sort orders to widen the result set.
+ *
+ * Sources consulted:
+ * - dev.to/meng_xipeng (2026-10-27): Creative Center redesign + unsigned endpoint
+ * - adextract.co (2026-11-02): Creative Center API internals
  */
 
-const TRENDING_URL = "https://www.tiktok.com/api/discover/item-list";
+const OVERVIEW_URL = "https://ads.us.tiktok.com/CreativeOne/Report/GetTopContentsOverview";
+const TOP_CONTENTS_URL = "https://ads.us.tiktok.com/CreativeOne/Report/CreativeCenterGetTopContentsList";
 
-interface TikTokItem {
-  id?: string;
-  item_title?: string;
-  desc?: string;
-  author?: {
-    unique_id?: string;
-    nickname?: string;
-  };
-  video?: {
-     duration?: number;
-    cover?: string;
-    play_addr?: { url_list?: string[] };
-  };
-  stats?: {
-    digg_count?: number;
-    play_count?: number;
-    comment_count?: number;
-    share_count?: number;
-  };
-  create_time?: number;
+const CREATIVE_HEADERS: Record<string, string> = {
+  Origin: "https://ads.tiktok.com",
+  Referer: "https://ads.tiktok.com/",
+  "agw-js-conv": "str",
+  "User-Agent":
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",
+};
+
+interface TikTokCreator {
+  handlerName?: string;
+  nickname?: string;
 }
 
-interface TikTokDiscoverResponse {
-  itemList?: TikTokItem[];
+interface TikTokItemInfo {
+  itemID?: string;
+  itemTitle?: string;
+  itemDesc?: string;
+  coverImage?: string;
+  videoDuration?: number;
 }
 
-const PUBLIC_USER_AGENT =
-  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36";
+interface TikTokMetrics {
+  videoViews?: number;
+  likeCount?: number;
+  commentCount?: number;
+  shareCount?: number;
+  createdAt?: number;
+}
+
+interface TikTokCreativeEntity {
+  itemInfo?: TikTokItemInfo;
+  itemAuthorInfo?: TikTokCreator;
+  itemMetrics?: TikTokMetrics;
+}
+
+interface TikTokTopContentsResponse {
+  entityInfos?: TikTokCreativeEntity[];
+  pagination?: { hasMore?: boolean; totalCount?: number };
+}
+
+interface TikTokOverviewResponse {
+  lastWeeklyEndTimestamp?: number;
+}
 
 /** Builds TikTok's official Embed Player iframe URL from a video id. */
 export function tiktokEmbedUrl(videoId: string): string {
   return `https://www.tiktok.com/player/v1/${videoId}`;
 }
 
-function toMediaItem(item: TikTokItem): MediaItem | null {
-  const id = item.id;
+function toMediaItem(entity: TikTokCreativeEntity): MediaItem | null {
+  const info = entity.itemInfo;
+  const id = info?.itemID;
   if (!id) return null;
-  const durationSeconds = item.video?.duration;
-  const creator = item.author?.unique_id ?? item.author?.nickname ?? "TikTok";
-  const thumbnail = item.video?.cover ?? item.video?.play_addr?.url_list?.[0];
+  const author = entity.itemAuthorInfo;
+  const handle = author?.handlerName ?? "tiktok";
+  const creator = handle.startsWith("@") ? handle : `@${handle}`;
+  const metrics = entity.itemMetrics;
+  const durationSeconds = info?.videoDuration;
   return {
     id: `tiktok:${id}`,
     platformId: "tiktok",
-    title: item.item_title || item.desc || "TikTok video",
-    creator: creator.startsWith("@") ? creator : `@${creator}`,
-    url: `https://www.tiktok.com/@${creator.replace("@", "")}/video/${id}`,
+    title: info?.itemTitle || info?.itemDesc || "TikTok video",
+    creator,
+    url: `https://www.tiktok.com/@${handle}/video/${id}`,
     // TikTok's official Embed Player iframe — plays the video in-app.
     embedUrl: tiktokEmbedUrl(id),
-    thumbnail,
-    description: item.desc,
+    thumbnail: info?.coverImage,
+    description: info?.itemDesc,
     durationSeconds,
-    views: item.stats?.play_count,
-    likes: item.stats?.digg_count,
-    publishedAt: item.create_time
-      ? new Date(item.create_time * 1000).toISOString()
+    views: metrics?.videoViews,
+    likes: metrics?.likeCount,
+    publishedAt: metrics?.createdAt
+      ? new Date(metrics.createdAt * 1000).toISOString()
       : undefined,
     isLive: false,
     kind: kindFor(durationSeconds),
   };
 }
 
-async function trending(country: CountryConfig): Promise<MediaItem[]> {
-  const data = await requestJson<TikTokDiscoverResponse>(
-    buildUrl(TRENDING_URL, {
-      // Best-effort region hint; TikTok decides the actual region server-side.
-      region: country.code === "WORLD" ? "US" : country.code,
-      count: "50",
-    }),
-    {
-      headers: { "User-Agent": PUBLIC_USER_AGENT },
-      revalidate: 900,
-    },
+/** Fetches the current weekly end timestamp used to scope trending results. */
+async function weeklyEndTimestamp(): Promise<number> {
+  const data = await requestJson<TikTokOverviewResponse>(OVERVIEW_URL, {
+    headers: CREATIVE_HEADERS,
+    revalidate: 3600,
+  });
+  const ts = data.lastWeeklyEndTimestamp;
+  if (!ts || ts <= 0) {
+    throw new ProviderError("TikTok Creative Center overview returned no weekly timestamp");
+  }
+  return ts;
+}
+
+/**
+ * Fetches trending videos for one sort-order. We combine multiple sort
+ * orders (by views and by engagement) to get a larger, more diverse set —
+ * logged out the endpoint caps results per call and ignores pagination.
+ */
+async function trendingSort(
+  orderByMetric: number,
+  weekEnd: number,
+): Promise<MediaItem[]> {
+  const params: QueryParams = {
+    countryCode: "US",
+    contentLabelIDs: "", // "" = all content categories
+    orderByMetric: String(orderByMetric),
+    organicOnly: "false",
+    periodDimension: "3", // 3 = weekly
+    periodEndTimestamp: String(weekEnd),
+    page: "1",
+    limit: "20",
+  };
+  const data = await requestJson<TikTokTopContentsResponse>(
+    buildUrl(TOP_CONTENTS_URL, params),
+    { headers: CREATIVE_HEADERS, revalidate: 1800 },
   );
-  return (data.itemList ?? []).flatMap((item) => {
-    const media = toMediaItem(item);
-    return media ? [media] : [];
+  return (data.entityInfos ?? []).flatMap((entity) => {
+    const item = toMediaItem(entity);
+    return item ? [item] : [];
+  });
+}
+
+async function trending(country: CountryConfig): Promise<MediaItem[]> {
+  const weekEnd = await weeklyEndTimestamp();
+  // Combine sort orders and de-duplicate by id to widen the trending set.
+  const [byViews, byEngagement] = await Promise.allSettled([
+    trendingSort(1, weekEnd), // 1 = views
+    trendingSort(2, weekEnd), // 2 = engagement rate
+  ]);
+  const items = [
+    ...(byViews.status === "fulfilled" ? byViews.value : []),
+    ...(byEngagement.status === "fulfilled" ? byEngagement.value : []),
+  ];
+  const seen = new Set<string>();
+  return items.filter((item) => {
+    if (seen.has(item.id)) return false;
+    seen.add(item.id);
+    return true;
   });
 }
 
@@ -107,9 +175,9 @@ async function feed(filter: FeedFilter, country: CountryConfig): Promise<MediaIt
 }
 
 async function search(query: string, country: CountryConfig): Promise<MediaItem[]> {
-  // TikTok's web search endpoint requires signed/obfuscated requests that are
-  // not keyless, so keyword search falls back to the trending feed filtered by
-  // the query in the title/creator. This keeps search functional without keys.
+  // TikTok's Creative Center trending endpoint is keyword-less; keyword search
+  // filters the trending set by title/creator. This keeps search functional
+  // without keys or request signing.
   const items = await trending(country);
   const needle = query.toLowerCase();
   return items.filter(
