@@ -157,12 +157,24 @@ function PlatformApiView({
           <h2 className="truncate text-sm font-semibold text-foreground">{platform.name}</h2>
           <p className="truncate text-xs text-muted-foreground">{platform.accessNote}</p>
         </div>
-        <Button asChild variant="outline" size="sm" className="gap-1.5">
-          <a href={platform.url} target="_blank" rel="noopener noreferrer">
-            Open site
-            <ExternalLink className="size-3.5" aria-hidden="true" />
-          </a>
-        </Button>
+        <div className="flex items-center gap-1.5">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="gap-1.5"
+            onClick={() => onOpenWebview(platform)}
+          >
+            <Monitor className="size-3.5" aria-hidden="true" />
+            Open in mainframe
+          </Button>
+          <Button asChild variant="outline" size="sm" className="gap-1.5">
+            <a href={platform.url} target="_blank" rel="noopener noreferrer">
+              Open site
+              <ExternalLink className="size-3.5" aria-hidden="true" />
+            </a>
+          </Button>
+        </div>
       </div>
 
       {/* Platform-scoped search bar — searches ONLY this platform. */}

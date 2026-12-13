@@ -158,12 +158,14 @@ export function ShortsSection({ country }: ShortsSectionProps) {
         <Button
           type="button"
           variant="ghost"
-          size="icon-sm"
+          size="sm"
+          className="gap-1"
           onClick={refresh}
           disabled={refreshing}
           aria-label="Refresh shorts"
         >
           <RefreshCw className={cn("size-4", refreshing && "animate-spin")} />
+          Refresh
         </Button>
       </div>
 

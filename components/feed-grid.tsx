@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { AlertCircle, RefreshCw } from "lucide-react";
+import { AlertCircle, ChevronLeft, ChevronRight, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { VideoPlayer } from "@/components/video-player";
@@ -10,6 +10,8 @@ import { VideoCard } from "@/components/video-card";
 import { useFeed } from "@/hooks/use-feed";
 import type { FeedFilter, MediaItem } from "@/lib/aggregator/types";
 import { cn } from "@/lib/utils";
+
+const PAGE_SIZE = 24;
 
 interface FeedGridProps {
   countryCode: string;
@@ -96,6 +98,7 @@ export function FeedGrid({
 }: FeedGridProps) {
   const [sourceId, setSourceId] = useState<string | null>(null);
   const [selected, setSelected] = useState<MediaItem | null>(null);
+  const [page, setPage] = useState(0);
 
   // When pre-fetched items are provided, render them without fetching.
   if (externalItems !== undefined) {
@@ -119,20 +122,54 @@ export function FeedGrid({
   const items = data?.items ?? [];
   const visible = sourceId ? items.filter((item) => item.platformId === sourceId) : items;
 
+  // Pagination — forward/backward through pages of results.
+  const totalPages = Math.max(1, Math.ceil(visible.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages - 1);
+  const pagedItems = visible.slice(safePage * PAGE_SIZE, (safePage + 1) * PAGE_SIZE);
+
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between gap-3">
         <p className="text-xs text-muted-foreground">{data ? summarizeSources(sources) : "Loading sources"}</p>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          onClick={() => refresh()}
-          disabled={isValidating}
-          aria-label="Refresh feed"
-        >
-          <RefreshCw className={cn("size-4", isValidating && "animate-spin")} aria-hidden="true" />
-        </Button>
+        <div className="flex items-center gap-1.5">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="gap-1"
+            onClick={() => setPage((p) => Math.max(0, p - 1))}
+            disabled={safePage === 0}
+            aria-label="Previous page"
+          >
+            <ChevronLeft className="size-4" />
+          </Button>
+          <span className="text-xs text-muted-foreground tabular-nums">
+            {safePage + 1} / {totalPages}
+          </span>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="gap-1"
+            onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
+            disabled={safePage >= totalPages - 1}
+            aria-label="Next page"
+          >
+            <ChevronRight className="size-4" />
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="gap-1"
+            onClick={() => refresh()}
+            disabled={isValidating}
+            aria-label="Refresh feed"
+          >
+            <RefreshCw className={cn("size-4", isValidating && "animate-spin")} aria-hidden="true" />
+            Refresh
+          </Button>
+        </div>
       </div>
 
       <SourceChips sources={sources} activeId={sourceId} onSelect={setSourceId} />
@@ -154,7 +191,7 @@ export function FeedGrid({
         </p>
       ) : (
         <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {visible.map((item) => (
+          {pagedItems.map((item) => (
             <li key={item.id}>
               <VideoCard item={item} onPlay={setSelected} actions={actions?.(item)} />
             </li>
