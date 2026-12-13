@@ -143,15 +143,37 @@ async function feed(filter: FeedFilter, country: CountryConfig): Promise<MediaIt
 }
 
 async function search(query: string, country: CountryConfig): Promise<MediaItem[]> {
-  // Treat the query as a username and return that account's reels.
+  // Instagram's keyword-search and explore endpoints are login-gated and
+  // cannot be called keyless from a server. We combine two best-effort
+  // approaches: (1) filter the popular accounts' reels by caption keyword,
+  // and (2) treat the query as a username and return that account's reels.
+  // Results from both are merged and de-duplicated.
+  const needle = query.toLowerCase();
+
+  // Approach 1: keyword match across the trending reels' captions/titles.
+  const trendingItems = await trending(country);
+  const keywordMatched = trendingItems.filter((item) => {
+    const haystack = `${item.title} ${item.creator} ${item.description ?? ""}`.toLowerCase();
+    return haystack.includes(needle);
+  });
+
+  // Approach 2: treat the query as a username.
   const username = query.replace(/^@/, "").toLowerCase();
-  if (!username) return [];
-  try {
-    return await profileReels(username);
-  } catch (err) {
-    if (err instanceof ProviderError) return [];
-    throw err;
+  let usernameReels: MediaItem[] = [];
+  if (username) {
+    try {
+      usernameReels = await profileReels(username);
+    } catch (err) {
+      if (!(err instanceof ProviderError)) throw err;
+    }
   }
+
+  const seen = new Set<string>();
+  return [...keywordMatched, ...usernameReels].filter((item) => {
+    if (seen.has(item.id)) return false;
+    seen.add(item.id);
+    return true;
+  });
 }
 
 export const instagramProvider: Provider = {

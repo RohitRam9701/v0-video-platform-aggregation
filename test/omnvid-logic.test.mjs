@@ -113,7 +113,7 @@ const { rankSearchResults, scoreRelevance, tokenize } = await import("@/lib/aggr
 const { platformById } = await import("@/lib/platforms");
 const { redditProvider, redditEmbedUrl, REDDIT_EMBED_NOTE } = await import("@/lib/aggregator/providers/reddit");
 const { thumbUrl } = await import("@/lib/aggregator/providers/peertube");
-const { normalizePic } = await import("@/lib/aggregator/providers/bilibili");
+const { normalizePic, bilibiliProvider } = await import("@/lib/aggregator/providers/bilibili");
 const { odyseeEmbedUrl } = await import("@/lib/aggregator/providers/odysee");
 const { dailymotionEmbedUrl, dailymotionProvider } = await import("@/lib/aggregator/providers/dailymotion");
 const { tiktokEmbedUrl, tiktokProvider } = await import("@/lib/aggregator/providers/tiktok");
@@ -169,8 +169,8 @@ async function testAsync(name, fn) {
 }
 
 console.log("Category navigation");
-test("There are 25 built-in subject categories", () => {
-  assert.equal(CATEGORIES.length, 25);
+test("There are 30 built-in subject categories", () => {
+  assert.equal(CATEGORIES.length, 30);
 });
 test("The new industry categories are present", () => {
   const ids = CATEGORIES.map((c) => c.id);
@@ -228,6 +228,52 @@ test("Every subcategory has a unique id within its category and lists topics", (
 });
 test("categoryById resolves a built-in category", () => {
   assert.equal(categoryById("education-learning")?.name, "Education & Learning");
+});
+
+test("Animation classification has five independent categories", () => {
+  const ids = ["animation", "animation-technique", "animation-content", "animation-genre", "animation-format"];
+  for (const id of ids) {
+    const cat = categoryById(id);
+    assert.ok(cat, `${id} category exists`);
+    assert.ok(cat.subcategories.length > 0, `${id} has subcategories`);
+    for (const sub of cat.subcategories) {
+      assert.ok(Array.isArray(sub.topics) && sub.topics.length > 0, `${id}/${sub.name} has related terms`);
+    }
+  }
+});
+
+test("Animation (origin) uses descriptive-name-(common-term) subcategories", () => {
+  const cat = categoryById("animation");
+  const names = cat.subcategories.map((s) => s.name);
+  assert.ok(names.includes("Japanese Animation (Anime)"));
+  assert.ok(names.includes("Chinese Animation (Donghua)"));
+  assert.ok(names.includes("Korean Animation (Aeni)"));
+  assert.ok(names.includes("Western Animation (Cartoons)"));
+});
+
+test("Animation Technique subcategories include 2D, 3D CGI and Stop Motion", () => {
+  const cat = categoryById("animation-technique");
+  const names = cat.subcategories.map((s) => s.name);
+  assert.ok(names.includes("Traditional 2D"));
+  assert.ok(names.includes("3D CGI"));
+  assert.ok(names.includes("Stop Motion"));
+  assert.ok(names.includes("Rotoscoping"));
+});
+
+test("Animation Genre subcategories include action, fantasy, mecha and isekai", () => {
+  const cat = categoryById("animation-genre");
+  const names = cat.subcategories.map((s) => s.name);
+  for (const g of ["Action", "Fantasy", "Mecha", "Isekai", "Slice of Life"]) {
+    assert.ok(names.includes(g), `${g} genre present`);
+  }
+});
+
+test("Animation Format subcategories include OVA, ONA and Feature Film", () => {
+  const cat = categoryById("animation-format");
+  const names = cat.subcategories.map((s) => s.name);
+  for (const f of ["Animated Feature Film", "OVA", "ONA", "Animated Music Video"]) {
+    assert.ok(names.includes(f), `${f} format present`);
+  }
 });
 
 console.log("\nAccount & profiles");
@@ -1434,6 +1480,14 @@ test("Bilibili normalizePic: https stays, undefined stays", () => {
   assert.equal(normalizePic("https://i0.hdslb.com/img.jpg"), "https://i0.hdslb.com/img.jpg");
   assert.equal(normalizePic(undefined), undefined);
   assert.equal(normalizePic(""), undefined);
+});
+
+test("Bilibili provider has keyword search (WBI-signed)", () => {
+  // Bilibili search requires WBI signing + buvid3 cookie; the provider must
+  // expose a fetchSearch so keyword queries return real results instead of
+  // being filtered from the trending feed.
+  assert.ok(bilibiliProvider.fetchSearch, "bilibili has a fetchSearch");
+  assert.ok(bilibiliProvider.requiredEnv.length === 0, "bilibili search is keyless");
 });
 
 test("MODE_PLATFORM_ID maps normal->prism and adult->spectrum", () => {

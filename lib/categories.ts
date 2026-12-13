@@ -61,7 +61,7 @@ function build(
 }
 
 /**
- * The 17 built-in subject categories. Each expands into subcategories, and
+ * The 22 built-in subject categories. Each expands into subcategories, and
  * each subcategory lists related topics — the browse-by-subject navigation.
  */
 export const CATEGORIES: CategorySubject[] = [
@@ -409,6 +409,127 @@ export const CATEGORIES: CategorySubject[] = [
       ["Textile, Clothing & Handicrafts", ["Tailor", "Seamstress", "Weaver", "Garment Worker", "Textile Engineer", "Fashion Merchandiser", "Embroidery Worker", "Handicraft Artisan"]],
       ["Education Technology & Vocational Training", ["Technical Trainer", "IT Instructor", "Industrial Skills Trainer", "Vocational Teacher", "Instructional Designer", "Online Course Creator"]],
       ["Research, Consulting & Specialist Services", ["Management Consultant", "Technical Consultant", "Business Consultant", "Policy Researcher", "Market Researcher", "Industry Specialist"]],
+    ],
+  ),
+
+  // ---------------------------------------------------------------------------
+  // Animation & Animated Media — comprehensive classification.
+  // Five independent dimensions, each a separate category so they never
+  // collapse into one flat tree. Subcategory naming uses the "Descriptive
+  // Name (Common Industry Term)" convention.
+  // ---------------------------------------------------------------------------
+
+  // Dimension A: Origin / Industry / Region
+  build(
+    "Animation",
+    "🎞️",
+    "#ec4899",
+    "Animated video classified by animation tradition, industry and region of origin.",
+    [
+      ["Japanese Animation (Anime)", ["Japanese anime", "Japanese animation", "TV anime", "anime film"]],
+      ["Western Animation (Cartoons)", ["Cartoon", "American cartoon", "British cartoon", "animated sitcom"]],
+      ["Chinese Animation (Donghua)", ["Chinese animation", "Chinese anime", "Chinese 2D animation", "Chinese 3D animation"]],
+      ["Korean Animation (Aeni)", ["Aeni", "Korean cartoons", "Korean animated series"]],
+      ["Indian Animation", ["Indian cartoons", "Indian animated films", "Indian animated series"]],
+      ["European Animation", ["French animation", "British animation", "German animation", "Spanish animation"]],
+      ["Russian Animation", ["Soviet animation", "Russian cartoons", "Russian animated films"]],
+      ["Southeast Asian Animation", ["Filipino animation", "Indonesian animation", "Thai animation", "Vietnamese animation"]],
+      ["African Animation", ["African animation", "African animated films"]],
+      ["Latin American Animation", ["Latin American animation", "Latin American cartoons"]],
+      ["Middle Eastern Animation", ["Middle Eastern animation", "Arabic animation"]],
+      ["Australian Animation", ["Australian animation", "Australian cartoons"]],
+    ],
+  ),
+
+  // Dimension B: Animation Technique (production method — independent of region)
+  build(
+    "Animation Technique",
+    "🖌️",
+    "#06b6d4",
+    "How the animation is produced — applies across all animation traditions.",
+    [
+      ["Traditional 2D", ["Hand-drawn", "cel animation", "frame-by-frame"]],
+      ["Digital 2D", ["Digital drawing", "vector animation", "2D rigging"]],
+      ["3D CGI", ["CGI animation", "computer animation", "3D rendering"]],
+      ["Stop Motion", ["Frame-by-frame physical animation", "object animation"]],
+      ["Clay Animation", ["Claymation", "plasticine animation"]],
+      ["Puppet Animation", ["Puppet film", "animated puppets"]],
+      ["Cut-out Animation", ["Paper cut-out", "digital cut-out"]],
+      ["Rotoscoping", ["Rotoscope animation", "traced animation"]],
+      ["Motion Graphics", ["Animated graphics", "kinetic typography"]],
+      ["Mixed Media Animation", ["Hybrid animation", "live-action animation"]],
+      ["Sand Animation", ["Sand art animation"]],
+      ["Paint-on-glass Animation", ["Glass painting animation"]],
+      ["Experimental Animation", ["Abstract animation", "avant-garde animation"]],
+    ],
+  ),
+
+  // Dimension C: Content / Target Audience
+  build(
+    "Animation Content",
+    "👥",
+    "#8b5cf6",
+    "Animated content classified by target audience and content type.",
+    [
+      ["Children's Animation", ["Kids cartoons", "preschool animation"]],
+      ["Family Animation", ["All-ages animation", "family films"]],
+      ["Teen Animation", ["Young adult animation", "teen cartoons"]],
+      ["Adult Animation", ["Mature animation", "adult cartoons"]],
+      ["Educational Animation", ["Learning animation", "instructional animation"]],
+      ["Documentary Animation", ["Animated documentary", "historical animation"]],
+      ["Religious Animation", ["Mythological animation", "spiritual animation"]],
+      ["Promotional Animation", ["Advertising animation", "branded animation"]],
+      ["Experimental Animation", ["Artistic animation", "abstract storytelling"]],
+    ],
+  ),
+
+  // Dimension D: Genre
+  build(
+    "Animation Genre",
+    "⚔️",
+    "#ef4444",
+    "Story genres commonly found in animated content.",
+    [
+      ["Action", ["Fighting", "battles", "combat"]],
+      ["Adventure", ["Exploration", "quests", "journeys"]],
+      ["Comedy", ["Humour", "slapstick", "parody"]],
+      ["Romance", ["Love story", "romantic comedy"]],
+      ["Drama", ["Emotional drama", "tragedy"]],
+      ["Fantasy", ["Magic", "supernatural worlds"]],
+      ["Science Fiction", ["Sci-fi", "futuristic", "space"]],
+      ["Horror", ["Supernatural horror", "psychological horror"]],
+      ["Mystery", ["Detective", "investigation", "suspense"]],
+      ["Thriller", ["Psychological thriller", "crime thriller"]],
+      ["Slice of Life", ["Everyday life", "school life"]],
+      ["Sports", ["Sports anime", "competitive animation"]],
+      ["Musical", ["Animated musical", "singing"]],
+      ["Historical", ["Period animation", "historical fiction"]],
+      ["Psychological", ["Mind games", "psychological drama"]],
+      ["Mecha", ["Giant robots", "robot warfare"]],
+      ["Isekai", ["Another world", "transported to another world"]],
+      ["Superhero", ["Superhero cartoons", "comic-book animation"]],
+    ],
+  ),
+
+  // Dimension E: Release / Distribution Format
+  build(
+    "Animation Format",
+    "📺",
+    "#22c55e",
+    "Release and distribution formats for animated content.",
+    [
+      ["Animated Feature Film", ["Animated movie", "feature-length animation"]],
+      ["Animated TV Series", ["Cartoon series", "anime series"]],
+      ["Animated Web Series", ["Web animation", "internet series"]],
+      ["Animated Short Film", ["Animation short", "short cartoon"]],
+      ["OVA", ["Original Video Animation"]],
+      ["ONA", ["Original Net Animation", "web anime"]],
+      ["Animated Mini-Series", ["Limited animated series"]],
+      ["Animated Music Video", ["Anime music video", "AMV", "animated MV"]],
+      ["Animated Explainer", ["Explainer video", "educational motion video"]],
+      ["Animated Advertisement", ["Commercial animation", "promotional video"]],
+      ["Motion Comic", ["Animated comic", "comic video"]],
+      ["Animated Loop", ["Looping animation", "animated GIF"]],
     ],
   ),
 ];
