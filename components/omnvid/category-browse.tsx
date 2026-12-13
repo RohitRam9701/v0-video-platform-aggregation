@@ -37,7 +37,7 @@ import { Button } from "@/components/ui/button";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
 import { getProfileApiConfig } from "@/lib/profile-store";
-import { useFeed } from "@/hooks/use-feed";
+import { useFeed, useSearchFeed } from "@/hooks/use-feed";
 import {
   recommendations,
   listFollowed,
@@ -227,6 +227,32 @@ export function CategoryBrowseView({
     [category, activeSubcategory],
   );
 
+  // Build a background search query from the cascading category selection.
+  // When any level is chosen (category / subcategory / related term / sub-related
+  // term), the app searches in the background with those terms and loads the
+  // matching videos — instead of showing the same generic trending feed.
+  const categoryQuery = useMemo(() => {
+    if (activeCategory === "all") return "";
+    const parts: string[] = [];
+    if (category) parts.push(category.name);
+    if (activeSub) parts.push(activeSub.name);
+    if (activeTopic) parts.push(activeTopic);
+    if (activeSubTopic) parts.push(activeSubTopic);
+    return parts.join(" ").trim();
+  }, [activeCategory, category, activeSub, activeTopic, activeSubTopic]);
+
+  // Background search that fires whenever the category query changes.
+  // Returns null key when no category is selected (SWR won't fetch).
+  const categorySearch = useSearchFeed(
+    categoryQuery.length >= 2 ? categoryQuery : "",
+    country,
+  );
+
+  // When a category is selected, use the search results as the content;
+  // otherwise fall back to the normal feed.
+  const isCategorySearch = categoryQuery.length >= 2;
+  const categoryItems = categorySearch.data?.items ?? [];
+
   // Whether a search query is active — drives inline search results.
   const hasSearch = searchQuery.trim().length >= 2;
   // Free / Paid filter predicate: Paid shows only paid videos; Free shows
@@ -326,20 +352,23 @@ export function CategoryBrowseView({
   );
 
   // Categorize the long-form list by General / Podcast / Courses / Movies.
+  // When a category is selected, filter the category search results instead.
   const longFiltered = useMemo(() => {
-    if (longSub === "general") return longItems.filter(byPricing);
+    const source = isCategorySearch ? categoryItems : longItems;
+    if (longSub === "general") return source.filter(byPricing);
     let keywords: string[];
     if (longSub === "podcast") keywords = PODCAST_KEYWORDS;
     else if (longSub === "courses") keywords = COURSE_KEYWORDS;
     else keywords = MOVIE_KEYWORDS;
-    return longItems.filter((item) => matchesKeywords(item, keywords)).filter(byPricing);
-  }, [longItems, longSub, pricing]);
+    return source.filter((item) => matchesKeywords(item, keywords)).filter(byPricing);
+  }, [isCategorySearch, categoryItems, longItems, longSub, pricing]);
 
   // Short list for the active sub-tab: reels or shorts.
   // "My clips" is intentionally empty: uploaded videos are not clips (the user
   // has not clipped anything). Uploads live on the channel page (My Videos),
   // not under clips.
   const shortItems = useMemo(() => {
+    if (isCategorySearch) return sortByOption(categoryItems, sort).filter(byPricing);
     if (showRecs) return shortRecs.filter(byPricing);
     if (shortTab === "my-clips") return [];
     const reels = shortRawItems.filter((item) => matchesKeywords(item, REEL_KEYWORDS));
@@ -348,16 +377,31 @@ export function CategoryBrowseView({
       shortRawItems.filter((item) => !matchesKeywords(item, REEL_KEYWORDS)),
       sort,
     ).filter(byPricing);
-  }, [showRecs, shortRecs, shortTab, shortRawItems, sort, pricing]);
+  }, [isCategorySearch, categoryItems, showRecs, shortRecs, shortTab, shortRawItems, sort, pricing]);
 
   const liveItems = useMemo(
-    () => (showRecs ? liveRecs : sortByOption(liveRawItems, sort)).filter(byPricing),
-    [showRecs, liveRecs, liveRawItems, sort, pricing],
+    () => {
+      const source = isCategorySearch ? categoryItems : (showRecs ? liveRecs : sortByOption(liveRawItems, sort));
+      return source.filter(byPricing);
+    },
+    [isCategorySearch, categoryItems, showRecs, liveRecs, liveRawItems, sort, pricing],
   );
 
   // "All" view: a single combined feed of long + short + live items,
   // de-duplicated by id and pricing-filtered, shown under the "All" tab.
+  // When a category is selected, use the background search results instead.
   const allItems = useMemo(() => {
+    if (isCategorySearch) {
+      const seen = new Set<string>();
+      const list: MediaItem[] = [];
+      for (const item of categoryItems) {
+        if (!seen.has(item.id)) {
+          seen.add(item.id);
+          list.push(item);
+        }
+      }
+      return list;
+    }
     const seen = new Set<string>();
     const list: MediaItem[] = [];
     const push = (item?: MediaItem) => {
@@ -368,20 +412,27 @@ export function CategoryBrowseView({
     };
     [...longItems, ...shortItems, ...liveItems].forEach(push);
     return list;
-  }, [longItems, shortItems, liveItems]);
+  }, [isCategorySearch, categoryItems, longItems, shortItems, liveItems]);
 
   // Subscriptions: content from the platforms this profile follows. Built from
   // the long-form feed (uploads + trending) filtered to followed platform IDs.
   const followedSet = useMemo(() => new Set(followed), [followed]);
   const subscriptionsItems = useMemo(
-    () =>
-      sortByOption(
+    () => {
+      if (isCategorySearch) {
+        return sortByOption(
+          categoryItems.filter((item) => followedSet.has(item.platformId)),
+          sort,
+        ).filter(byPricing);
+      }
+      return sortByOption(
         [...nativeItems, ...(longFeed.data?.items ?? [])].filter(
           (item) => followedSet.has(item.platformId),
         ),
         sort,
-      ).filter(byPricing),
-    [nativeItems, longFeed.data, followedSet, sort, pricing],
+      ).filter(byPricing);
+    },
+    [isCategorySearch, categoryItems, nativeItems, longFeed.data, followedSet, sort, pricing],
   );
   const [subsPlayer, setSubsPlayer] = useState<MediaItem | null>(null);
 
@@ -682,13 +733,17 @@ export function CategoryBrowseView({
               <div className="flex flex-col gap-2">
                 <div className="flex items-center justify-between">
                   <h3 className="text-[11px] font-semibold">
-                    All videos · {category ? category.name : "All subjects"}
+                    {isCategorySearch
+                      ? `${categoryQuery} · ${category ? category.name : ""}`
+                      : `All videos · ${category ? category.name : "All subjects"}`}
                   </h3>
-                  {isLoading && <span className="text-xs text-muted-foreground">Loading…</span>}
+                  {(isLoading || (isCategorySearch && categorySearch.isLoading)) && (
+                    <span className="text-xs text-muted-foreground">Searching…</span>
+                  )}
                 </div>
-                {error && (
+                {(isCategorySearch ? categorySearch.error : error) && (
                   <p className="rounded-lg border border-destructive/30 p-3 text-sm text-destructive">
-                    Feed error: {error.message}
+                    {isCategorySearch ? "Search error" : "Feed error"}: {(isCategorySearch ? categorySearch.error : error)?.message}
                   </p>
                 )}
                 <FeedGrid
@@ -720,9 +775,9 @@ export function CategoryBrowseView({
                   </h3>
                   {isLoading && <span className="text-xs text-muted-foreground">Loading…</span>}
                 </div>
-                {error && (
+                {(isCategorySearch ? categorySearch.error : error) && (
                   <p className="rounded-lg border border-destructive/30 p-3 text-sm text-destructive">
-                    Feed error: {error.message}
+                    {isCategorySearch ? "Search error" : "Feed error"}: {(isCategorySearch ? categorySearch.error : error)?.message}
                   </p>
                 )}
                 <FeedGrid
