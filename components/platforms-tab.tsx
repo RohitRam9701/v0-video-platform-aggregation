@@ -69,8 +69,8 @@ import {
 } from "@/lib/profile-store";
 import { cn } from "@/lib/utils";
 
-/** Client-safe provider metadata (id + requiredEnv), fetched via the API. */
-type ProviderMeta = { requiredEnv: readonly string[] };
+/** Client-safe provider metadata (id + required/optional env), fetched via the API. */
+type ProviderMeta = { requiredEnv: readonly string[]; optionalEnv: readonly string[] };
 
 const ROW_BASE = "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm transition-colors";
 const ROW_IDLE = "text-sidebar-foreground hover:bg-sidebar-accent";
@@ -149,7 +149,7 @@ export function PlatformsTab({
   const providerMap = useMemo(() => {
     const map = new Map<string, ProviderMeta>();
     for (const p of providerStatus.data?.providers ?? []) {
-      map.set(p.id, { requiredEnv: p.requiredEnv });
+      map.set(p.id, { requiredEnv: p.requiredEnv, optionalEnv: p.optionalEnv });
     }
     return map;
   }, [providerStatus.data]);

@@ -219,6 +219,7 @@ export function listProviderStatus(adult = false): ProviderStatus[] {
     id: provider.id,
     name: provider.name,
     requiredEnv: [...provider.requiredEnv],
+    optionalEnv: [...(provider.optionalEnv ?? [])],
     configured: provider.requiredEnv.every((name) => Boolean(process.env[name])),
     feeds: [...provider.feeds],
     search: provider.fetchSearch !== undefined,

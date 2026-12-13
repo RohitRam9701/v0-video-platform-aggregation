@@ -61,6 +61,7 @@ export interface ProviderStatus {
   id: string;
   name: string;
   requiredEnv: string[];
+  optionalEnv: string[];
   configured: boolean;
   feeds: FeedFilter[];
   search: boolean;
