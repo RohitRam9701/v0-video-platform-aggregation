@@ -121,19 +121,20 @@ async function weeklyEndTimestamp(): Promise<number> {
 }
 
 /**
- * Fetches trending videos for one sort-order. We combine multiple sort
- * orders (by views and by engagement) to get a larger, more diverse set —
- * logged out the endpoint caps results per call and ignores pagination.
+ * Fetches trending videos for one combination of sort-order + organic toggle.
+ * Logged out the endpoint caps results per call and ignores pagination, so we
+ * combine multiple combinations and de-duplicate to widen the set.
  */
-async function trendingSort(
+async function trendingCombo(
   orderByMetric: number,
+  organicOnly: string,
   weekEnd: number,
 ): Promise<MediaItem[]> {
   const params: QueryParams = {
     countryCode: "US",
     contentLabelIDs: "", // "" = all content categories
     orderByMetric: String(orderByMetric),
-    organicOnly: "false",
+    organicOnly,
     periodDimension: "3", // 3 = weekly
     periodEndTimestamp: String(weekEnd),
     page: "1",
@@ -151,15 +152,16 @@ async function trendingSort(
 
 async function trending(country: CountryConfig): Promise<MediaItem[]> {
   const weekEnd = await weeklyEndTimestamp();
-  // Combine sort orders and de-duplicate by id to widen the trending set.
-  const [byViews, byEngagement] = await Promise.allSettled([
-    trendingSort(1, weekEnd), // 1 = views
-    trendingSort(2, weekEnd), // 2 = engagement rate
-  ]);
-  const items = [
-    ...(byViews.status === "fulfilled" ? byViews.value : []),
-    ...(byEngagement.status === "fulfilled" ? byEngagement.value : []),
+  // Combine sort orders (by views + by engagement) × organic toggle to widen
+  // the trending set as much as possible while logged out.
+  const combos = [
+    trendingCombo(1, "false", weekEnd), // views, all
+    trendingCombo(2, "false", weekEnd), // engagement, all
+    trendingCombo(1, "true", weekEnd), // views, organic
+    trendingCombo(2, "true", weekEnd), // engagement, organic
   ];
+  const settled = await Promise.allSettled(combos);
+  const items = settled.flatMap((r) => (r.status === "fulfilled" ? r.value : []));
   const seen = new Set<string>();
   return items.filter((item) => {
     if (seen.has(item.id)) return false;
@@ -175,16 +177,17 @@ async function feed(filter: FeedFilter, country: CountryConfig): Promise<MediaIt
 }
 
 async function search(query: string, country: CountryConfig): Promise<MediaItem[]> {
-  // TikTok's Creative Center trending endpoint is keyword-less; keyword search
-  // filters the trending set by title/creator. This keeps search functional
-  // without keys or request signing.
+  // TikTok's keyword-search API endpoints require cryptographic request
+  // signing (X-Bogus) and an active login, so they cannot be called keyless
+  // from a server. We instead expand the trending set as much as possible
+  // (multiple sort orders × organic toggle) and filter by keyword across
+  // title, creator and description — the best keyless approach.
   const items = await trending(country);
   const needle = query.toLowerCase();
-  return items.filter(
-    (item) =>
-      item.title.toLowerCase().includes(needle) ||
-      item.creator.toLowerCase().includes(needle),
-  );
+  return items.filter((item) => {
+    const haystack = `${item.title} ${item.creator} ${item.description ?? ""}`.toLowerCase();
+    return haystack.includes(needle);
+  });
 }
 
 export const tiktokProvider: Provider = {

@@ -26,6 +26,7 @@ import {
   Play,
   Plus,
   Radio,
+  RefreshCw,
   Sparkles,
   TrendingUp,
   Users,
@@ -238,6 +239,15 @@ export function CategoryBrowseView({
   const liveFeed = useFeed({ filter: "live", country });
   const isLoading = longFeed.isLoading;
   const error = longFeed.error;
+
+  // Re-fetch all three feeds (long / shorts / live) when the refresh button
+  // in the navigation bar is clicked.
+  const handleRefresh = () => {
+    longFeed.refresh();
+    shortsFeed.refresh();
+    liveFeed.refresh();
+  };
+  const isRefreshing = longFeed.isValidating;
 
   // Merge this mode's uploaded videos (Prism in normal mode) into the long
   // feed so they appear as an independent provider alongside the platforms.
@@ -607,7 +617,7 @@ export function CategoryBrowseView({
               </div>
               <span aria-hidden="true" className="w-1 self-stretch bg-primary/50" />
             </div>
-            {/* Section 3: Browsing context */}
+            {/* Section 3: Browsing context + refresh button on the far right */}
             <div className="ml-auto flex items-center gap-2 border-l border-border pl-2">
               {(category || activeSubcategory || activeTopic) && (
                 <span className="truncate text-[11px] text-muted-foreground">
@@ -616,6 +626,20 @@ export function CategoryBrowseView({
                   {activeTopic ? ` · ${activeTopic}` : ""}
                 </span>
               )}
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="size-7 shrink-0 text-muted-foreground hover:text-foreground"
+                onClick={handleRefresh}
+                disabled={isRefreshing}
+                aria-label="Refresh feed"
+                title="Refresh feed"
+              >
+                <RefreshCw
+                  className={`size-3.5 ${isRefreshing ? "animate-spin" : ""}`}
+                />
+              </Button>
             </div>
           </div>
 
