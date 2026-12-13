@@ -1,5 +1,5 @@
 import type { CountryConfig } from "@/lib/countries";
-import { buildUrl, requestJson } from "../http";
+import { buildUrl, ProviderError, requestJson, type QueryParams } from "../http";
 import type { FeedFilter, MediaItem } from "../types";
 import { kindFor } from "../utils";
 import type { Provider } from "./base";
@@ -7,113 +7,151 @@ import type { Provider } from "./base";
 /**
  * Instagram provider.
  *
- * Instagram exposes no public API for third-party video discovery, so this
- * provider reads Instagram's public web reels/explore endpoints (the same
- * endpoints the Instagram web app uses). It is unofficial and may change
- * without notice; it is keyless and fails gracefully — when the endpoint is
- * unavailable the aggregator reports Instagram as a source gap instead of
- * breaking the feed.
+ * Instagram exposes no public API for third-party trending/explore discovery.
+ * Its internal explore endpoints (/explore/grid) are login-gated and require
+ * request signing, so they cannot be called keyless from a server. The best
+ * keyless approach is the internal web_profile_info REST endpoint, which returns
+ * a profile's recent media — including reels — with the x-ig-app-id header and
+ * no login. It is unofficial, fragile, and may change without notice; the
+ * provider is keyless and fails gracefully.
  *
- * Videos are treated as short-form reels (vertical, short duration).
+ * For the trending feed we combine reels from a curated set of popular, widely
+ * followed accounts. For search, the query is treated as a username.
+ *
+ * Sources consulted:
+ * - web-data-labs.com (2026): web_profile_info + x-ig-app-id keyless access
+ * - scrapfly.io (2026-12): Instagram scraping 2026 internal endpoints
  */
 
-const EXPLORE_URL = "https://www.instagram.com/explore/grid";
+const PROFILE_URL = "https://i.instagram.com/api/v1/users/web_profile_info";
 
-interface InstagramMedia {
-  id?: string;
-  code?: string;
-  caption?: { text?: string };
-  media_type?: number; // 2 = video / reel
-  image_versions2?: { candidates?: { width?: number; height?: number; url?: string }[] };
-  video_versions?: { height?: number; width?: number; url?: string }[];
-  duration?: number;
-  like_count?: number;
-  view_count?: number;
-  comment_count?: number;
-  taken_at?: number;
-  user?: { username?: string; full_name?: string };
-}
-
-interface InstagramExploreResponse {
-  items?: InstagramMedia[];
-}
+const IG_APP_ID = "936619743392459";
 
 const PUBLIC_USER_AGENT =
-  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36";
+  "Mozilla/5.0 (iPhone; CPU iPhone OS 16_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.0 Mobile/15E148 Safari/604.1";
+
+const HEADERS: Record<string, string> = {
+  "x-ig-app-id": IG_APP_ID,
+  "User-Agent": PUBLIC_USER_AGENT,
+};
+
+/** Popular accounts whose public reels form the trending feed. */
+const POPULAR_ACCOUNTS = [
+  "instagram",
+  "scout220",
+  "natgeo",
+  "nasa",
+  "nba",
+];
+
+interface InstagramEdgeNode {
+  id?: string;
+  shortcode?: string;
+  is_video?: boolean;
+  product_type?: string; // "clips" = reel
+  edge_media_to_caption?: { edges?: { node?: { text?: string } }[] };
+  edge_media_preview_like?: { count?: number };
+  edge_media_to_comment?: { count?: number };
+  thumbnail_resources?: { src?: string; width?: number; height?: number }[];
+  media_url?: string;
+  taken_at_timestamp?: number;
+  dimensions?: { height?: number; width?: number };
+  video_duration?: number;
+}
+
+interface InstagramProfileResponse {
+  data?: {
+    username?: string;
+    full_name?: string;
+    edge_owner_to_timeline_media?: {
+      edges?: { node: InstagramEdgeNode }[];
+      page_info?: { has_next_page?: boolean };
+    };
+  };
+}
 
 /** Builds Instagram's official embed iframe URL for a reel. */
 export function instagramEmbedUrl(mediaId: string): string {
   return `https://www.instagram.com/reel/${mediaId}/embed`;
 }
 
-function toMediaItem(media: InstagramMedia): MediaItem | null {
-  const id = media.id ?? media.code;
+function toMediaItem(node: InstagramEdgeNode, username: string): MediaItem | null {
+  // Keep only reels (product_type "clips") and video posts.
+  if (!node.is_video) return null;
+  if (node.product_type && node.product_type !== "clips") return null;
+  const id = node.id ?? node.shortcode;
   if (!id) return null;
-  // Keep only video/reel media (media_type 2 = video). When the field is
-  // absent we still include it — the explore grid is predominantly reels.
-  if (media.media_type != null && media.media_type !== 2) return null;
-  const username = media.user?.username ?? "instagram";
-  const durationSeconds = media.duration;
-  const candidates = media.image_versions2?.candidates ?? [];
-  // Prefer the tallest (most vertical) candidate as the thumbnail.
+  const caption = node.edge_media_to_caption?.edges?.[0]?.node?.text ?? "";
   const thumbnail =
-    candidates.slice().sort((a, b) => (b.height ?? 0) - (a.height ?? 0))[0]
-      ?.url ?? candidates[0]?.url ?? media.video_versions?.[0]?.url;
+    node.thumbnail_resources?.slice()
+      .sort((a, b) => (b.height ?? 0) - (a.height ?? 0))[0]?.src ??
+    node.media_url;
+  const durationSeconds = node.video_duration;
   return {
     id: `instagram:${id}`,
     platformId: "instagram-reels",
-    title: media.caption?.text || `Reel by @${username}`,
+    title: caption.split("\n")[0]?.slice(0, 140) || `Reel by @${username}`,
     creator: `@${username}`,
-    url: `https://www.instagram.com/reel/${id}`,
+    url: `https://www.instagram.com/reel/${node.shortcode ?? id}`,
     // Instagram's official embed iframe for a reel — plays in-app.
-    embedUrl: instagramEmbedUrl(id),
+    embedUrl: instagramEmbedUrl(node.shortcode ?? id),
     thumbnail,
-    description: media.caption?.text,
+    description: caption,
     durationSeconds,
-    views: media.view_count,
-    likes: media.like_count,
-    publishedAt: media.taken_at
-      ? new Date(media.taken_at * 1000).toISOString()
+    views: undefined,
+    likes: node.edge_media_preview_like?.count,
+    publishedAt: node.taken_at_timestamp
+      ? new Date(node.taken_at_timestamp * 1000).toISOString()
       : undefined,
     isLive: false,
     kind: kindFor(durationSeconds),
   };
 }
 
-async function explore(country: CountryConfig): Promise<MediaItem[]> {
-  const data = await requestJson<InstagramExploreResponse>(
-    buildUrl(EXPLORE_URL, {
-      // Best-effort region hint; Instagram decides the actual region server-side.
-      country: country.code === "WORLD" ? "US" : country.code,
-    }),
-    {
-      headers: { "User-Agent": PUBLIC_USER_AGENT },
-      revalidate: 900,
-    },
+async function profileReels(username: string): Promise<MediaItem[]> {
+  const params: QueryParams = { username };
+  const data = await requestJson<InstagramProfileResponse>(
+    buildUrl(PROFILE_URL, params),
+    { headers: HEADERS, revalidate: 900 },
   );
-  return (data.items ?? []).flatMap((media) => {
-    const item = toMediaItem(media);
+  const media = data.data?.edge_owner_to_timeline_media;
+  const edges = media?.edges ?? [];
+  return edges.flatMap((edge) => {
+    const item = toMediaItem(edge.node, data.data?.username ?? username);
     return item ? [item] : [];
   });
 }
 
+async function trending(country: CountryConfig): Promise<MediaItem[]> {
+  // Combine reels from several popular accounts; de-duplicate by id.
+  const settled = await Promise.allSettled(
+    POPULAR_ACCOUNTS.map((u) => profileReels(u)),
+  );
+  const items = settled.flatMap((r) => (r.status === "fulfilled" ? r.value : []));
+  const seen = new Set<string>();
+  return items.filter((item) => {
+    if (seen.has(item.id)) return false;
+    seen.add(item.id);
+    return true;
+  });
+}
+
 async function feed(filter: FeedFilter, country: CountryConfig): Promise<MediaItem[]> {
-  const items = await explore(country);
+  const items = await trending(country);
   if (filter === "shorts" || filter === "trending") return items;
   return items;
 }
 
 async function search(query: string, country: CountryConfig): Promise<MediaItem[]> {
-  // Instagram's web search requires signed/obfuscated requests that are not
-  // keyless, so keyword search falls back to the explore feed filtered by the
-  // query in the caption/creator. This keeps search functional without keys.
-  const items = await explore(country);
-  const needle = query.toLowerCase();
-  return items.filter(
-    (item) =>
-      item.title.toLowerCase().includes(needle) ||
-      item.creator.toLowerCase().includes(needle),
-  );
+  // Treat the query as a username and return that account's reels.
+  const username = query.replace(/^@/, "").toLowerCase();
+  if (!username) return [];
+  try {
+    return await profileReels(username);
+  } catch (err) {
+    if (err instanceof ProviderError) return [];
+    throw err;
+  }
 }
 
 export const instagramProvider: Provider = {

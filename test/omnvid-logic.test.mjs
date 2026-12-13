@@ -1104,6 +1104,43 @@ test("Niconico provider has a feed (not search-only)", () => {
   assert.deepEqual(niconicoProvider.requiredEnv, []);
 });
 
+test("Niconico uses the current snapshot.search host (old host is dead)", async () => {
+  // Niconico changed the snapshot search API URL on 2024-04-01: the old
+  // api.search.nicovideo.jp host stopped serving. The provider must use the
+  // current snapshot.search.nicovideo.jp host.
+  const src = await import("node:fs/promises").then((fs) =>
+    fs.readFile("lib/aggregator/providers/niconico.ts", "utf8"),
+  );
+  assert.match(src, /snapshot\.search\.nicovideo\.jp/);
+  assert.doesNotMatch(src, /api\.search\.nicovideo\.jp/);
+});
+
+test("TikTok provider uses the Creative Center endpoint (not the signed discover API)", async () => {
+  // TikTok's web discover/item-list endpoint requires request signing and
+  // cannot be called keyless from a server. The provider must use the
+  // unsigned Creative Center Top Contents endpoint instead.
+  const src = await import("node:fs/promises").then((fs) =>
+    fs.readFile("lib/aggregator/providers/tiktok.ts", "utf8"),
+  );
+  assert.match(src, /CreativeOne\/Report\/CreativeCenterGetTopContentsList/);
+  assert.doesNotMatch(src, /api\/discover\/item-list/);
+  assert.match(src, /agw-js-conv/);
+});
+
+test("Instagram provider uses web_profile_info (not the login-gated explore grid)", async () => {
+  // Instagram's /explore/grid endpoint is login-gated and cannot be called
+  // keyless from a server. The provider must use the web_profile_info
+  // endpoint with the x-ig-app-id header instead. Verify the data-source URL
+  // constant points to web_profile_info and NOT to the explore grid endpoint.
+  const src = await import("node:fs/promises").then((fs) =>
+    fs.readFile("lib/aggregator/providers/instagram.ts", "utf8"),
+  );
+  assert.match(src, /web_profile_info/);
+  assert.match(src, /x-ig-app-id/);
+  // The actual endpoint URL must not be the explore grid.
+  assert.doesNotMatch(src, /instagram\.com\/explore\/grid/);
+});
+
 test("Dailymotion embed URL always embeds (no 403 Forbidden)", () => {
   // Legacy embeds (dailymotion.com/embed/video/{id}) 301-redirect to a
   // geo.dailymotion.com/player.html?video={id} URL that returns 403 unless a

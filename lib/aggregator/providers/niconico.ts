@@ -4,7 +4,7 @@ import type { FeedFilter, MediaItem } from "../types";
 import { isoFromDate, kindFor } from "../utils";
 import type { Provider } from "./base";
 
-const API_URL = "https://api.search.nicovideo.jp/api/v2/snapshot/video/contents/search";
+const API_URL = "https://snapshot.search.nicovideo.jp/api/v2/snapshot/video/contents/search";
 
 interface NiconicoHit {
   contentId: string;
