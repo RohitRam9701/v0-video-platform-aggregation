@@ -1,11 +1,34 @@
 import type { CountryConfig } from "@/lib/countries";
 import { buildUrl, requestJson, type QueryParams } from "../http";
+import { getEnv } from "../env-override";
 import type { FeedFilter, MediaItem } from "../types";
 import { isoFromUnix, kindFor, toCount } from "../utils";
 import type { Provider } from "./base";
 
 const API_URL = "https://api.dailymotion.com/videos";
 const FIELDS = "id,title,description,owner.screenname,thumbnail_480_url,duration,views_total,likes_total,created_time";
+
+/**
+ * Dailymotion now requires a Player ID in every embed URL (enforced since
+ * Feb 2026). The legacy embed endpoint
+ * (https://www.dailymotion.com/embed/video/{id} → geo.dailymotion.com/player.html?video={id})
+ * returns HTTP 403 "Forbidden" without one. When a Player ID is configured
+ * (DAILYMOTION_PLAYER_ID), we build the working embed URL; without it we leave
+ * embedUrl unset so the player falls back to opening the video on Dailymotion's
+ * site instead of showing a broken 403.
+ */
+const PLAYER_EMBED = (playerId: string, id: string) =>
+  `https://geo.dailymotion.com/player/${playerId}.html?video=${id}`;
+
+/** Builds the working Dailymotion embed URL for a video id, or undefined when
+ *  no Player ID is configured (so the player opens the video on Dailymotion's
+ *  site instead of showing a 403 Forbidden embed). */
+export function dailymotionEmbedUrl(
+  videoId: string,
+  playerId?: string | null,
+): string | undefined {
+  return playerId ? PLAYER_EMBED(playerId, videoId) : undefined;
+}
 
 interface DailymotionVideo {
   id: string;
@@ -48,7 +71,9 @@ function toMediaItem(video: DailymotionVideo): MediaItem {
     creator: video["owner.screenname"] ?? "Dailymotion",
     url: `https://www.dailymotion.com/video/${video.id}`,
     thumbnail: video.thumbnail_480_url,
-    embedUrl: `https://www.dailymotion.com/embed/video/${video.id}`,
+    // Working embed when a Player ID is set; otherwise no embed so the player
+    // opens the video on Dailymotion's site (avoids the 403 Forbidden).
+    embedUrl: dailymotionEmbedUrl(video.id, getEnv("DAILYMOTION_PLAYER_ID")),
     description: video.description,
     durationSeconds: video.duration,
     views: toCount(video.views_total),
@@ -71,6 +96,7 @@ export const dailymotionProvider: Provider = {
   id: "dailymotion",
   name: "Dailymotion",
   requiredEnv: [],
+  optionalEnv: ["DAILYMOTION_PLAYER_ID"],
   feeds: ["trending", "latest", "popular"],
   countries: "all",
   countryAware: true,

@@ -42,6 +42,64 @@ interface ProfileApiKeysDialogProps {
   inline?: boolean;
 }
 
+interface ApiKeyFieldProps {
+  envVar: string;
+  value: string;
+  stored: boolean;
+  revealed: boolean;
+  onChange: (value: string) => void;
+  onToggleReveal: () => void;
+  onSave: () => void;
+  onClear: () => void;
+}
+
+function ApiKeyField({
+  envVar,
+  value,
+  stored,
+  revealed,
+  onChange,
+  onToggleReveal,
+  onSave,
+  onClear,
+}: ApiKeyFieldProps) {
+  return (
+    <div className="flex items-center gap-2">
+      <Label className="w-44 shrink-0 text-[11px] text-muted-foreground">{envVar}</Label>
+      <Input
+        type={revealed ? "text" : "password"}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={stored ? "Stored (leave to keep)" : "Enter value"}
+        className="h-9"
+      />
+      <Button
+        variant="ghost"
+        size="icon"
+        className="size-9"
+        onClick={onToggleReveal}
+        aria-label={revealed ? "Hide value" : "Show value"}
+      >
+        {revealed ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+      </Button>
+      <Button variant="outline" size="sm" className="h-9" onClick={onSave} disabled={!value.trim()}>
+        Save
+      </Button>
+      {stored && (
+        <Button
+          variant="ghost"
+          size="icon"
+          className="size-9 text-destructive hover:text-destructive"
+          onClick={onClear}
+          aria-label="Clear value"
+        >
+          <Trash2 className="size-4" />
+        </Button>
+      )}
+    </div>
+  );
+}
+
 export function ProfileApiKeysDialog({
   profile,
   open,
@@ -94,7 +152,7 @@ export function ProfileApiKeysDialog({
     setDrafts((prev) => {
       const next = { ...prev };
       for (const provider of providers) {
-        for (const envVar of provider.requiredEnv) {
+        for (const envVar of [...provider.requiredEnv, ...(provider.optionalEnv ?? [])]) {
           if (!next[envVar]) next[envVar] = config.keys[envVar] ?? "";
         }
       }
@@ -187,6 +245,7 @@ export function ProfileApiKeysDialog({
                 const config = getProfileApiConfig(profile.id);
                 const enabled = !config.disabledProviders.includes(provider.id);
                 const envVars = provider.requiredEnv;
+                const optionalVars = provider.optionalEnv ?? [];
                 const allSet = envVars.length > 0 && envVars.every((v) => config.keys[v]);
                 return (
                   <div
@@ -222,61 +281,44 @@ export function ProfileApiKeysDialog({
 
                     {envVars.length > 0 && (
                       <div className="flex flex-col gap-2">
-                        {envVars.map((envVar) => {
-                          const value = drafts[envVar] ?? "";
-                          const stored = Boolean(config.keys[envVar]);
-                          return (
-                            <div key={envVar} className="flex items-center gap-2">
-                              <Label className="w-44 shrink-0 text-[11px] text-muted-foreground">
-                                {envVar}
-                              </Label>
-                              <Input
-                                type={revealed[envVar] ? "text" : "password"}
-                                value={value}
-                                onChange={(e) =>
-                                  setDrafts((prev) => ({ ...prev, [envVar]: e.target.value }))
-                                }
-                                placeholder={stored ? "Stored (leave to keep)" : "Enter value"}
-                                className="h-9"
-                              />
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                className="size-9"
-                                onClick={() =>
-                                  setRevealed((prev) => ({ ...prev, [envVar]: !prev[envVar] }))
-                                }
-                                aria-label={revealed[envVar] ? "Hide value" : "Show value"}
-                              >
-                                {revealed[envVar] ? (
-                                  <EyeOff className="size-4" />
-                                ) : (
-                                  <Eye className="size-4" />
-                                )}
-                              </Button>
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                className="h-9"
-                                onClick={() => handleSaveKey(provider.id, envVar)}
-                                disabled={!value.trim()}
-                              >
-                                Save
-                              </Button>
-                              {stored && (
-                                <Button
-                                  variant="ghost"
-                                  size="icon"
-                                  className="size-9 text-destructive hover:text-destructive"
-                                  onClick={() => handleClearKey(envVar)}
-                                  aria-label="Clear value"
-                                >
-                                  <Trash2 className="size-4" />
-                                </Button>
-                              )}
-                            </div>
-                          );
-                        })}
+                        {envVars.map((envVar) => (
+                          <ApiKeyField
+                            key={envVar}
+                            envVar={envVar}
+                            value={drafts[envVar] ?? ""}
+                            stored={Boolean(config.keys[envVar])}
+                            revealed={!!revealed[envVar]}
+                            onChange={(v) => setDrafts((prev) => ({ ...prev, [envVar]: v }))}
+                            onToggleReveal={() =>
+                              setRevealed((prev) => ({ ...prev, [envVar]: !prev[envVar] }))
+                            }
+                            onSave={() => handleSaveKey(provider.id, envVar)}
+                            onClear={() => handleClearKey(envVar)}
+                          />
+                        ))}
+                      </div>
+                    )}
+
+                    {optionalVars.length > 0 && (
+                      <div className="flex flex-col gap-2 pt-1">
+                        <span className="text-[10px] text-muted-foreground">
+                          Optional (improves playback, not required for feeds)
+                        </span>
+                        {optionalVars.map((envVar) => (
+                          <ApiKeyField
+                            key={envVar}
+                            envVar={envVar}
+                            value={drafts[envVar] ?? ""}
+                            stored={Boolean(config.keys[envVar])}
+                            revealed={!!revealed[envVar]}
+                            onChange={(v) => setDrafts((prev) => ({ ...prev, [envVar]: v }))}
+                            onToggleReveal={() =>
+                              setRevealed((prev) => ({ ...prev, [envVar]: !prev[envVar] }))
+                            }
+                            onSave={() => handleSaveKey(provider.id, envVar)}
+                            onClear={() => handleClearKey(envVar)}
+                          />
+                        ))}
                       </div>
                     )}
                   </div>

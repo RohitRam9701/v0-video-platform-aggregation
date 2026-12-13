@@ -9,6 +9,9 @@ export interface Provider {
   name: string;
   /** Server environment variables that must be set before the provider runs. */
   requiredEnv: readonly string[];
+  /** Optional settings that improve playback/embedding but are not required
+   *  for the feed to work (e.g. a Dailymotion Player ID for embeds). */
+  optionalEnv?: readonly string[];
   feeds: readonly FeedFilter[];
   countries: "all" | readonly CountryCode[];
   /** True when the API filters results by country, so country feeds are real regional results. */

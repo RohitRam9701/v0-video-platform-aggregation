@@ -115,6 +115,7 @@ const { redditProvider, redditEmbedUrl } = await import("@/lib/aggregator/provid
 const { thumbUrl } = await import("@/lib/aggregator/providers/peertube");
 const { normalizePic } = await import("@/lib/aggregator/providers/bilibili");
 const { odyseeEmbedUrl } = await import("@/lib/aggregator/providers/odysee");
+const { dailymotionEmbedUrl, dailymotionProvider } = await import("@/lib/aggregator/providers/dailymotion");
 const {
   normalizeTags,
   parseSrt,
@@ -874,6 +875,12 @@ test("listProviderStatus is mode-separated (normal vs adult platforms)", () => {
   for (const p of adult) {
     assert.equal(p.requiredEnv.length, 0, `${p.id} has no API key requirements`);
   }
+
+  // Dailymotion carries an optional (non-required) setting for embeds.
+  const dm = normal.find((p) => p.id === "dailymotion");
+  assert.ok(dm, "dailymotion is in normal status");
+  assert.deepEqual(dm.requiredEnv, [], "dailymotion needs no required keys");
+  assert.deepEqual(dm.optionalEnv, ["DAILYMOTION_PLAYER_ID"]);
 });
 
 
@@ -1047,6 +1054,24 @@ test("Embed-capable providers resolve a platform badge for in-app playback", () 
   // Odysee and Reddit now expose embedUrl, so their cards play in-app.
   assert.equal(odyseeEmbedUrl("n", "id").startsWith("https://odysee.com/$/embed/"), true);
   assert.equal(redditEmbedUrl("/r/x/comments/1/y/").startsWith("https://www.reddit.com/media/embed/"), true);
+});
+
+test("Dailymotion embed URL requires a Player ID (no 403 Forbidden)", () => {
+  // Legacy embeds (dailymotion.com/embed/video/{id}) 301-redirect to a
+  // geo.dailymotion.com/player.html?video={id} URL that returns 403 unless a
+  // Player ID is present. With a Player ID we build the working embed URL.
+  const withPlayer = dailymotionEmbedUrl("v123", "my-player");
+  assert.equal(withPlayer, "https://geo.dailymotion.com/player/my-player.html?video=v123");
+  // Without a Player ID, no embed is produced so the player opens the video
+  // on Dailymotion's site instead of rendering a broken 403 iframe.
+  assert.equal(dailymotionEmbedUrl("v123"), undefined);
+  assert.equal(dailymotionEmbedUrl("v123", null), undefined);
+  assert.equal(dailymotionEmbedUrl("v123", ""), undefined);
+});
+
+test("Dailymotion provider exposes DAILYMOTION_PLAYER_ID as an optional setting", () => {
+  assert.deepEqual(dailymotionProvider.requiredEnv, []);
+  assert.deepEqual(dailymotionProvider.optionalEnv, ["DAILYMOTION_PLAYER_ID"]);
 });
 
 console.log("\nNative video uploads");

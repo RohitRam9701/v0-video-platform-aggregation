@@ -24,7 +24,10 @@ import { resolveEmbedSrc, currentHostname } from "@/lib/media";
 import type { MediaItem } from "@/lib/aggregator/types";
 
 /** Extract a video ID / embed URL from common platforms. */
-function parseVideoUrl(raw: string): {
+function parseVideoUrl(
+  raw: string,
+  dailymotionPlayerId?: string,
+): {
   embedUrl?: string;
   platform?: string;
   ok: boolean;
@@ -51,8 +54,14 @@ function parseVideoUrl(raw: string): {
   }
   if (/dailymotion\.com/.test(host)) {
     const match = url.pathname.match(/video\/([^/]+)/);
-    if (match)
-      return { embedUrl: `https://www.dailymotion.com/embed/video/${match[1]}`, platform: "Dailymotion", ok: true };
+    if (match) {
+      // Dailymotion requires a Player ID in embed URLs (else 403 Forbidden).
+      // Without one, omit embedUrl so the video opens on Dailymotion's site.
+      const embedUrl = dailymotionPlayerId
+        ? `https://geo.dailymotion.com/player/${dailymotionPlayerId}.html?video=${match[1]}`
+        : undefined;
+      return { embedUrl, platform: "Dailymotion", ok: true };
+    }
   }
   // Generic: keep the URL for direct playback; embedding may be blocked.
   return { platform: host, ok: true };
@@ -77,6 +86,8 @@ export function AddVideoDialog({
 }) {
   const { activeProfile, refresh } = useOmnvid();
   const sections = listSections(activeProfile.id);
+  // Dailymotion needs a Player ID to embed (else 403); use the profile's key.
+  const dailymotionPlayerId = activeProfile.api?.keys?.DAILYMOTION_PLAYER_ID || undefined;
   const [url, setUrl] = useState("");
   const [title, setTitle] = useState("");
   const [targetSection, setTargetSection] = useState<string>(sections[0]?.id ?? "");
@@ -91,7 +102,7 @@ export function AddVideoDialog({
   const handlePreview = () => {
     setError("");
     setPreview(null);
-    const parsed = parseVideoUrl(url);
+    const parsed = parseVideoUrl(url, dailymotionPlayerId);
     if (!parsed.ok) {
       setError("Enter a valid video URL.");
       return;
@@ -113,7 +124,7 @@ export function AddVideoDialog({
       setError("Create a custom section first, then add videos to it.");
       return;
     }
-    const parsed = parseVideoUrl(url);
+    const parsed = parseVideoUrl(url, dailymotionPlayerId);
     if (!parsed.ok) {
       setError("Enter a valid video URL.");
       return;
