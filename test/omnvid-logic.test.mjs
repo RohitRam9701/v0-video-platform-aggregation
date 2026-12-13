@@ -1056,17 +1056,22 @@ test("Embed-capable providers resolve a platform badge for in-app playback", () 
   assert.equal(redditEmbedUrl("/r/x/comments/1/y/").startsWith("https://www.reddit.com/media/embed/"), true);
 });
 
-test("Dailymotion embed URL requires a Player ID (no 403 Forbidden)", () => {
+test("Dailymotion embed URL always embeds (no 403 Forbidden)", () => {
   // Legacy embeds (dailymotion.com/embed/video/{id}) 301-redirect to a
   // geo.dailymotion.com/player.html?video={id} URL that returns 403 unless a
-  // Player ID is present. With a Player ID we build the working embed URL.
+  // Player ID is present. We always build a geo.dailymotion.com/player/{id}.html
+  // embed URL: using the caller's Player ID when set, otherwise Dailymotion's
+  // own publicly-documented default, so every video embeds and plays in the
+  // normal player (like PeerTube) instead of a 403 or an in-app browser.
   const withPlayer = dailymotionEmbedUrl("v123", "my-player");
   assert.equal(withPlayer, "https://geo.dailymotion.com/player/my-player.html?video=v123");
-  // Without a Player ID, no embed is produced so the player opens the video
-  // on Dailymotion's site instead of rendering a broken 403 iframe.
-  assert.equal(dailymotionEmbedUrl("v123"), undefined);
-  assert.equal(dailymotionEmbedUrl("v123", null), undefined);
-  assert.equal(dailymotionEmbedUrl("v123", ""), undefined);
+  // Without a Player ID, fall back to the documented public default so the
+  // embed still works (no 403, no in-app-browser fallback).
+  const fallback = dailymotionEmbedUrl("v123");
+  assert.equal(fallback, "https://geo.dailymotion.com/player/x8lr5.html?video=v123");
+  assert.equal(dailymotionEmbedUrl("v123", null), fallback);
+  assert.equal(dailymotionEmbedUrl("v123", ""), fallback);
+  assert.equal(dailymotionEmbedUrl("v123", "   "), fallback);
 });
 
 test("Dailymotion provider exposes DAILYMOTION_PLAYER_ID as an optional setting", () => {
