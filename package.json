@@ -11,6 +11,7 @@
     "test:render": "tsx test/scoped-api-keys-dialog.test.tsx",
     "test:render-cascade": "tsx test/cascading-sliders.test.tsx",
     "test:render-nav": "tsx test/browse-nav-search.test.tsx",
+    "test:render-video": "tsx test/video-card-routing.test.tsx",
     "desktop:dev": "electron desktop/main.cjs",
     "desktop:start": "next build --webpack && electron desktop/main.cjs",
     "dist": "electron-builder --win"

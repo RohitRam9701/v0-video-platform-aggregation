@@ -56,6 +56,16 @@ interface OmnvidState {
   setLanguage: (language: string) => void;
   setGlobalPopular: (value: boolean) => void;
   refresh: () => void;
+  /** A URL currently loaded in the mainframe's in-app browser (web view).
+   *  Set when a video/platform that can't be embedded opens as a website
+   *  inside the app, so it actually plays/renders in-app. */
+  mainframeUrl: string | null;
+  mainframeTitle: string | null;
+  /** Open a URL in the mainframe's in-app browser (the embedded Chromium on
+   *  desktop, the hidden-browser embed on web). */
+  openInMainframe: (url: string, title?: string) => void;
+  /** Close the mainframe web view and return to the previous tab content. */
+  closeMainframe: () => void;
 }
 
 const OmnvidContext = createContext<OmnvidState | null>(null);
@@ -78,6 +88,10 @@ export function OmnvidProvider({ children }: { children: ReactNode }) {
   const [language, setLanguageState] = useState<string>("en");
   const [adultCategory, setAdultCategoryState] = useState<string>("all");
   const [globalPopular, setGlobalPopularState] = useState<boolean>(true);
+  // A URL loaded in the mainframe's in-app browser (web view). Replaces the
+  // tab content while set; cleared to return to the previous view.
+  const [mainframeUrl, setMainframeUrl] = useState<string | null>(null);
+  const [mainframeTitle, setMainframeTitle] = useState<string | null>(null);
 
   // Load the real persisted state after hydration. Before this runs, this
   // state and every localStorage-backed store return SSR-safe defaults, so
@@ -158,6 +172,16 @@ export function OmnvidProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const openInMainframe = useCallback((url: string, title?: string) => {
+    setMainframeUrl(url);
+    setMainframeTitle(title ?? null);
+  }, []);
+
+  const closeMainframe = useCallback(() => {
+    setMainframeUrl(null);
+    setMainframeTitle(null);
+  }, []);
+
   // Ensure the active category is valid for the active profile (reset to
   // "all" when the stored category no longer exists).
   useEffect(() => {
@@ -183,8 +207,12 @@ export function OmnvidProvider({ children }: { children: ReactNode }) {
       setLanguage,
       setGlobalPopular,
       refresh,
+      mainframeUrl,
+      mainframeTitle,
+      openInMainframe,
+      closeMainframe,
     }),
-    [account, activeProfile, activeCategory, adultCategory, country, language, globalPopular, setActiveProfile, setActiveCategory, setAdultCategory, setCountry, setLanguage, setGlobalPopular, refresh],
+    [account, activeProfile, activeCategory, adultCategory, country, language, globalPopular, setActiveProfile, setActiveCategory, setAdultCategory, setCountry, setLanguage, setGlobalPopular, refresh, mainframeUrl, mainframeTitle, openInMainframe, closeMainframe],
   );
 
   return <OmnvidContext.Provider value={value}>{children}</OmnvidContext.Provider>;

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { ExternalLink, X } from "lucide-react";
+import { Globe, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import type { MediaItem } from "@/lib/aggregator/types";
@@ -50,7 +50,7 @@ function toPlayable(item: MediaItem, platformName?: string): PlayableVideo {
  * used no matter where the video came from, so there is only one player style.
  */
 export function VideoPlayer({ item, onOpenChange }: VideoPlayerProps) {
-  const { activeProfile } = useOmnvid();
+  const { activeProfile, openInMainframe } = useOmnvid();
   const mode = getActiveMode(activeProfile.id);
   const open = item !== null;
   const platform = item ? resolvePlatformBadge(item.platformId) : undefined;
@@ -135,10 +135,10 @@ export function VideoPlayer({ item, onOpenChange }: VideoPlayerProps) {
               variant="outline"
               size="sm"
               className="gap-1.5"
-              onClick={() => window.open(item.url, "_blank", "noopener,noreferrer")}
+              onClick={() => openInMainframe(item.url, item.title)}
             >
-              <ExternalLink className="size-3.5" />
-              Open on {platform.name}
+              <Globe className="size-3.5" />
+              Open in app browser
             </Button>
           </div>
         </div>

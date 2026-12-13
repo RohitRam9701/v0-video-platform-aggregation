@@ -36,6 +36,7 @@ import { HistoryView, PlaylistsView, WatchLaterView, LikedView } from "@/compone
 import { platformById, type Platform } from "@/lib/platforms";
 import { type SelectablePlatform } from "@/lib/country-platforms";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
+import { UrlWebView } from "@/components/platform-web-view";
 import {
   disableAdultMode,
   getAdultStatus,
@@ -109,6 +110,9 @@ export function AppShell() {
     setLanguage,
     globalPopular,
     setGlobalPopular,
+    mainframeUrl,
+    mainframeTitle,
+    closeMainframe,
   } = useOmnvid();
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [activeTab, setActiveTab] = useState("browse");
@@ -266,6 +270,14 @@ export function AppShell() {
         {adultActive && !adultUnlocked ? (
           <div className="flex flex-1 flex-col overflow-hidden">
             <AdultUnlockScreen />
+          </div>
+        ) : mainframeUrl ? (
+          <div className="flex flex-1 flex-col overflow-hidden">
+            <UrlWebView
+              url={mainframeUrl}
+              title={mainframeTitle ?? "Video"}
+              onBack={closeMainframe}
+            />
           </div>
         ) : (
         <>

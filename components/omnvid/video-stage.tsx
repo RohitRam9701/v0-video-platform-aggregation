@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ExternalLink, Film, Loader2 } from "lucide-react";
+import { Globe, Film, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   currentHostname,
@@ -9,6 +9,7 @@ import {
   isDirectVideo,
 } from "@/lib/media";
 import { getNativeVideoUrl } from "@/lib/native-videos";
+import { useOmnvid } from "@/hooks/use-omnvid-state";
 
 export interface PlayableVideo {
   id: string;
@@ -48,6 +49,7 @@ interface VideoStageProps {
  * URL is resolved through the profile's storage provider via getNativeVideoUrl.
  */
 export function VideoStage({ video }: VideoStageProps) {
+  const { openInMainframe } = useOmnvid();
   // Resolve native video URLs asynchronously.
   const isNative = video.url.startsWith("native:");
   const nativeId = isNative ? video.url.slice("native:".length) : null;
@@ -128,12 +130,12 @@ export function VideoStage({ video }: VideoStageProps) {
     <div className="flex size-full flex-col items-center justify-center gap-3 p-6 text-center">
       <Film className="size-8 text-muted-foreground" aria-hidden="true" />
       <p className="max-w-md text-sm text-muted-foreground">
-        This platform does not allow the video to be played inside OmniVid&apos;s player, so it
-        opens on the provider&apos;s site.
+        This platform does not allow the video to be embedded in OmniVid&apos;s player, so it
+        opens in the app&apos;s browser to play.
       </p>
-      <Button onClick={() => window.open(video.url, "_blank", "noopener,noreferrer")}>
-        <ExternalLink className="size-4" />
-        Open on {video.platformName ?? "platform"}
+      <Button onClick={() => openInMainframe(video.url, video.title)}>
+        <Globe className="size-4" />
+        Open in app browser
       </Button>
     </div>
   );

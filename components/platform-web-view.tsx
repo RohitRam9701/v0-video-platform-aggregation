@@ -1,12 +1,13 @@
 "use client";
 
 /**
- * Platform web view — loads a platform's own website inside the mainframe as a
- * regular web page. This is the "Open in Mainframe" option from the Platforms
- * tab: a user who can't get an API key can still browse that platform's site
- * from within OmniVid without leaving the app.
+ * Mainframe web view — loads a URL inside the mainframe as a regular web page.
+ * This is the in-app browser used both by the Platforms tab's "Open in
+ * Mainframe" option and by videos that can't be embedded in an <iframe>
+ * (e.g. Dailymotion without a Player ID, which returns 403 on embed). Loading
+ * the watch page here lets the video actually play inside OmniVid.
  *
- * One button, two runtimes (the app detects which it is running in):
+ * One component, two runtimes (the app detects which it is running in):
  *   - Desktop (Electron): the site loads in the embedded Chromium
  *     (WebContentsView) — a real browser context with local audio/video and
  *     natural input. Back/Forward/Reload controls drive the embedded browser.
@@ -15,7 +16,7 @@
  *     so X-Frame-Options / frame-ancestors no longer blocks it. Falls back to a
  *     direct load if the hidden browser is unavailable.
  *
- * The "Open in new tab" link always opens the real site.
+ * The "Open in new tab" link always opens the real site in the user's browser.
  */
 
 import { useEffect, useRef, useState } from "react";
@@ -29,31 +30,37 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { readableColor } from "@/lib/platforms";
-import type { Platform } from "@/lib/platforms";
 import { useDesktopBrowser } from "@/hooks/use-desktop-browser";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
 
-export function PlatformWebView({
-  platform,
-  onBack,
-}: {
-  platform: Platform;
+interface UrlWebViewProps {
+  /** The URL to load in the in-app browser. */
+  url: string;
+  /** Title shown in the header (platform name or video title). */
+  title: string;
+  /** Optional accent color for the header identity chip. */
+  color?: string;
+  /** Optional short label/icon for the header identity chip. */
+  icon?: string;
+  /** Called when the user exits the web view (back button / close). */
   onBack: () => void;
-}) {
+}
+
+export function UrlWebView({ url, title, color, icon, onBack }: UrlWebViewProps) {
   const desktop = useDesktopBrowser();
   const { activeProfile } = useOmnvid();
   const [reloadKey, setReloadKey] = useState(0);
   const containerRef = useRef<HTMLDivElement>(null);
 
   // Web mode: route the iframe through the hidden-browser embed endpoint.
-  const embedSrc = `/api/embed?url=${encodeURIComponent(platform.url)}`;
+  const embedSrc = `/api/embed?url=${encodeURIComponent(url)}`;
 
   // Desktop mode: open the site in the embedded browser (custom browser).
   useEffect(() => {
     if (!desktop.isDesktop) return;
-    desktop.open(platform.url, activeProfile.id);
+    desktop.open(url, activeProfile.id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [desktop.isDesktop, platform.url, activeProfile.id]);
+  }, [desktop.isDesktop, url, activeProfile.id]);
 
   // Desktop mode: keep the embedded browser aligned with the mainframe area.
   useEffect(() => {
@@ -94,26 +101,29 @@ export function PlatformWebView({
 
   return (
     <div className="flex h-full flex-col">
-      {/* Header — back to the directory, platform identity, and controls. */}
+      {/* Header — back to the previous view, identity, and controls. */}
       <div className="flex items-center gap-2 border-b border-border px-4 py-3">
         <Button
           type="button"
           variant="ghost"
           size="icon-sm"
           onClick={handleExit}
-          aria-label="Back to all platforms"
+          aria-label="Back"
         >
           <ArrowLeft className="size-4" />
         </Button>
         <span
           className="flex size-8 shrink-0 items-center justify-center rounded-lg text-xs font-bold"
-          style={{ backgroundColor: `${platform.color}26`, color: readableColor(platform.color) }}
+          style={{
+            backgroundColor: color ? `${color}26` : undefined,
+            color: color ? readableColor(color) : undefined,
+          }}
           aria-hidden="true"
         >
-          {platform.icon}
+          {icon ?? "🌐"}
         </span>
         <div className="min-w-0 flex-1">
-          <h2 className="truncate text-sm font-semibold text-foreground">{platform.name}</h2>
+          <h2 className="truncate text-sm font-semibold text-foreground">{title}</h2>
           <p className="truncate text-xs text-muted-foreground">
             {desktop.isDesktop ? "Open in embedded browser" : "Loaded as a website in the mainframe"}
           </p>
@@ -155,7 +165,7 @@ export function PlatformWebView({
           <RefreshCw className="size-4" />
         </Button>
         <Button asChild variant="outline" size="sm" className="gap-1.5">
-          <a href={platform.url} target="_blank" rel="noopener noreferrer">
+          <a href={url} target="_blank" rel="noopener noreferrer">
             Open in new tab
             <ExternalLink className="size-3.5" aria-hidden="true" />
           </a>
@@ -170,7 +180,7 @@ export function PlatformWebView({
           <iframe
             key={reloadKey}
             src={embedSrc}
-            title={`${platform.name} — opened in mainframe`}
+            title={`${title} — opened in mainframe`}
             className="size-full"
             sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"
             referrerPolicy="no-referrer"
