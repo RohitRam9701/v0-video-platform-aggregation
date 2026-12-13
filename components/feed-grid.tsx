@@ -4,7 +4,7 @@ import { useState } from "react";
 import { AlertCircle, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { PlayerDialog } from "@/components/player-dialog";
+import { VideoPlayer } from "@/components/video-player";
 import { SourceChips, describeSourceGaps, summarizeSources } from "@/components/source-chips";
 import { VideoCard } from "@/components/video-card";
 import { useFeed } from "@/hooks/use-feed";
@@ -15,6 +15,16 @@ interface FeedGridProps {
   countryCode: string;
   filter: FeedFilter;
   platformId?: string;
+  /**
+   * Optional pre-fetched items. When provided, FeedGrid renders them
+   * directly (no internal fetch/source chips) — used for saved/recommended
+   * lists and browse views.
+   */
+  items?: MediaItem[];
+  loading?: boolean;
+  error?: Error | null;
+  /** Action controls rendered on each card. */
+  actions?: (item: MediaItem) => React.ReactNode;
 }
 
 function FeedSkeleton() {
@@ -33,9 +43,72 @@ function FeedSkeleton() {
   );
 }
 
-export function FeedGrid({ countryCode, filter, platformId }: FeedGridProps) {
+/** Renders a pre-fetched list of media items without any network fetch. */
+export function StaticFeedGrid({
+  items,
+  loading,
+  error,
+  actions,
+}: {
+  items: MediaItem[];
+  loading?: boolean;
+  error?: Error | null;
+  actions?: (item: MediaItem) => React.ReactNode;
+}) {
+  const [selected, setSelected] = useState<MediaItem | null>(null);
+
+  if (error && items.length === 0) {
+    return (
+      <div role="alert" className="flex flex-col items-center gap-3 py-10 text-center">
+        <AlertCircle className="size-8 text-destructive/60" aria-hidden="true" />
+        <p className="text-sm font-medium text-foreground">Could not load this list</p>
+        <p className="text-xs text-muted-foreground">{error.message}</p>
+      </div>
+    );
+  }
+
+  if ((loading ?? false) && items.length === 0) return <FeedSkeleton />;
+
+  if (items.length === 0) {
+    return <p className="py-10 text-center text-sm text-muted-foreground">No videos in this view.</p>;
+  }
+
+  return (
+    <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      {items.map((item) => (
+        <li key={item.id}>
+          <VideoCard item={item} onPlay={setSelected} actions={actions?.(item)} />
+        </li>
+      ))}
+      <VideoPlayer item={selected} onOpenChange={(open) => !open && setSelected(null)} />
+    </ul>
+  );
+}
+
+export function FeedGrid({
+  countryCode,
+  filter,
+  platformId,
+  items: externalItems,
+  loading: externalLoading,
+  error: externalError,
+  actions,
+}: FeedGridProps) {
   const [sourceId, setSourceId] = useState<string | null>(null);
   const [selected, setSelected] = useState<MediaItem | null>(null);
+
+  // When pre-fetched items are provided, render them without fetching.
+  if (externalItems !== undefined) {
+    return (
+      <StaticFeedGrid
+        items={externalItems}
+        loading={externalLoading}
+        error={externalError}
+        actions={actions}
+      />
+    );
+  }
+
   const { data, error, isLoading, isValidating, refresh } = useFeed({
     filter,
     country: countryCode,
@@ -83,13 +156,13 @@ export function FeedGrid({ countryCode, filter, platformId }: FeedGridProps) {
         <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {visible.map((item) => (
             <li key={item.id}>
-              <VideoCard item={item} onPlay={setSelected} />
+              <VideoCard item={item} onPlay={setSelected} actions={actions?.(item)} />
             </li>
           ))}
         </ul>
       )}
 
-      <PlayerDialog item={selected} onOpenChange={(open) => !open && setSelected(null)} />
+      <VideoPlayer item={selected} onOpenChange={(open) => !open && setSelected(null)} />
     </div>
   );
 }

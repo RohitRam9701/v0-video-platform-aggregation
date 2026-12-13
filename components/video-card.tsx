@@ -1,20 +1,26 @@
 "use client";
 
 import { useState } from "react";
-import { Clock, ExternalLink, Eye, Radio } from "lucide-react";
+import { Clock, Globe, Eye, Radio, Tag } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import type { MediaItem } from "@/lib/aggregator/types";
-import { canEmbed, formatAgo, formatCount, formatDuration } from "@/lib/media";
-import { platformById, readableColor } from "@/lib/platforms";
+import { canEmbed, formatAgo, formatCount, formatDuration, resolvePlatformBadge } from "@/lib/media";
+import { readableColor } from "@/lib/platforms";
+import { useOmnvid } from "@/hooks/use-omnvid-state";
 
 interface VideoCardProps {
   item: MediaItem;
   onPlay: (item: MediaItem) => void;
+  /** Optional action controls rendered in the card footer (e.g. save menu). */
+  actions?: React.ReactNode;
+  /** Compact density for dense grids (e.g. search) — tighter, more square cards. */
+  compact?: boolean;
 }
 
-export function VideoCard({ item, onPlay }: VideoCardProps) {
+export function VideoCard({ item, onPlay, actions, compact }: VideoCardProps) {
   const [imageFailed, setImageFailed] = useState(false);
-  const platform = platformById(item.platformId);
+  const { openInMainframe } = useOmnvid();
+  const platform = resolvePlatformBadge(item.platformId);
   const embeddable = canEmbed(item);
   const showImage = Boolean(item.thumbnail) && !imageFailed;
   const labelColor = platform ? readableColor(platform.color) : undefined;
@@ -24,9 +30,20 @@ export function VideoCard({ item, onPlay }: VideoCardProps) {
       ? `${formatCount(item.views)} views`
       : "";
 
+  const titleClass = compact ? "line-clamp-1 text-xs" : "line-clamp-2 text-sm";
+  const bodyClass = compact ? "p-2.5" : "p-3";
+  const creatorClass = compact ? "text-[10px]" : "text-xs";
+  const metaClass = compact ? "mt-1 gap-2 text-[10px]" : "mt-2 gap-3 text-[11px]";
+  const tagClass = compact ? "mt-1.5 text-[9px]" : "mt-2 text-[11px]";
+  const visibleTags = (item.tags ?? []).filter(Boolean).slice(0, compact ? 3 : 5);
+
+  // Embeddable videos open the built-in player. Videos that can't be embedded
+  // (e.g. Dailymotion without a Player ID, which 403s on embed) open in the
+  // mainframe's in-app browser so they actually play in-app instead of in a
+  // new tab.
   const activate = () => {
     if (embeddable) onPlay(item);
-    else window.open(item.url, "_blank", "noopener,noreferrer");
+    else openInMainframe(item.url, item.title);
   };
 
   return (
@@ -34,7 +51,7 @@ export function VideoCard({ item, onPlay }: VideoCardProps) {
       <button
         type="button"
         onClick={activate}
-        aria-label={`${embeddable ? "Play" : "Open on platform"}: ${item.title}`}
+        aria-label={`${embeddable ? "Play" : "Open in app browser"}: ${item.title}`}
         className="block w-full text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <span className="relative block aspect-video overflow-hidden bg-muted">
@@ -64,6 +81,11 @@ export function VideoCard({ item, onPlay }: VideoCardProps) {
           >
             {platform?.name ?? item.platformId}
           </Badge>
+          {item.pricing === "paid" && (
+            <Badge className="absolute right-2 top-2 border-0 bg-amber-500/90 text-[10px] font-bold text-white backdrop-blur-sm">
+              Paid
+            </Badge>
+          )}
           <span className="absolute bottom-2 right-2 flex items-center gap-1.5">
             {item.isLive ? (
               <Badge className="gap-1 border-0 bg-destructive text-[10px] font-bold text-destructive-foreground">
@@ -79,18 +101,21 @@ export function VideoCard({ item, onPlay }: VideoCardProps) {
             )}
           </span>
           {!embeddable && (
-            <span className="absolute right-2 top-2 flex size-6 items-center justify-center rounded-full bg-background/85 text-foreground">
-              <ExternalLink className="size-3" aria-hidden="true" />
+            <span
+              className="absolute right-2 top-2 flex size-6 items-center justify-center rounded-full bg-background/85 text-foreground"
+              title="Opens in the in-app browser"
+            >
+              <Globe className="size-3" aria-hidden="true" />
             </span>
           )}
         </span>
 
-        <span className="block p-3">
-          <span className="line-clamp-2 block text-sm font-medium leading-snug text-foreground transition-colors group-hover:text-primary">
+        <span className={`block ${bodyClass}`}>
+          <span className={`block font-medium leading-snug text-foreground transition-colors group-hover:text-primary ${titleClass}`}>
             {item.title}
           </span>
-          <span className="mt-1 block truncate text-xs text-muted-foreground">{item.creator}</span>
-          <span className="mt-2 flex items-center gap-3 text-[11px] text-muted-foreground">
+          <span className={`mt-1 block truncate text-muted-foreground ${creatorClass}`}>{item.creator}</span>
+          <span className={`mt-1 flex items-center text-muted-foreground ${metaClass}`}>
             {audienceText && (
               <span className="flex items-center gap-1">
                 <Eye className="size-3" aria-hidden="true" />
@@ -98,12 +123,32 @@ export function VideoCard({ item, onPlay }: VideoCardProps) {
               </span>
             )}
             {item.publishedAt && !item.isLive && (
-              <span className="ml-auto flex items-center gap-1">
+              <span className={`flex items-center gap-1 ${audienceText ? "ml-auto" : ""}`}>
                 <Clock className="size-3" aria-hidden="true" />
                 {formatAgo(item.publishedAt)}
               </span>
             )}
           </span>
+          {visibleTags.length > 0 && (
+            <span className={`mt-1 flex items-center gap-1 text-muted-foreground ${tagClass}`}>
+              <Tag className="size-3 shrink-0" aria-hidden="true" />
+              {visibleTags.map((tag) => (
+                <span
+                  key={tag}
+                  className="rounded bg-muted/70 px-1 py-0.5 leading-tight"
+                >
+                  {tag}
+                </span>
+              ))}
+            </span>
+          )}
+          {item.note && (
+            <span className="mt-2 flex items-start gap-1 text-[10px] leading-snug text-muted-foreground">
+              <Globe className="mt-0.5 size-3 shrink-0" aria-hidden="true" />
+              <span className="line-clamp-2">{item.note}</span>
+            </span>
+          )}
+          {actions && <div className="mt-2 flex justify-end">{actions}</div>}
         </span>
       </button>
     </article>

@@ -1,7 +1,10 @@
 import { GLOBAL_CODE, getCountry, type CountryCode, type CountryConfig } from "@/lib/countries";
 import { ProviderError } from "./http";
-import { PROVIDERS } from "./providers";
+import { runWithEnv, hasEnv } from "./env-override";
+import { PROVIDERS } from "./providers/index";
+import { ADULT_PROVIDERS } from "./adult-providers";
 import { supportsCountry, type Provider } from "./providers/base";
+import { rankSearchResults } from "./search";
 import type {
   FeedFilter,
   FeedResponse,
@@ -12,6 +15,7 @@ import type {
 } from "./types";
 
 const PER_SOURCE_LIMIT = 40;
+const SEARCH_PER_SOURCE_LIMIT = 60;
 const RESULT_LIMIT = 200;
 
 type Ordering = "interleave" | "latest" | "popular";
@@ -52,6 +56,7 @@ async function runSource(
   provider: Provider,
   country: CountryConfig,
   execute: () => Promise<MediaItem[]>,
+  limit: number = PER_SOURCE_LIMIT,
 ): Promise<SourceOutcome> {
   const base = { platformId: provider.id, name: provider.name };
 
@@ -62,7 +67,7 @@ async function runSource(
     };
   }
 
-  const missing = provider.requiredEnv.filter((name) => !process.env[name]);
+  const missing = provider.requiredEnv.filter((name) => !hasEnv(name));
   if (missing.length > 0) {
     return {
       items: [],
@@ -71,7 +76,7 @@ async function runSource(
   }
 
   try {
-    const items = (await execute()).slice(0, PER_SOURCE_LIMIT);
+    const items = (await execute()).slice(0, limit);
     const state: SourceState = items.length > 0 ? "ok" : "empty";
     return { items, status: { ...base, state, count: items.length } };
   } catch (error) {
@@ -118,15 +123,31 @@ export async function runFeed(
   filter: FeedFilter,
   countryCode: CountryCode,
   platformId?: string,
+  options?: {
+    envOverrides?: Record<string, string>;
+    /** Provider ids to EXCLUDE (deny-list). Empty/undefined = all on. */
+    disabledProviders?: string[];
+    /** Provider list to run. Defaults to the global PROVIDERS (normal app).
+     *  The Adult Mode routes pass ADULT_PROVIDERS so adult sites never mix
+     *  with normal feeds. */
+    providers?: readonly Provider[];
+  },
 ): Promise<FeedResponse> {
   const country = getCountry(countryCode);
-  const providers = PROVIDERS.filter(
-    (provider) => provider.feeds.includes(filter) && (!platformId || provider.id === platformId),
+  const disabled = options?.disabledProviders;
+  const providerSet = options?.providers ?? PROVIDERS;
+  const providers = providerSet.filter(
+    (provider) =>
+      provider.feeds.includes(filter) &&
+      (!disabled || !disabled.includes(provider.id)) &&
+      (!platformId || provider.id === platformId),
   );
 
-  const outcomes = await Promise.all(
-    providers.map((provider) =>
-      runSource(provider, country, () => provider.fetchFeed?.(filter, country) ?? Promise.resolve([])),
+  const outcomes = await runWithEnv(options?.envOverrides ?? {}, () =>
+    Promise.all(
+      providers.map((provider) =>
+        runSource(provider, country, () => provider.fetchFeed?.(filter, country) ?? Promise.resolve([])),
+      ),
     ),
   );
 
@@ -143,20 +164,44 @@ export async function runSearch(
   query: string,
   countryCode: CountryCode,
   platformId?: string,
+  options?: {
+    envOverrides?: Record<string, string>;
+    /** Provider ids to EXCLUDE (deny-list). Empty/undefined = all on. */
+    disabledProviders?: string[];
+    /** Provider list to run. Defaults to the global PROVIDERS (normal app).
+     *  The Adult Mode routes pass ADULT_PROVIDERS. */
+    providers?: readonly Provider[];
+  },
 ): Promise<FeedResponse> {
   const country = getCountry(countryCode);
-  const providers = PROVIDERS.filter(
-    (provider) => provider.fetchSearch !== undefined && (!platformId || provider.id === platformId),
+  const disabled = options?.disabledProviders;
+  const providerSet = options?.providers ?? PROVIDERS;
+  const providers = providerSet.filter(
+    (provider) =>
+      provider.fetchSearch !== undefined &&
+      (!disabled || !disabled.includes(provider.id)) &&
+      (!platformId || provider.id === platformId),
   );
 
-  const outcomes = await Promise.all(
-    providers.map((provider) =>
-      runSource(provider, country, () => provider.fetchSearch?.(query, country) ?? Promise.resolve([])),
+  const outcomes = await runWithEnv(options?.envOverrides ?? {}, () =>
+    Promise.all(
+      providers.map((provider) =>
+        runSource(
+          provider,
+          country,
+          () => provider.fetchSearch?.(query, country) ?? Promise.resolve([]),
+          SEARCH_PER_SOURCE_LIMIT,
+        ),
+      ),
     ),
   );
 
+  // Merge + de-duplicate first, then rank by how well each video's metadata
+  // matches the query — the same way YouTube orders search results.
+  const merged = mergeItems(outcomes.map((outcome) => outcome.items), "interleave");
+
   return {
-    items: mergeItems(outcomes.map((outcome) => outcome.items), "interleave"),
+    items: rankSearchResults(merged, query),
     sources: outcomes.map((outcome) => outcome.status),
     country: country.code,
     filter: "search",
@@ -165,12 +210,16 @@ export async function runSearch(
   };
 }
 
-/** Reports configuration only. Key values are checked for presence and never returned. */
-export function listProviderStatus(): ProviderStatus[] {
-  return PROVIDERS.map((provider) => ({
+/** Reports configuration only. Key values are checked for presence and never returned.
+ *  Pass `adult: true` to report the Adult Mode provider list (adult sites) instead
+ *  of the normal video-platform providers. */
+export function listProviderStatus(adult = false): ProviderStatus[] {
+  const providerSet = adult ? ADULT_PROVIDERS : PROVIDERS;
+  return providerSet.map((provider) => ({
     id: provider.id,
     name: provider.name,
     requiredEnv: [...provider.requiredEnv],
+    optionalEnv: [...(provider.optionalEnv ?? [])],
     configured: provider.requiredEnv.every((name) => Boolean(process.env[name])),
     feeds: [...provider.feeds],
     search: provider.fetchSearch !== undefined,

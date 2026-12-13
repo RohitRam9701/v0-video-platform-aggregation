@@ -1,34 +1,193 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { platforms } from "@/lib/platforms";
+/**
+ * Top bar — holds the brand, an expanded search bar, the upload button, and
+ * three quick controls: Appearance (light/dark theme), Display language, and
+ * Location (country). The left sidebar carries the rest of the navigation.
+ */
+
+import { useEffect, useRef, useState } from "react";
+import { useTheme } from "next-themes";
 import {
+  Check,
+  ChevronDown,
+  Globe,
+  Languages,
+  MapPin,
+  Mic,
   PanelLeftClose,
   PanelLeftOpen,
-  Search,
-  Settings2,
   Play,
-  Bell,
-  User,
+  Search,
+  Sun,
+  Moon,
+  Upload,
 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { platforms } from "@/lib/platforms";
+import { COUNTRIES, GLOBAL_CODE } from "@/lib/countries";
+import { useTranslation } from "@/lib/i18n";
+
+/** Minimal shape of the Web Speech API's SpeechRecognition (not in TS DOM lib). */
+interface SpeechRecognitionInstance {
+  lang: string;
+  interimResults: boolean;
+  continuous: boolean;
+  start: () => void;
+  stop: () => void;
+  onresult: ((event: SpeechRecognitionEvent) => void) | null;
+  onerror: (() => void) | null;
+  onend: (() => void) | null;
+}
+
+interface SpeechRecognitionEvent {
+  results: ArrayLike<ArrayLike<{ transcript: string }>>;
+}
+
+/** Display-language options offered in the top bar. */
+const DISPLAY_LANGUAGES = [
+  { code: "en", label: "English" },
+  { code: "hi", label: "Hindi" },
+  { code: "ja", label: "日本語" },
+  { code: "ko", label: "한국어" },
+  { code: "pt", label: "Português" },
+  { code: "fr", label: "Français" },
+  { code: "de", label: "Deutsch" },
+  { code: "es", label: "Español" },
+];
 
 interface TopBarProps {
   onToggleSidebar: () => void;
   onOpenSearch: () => void;
-  onOpenApiConfig: () => void;
   sidebarOpen: boolean;
+  onOpenUpload: () => void;
+  /** When true, Adult Mode is active — adjust the search label. */
+  adult?: boolean;
+  /** Current browse country + setter (Location control). */
+  country: string;
+  onCountryChange: (country: string) => void;
+  /** Whether globally popular platforms are also included in the Browse feed.
+   *  Merged into the Location dropdown (moved out of the Browse mainframe). */
+  globalPopular: boolean;
+  onGlobalPopularChange: (value: boolean) => void;
+  /** Current display language + setter (Display language control). */
+  language: string;
+  onLanguageChange: (language: string) => void;
 }
 
 export function TopBar({
   onToggleSidebar,
   onOpenSearch,
-  onOpenApiConfig,
   sidebarOpen,
+  onOpenUpload,
+  adult,
+  country,
+  onCountryChange,
+  globalPopular,
+  onGlobalPopularChange,
+  language,
+  onLanguageChange,
 }: TopBarProps) {
+  const [query, setQuery] = useState("");
+  const [listening, setListening] = useState(false);
+  const [voiceError, setVoiceError] = useState("");
+  const { theme, setTheme } = useTheme();
+  const { t } = useTranslation(language);
+  const recognitionRef = useRef<unknown>(null);
+
+  const submitSearch = () => {
+    if (query.trim().length >= 2) {
+      // Hand the query to the search view via a custom event the shell listens to.
+      window.dispatchEvent(
+        new CustomEvent("omnvid:open-search", { detail: { query: query.trim() } }),
+      );
+    } else {
+      onOpenSearch();
+    }
+  };
+
+  // Clear the search input when the mainframe's "Clear search" is triggered,
+  // so the top bar stays in sync with the inline search results.
+  useEffect(() => {
+    const handler = () => setQuery("");
+    window.addEventListener("omnvid:clear-search", handler);
+    return () => window.removeEventListener("omnvid:clear-search", handler);
+  }, []);
+
+  /**
+   * Voice-to-text search. Uses the browser's built-in Web Speech API
+   * (SpeechRecognition) — free, no external service or key required. Speak,
+   * and the transcript is written into the search bar; the user then searches
+   * normally (like YouTube's mic search).
+   */
+  const stopListening = () => {
+    const recognition = recognitionRef.current as SpeechRecognitionInstance | null;
+    setListening(false);
+    if (recognition) recognition.stop();
+  };
+
+  const startListening = () => {
+    setVoiceError("");
+    // SpeechRecognition isn't in the TS DOM lib but exists in browsers.
+    const win = window as unknown as {
+      SpeechRecognition?: new () => SpeechRecognitionInstance;
+      webkitSpeechRecognition?: new () => SpeechRecognitionInstance;
+    };
+    const SpeechRecognition = win.SpeechRecognition ?? win.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      setVoiceError("Voice search isn't supported in this browser.");
+      return;
+    }
+    const recognition = new SpeechRecognition();
+    recognition.lang = "en-US";
+    recognition.interimResults = false;
+    recognition.continuous = false;
+
+    recognition.onresult = (event: SpeechRecognitionEvent) => {
+      const transcript =
+        event.results[event.results.length - 1]?.[0]?.transcript ?? "";
+      if (transcript.trim()) {
+        setQuery(transcript.trim());
+        // Submit as soon as speech is finalised, like YouTube.
+        submitSearch();
+      }
+    };
+    recognition.onerror = () => setVoiceError("Couldn't hear you — try again.");
+    recognition.onend = () => setListening(false);
+
+    recognitionRef.current = recognition;
+    try {
+      recognition.start();
+      setListening(true);
+    } catch {
+      setListening(false);
+    }
+  };
+
+  useEffect(() => {
+    return () => {
+      const recognition = recognitionRef.current as SpeechRecognitionInstance | null;
+      if (recognition) recognition.stop();
+    };
+  }, []);
+
+  const countryName =
+    country === GLOBAL_CODE
+      ? "Global"
+      : COUNTRIES.find((c) => c.code === country)?.name ?? "Global";
+
   return (
-    <header className="flex h-14 items-center justify-between border-b border-border bg-card/60 px-4 backdrop-blur-md">
-      <div className="flex items-center gap-3">
+    <header className="flex h-14 items-center justify-between gap-3 border-b border-border bg-card/60 px-3 backdrop-blur-md md:px-4">
+      <div className="flex min-w-0 items-center gap-2">
         <Button
           variant="ghost"
           size="icon"
@@ -58,59 +217,170 @@ export function TopBar({
         </div>
       </div>
 
-      <div className="flex items-center gap-2">
+      <div className="flex flex-1 items-center justify-end gap-2">
+        {/* Expanded search bar */}
+        <div className="relative flex-1 max-w-xl">
+          <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+          <input
+            type="text"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            onKeyDown={(event) => event.key === "Enter" && submitSearch()}
+            onFocus={() => {
+              if (query.trim().length < 2) onOpenSearch();
+            }}
+            placeholder={listening ? t("search.listening") : adult ? t("search.placeholderAdult") : t("search.placeholder")}
+            aria-label="Search videos"
+            className="h-9 w-full rounded-full border border-border/80 bg-background/50 pl-9 pr-11 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          />
+          {/* Voice-to-text mic button — always anchored to the search bar's
+              right edge (right-1 is kept in every state, so it never drifts
+              off the bar and overlaps the Upload button while listening). */}
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className={`absolute top-1/2 -translate-y-1/2 right-1 size-7 ${listening ? "text-destructive animate-pulse" : "text-muted-foreground hover:text-foreground"}`}
+            onClick={() => (listening ? stopListening() : startListening())}
+            aria-label={listening ? "Stop voice search" : "Search with your voice"}
+            aria-pressed={listening}
+          >
+            <Mic className="size-4" />
+          </Button>
+          {voiceError && (
+            <span className="absolute top-full right-0 mt-1 whitespace-nowrap rounded bg-background px-2 py-0.5 text-[10px] text-destructive shadow">
+              {voiceError}
+            </span>
+          )}
+        </div>
+
         <Button
           variant="outline"
-          className="hidden gap-2 md:flex h-9 bg-background/50 border-border/80 hover:bg-accent"
-          onClick={onOpenSearch}
+          className="gap-2 h-9 bg-background/50 border-border/80 hover:bg-accent"
+          onClick={onOpenUpload}
+          aria-label="Upload video"
         >
-          <Search className="size-3.5 text-muted-foreground" />
-          <span className="text-sm text-muted-foreground">
-            Search all platforms...
-          </span>
-          <kbd className="ml-6 rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
-            /
-          </kbd>
+          <Upload className="size-3.5 text-primary" />
+          <span className="hidden sm:inline text-sm font-medium">{t("upload")}</span>
         </Button>
 
-        <Button
-          variant="ghost"
-          size="icon"
-          className="md:hidden text-muted-foreground hover:text-foreground"
-          onClick={onOpenSearch}
-          aria-label="Search"
-        >
-          <Search className="size-5" />
-        </Button>
+        {/* Appearance — light/dark theme toggle */}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant="outline"
+              size="icon"
+              className="h-9 w-9 border-border/80 bg-background/50 hover:bg-accent"
+              aria-label="Appearance"
+            >
+              <Sun className="size-4" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-40">
+            <DropdownMenuLabel>{t("appearance")}</DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={() => setTheme("light")}>
+              <Sun className="size-4 mr-2" />
+              Light
+              {theme === "light" && <Check className="ml-auto size-4" />}
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => setTheme("dark")}>
+              <Moon className="size-4 mr-2" />
+              Dark
+              {theme === "dark" && <Check className="ml-auto size-4" />}
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => setTheme("system")}>
+              <PanelLeftOpen className="size-4 mr-2" />
+              System
+              {theme === "system" && <Check className="ml-auto size-4" />}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
 
-        <div className="hidden items-center gap-1 md:flex">
-          <Button
-            variant="ghost"
-            size="icon"
-            className="text-muted-foreground hover:text-foreground relative"
-            aria-label="Notifications"
-          >
-            <Bell className="size-4.5" />
-            <div className="absolute top-2 right-2 size-1.5 rounded-full bg-primary" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={onOpenApiConfig}
-            className="text-muted-foreground hover:text-foreground"
-            aria-label="Source status"
-          >
-            <Settings2 className="size-4.5" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="text-muted-foreground hover:text-foreground"
-            aria-label="User profile"
-          >
-            <User className="size-4.5" />
-          </Button>
-        </div>
+        {/* Display language */}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant="outline"
+              size="icon"
+              className="h-9 w-9 border-border/80 bg-background/50 hover:bg-accent"
+              aria-label="Display language"
+            >
+              <Languages className="size-4" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-44 max-h-72 overflow-y-auto">
+            <DropdownMenuLabel>{t("displayLanguage")}</DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            {DISPLAY_LANGUAGES.map((lang) => (
+              <DropdownMenuItem
+                key={lang.code}
+                onClick={() => onLanguageChange(lang.code)}
+              >
+                {lang.label}
+                {language === lang.code && <Check className="ml-auto size-4" />}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+
+        {/* Location — country selector + "Globally popular" toggle merged
+            into one dropdown (the toggle moved here from the Browse mainframe
+            to reduce duplication; the country list is unchanged). */}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant="outline"
+              className="h-9 gap-1.5 px-2.5 border-border/80 bg-background/50 hover:bg-accent"
+              aria-label="Location"
+            >
+              <MapPin className="size-3.5" />
+              <span className="hidden md:inline text-xs font-medium max-w-[80px] truncate">
+                {countryName}
+              </span>
+              {globalPopular && country !== GLOBAL_CODE && (
+                <Globe className="size-3.5 text-primary" aria-hidden="true" />
+              )}
+              <ChevronDown className="size-3.5" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-52 max-h-72 overflow-y-auto">
+            <DropdownMenuLabel>{t("location")}</DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              onClick={() => onGlobalPopularChange(!globalPopular)}
+            >
+              <span className="flex items-center gap-2 flex-1">
+                <input
+                  type="checkbox"
+                  className="size-3.5 accent-primary"
+                  checked={globalPopular}
+                  onChange={(event) => onGlobalPopularChange(event.target.checked)}
+                  onClick={(event) => event.stopPropagation()}
+                  aria-label="Globally popular"
+                />
+                Globally popular
+              </span>
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              onClick={() => onCountryChange(GLOBAL_CODE)}
+            >
+              <span className="flex-1">Global</span>
+              {country === GLOBAL_CODE && <Check className="size-4" />}
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            {COUNTRIES.map((c) => (
+              <DropdownMenuItem
+                key={c.code}
+                onClick={() => onCountryChange(c.code)}
+              >
+                <span className="flex-1 truncate">{c.name}</span>
+                {country === c.code && <Check className="size-4" />}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
     </header>
   );

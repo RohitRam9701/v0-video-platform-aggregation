@@ -1,0 +1,6 @@
+packages:
+  - "."
+
+# Allow dependency build scripts (Electron's binary download, electron-winstaller
+# for Windows packaging, sharp/esbuild native builds) to run on install.
+dangerouslyAllowAllBuilds: true

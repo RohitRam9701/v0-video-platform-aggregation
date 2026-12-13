@@ -40,6 +40,22 @@ export async function requestJson<T>(url: string, options: RequestOptions = {}):
   return (await response.json()) as T;
 }
 
+/** Fetches an HTML page as text (for sites with no JSON API that we scrape). */
+export async function requestText(url: string, options: RequestOptions = {}): Promise<string> {
+  const { headers, revalidate = 900 } = options;
+  const response = await fetch(url, {
+    headers: {
+      Accept: "text/html,application/xhtml+xml",
+      "User-Agent": USER_AGENT,
+      ...headers,
+    },
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    next: { revalidate },
+  });
+  if (!response.ok) throw new ProviderError(`HTTP ${response.status}`);
+  return response.text();
+}
+
 async function describeFailure(response: Response): Promise<string> {
   const text = await response.text().catch(() => "");
   try {

@@ -22,6 +22,10 @@ export interface MediaItem {
   embedUrl?: string;
   /** Twitch player needs the embedding hostname, so it is resolved on the client. */
   twitchChannel?: string;
+  /** Short synopsis/summary of the video. Populated by providers that expose it. */
+  description?: string;
+  /** Keywords/tags describing the video. Used for richer search matching. */
+  tags?: string[];
   durationSeconds?: number;
   views?: number;
   likes?: number;
@@ -29,6 +33,12 @@ export interface MediaItem {
   publishedAt?: string;
   isLive: boolean;
   kind: MediaKind;
+  /** Whether the video is free or paid. Scraped/public platform videos are
+   *  free by default; the user can mark their own uploads as paid. */
+  pricing?: "free" | "paid";
+  /** Platform-specific note shown on the video card when the content can't be
+   *  embedded inline (e.g. a platform that blocks third-party embedding). */
+  note?: string;
 }
 
 export type SourceState = "ok" | "empty" | "no-key" | "unsupported" | "error";
@@ -54,6 +64,7 @@ export interface ProviderStatus {
   id: string;
   name: string;
   requiredEnv: string[];
+  optionalEnv: string[];
   configured: boolean;
   feeds: FeedFilter[];
   search: boolean;

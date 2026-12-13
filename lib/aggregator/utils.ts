@@ -1,6 +1,12 @@
 import type { MediaKind } from "./types";
 
-const SHORT_MAX_SECONDS = 60;
+/**
+ * Short-form upper bound in seconds. Per the defined short-form length
+ * (15s–3min broad), any video up to 3 minutes is short-form; longer is
+ * long-form. Previously this was 60s, which wrongly classified 1–3 minute
+ * videos (common on TikTok / Reels / Shorts) as "long".
+ */
+const SHORT_MAX_SECONDS = 180;
 
 export function kindFor(durationSeconds?: number): MediaKind {
   return durationSeconds !== undefined && durationSeconds > 0 && durationSeconds <= SHORT_MAX_SECONDS
