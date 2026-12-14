@@ -9,7 +9,7 @@
  * single place to find everything about the user's own channel.
  */
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Clock,
   Heart,
@@ -269,6 +269,12 @@ export function PlaylistsView() {
     setSyncTick((n) => n + 1);
     refresh();
   };
+
+  useEffect(() => {
+    const handleLibraryChange = () => setSyncTick((n) => n + 1);
+    window.addEventListener("omnvid:library-changed", handleLibraryChange);
+    return () => window.removeEventListener("omnvid:library-changed", handleLibraryChange);
+  }, []);
 
   const handleCreate = () => {
     const name = newName.trim();
