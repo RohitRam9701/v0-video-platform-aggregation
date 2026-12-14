@@ -359,7 +359,6 @@ function VideoCard({
   onPlay: (video: NativeVideo) => void;
   onDelete: (video: NativeVideo) => void;
 }) {
-  const kind = videoKind(video.durationSeconds);
   return (
     <article className="group flex flex-col overflow-hidden rounded-xl border border-border bg-card transition-colors hover:border-primary/40">
       <button
@@ -379,9 +378,6 @@ function VideoCard({
             <Upload className="size-5" />
           </span>
         </span>
-        <Badge className="absolute left-2 top-2 border-0 text-[10px] font-bold text-white" style={{ backgroundColor: mode === "adult" ? "#E11D48" : "#7C3AED" }}>
-          {platformName}
-        </Badge>
         {(() => {
           const prov = getProvider(video.storageProviderId);
           return prov && prov.id !== "local" ? (
@@ -397,15 +393,26 @@ function VideoCard({
         ) : null}
       </button>
 
-      <div className="flex flex-1 flex-col gap-2 p-3">
+      <div className="flex flex-1 flex-col gap-1.5 p-3">
         <h3 className="line-clamp-2 text-sm font-medium leading-snug">{video.title}</h3>
-        <p className="truncate text-xs text-muted-foreground">{video.channel}</p>
-        <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
-          <span>{formatCount(video.views)} views</span>
-          <span aria-hidden="true">·</span>
-          <span>{formatAgo(video.uploadedAt)}</span>
-          <Badge variant="outline" className="ml-auto text-[10px]">{kind === "short" ? "Short" : "Long"}</Badge>
+        {/* Single horizontal line: channel · views · time · platform */}
+        <div className="flex items-center gap-1 text-[11px] text-muted-foreground">
+          <span className="truncate" title={video.channel}>{video.channel}</span>
+          <span className="shrink-0">· {formatCount(video.views)} views</span>
+          <span className="shrink-0">· {formatAgo(video.uploadedAt)}</span>
+          <span className="shrink-0 font-medium" style={{ color: mode === "adult" ? "#E11D48" : "#7C3AED" }}>
+            · {platformName}
+          </span>
         </div>
+        {video.tags && video.tags.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1 text-[11px] text-muted-foreground">
+            {video.tags.filter(Boolean).slice(0, 5).map((tag) => (
+              <span key={tag} className="rounded bg-muted/70 px-1 py-0.5 leading-tight">
+                #{tag}
+              </span>
+            ))}
+          </div>
+        )}
         <div className="mt-auto flex justify-end pt-1">
           <Button
             variant="ghost"

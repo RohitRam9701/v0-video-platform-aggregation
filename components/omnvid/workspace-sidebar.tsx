@@ -8,9 +8,9 @@
  * (not just on the Browse tab) and holds:
  *
  *   • Your channel   — profile identity + editable channel name
- *   • Navigation     — Browse, History, Playlists, Library, Liked videos,
+ *   • Navigation     — Browse, History, Library, Liked videos,
  *                      Your videos, Platforms, Discover
- *   • Manage         — Profiles & family, Library, Sections, AI customization,
+ *   • Manage         — Profiles & family, Sections, AI customization,
  *                      Adult Mode
  *
  * The top bar is deliberately minimal (OmniVid name + search + upload); all
@@ -77,7 +77,6 @@ interface NavItem {
 const NAV_ITEMS: NavItem[] = [
   { value: "browse", tKey: "nav.browse", icon: LayoutGrid, group: "nav" },
   { value: "history", tKey: "nav.history", icon: Clock, group: "nav" },
-  { value: "playlists", tKey: "nav.playlists", icon: ListVideo, group: "nav" },
   { value: "watch-later", tKey: "nav.library", icon: BookOpen, group: "nav" },
   { value: "liked", tKey: "nav.liked", icon: Heart, group: "nav" },
   { value: "my-videos", tKey: "nav.myVideos", icon: Upload, group: "nav" },
@@ -88,7 +87,6 @@ const NAV_ITEMS: NavItem[] = [
 
 const MANAGE_ITEMS: NavItem[] = [
   { value: "manage:profiles", tKey: "manage.profiles", icon: Users, group: "manage" },
-  { value: "manage:library", tKey: "manage.library", icon: BookOpen, group: "manage" },
   { value: "manage:sections", tKey: "manage.sections", icon: Bookmark, group: "manage" },
   { value: "manage:ai", tKey: "manage.ai", icon: Bot, group: "manage" },
   { value: "manage:adult", tKey: "manage.adult", icon: ShieldAlert, group: "manage" },

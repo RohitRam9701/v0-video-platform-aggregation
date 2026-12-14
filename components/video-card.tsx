@@ -151,15 +151,6 @@ export function VideoCard({ item, onPlay, compact }: VideoCardProps) {
                 {platform?.icon}
               </span>
             )}
-            <Badge
-              className="absolute left-2 top-2 border-0 text-[10px] font-bold backdrop-blur-sm"
-              style={{
-                backgroundColor: platform ? `${platform.color}33` : undefined,
-                color: labelColor,
-              }}
-            >
-              {platform?.name ?? item.platformId}
-            </Badge>
             {item.pricing === "paid" && (
               <Badge className="absolute right-2 top-2 border-0 bg-amber-500/90 text-[10px] font-bold text-white backdrop-blur-sm">
                 Paid
@@ -186,51 +177,43 @@ export function VideoCard({ item, onPlay, compact }: VideoCardProps) {
             <span className={`block font-medium leading-snug text-foreground transition-colors group-hover:text-primary ${titleClass}`}>
               {item.title}
             </span>
-            <span className={`mt-1 block truncate text-muted-foreground ${creatorClass}`}>
-              {item.creator}
-            </span>
+            {/* Single horizontal line: channel · views · time · platform */}
             <span className={`mt-1 flex items-center text-muted-foreground ${metaClass}`}>
-              {platform && (
-                <span className="flex items-center gap-1" title={`Provider: ${platform.name}`}>
-                  <Badge
-                    className="border-0 px-1.5 py-0 text-[10px] font-semibold"
-                    style={{
-                      backgroundColor: `${platform.color}22`,
-                      color: labelColor,
-                    }}
-                  >
-                    {platform.name}
-                  </Badge>
-                </span>
-              )}
+              <span className="truncate" title={item.creator}>
+                {item.creator}
+              </span>
               {audienceText && (
-                <span className="flex items-center gap-1">
-                  <Globe className="size-3" aria-hidden="true" />
-                  {audienceText}
-                </span>
+                <span className="shrink-0">· {audienceText}</span>
               )}
               {item.publishedAt && !item.isLive && (
-                <span className={`flex items-center gap-1 ${audienceText ? "ml-auto" : ""}`}>
-                  <Clock className="size-3" aria-hidden="true" />
-                  {formatAgo(item.publishedAt)}
+                <span className="shrink-0">· {formatAgo(item.publishedAt)}</span>
+              )}
+              {platform && (
+                <span
+                  className="shrink-0 font-medium"
+                  style={{ color: labelColor }}
+                  title={`Provider: ${platform.name}`}
+                >
+                  · {platform.name}
                 </span>
               )}
             </span>
+            {/* Tags / hashtags in one sequence */}
             {visibleTags.length > 0 && (
-              <span className={`mt-1 flex items-center gap-1 text-muted-foreground ${tagClass}`}>
+              <span className={`mt-1 flex flex-wrap items-center gap-1 text-muted-foreground ${tagClass}`}>
                 <Tag className="size-3 shrink-0" aria-hidden="true" />
                 {visibleTags.map((tag) => (
                   <span
                     key={tag}
                     className="rounded bg-muted/70 px-1 py-0.5 leading-tight"
                   >
-                    {tag}
+                    #{tag}
                   </span>
                 ))}
               </span>
             )}
             {item.note && (
-              <span className="mt-2 flex items-start gap-1 text-[10px] leading-snug text-muted-foreground">
+              <span className="mt-1.5 flex items-start gap-1 text-[10px] leading-snug text-muted-foreground">
                 <PencilLine className="mt-0.5 size-3 shrink-0" aria-hidden="true" />
                 <span className="line-clamp-2">{item.note}</span>
               </span>
