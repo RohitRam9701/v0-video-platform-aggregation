@@ -516,7 +516,7 @@ function CollectionContent({
     }
     for (const pl of playlists) {
       for (const vid of pl.videoIds) {
-        const v = saved.find((s) => s.id === vid);
+        const v = pl.videoItems?.find((item) => item.id === vid) ?? saved.find((item) => item.id === vid);
         if (v) map.set(v.id, v);
       }
     }
