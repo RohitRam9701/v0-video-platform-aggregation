@@ -85,6 +85,8 @@ export interface Playlist {
   collectionId: string;
   name: string;
   videoIds: string[];
+  /** Video metadata snapshots keep playlist items playable even when not saved separately. */
+  videoItems?: SavedVideo[];
   visibility: Visibility;
   createdAt: string;
 }
@@ -674,13 +676,21 @@ export function setPlaylistCollection(
   save(data, mode);
 }
 
-export function addToPlaylist(profileId: string, playlistId: string, videoId: string, mode: LibraryMode = "normal"): void {
+export function addToPlaylist(profileId: string, playlistId: string, videoId: string, mode: LibraryMode = "normal", item?: MediaItem): void {
   const data = load(mode);
   const playlist = data.playlists.find(
     (p) => p.id === playlistId && p.profileId === profileId,
   );
   if (!playlist) throw new Error("Playlist not found.");
   if (!playlist.videoIds.includes(videoId)) playlist.videoIds.push(videoId);
+  // Keep the playable video details with the playlist, independent of Watch Later.
+  if (item) {
+    playlist.videoItems ??= [];
+    const snapshot = fromMedia(profileId, item, "private");
+    const existingIndex = playlist.videoItems.findIndex((video) => video.id === videoId);
+    if (existingIndex >= 0) playlist.videoItems[existingIndex] = snapshot;
+    else playlist.videoItems.push(snapshot);
+  }
   save(data, mode);
 }
 
@@ -696,6 +706,7 @@ export function removeFromPlaylist(
   );
   if (!playlist) return;
   playlist.videoIds = playlist.videoIds.filter((id) => id !== videoId);
+  if (playlist.videoItems) playlist.videoItems = playlist.videoItems.filter((video) => video.id !== videoId);
   save(data, mode);
 }
 
