@@ -259,7 +259,7 @@ export function AppShell() {
         onOpenChannelName={() => setChannelsOpen(true)}
       />
 
-      <div className={`flex min-w-0 flex-1 flex-col overflow-hidden transition-[max-width] duration-200 ${sidebarOpen ? "max-w-none" : "max-w-[100vw]"}`}>
+      <div className={`flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden transition-[max-width] duration-200 ${sidebarOpen ? "max-w-none" : "max-w-[100vw]"}`}>
         <TopBar
           onToggleSidebar={() => setSidebarOpen(!sidebarOpen)}
           onOpenSearch={() => {
@@ -308,7 +308,7 @@ export function AppShell() {
           <Tabs
             value={adultActive && adultUnlocked && !isValidAdultTab(activeTab) ? "browse" : activeTab}
             onValueChange={handleTabSelect}
-            className="flex flex-1 flex-col overflow-hidden"
+            className="flex min-h-0 flex-1 flex-col overflow-hidden"
           >
             {adultActive && adultUnlocked ? (
               <>
@@ -327,7 +327,7 @@ export function AppShell() {
                 <TabsContent value="liked" className="flex-1 overflow-hidden">
                   <LikedView />
                 </TabsContent>
-                <TabsContent value="my-videos" className="flex-1 overflow-hidden">
+                <TabsContent value="my-videos" className="min-h-0 flex-1 overflow-hidden">
                   <MyVideosPanel />
                 </TabsContent>
                 <TabsContent value="platforms" className="flex-1 overflow-hidden">
@@ -388,7 +388,7 @@ export function AppShell() {
         )}
       </div>
 
-      <UploadVideoDialog open={uploadOpen} onOpenChange={setUploadOpen} />
+      <UploadVideoDialog open={uploadOpen} onOpenChange={setUploadOpen} community={false} />
       <ChannelNameDialog open={channelsOpen} onOpenChange={setChannelsOpen} />
     </div>
   );
