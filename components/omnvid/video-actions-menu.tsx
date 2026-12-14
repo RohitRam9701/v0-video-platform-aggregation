@@ -102,7 +102,7 @@ export function VideoActionsMenu({ profile, item, onChange }: VideoActionsMenuPr
       return;
     }
     const playlist = createPlaylist(pid, "", name, mode);
-    addToPlaylist(pid, playlist.id, item.id, mode);
+    addToPlaylist(pid, playlist.id, item.id, mode, item);
     setPlaylistName("");
     setPlaylistDialog(false);
     onChange?.();
@@ -230,7 +230,7 @@ export function VideoActionsMenu({ profile, item, onChange }: VideoActionsMenuPr
                   variant="outline"
                   className="justify-start"
                   onClick={() => {
-                    addToPlaylist(pid, playlist.id, item.id);
+                    addToPlaylist(pid, playlist.id, item.id, mode, item);
                     setPlaylistDialog(false);
                     onChange?.();
                   }}
