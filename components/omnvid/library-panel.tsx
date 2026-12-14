@@ -507,7 +507,10 @@ function CollectionContent({
   const allVideos = useMemo(() => {
     const saved = listSaved(pid, mode);
     const map = new Map<string, ReturnType<typeof listSaved>[0]>();
+    // Prefer collection snapshots, then fall back to Watch Later for legacy entries.
+    for (const video of collection.videoItems ?? []) map.set(video.id, video);
     for (const vid of collection.videoIds) {
+      if (map.has(vid)) continue;
       const v = saved.find((s) => s.id === vid);
       if (v) map.set(v.id, v);
     }
