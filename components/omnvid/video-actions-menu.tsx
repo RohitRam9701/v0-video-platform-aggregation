@@ -89,7 +89,7 @@ export function VideoActionsMenu({ profile, item, onChange }: VideoActionsMenuPr
       return;
     }
     const collection = createCollection(pid, name, mode);
-    addToCollection(pid, collection.id, item.id, mode);
+    addToCollection(pid, collection.id, item.id, mode, item);
     setCollectionName("");
     setCollectionDialog(false);
     onChange?.();
