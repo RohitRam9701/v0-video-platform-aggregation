@@ -398,9 +398,11 @@ function PlaylistContent({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     const saved = listSaved(activeProfile.id, mode);
     const history = listHistory(activeProfile.id, mode);
+    const native = nativeVideosToMediaItems(listNativeVideos(activeProfile.id, mode));
     const map = new Map<string, MediaItem>();
     for (const v of saved) map.set(v.id, toMediaItem(v));
     for (const h of history) map.set(h.videoId, historyEntryToMediaItem(h));
+    for (const item of native) map.set(item.id, item);
     return playlist.videoIds
       .map((id) => map.get(id))
       .filter((item): item is MediaItem => Boolean(item));
