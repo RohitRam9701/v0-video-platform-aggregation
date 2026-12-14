@@ -393,27 +393,21 @@ function CollectionsSection({
                 key={collection.id}
                 className="rounded-lg border border-border bg-card/40 p-3"
               >
-                {/* Collection header — click the name area to expand/collapse */}
+                {/* Collection header — whole row clickable to expand/collapse */}
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={() => setExpandedId(isExpanded ? null : collection.id)}
-                    className="flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
+                    className="flex flex-1 items-center gap-2 rounded-md py-1 pl-1 pr-2 text-left hover:bg-accent hover:text-foreground"
                     aria-label={isExpanded ? "Collapse" : "Expand"}
                   >
-                    <BookOpen className={cn("size-4", isExpanded && "rotate-90")} />
+                    <BookOpen className={cn("size-4 shrink-0 text-primary", isExpanded && "rotate-90")} />
+                    <span className="text-sm font-medium">{collection.name}</span>
+                    <VisibilityBadge visibility={collection.visibility} />
+                    <span className="ml-auto flex items-center gap-1 text-xs text-muted-foreground">
+                      {collection.videoIds.length} videos · {playlists.length} playlists
+                    </span>
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => setExpandedId(isExpanded ? null : collection.id)}
-                    className="text-sm font-medium text-left hover:text-primary"
-                  >
-                    {collection.name}
-                  </button>
-                  <VisibilityBadge visibility={collection.visibility} />
-                  <span className="ml-auto flex items-center gap-1 text-xs text-muted-foreground">
-                    {collection.videoIds.length} videos · {playlists.length} playlists
-                  </span>
                   <VisibilitySelector
                     current={collection.visibility}
                     onChange={(v) => {
@@ -674,22 +668,16 @@ function PlaylistRow({
         <button
           type="button"
           onClick={() => setExpanded(!expanded)}
-          className="flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
+          className="flex flex-1 items-center gap-2 rounded-md py-1 pl-1 pr-2 text-left hover:bg-accent hover:text-foreground"
           aria-label={expanded ? "Collapse" : "Expand"}
         >
-          <ListVideo className={cn("size-3.5", expanded && "rotate-90")} />
+          <ListVideo className={cn("size-3.5 shrink-0 text-primary", expanded && "rotate-90")} />
+          <span className="text-xs font-medium">{playlist.name}</span>
+          <VisibilityBadge visibility={playlist.visibility} />
+          <span className="ml-auto text-[10px] text-muted-foreground">
+            {videos.length} videos
+          </span>
         </button>
-        <button
-          type="button"
-          onClick={() => setExpanded(!expanded)}
-          className="text-xs font-medium text-left hover:text-primary"
-        >
-          {playlist.name}
-        </button>
-        <VisibilityBadge visibility={playlist.visibility} />
-        <span className="ml-auto text-[10px] text-muted-foreground">
-          {videos.length} videos
-        </span>
         <VisibilitySelector
           current={playlist.visibility}
           onChange={(v) => {
@@ -887,20 +875,14 @@ function PlaylistsSection({
                   <button
                     type="button"
                     onClick={() => setExpandedId(isExpanded ? null : playlist.id)}
-                    className="flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
+                    className="flex flex-1 items-center gap-2 rounded-md py-1 pl-1 pr-2 text-left hover:bg-accent hover:text-foreground"
                     aria-label={isExpanded ? "Collapse" : "Expand"}
                   >
-                    <ListVideo className={cn("size-4", isExpanded && "rotate-90")} />
+                    <ListVideo className={cn("size-4 shrink-0 text-primary", isExpanded && "rotate-90")} />
+                    <span className="text-sm font-medium">{playlist.name}</span>
+                    <VisibilityBadge visibility={playlist.visibility} />
+                    <span className="ml-auto text-xs text-muted-foreground">{videos.length} videos</span>
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => setExpandedId(isExpanded ? null : playlist.id)}
-                    className="text-sm font-medium text-left hover:text-primary"
-                  >
-                    {playlist.name}
-                  </button>
-                  <VisibilityBadge visibility={playlist.visibility} />
-                  <span className="ml-auto text-xs text-muted-foreground">{videos.length} videos</span>
                   <VisibilitySelector
                     current={playlist.visibility}
                     onChange={(v) => {
