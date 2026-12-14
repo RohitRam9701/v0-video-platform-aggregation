@@ -72,7 +72,8 @@ function AlertDialogContent({
 
   const handlePointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
     const drag = dragRef.current
-    if (!drag || !contentRef.current || drag.pointerId !== event.pointerId) return
+    const element = contentRef.current
+    if (!drag || !element || drag.pointerId !== event.pointerId) return
     const rect = element.getBoundingClientRect()
     const nextLeft = drag.left + event.clientX - drag.startX
     const nextTop = drag.top + event.clientY - drag.startY
