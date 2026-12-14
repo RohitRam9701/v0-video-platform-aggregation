@@ -409,6 +409,7 @@ function PlaylistContent({
     for (const v of saved) map.set(v.id, toMediaItem(v));
     for (const h of history) map.set(h.videoId, historyEntryToMediaItem(h));
     for (const item of native) map.set(item.id, item);
+    for (const snapshot of playlist.videoItems ?? []) map.set(snapshot.id, toMediaItem(snapshot));
     return playlist.videoIds
       .map((id) => map.get(id))
       .filter((item): item is MediaItem => Boolean(item));
