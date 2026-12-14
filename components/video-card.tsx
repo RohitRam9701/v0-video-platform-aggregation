@@ -335,16 +335,8 @@ export function VideoCard({ item, onPlay, compact }: VideoCardProps) {
               setPlaylistDialog(false);
             }}
             onCreate={(name) => {
-              const cols = listCollections(pid, mode);
-              const targetCol = cols[0];
-              if (!targetCol) {
-                const col = createCollection(pid, "My Collection", mode);
-                const pl = createPlaylist(pid, col.id, name, mode);
-                addToPlaylist(pid, pl.id, item.id, mode);
-              } else {
-                const pl = createPlaylist(pid, targetCol.id, name, mode);
-                addToPlaylist(pid, pl.id, item.id, mode);
-              }
+              const playlist = createPlaylist(pid, "", name, mode);
+              addToPlaylist(pid, playlist.id, item.id, mode);
               setPlaylistDialog(false);
             }}
           />
