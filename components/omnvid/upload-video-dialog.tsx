@@ -11,7 +11,6 @@ import {
   Plus,
   Server,
   Subtitles,
-  Users,
   Video,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -27,7 +26,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { Switch } from "@/components/ui/switch";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
 import { StorageDialog } from "@/components/omnvid/storage-dialog";
 import { getActiveProviderId, getProvider } from "@/lib/native-storage/registry";
@@ -45,9 +43,11 @@ const VIDEO_ACCEPT = "video/*";
 export function UploadVideoDialog({
   open,
   onOpenChange,
+  community,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  community: boolean;
 }) {
   const { activeProfile, refresh } = useOmnvid();
   const mode = getActiveMode(activeProfile.id);
@@ -63,7 +63,6 @@ export function UploadVideoDialog({
   const [error, setError] = useState("");
   const [dragOver, setDragOver] = useState(false);
   const [storageOpen, setStorageOpen] = useState(false);
-  const [community, setCommunity] = useState(false);
   const [pricing, setPricing] = useState<"free" | "paid">("free");
   const fileInputRef = useRef<HTMLInputElement>(null);
   const folderInputRef = useRef<HTMLInputElement>(null);
@@ -78,7 +77,6 @@ export function UploadVideoDialog({
     setSrtText(undefined);
     setDuration(undefined);
     setError("");
-    setCommunity(false);
   }, []);
 
   const close = useCallback(() => {
@@ -162,12 +160,10 @@ export function UploadVideoDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Plus className="size-5 text-primary" />
-            Upload a video
+            Upload to {community ? "Community Videos" : "Your Videos"}
           </DialogTitle>
           <DialogDescription>
-            Add your own private video to {platformName}. It is stored locally in this browser —
-            heading, description, hashtags, upload time and channel are captured automatically.
-            Uploads in this mode appear only under {platformName} and stay separate from the other mode.
+            {community ? "Add a video to the Community Videos area." : "Add a personal video to Your Videos."} The upload is stored using your selected {platformName} storage provider. Title, description, hashtags, upload time and channel are recorded with the video.
           </DialogDescription>
         </DialogHeader>
 
@@ -300,24 +296,6 @@ export function UploadVideoDialog({
             )}
           </div>
 
-          {/* Community channel */}
-          <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-card/40 p-3">
-            <div className="flex flex-col gap-0.5">
-              <Label className="flex items-center gap-1.5">
-                <Users className="size-3.5" /> Community channel
-              </Label>
-              <p className="text-[11px] text-muted-foreground">
-                Upload to the Community channel instead of your personal channel.
-                An allowed community can upload videos here.
-              </p>
-            </div>
-            <Switch
-              checked={community}
-              onCheckedChange={setCommunity}
-              aria-label="Upload to Community channel"
-            />
-          </div>
-
           {/* Free / Paid — a video can be free or paid. */}
           <div className="flex flex-col gap-1.5">
             <Label className="flex items-center gap-1.5">
@@ -418,7 +396,7 @@ export function UploadVideoDialog({
               </>
             ) : (
               <>
-                <Plus className="size-4" /> Upload video
+                <Plus className="size-4" /> Upload to {community ? "Community Videos" : "Your Videos"}
               </>
             )}
           </Button>
