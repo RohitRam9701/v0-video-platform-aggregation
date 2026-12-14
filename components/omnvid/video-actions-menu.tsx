@@ -182,7 +182,7 @@ export function VideoActionsMenu({ profile, item, onChange }: VideoActionsMenuPr
                   variant="outline"
                   className="justify-start"
                   onClick={() => {
-                    addToCollection(pid, collection.id, item.id);
+                    addToCollection(pid, collection.id, item.id, mode, item);
                     setCollectionDialog(false);
                     onChange?.();
                   }}
