@@ -53,24 +53,15 @@ function AlertDialogContent({
   ...props
 }: React.ComponentProps<typeof AlertDialogPrimitive.Content>) {
   const contentRef = React.useRef<HTMLDivElement>(null)
-  const dragRef = React.useRef<{ pointerId: number; startX: number; startY: number; left: number; top: number } | null>(null)
+  const dragRef = React.useRef<{ pointerId: number; startX: number; startY: number; left: number; top: number; started: boolean } | null>(null)
   const [position, setPosition] = React.useState<{ left: number; top: number } | null>(null)
-  const [moveMode, setMoveMode] = React.useState(false)
-
-  const handleDoubleClick = (event: React.MouseEvent<HTMLDivElement>) => {
-    const target = event.target as HTMLElement
-    if (target.closest("[data-slot=\"alert-dialog-header\"]")) setMoveMode(true)
-  }
 
   const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
     if (event.button !== 0 || !contentRef.current) return
     const target = event.target as HTMLElement
-    const dragHandle = target.closest('[data-popup-drag-handle="true"]')
-    if (!dragHandle && (!moveMode || target.closest('button, a, input, textarea, select, [role="button"], [contenteditable="true"], [data-no-drag="true"]'))) return
+    if (!target.closest('[data-popup-drag-handle="true"]')) return
     const rect = contentRef.current.getBoundingClientRect()
-    event.preventDefault()
-    setPosition({ left: rect.left, top: rect.top })
-    dragRef.current = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, left: rect.left, top: rect.top }
+    dragRef.current = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, left: rect.left, top: rect.top, started: false }
     contentRef.current.setPointerCapture(event.pointerId)
   }
 
@@ -78,21 +69,22 @@ function AlertDialogContent({
     const drag = dragRef.current
     const element = contentRef.current
     if (!drag || !element || drag.pointerId !== event.pointerId) return
+    const deltaX = event.clientX - drag.startX
+    const deltaY = event.clientY - drag.startY
+    if (!drag.started && Math.hypot(deltaX, deltaY) < 4) return
+    drag.started = true
     const rect = element.getBoundingClientRect()
-    const nextLeft = drag.left + event.clientX - drag.startX
-    const nextTop = drag.top + event.clientY - drag.startY
     const maxLeft = Math.max(0, window.innerWidth - rect.width)
     const maxTop = Math.max(0, window.innerHeight - rect.height)
     setPosition({
-      left: Math.min(maxLeft, Math.max(0, nextLeft)),
-      top: Math.min(maxTop, Math.max(0, nextTop)),
+      left: Math.min(maxLeft, Math.max(0, drag.left + deltaX)),
+      top: Math.min(maxTop, Math.max(0, drag.top + deltaY)),
     })
   }
 
   const handlePointerUp = (event: React.PointerEvent<HTMLDivElement>) => {
     if (dragRef.current?.pointerId !== event.pointerId) return
     dragRef.current = null
-    setMoveMode(false)
     if (contentRef.current?.hasPointerCapture(event.pointerId)) contentRef.current.releasePointerCapture(event.pointerId)
   }
 
@@ -103,15 +95,13 @@ function AlertDialogContent({
         ref={contentRef}
         data-slot="alert-dialog-content"
         {...props}
-        onDoubleClick={handleDoubleClick}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
         style={{ ...styleProp, ...(position ? { left: position.left, top: position.top, transform: 'none' } : {}) }}
         className={cn(
-          'bg-background data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-lg border p-6 shadow-lg duration-200 sm:max-w-lg [&_[data-slot=alert-dialog-header]]:cursor-default',
-          moveMode && "cursor-move [&_[data-slot=alert-dialog-header]]:cursor-move",
+          'bg-background data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-lg border p-6 shadow-lg duration-200 sm:max-w-lg max-h-[calc(100dvh-2rem)] overflow-y-auto [&_[data-slot=alert-dialog-header]]:cursor-default',
           className,
         )}
       >
