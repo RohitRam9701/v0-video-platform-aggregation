@@ -424,6 +424,7 @@ function UnlockedExperience({
           setUploadOpen(v);
           if (!v) refreshUploads();
         }}
+        community={false}
       />
       <StorageDialog open={storageOpen} onOpenChange={setStorageOpen} />
       <NativeVideoPlayer video={playing} onOpenChange={(open) => !open && setPlaying(null)} />
