@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   BookOpen,
   Bookmark,
@@ -653,7 +653,13 @@ function PlaylistPicker({
   const [search, setSearch] = useState("");
   const [newName, setNewName] = useState("");
 
-  const playlists = useMemo(() => listPlaylists(pid, mode), [pid, mode]);
+  const [playlists, setPlaylists] = useState(() => listPlaylists(pid, mode));
+  useEffect(() => {
+    const refreshPlaylists = () => setPlaylists(listPlaylists(pid, mode));
+    refreshPlaylists();
+    window.addEventListener("omnvid:library-changed", refreshPlaylists);
+    return () => window.removeEventListener("omnvid:library-changed", refreshPlaylists);
+  }, [pid, mode]);
   const filtered = search.trim()
     ? playlists.filter((p) => p.name.toLowerCase().includes(search.toLowerCase()))
     : playlists;
