@@ -220,7 +220,6 @@ export function VideoCard({ item, onPlay, compact }: VideoCardProps) {
                 </span>
               )}
             </div>
-            </div>
           </span>
         </button>
 
