@@ -131,9 +131,9 @@ export function VideoCard({ item, onPlay, compact }: VideoCardProps) {
           type="button"
           onClick={activate}
           aria-label={`Play: ${item.title}`}
-          className="block w-full text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="flex w-full flex-col text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <span className="relative block aspect-video overflow-hidden bg-muted">
+          <span className="relative shrink-0 aspect-video overflow-hidden bg-muted">
             {showImage ? (
               <img
                 src={item.thumbnail}
