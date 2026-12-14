@@ -516,7 +516,7 @@ test("Collections and playlists", () => {
   const col = createCollection(owner, "React", "courses");
   addToCollection(owner, col.id, "yt:1");
   assert.equal(listProfiles().length >= 1, true);
-  const pl = createPlaylist(owner, "Watch later");
+  const pl = createPlaylist(owner, col.id, "Watch later");
   addToPlaylist(owner, pl.id, "yt:1");
 });
 test("Notes, history, search history, followed platforms", () => {

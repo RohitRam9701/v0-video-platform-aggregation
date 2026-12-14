@@ -1,12 +1,22 @@
 "use client";
 
 import { useState } from "react";
-import { Clock, Globe, Eye, Radio, Tag } from "lucide-react";
+import { BookOpen, Bookmark, Clock, Globe, Eye, Heart, ListVideo, PencilLine, Radio, Save, Tag } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import type { MediaItem } from "@/lib/aggregator/types";
 import { canEmbed, formatAgo, formatCount, formatDuration, resolvePlatformBadge } from "@/lib/media";
 import { readableColor } from "@/lib/platforms";
+import { cn } from "@/lib/utils";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
+import {
+  isFollowed,
+  isLiked,
+  isSaved,
+  toggleFollowPlatform,
+  toggleLike,
+  toggleSave,
+} from "@/lib/library";
+import { getActiveMode } from "@/lib/adult-mode";
 
 interface VideoCardProps {
   item: MediaItem;
@@ -15,11 +25,24 @@ interface VideoCardProps {
   actions?: React.ReactNode;
   /** Compact density for dense grids (e.g. search) — tighter, more square cards. */
   compact?: boolean;
+  /** Callback when "Add to collection" is clicked. */
+  onAddCollection?: (item: MediaItem) => void;
+  /** Callback when "Add to playlist" is clicked. */
+  onAddPlaylist?: (item: MediaItem) => void;
+  /** Callback when "Add a note" is clicked. */
+  onAddNote?: (item: MediaItem) => void;
 }
 
-export function VideoCard({ item, onPlay, actions, compact }: VideoCardProps) {
+export function VideoCard({ item, onPlay, actions, compact, onAddCollection, onAddPlaylist, onAddNote }: VideoCardProps) {
   const [imageFailed, setImageFailed] = useState(false);
-  const { openInMainframe } = useOmnvid();
+  const { openInMainframe, activeProfile } = useOmnvid();
+  const mode = getActiveMode(activeProfile.id);
+  const saved = isSaved(activeProfile.id, item.id, mode);
+  const liked = isLiked(activeProfile.id, item.id, mode);
+  const followed = isFollowed(activeProfile.id, item.platformId);
+  const handleSave = () => { toggleSave(activeProfile.id, item, mode); };
+  const handleLike = () => { toggleLike(activeProfile.id, item, mode); };
+  const handleFollow = () => { toggleFollowPlatform(activeProfile.id, item.platformId); };
   const platform = resolvePlatformBadge(item.platformId);
   const embeddable = canEmbed(item);
   const showImage = Boolean(item.thumbnail) && !imageFailed;
@@ -148,9 +171,78 @@ export function VideoCard({ item, onPlay, actions, compact }: VideoCardProps) {
               <span className="line-clamp-2">{item.note}</span>
             </span>
           )}
-          {actions && <div className="mt-2 flex justify-end">{actions}</div>}
+          {/* Six action icons in a horizontal line, in proper sequence:
+              Save (Watch Later) · Like · Follow · Collection · Playlist · Note.
+              Each is a compact icon button with a title/aria-label. */}
+          <div className="mt-2 flex items-center justify-start gap-1">
+            <VideoActionButton
+              icon={Save}
+              label="Save to library"
+              active={saved}
+              onClick={handleSave}
+            />
+            <VideoActionButton
+              icon={Heart}
+              label={liked ? "Remove from liked" : "Like video"}
+              active={liked}
+              onClick={handleLike}
+            />
+            <VideoActionButton
+              icon={BookOpen}
+              label={followed ? "Unfollow platform" : "Follow platform"}
+              active={followed}
+              onClick={handleFollow}
+            />
+            <VideoActionButton
+              icon={Bookmark}
+              label="Add to collection"
+              onClick={() => onAddCollection?.(item)}
+            />
+            <VideoActionButton
+              icon={ListVideo}
+              label="Add to playlist"
+              onClick={() => onAddPlaylist?.(item)}
+            />
+            <VideoActionButton
+              icon={PencilLine}
+              label="Add a note"
+              onClick={() => onAddNote?.(item)}
+            />
+          </div>
+          {actions && <div className="mt-1 flex justify-end">{actions}</div>}
         </span>
       </button>
     </article>
+  );
+}
+
+/** A compact icon button for video card actions. Shows the icon always,
+ *  and highlights (primary color) when the action is active (e.g. saved). */
+function VideoActionButton({
+  icon: Icon,
+  label,
+  active,
+  onClick,
+}: {
+  icon: React.ComponentType<{ className?: string }>;
+  label: string;
+  active?: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={(e) => { e.stopPropagation(); onClick(); }}
+      aria-label={label}
+      title={label}
+      className={cn(
+        "flex size-7 items-center justify-center rounded-md transition-colors",
+        active
+          ? "bg-primary/15 text-primary"
+          : "text-muted-foreground hover:bg-accent hover:text-foreground",
+      )}
+    >
+      <Icon className="size-3.5" />
+    </button>
   );
 }

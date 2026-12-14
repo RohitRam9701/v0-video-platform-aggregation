@@ -23,6 +23,7 @@ export interface SavedVideo {
   platformId: string;
   thumbnail?: string;
   savedAt: string;
+  visibility: Visibility;
 }
 
 export interface LikedVideo {
@@ -41,15 +42,22 @@ export interface Collection {
   profileId: string;
   name: string;
   description?: string;
+  /** Individual videos directly in this collection. */
   videoIds: string[];
+  /** Playlists nested inside this collection. */
+  playlistIds: string[];
+  visibility: Visibility;
   createdAt: string;
 }
 
 export interface Playlist {
   id: string;
   profileId: string;
+  /** The collection this playlist belongs to. */
+  collectionId: string;
   name: string;
   videoIds: string[];
+  visibility: Visibility;
   createdAt: string;
 }
 
@@ -115,6 +123,9 @@ export interface FollowedPlatform {
  *  two modes never overlap (each mode has its own saved/liked/history/etc). */
 export type LibraryMode = "normal" | "adult";
 
+/** Privacy/visibility for saved content. */
+export type Visibility = "private" | "public" | "unlisted";
+
 /** The storage key is scoped by mode so normal and adult data never mix. */
 const KEY_PREFIX = "omnvid.library.v1";
 
@@ -159,7 +170,20 @@ function load(mode: LibraryMode = "normal"): LibraryData {
   try {
     const raw = window.localStorage.getItem(storageKey(mode));
     if (!raw) return emptyLibrary();
-    return { ...emptyLibrary(), ...(JSON.parse(raw) as Partial<LibraryData>) };
+    const parsed = { ...emptyLibrary(), ...(JSON.parse(raw) as Partial<LibraryData>) } as LibraryData;
+    // Backward compat: add missing fields for old data.
+    for (const v of parsed.saved) {
+      if (!v.visibility) v.visibility = "private";
+    }
+    for (const c of parsed.collections) {
+      if (!c.playlistIds) c.playlistIds = [];
+      if (!c.visibility) c.visibility = "private";
+    }
+    for (const p of parsed.playlists) {
+      if (!p.collectionId) p.collectionId = "";
+      if (!p.visibility) p.visibility = "private";
+    }
+    return parsed;
   } catch {
     return emptyLibrary();
   }
@@ -174,7 +198,7 @@ function uid(prefix: string): string {
   return `${prefix}_${Math.random().toString(36).slice(2, 10)}${Date.now().toString(36)}`;
 }
 
-function fromMedia(profileId: string, item: MediaItem): SavedVideo {
+function fromMedia(profileId: string, item: MediaItem, visibility: Visibility = "private"): SavedVideo {
   return {
     id: item.id,
     profileId,
@@ -184,6 +208,7 @@ function fromMedia(profileId: string, item: MediaItem): SavedVideo {
     platformId: item.platformId,
     thumbnail: item.thumbnail,
     savedAt: new Date().toISOString(),
+    visibility,
   };
 }
 
@@ -212,10 +237,15 @@ export function isSaved(profileId: string, videoId: string, mode: LibraryMode = 
   return load(mode).saved.some((v) => v.profileId === profileId && v.id === videoId);
 }
 
-export function saveVideo(profileId: string, item: MediaItem, mode: LibraryMode = "normal"): void {
+export function saveVideo(
+  profileId: string,
+  item: MediaItem,
+  mode: LibraryMode = "normal",
+  visibility: Visibility = "private",
+): void {
   const data = load(mode);
   if (data.saved.some((v) => v.profileId === profileId && v.id === item.id)) return;
-  data.saved.push(fromMedia(profileId, item));
+  data.saved.push(fromMedia(profileId, item, visibility));
   save(data, mode);
 }
 
@@ -227,12 +257,22 @@ export function unsaveVideo(profileId: string, videoId: string, mode: LibraryMod
   save(data, mode);
 }
 
-export function toggleSave(profileId: string, item: MediaItem, mode: LibraryMode = "normal"): boolean {
+/** Alias for unsaveVideo — used by the library UI. */
+export function deleteSaved(profileId: string, videoId: string, mode: LibraryMode = "normal"): void {
+  unsaveVideo(profileId, videoId, mode);
+}
+
+export function toggleSave(
+  profileId: string,
+  item: MediaItem,
+  mode: LibraryMode = "normal",
+  visibility: Visibility = "private",
+): boolean {
   if (isSaved(profileId, item.id, mode)) {
     unsaveVideo(profileId, item.id, mode);
     return false;
   }
-  saveVideo(profileId, item, mode);
+  saveVideo(profileId, item, mode, visibility);
   return true;
 }
 
@@ -285,6 +325,7 @@ export function createCollection(
   name: string,
   description?: string,
   mode: LibraryMode = "normal",
+  visibility: Visibility = "private",
 ): Collection {
   const data = load(mode);
   const collection: Collection = {
@@ -293,6 +334,8 @@ export function createCollection(
     name: name.trim() || "New Collection",
     description,
     videoIds: [],
+    playlistIds: [],
+    visibility,
     createdAt: new Date().toISOString(),
   };
   data.collections.push(collection);
@@ -303,7 +346,7 @@ export function createCollection(
 export function updateCollection(
   profileId: string,
   collectionId: string,
-  patch: Partial<Pick<Collection, "name" | "description">>,
+  patch: Partial<Pick<Collection, "name" | "description" | "visibility">>,
   mode: LibraryMode = "normal",
 ): void {
   const data = load(mode);
@@ -315,12 +358,51 @@ export function updateCollection(
   save(data, mode);
 }
 
+/** Rename a collection. */
+export function renameCollection(
+  profileId: string,
+  collectionId: string,
+  name: string,
+  mode: LibraryMode = "normal",
+): void {
+  updateCollection(profileId, collectionId, { name }, mode);
+}
+
+/** Set the visibility (privacy) of a collection. */
+export function setCollectionVisibility(
+  profileId: string,
+  collectionId: string,
+  visibility: Visibility,
+  mode: LibraryMode = "normal",
+): void {
+  const data = load(mode);
+  const collection = data.collections.find(
+    (c) => c.id === collectionId && c.profileId === profileId,
+  );
+  if (!collection) throw new Error("Collection not found.");
+  collection.visibility = visibility;
+  save(data, mode);
+}
+
 export function deleteCollection(profileId: string, collectionId: string, mode: LibraryMode = "normal"): void {
   const data = load(mode);
   data.collections = data.collections.filter(
     (c) => !(c.id === collectionId && c.profileId === profileId),
   );
   save(data, mode);
+}
+
+/** Get all playlists inside a specific collection. */
+export function getCollectionPlaylists(
+  profileId: string,
+  collectionId: string,
+  mode: LibraryMode = "normal",
+): Playlist[] {
+  return load(mode)
+    .playlists.filter(
+      (p) => p.profileId === profileId && p.collectionId === collectionId,
+    )
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 }
 
 export function addToCollection(profileId: string, collectionId: string, videoId: string, mode: LibraryMode = "normal"): void {
@@ -350,22 +432,61 @@ export function removeFromCollection(
 
 /* --------------------------------- Playlists --------------------------------- */
 
-export function listPlaylists(profileId: string, mode: LibraryMode = "normal"): Playlist[] {
-  return load(mode)
-    .playlists.filter((p) => p.profileId === profileId)
-    .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+/** Set the visibility (privacy) of a saved video. */
+export function setSavedVisibility(
+  profileId: string,
+  videoId: string,
+  visibility: Visibility,
+  mode: LibraryMode = "normal",
+): void {
+  const data = load(mode);
+  const saved = data.saved.find(
+    (v) => v.profileId === profileId && v.id === videoId,
+  );
+  if (!saved) return;
+  saved.visibility = visibility;
+  save(data, mode);
 }
 
-export function createPlaylist(profileId: string, name: string, mode: LibraryMode = "normal"): Playlist {
+/** List all playlists (optionally filtered by collection). */
+export function listPlaylists(profileId: string, mode: LibraryMode = "normal", collectionId?: string): Playlist[] {
+  const list = load(mode)
+    .playlists.filter((p) => p.profileId === profileId);
+  return collectionId
+    ? list.filter((p) => p.collectionId === collectionId)
+    : list;
+}
+
+/** Legacy alias kept for backward compat. */
+export function listPlaylistsCompat(profileId: string, mode: LibraryMode = "normal"): Playlist[] {
+  return listPlaylists(profileId, mode);
+}
+
+export function createPlaylist(
+  profileId: string,
+  collectionId: string,
+  name: string,
+  mode: LibraryMode = "normal",
+  visibility: Visibility = "private",
+): Playlist {
   const data = load(mode);
   const playlist: Playlist = {
     id: uid("pl"),
     profileId,
+    collectionId,
     name: name.trim() || "New Playlist",
     videoIds: [],
+    visibility,
     createdAt: new Date().toISOString(),
   };
   data.playlists.push(playlist);
+  // Add the playlist to its collection.
+  const collection = data.collections.find(
+    (c) => c.id === collectionId && c.profileId === profileId,
+  );
+  if (collection && !collection.playlistIds.includes(playlist.id)) {
+    collection.playlistIds.push(playlist.id);
+  }
   save(data, mode);
   return playlist;
 }
@@ -373,7 +494,7 @@ export function createPlaylist(profileId: string, name: string, mode: LibraryMod
 export function updatePlaylist(
   profileId: string,
   playlistId: string,
-  patch: Partial<Pick<Playlist, "name">>,
+  patch: Partial<Pick<Playlist, "name" | "visibility">>,
   mode: LibraryMode = "normal",
 ): void {
   const data = load(mode);
@@ -385,11 +506,31 @@ export function updatePlaylist(
   save(data, mode);
 }
 
+/** Set the visibility (privacy) of a playlist. */
+export function setPlaylistVisibility(
+  profileId: string,
+  playlistId: string,
+  visibility: Visibility,
+  mode: LibraryMode = "normal",
+): void {
+  const data = load(mode);
+  const playlist = data.playlists.find(
+    (p) => p.id === playlistId && p.profileId === profileId,
+  );
+  if (!playlist) throw new Error("Playlist not found.");
+  playlist.visibility = visibility;
+  save(data, mode);
+}
+
 export function deletePlaylist(profileId: string, playlistId: string, mode: LibraryMode = "normal"): void {
   const data = load(mode);
   data.playlists = data.playlists.filter(
     (p) => !(p.id === playlistId && p.profileId === profileId),
   );
+  // Remove from the collection's playlistIds list.
+  for (const c of data.collections) {
+    c.playlistIds = c.playlistIds.filter((id) => id !== playlistId);
+  }
   save(data, mode);
 }
 
@@ -415,6 +556,38 @@ export function removeFromPlaylist(
   );
   if (!playlist) return;
   playlist.videoIds = playlist.videoIds.filter((id) => id !== videoId);
+  save(data, mode);
+}
+
+/** Rename a playlist. */
+export function renamePlaylist(
+  profileId: string,
+  playlistId: string,
+  name: string,
+  mode: LibraryMode = "normal",
+): void {
+  updatePlaylist(profileId, playlistId, { name }, mode);
+}
+
+/** Move a video up or down within a playlist's order. direction: -1 = up, 1 = down. */
+export function movePlaylistItem(
+  profileId: string,
+  playlistId: string,
+  videoId: string,
+  direction: -1 | 1,
+  mode: LibraryMode = "normal",
+): void {
+  const data = load(mode);
+  const playlist = data.playlists.find(
+    (p) => p.id === playlistId && p.profileId === profileId,
+  );
+  if (!playlist) return;
+  const idx = playlist.videoIds.indexOf(videoId);
+  if (idx === -1) return;
+  const newIdx = idx + direction;
+  if (newIdx < 0 || newIdx >= playlist.videoIds.length) return;
+  const [item] = playlist.videoIds.splice(idx, 1);
+  playlist.videoIds.splice(newIdx, 0, item);
   save(data, mode);
 }
 
@@ -447,11 +620,17 @@ export function createNote(
   return note;
 }
 
-export function updateNote(profileId: string, noteId: string, content: string, mode: LibraryMode = "normal"): void {
+export function updateNote(
+  profileId: string,
+  noteId: string,
+  patch: Partial<Pick<VideoNote, "videoTitle" | "content">>,
+  mode: LibraryMode = "normal",
+): void {
   const data = load(mode);
   const note = data.notes.find((n) => n.id === noteId && n.profileId === profileId);
   if (!note) throw new Error("Note not found.");
-  note.content = content;
+  if (patch.content !== undefined) note.content = patch.content;
+  if (patch.videoTitle !== undefined) note.videoTitle = patch.videoTitle;
   save(data, mode);
 }
 
@@ -646,6 +825,46 @@ export function recommendations(
     .sort((a, b) => b.score - a.score);
 
   return scored.slice(0, 20).map((entry) => entry.item);
+}
+
+/** Global library search across saved videos, collections, playlists, notes. */
+export function searchLibrary(
+  profileId: string,
+  query: string,
+  mode: LibraryMode = "normal",
+): {
+  saved: SavedVideo[];
+  collections: Collection[];
+  playlists: Playlist[];
+  notes: VideoNote[];
+} {
+  const data = load(mode);
+  const needle = query.trim().toLowerCase();
+  if (!needle) {
+    return {
+      saved: data.saved.filter((v) => v.profileId === profileId),
+      collections: data.collections.filter((c) => c.profileId === profileId),
+      playlists: data.playlists.filter((p) => p.profileId === profileId),
+      notes: data.notes.filter((n) => n.profileId === profileId),
+    };
+  }
+  const match = (text: string) => text.toLowerCase().includes(needle);
+  return {
+    saved: data.saved.filter(
+      (v) => v.profileId === profileId && (match(v.title) || match(v.creator)),
+    ),
+    collections: data.collections.filter(
+      (c) => c.profileId === profileId && match(c.name),
+    ),
+    playlists: data.playlists.filter(
+      (p) => p.profileId === profileId && match(p.name),
+    ),
+    notes: data.notes.filter(
+      (n) =>
+        n.profileId === profileId &&
+        (match(n.content) || match(n.videoTitle)),
+    ),
+  };
 }
 
 /** Merge all library data for display/backup. */

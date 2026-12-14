@@ -41,8 +41,9 @@ interface SearchViewProps {
   adult?: boolean;
 }
 
-/** Compact, windowed numeric pagination (prev / pages / next). */
-function Pagination({
+/** Compact, windowed numeric pagination (prev / pages / next).
+ *  Exported so the feed grid can use the same pagination pattern. */
+export function Pagination({
   page,
   totalPages,
   onChange,

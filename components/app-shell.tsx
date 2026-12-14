@@ -113,6 +113,7 @@ export function AppShell() {
     mainframeUrl,
     mainframeTitle,
     closeMainframe,
+    setActiveCategory,
   } = useOmnvid();
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [activeTab, setActiveTab] = useState("browse");
@@ -201,6 +202,21 @@ export function AppShell() {
     }
   }, []);
 
+  // Reset the entire app to default: clears search, category, mainframe,
+  // and switches back to the Browse tab — same as opening the site fresh.
+  const handleResetApp = useCallback(() => {
+    setSearchQuery("");
+    setSearchMode(false);
+    setBrowsePlatform(null);
+    setActiveTab("browse");
+    setActiveCategory("all");
+    closeMainframe();
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("omnvid:clear-search"));
+      window.dispatchEvent(new Event("omnvid:reset-category"));
+    }
+  }, [closeMainframe, setActiveCategory]);
+
   // "Clips" opens the Browse tab's Short-videos > My-clips view.
   const handleOpenClips = useCallback(() => {
     setSearchMode(false);
@@ -264,6 +280,7 @@ export function AppShell() {
           onGlobalPopularChange={setGlobalPopular}
           language={language}
           onLanguageChange={setLanguage}
+          onResetApp={handleResetApp}
         />
 
         {/* Adult Mode enabled but locked: show the PIN unlock screen. */}

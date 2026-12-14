@@ -82,6 +82,8 @@ interface TopBarProps {
   /** Current display language + setter (Display language control). */
   language: string;
   onLanguageChange: (language: string) => void;
+  /** Reset the entire app to default state (clears search, category, page). */
+  onResetApp: () => void;
 }
 
 export function TopBar({
@@ -96,6 +98,7 @@ export function TopBar({
   onGlobalPopularChange,
   language,
   onLanguageChange,
+  onResetApp,
 }: TopBarProps) {
   const [query, setQuery] = useState("");
   const [listening, setListening] = useState(false);
@@ -207,9 +210,15 @@ export function TopBar({
             <Play className="size-4 fill-primary-foreground text-primary-foreground" />
           </div>
           <div className="flex items-center gap-1.5">
-            <h1 className="text-lg font-bold tracking-tight text-foreground">
+            <button
+              type="button"
+              onClick={onResetApp}
+              className="text-lg font-bold tracking-tight text-foreground transition-colors hover:text-primary cursor-pointer"
+              aria-label="Reset to default view"
+              title="Reset to default view"
+            >
               OmniVid
-            </h1>
+            </button>
             <Badge variant="secondary" className="text-[9px] px-1.5 py-0 font-mono">
               {platforms.length}
             </Badge>
