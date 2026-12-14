@@ -44,7 +44,8 @@ export function MyVideosPanel() {
   const mode = getActiveMode(activeProfile.id);
   const platformName = mode === "adult" ? "Spectrum" : "Prism";
   const [loading, setLoading] = useState(true);
-  const [uploadOpen, setUploadOpen] = useState(false);
+  const [personalUploadOpen, setPersonalUploadOpen] = useState(false);
+  const [communityUploadOpen, setCommunityUploadOpen] = useState(false);
   const [storageOpen, setStorageOpen] = useState(false);
   const [playing, setPlaying] = useState<NativeVideo | null>(null);
   const [personalSection, setPersonalSection] = useState<Section>("long");
@@ -115,26 +116,26 @@ export function MyVideosPanel() {
         </div>
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" size="sm" onClick={() => setStorageOpen(true)} className="gap-1.5"><Cloud className="size-3.5" />Storage</Button>
-          <Button onClick={() => setUploadOpen(true)} size="sm" className="gap-1.5"><Upload className="size-4" />Upload video</Button>
+
         </div>
       </div>
 
       {/* One continuous scroll area contains both independent channel sections and the content below them. */}
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain p-4">
+      <div className="omnvid-video-scroll min-h-0 flex-1 overflow-y-scroll overscroll-y-contain p-4">
         {loading ? <div className="flex justify-center py-12"><Loader2 className="size-6 animate-spin text-muted-foreground" /></div> : (
           <>
             <VideoGroup
               title="Your Videos" description="Videos uploaded to your personal channel."
               scope="personal" videos={personalVideos} section={personalSection} onSectionChange={setPersonalSection}
               data={personalData} onDataChange={data => persist("personal", data)}
-              onPlay={handlePlay} onDelete={handleDelete} platformName={platformName} onUpload={() => setUploadOpen(true)}
+              onPlay={handlePlay} onDelete={handleDelete} platformName={platformName} onUpload={() => setPersonalUploadOpen(true)}
             />
             <div className="my-8 border-t border-border" />
             <VideoGroup
               title="Community Videos" description="Videos uploaded to your Community channel."
               scope="community" videos={communityVideos} section={communitySection} onSectionChange={setCommunitySection}
               data={communityData} onDataChange={data => persist("community", data)}
-              onPlay={handlePlay} onDelete={handleDelete} platformName={platformName} onUpload={() => setUploadOpen(true)}
+              onPlay={handlePlay} onDelete={handleDelete} platformName={platformName} onUpload={() => setCommunityUploadOpen(true)}
             />
             <div className="mt-8 border-t border-border pt-6">
               <div className="mb-3 flex items-center gap-2">
@@ -157,7 +158,8 @@ export function MyVideosPanel() {
           </>
         )}
       </div>
-      <UploadVideoDialog open={uploadOpen} onOpenChange={setUploadOpen} />
+      <UploadVideoDialog open={personalUploadOpen} onOpenChange={setPersonalUploadOpen} community={false} />
+      <UploadVideoDialog open={communityUploadOpen} onOpenChange={setCommunityUploadOpen} community={true} />
       <StorageDialog open={storageOpen} onOpenChange={setStorageOpen} />
       <NativeVideoPlayer video={playing} onOpenChange={open => !open && setPlaying(null)} />
     </div>
@@ -211,9 +213,9 @@ function VideoGroup({
   );
 
   return (
-    <section className="flex flex-col gap-4" data-video-scope={scope}>
+    <section className="omnvid-video-scroll flex max-h-[68vh] min-h-[320px] flex-col gap-4 overflow-y-auto overscroll-y-contain pr-2" data-video-scope={scope}>
       <div>
-        <div className="mb-1 flex items-center gap-2"><h2 className="text-lg font-semibold">{title}</h2>{scope === "community" && <Badge variant="secondary">Community</Badge>}<span className="text-xs text-muted-foreground">· {videos.length} videos</span></div>
+        <div className="mb-1 flex flex-wrap items-center gap-2"><h2 className="text-lg font-semibold">{title}</h2>{scope === "community" && <Badge variant="secondary">Community</Badge>}<span className="text-xs text-muted-foreground">· {videos.length} videos</span><Button size="sm" className="ml-auto gap-1.5" onClick={onUpload}><Upload className="size-3.5" />Upload to {scope === "personal" ? "Your Videos" : "Community Videos"}</Button></div>
         <p className="text-xs text-muted-foreground">{description}</p>
       </div>
       <div className="flex flex-wrap items-center gap-1 border-b border-border pb-2">
@@ -267,7 +269,6 @@ function VideoGroup({
           })}
         </div>
       )}
-      {videos.length === 0 && <div className="flex justify-center"><Button variant="outline" size="sm" onClick={onUpload}><Upload className="mr-1 size-3.5" />Upload to {scope === "personal" ? "Your Videos" : "Community Videos"}</Button></div>}
     </section>
   );
 }
