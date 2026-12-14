@@ -126,12 +126,12 @@ export function VideoCard({ item, onPlay, compact }: VideoCardProps) {
 
   return (
     <>
-      <article className="group h-full overflow-hidden rounded-xl border border-border bg-card transition-colors hover:border-primary/40">
+      <article className="group flex h-full flex-col overflow-hidden rounded-xl border border-border bg-card transition-colors hover:border-primary/40">
         <button
           type="button"
           onClick={activate}
           aria-label={`Play: ${item.title}`}
-          className="flex w-full flex-col text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="flex min-h-0 w-full flex-1 flex-col text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <span className="relative shrink-0 aspect-video overflow-hidden bg-muted">
             {showImage ? (
@@ -220,9 +220,12 @@ export function VideoCard({ item, onPlay, compact }: VideoCardProps) {
                 </span>
               )}
             </div>
-            {/* Six action icons — fixed at bottom in a parallel line.
-                Save (Watch Later) · Like · Follow (Channel) · Collection · Playlist · Note. */}
-            <div className="mt-auto flex items-center justify-start gap-1 border-t border-border/40 pt-2">
+            </div>
+          </span>
+        </button>
+
+        {/* Six action icons — fixed at the bottom, independent of metadata height. */}
+        <div className="mt-auto flex min-h-10 shrink-0 items-center justify-start gap-1 border-t border-border/40 px-3 py-2">
               <VideoActionButton
                 icon={Save}
                 label={saved ? "Remove from Watch Later" : "Save to Watch Later"}
@@ -256,9 +259,7 @@ export function VideoCard({ item, onPlay, compact }: VideoCardProps) {
                 label="Add a note"
                 onClick={() => setNoteDialog(true)}
               />
-            </div>
-          </span>
-        </button>
+        </div>
       </article>
 
       {/* Save dialog — asks WHERE to save: Watch Later, Collection, or Playlist */}
