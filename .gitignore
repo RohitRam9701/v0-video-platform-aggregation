@@ -9,3 +9,15 @@ node_modules/
 .env*.local
 .DS_Store
 package-lock.json
+# TypeScript build cache
+tsconfig.tsbuildinfo
+
+# Electron desktop build output
+release/
+desktop-dist/
+
+# Scratch/test files
+package.json.backup
+bufferutil-electron-test.cjs
+sharp-electron-test.cjs
+utf8-electron-test.cjs

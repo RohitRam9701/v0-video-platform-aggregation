@@ -1,4 +1,3 @@
-import type { CountryConfig } from "@/lib/countries";
 import { buildUrl, requestJson, type QueryParams } from "../http";
 import type { FeedFilter, MediaItem } from "../types";
 import { kindFor, toCount } from "../utils";
@@ -15,6 +14,7 @@ interface VimeoPicture {
 interface VimeoVideo {
   uri: string;
   name?: string;
+  description?: string;
   link?: string;
   duration?: number;
   release_time?: string;
@@ -53,6 +53,7 @@ function toMediaItem(video: VimeoVideo): MediaItem {
     url: video.link ?? `https://vimeo.com/${id}`,
     thumbnail,
     embedUrl: `https://player.vimeo.com/video/${id}`,
+    description: video.description,
     durationSeconds: video.duration,
     views: toCount(video.stats?.plays),
     likes: toCount(video.metadata?.connections?.likes?.total),
@@ -64,8 +65,14 @@ function toMediaItem(video: VimeoVideo): MediaItem {
 
 async function list(params: QueryParams): Promise<MediaItem[]> {
   const token = requireEnv("VIMEO_ACCESS_TOKEN");
+  // Vimeo requires `direction` to accompany `sort`. Sending `direction`
+  // without `sort` triggers HTTP 400 "invalid parameter" (error 2204).
+  // Only include direction when sort is present.
+  const hasSort = params.sort !== undefined;
+  const baseParams: QueryParams = { per_page: "30" };
+  if (hasSort) baseParams.direction = "desc";
   const data = await requestJson<VimeoListResponse>(
-    buildUrl(API_URL, { per_page: "30", direction: "desc", ...params }),
+    buildUrl(API_URL, { ...baseParams, ...params }),
     {
       headers: {
         Accept: "application/vnd.vimeo.*+json;version=3.4",
@@ -87,5 +94,7 @@ export const vimeoProvider: Provider = {
     const sort = sortFor(filter);
     return sort ? list({ sort, query: country.keyword || undefined }) : [];
   },
-  fetchSearch: (query) => list({ query, sort: "relevant" }),
+  // Vimeo /videos only accepts sort = date | plays | likes. "relevant"
+  // is NOT valid and returns HTTP 400. Omit sort for default relevance.
+  fetchSearch: (query) => list({ query }),
 };

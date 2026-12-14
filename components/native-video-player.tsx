@@ -1,0 +1,861 @@
+"use client";
+
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+} from "react";
+import {
+  Badge as BadgeIcon,
+  Maximize,
+  Minimize,
+  Pause,
+  Play,
+  RotateCcw,
+  RotateCw,
+  Settings2,
+  Heart,
+  MessageSquare,
+  Volume1,
+  Volume2,
+  VolumeX,
+  X,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { useOmnvid } from "@/hooks/use-omnvid-state";
+import {
+  addComment,
+  deleteComment,
+  formatTimecode,
+  getNativeVideo,
+  getNativeVideoUrl,
+  incrementViews,
+  toggleLike,
+  type NativeVideo,
+  type SrtCue,
+  parseSrt,
+} from "@/lib/native-videos";
+import { formatAgo, formatCount, resolvePlatformBadge } from "@/lib/media";
+
+interface NativeVideoPlayerProps {
+  video: NativeVideo | null;
+  onOpenChange: (open: boolean) => void;
+}
+
+const SPEEDS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
+const SKIP_SECONDS = 10;
+
+function useSliderDrag(onSeek: (value: number) => void) {
+  const [dragging, setDragging] = useState(false);
+  const [dragValue, setDragValue] = useState<number | null>(null);
+  const dragValueRef = useRef<number | null>(null);
+
+  const start = useCallback(
+    (clientX: number, max: number, width: number) => {
+      const value = (clientX / width) * max;
+      dragValueRef.current = value;
+      setDragValue(value);
+      setDragging(true);
+      onSeek(value);
+    },
+    [onSeek],
+  );
+
+  const move = useCallback(
+    (clientX: number, max: number, width: number) => {
+      if (!dragging) return;
+      const value = Math.max(0, Math.min(max, (clientX / width) * max));
+      dragValueRef.current = value;
+      setDragValue(value);
+    },
+    [dragging],
+  );
+
+  const end = useCallback(() => {
+    if (dragValueRef.current !== null) {
+      onSeek(dragValueRef.current);
+    }
+    dragValueRef.current = null;
+    setDragValue(null);
+    setDragging(false);
+  }, [onSeek]);
+
+  return { dragging, dragValue, start, move, end };
+}
+
+export function NativeVideoPlayer({ video, onOpenChange }: NativeVideoPlayerProps) {
+  const { activeProfile } = useOmnvid();
+  const open = video !== null;
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const objectUrlRef = useRef<string | null>(null);
+  const hideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const [url, setUrl] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  const [playing, setPlaying] = useState(false);
+  const [current, setCurrent] = useState(0);
+  const [duration, setDuration] = useState(0);
+  const [buffered, setBuffered] = useState(0);
+  const [volume, setVolume] = useState(1);
+  const [muted, setMuted] = useState(false);
+  const [speed, setSpeed] = useState(1);
+  const [showSpeed, setShowSpeed] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
+  const [subtitlesOn, setSubtitlesOn] = useState(false);
+  const [fullscreen, setFullscreen] = useState(false);
+  const [controlsVisible, setControlsVisible] = useState(true);
+  const [scrubbing, setScrubbing] = useState(false);
+
+  // Right-panel state.
+  const [likes, setLikes] = useState(0);
+  const [liked, setLiked] = useState(false);
+  const [comments, setComments] = useState<NativeVideo["comments"]>([]);
+  const [commentText, setCommentText] = useState("");
+  const [viewCount, setViewCount] = useState(0);
+  const [descExpanded, setDescExpanded] = useState(false);
+
+  const platform = useMemo(() => resolvePlatformBadge("native"), []);
+  const cues = useMemo<SrtCue[]>(() => (video?.srt ? parseSrt(video.srt) : []), [video?.srt]);
+  const activeCue = useMemo(
+    () => cues.find((cue) => current >= cue.start && current <= cue.end) ?? null,
+    [cues, current],
+  );
+
+  /* --------------------------- load the video blob --------------------------- */
+  useEffect(() => {
+    let cancelled = false;
+    if (!open || !video) {
+      setUrl(null);
+      return;
+    }
+    setLoading(true);
+    setError("");
+    getNativeVideoUrl(video.id)
+      .then((objectUrl) => {
+        if (cancelled) {
+          if (objectUrl) URL.revokeObjectURL(objectUrl);
+          return;
+        }
+        if (!objectUrl) {
+          setError("The video file could not be loaded from local storage.");
+          setLoading(false);
+          return;
+        }
+        objectUrlRef.current = objectUrl;
+        setUrl(objectUrl);
+        setLoading(false);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setError(err instanceof Error ? err.message : "Failed to load the video.");
+        setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+      if (objectUrlRef.current) {
+        URL.revokeObjectURL(objectUrlRef.current);
+        objectUrlRef.current = null;
+      }
+    };
+  }, [open, video]);
+
+  /* ----------------------------- sync store state ---------------------------- */
+  useEffect(() => {
+    if (!video) return;
+    setLikes(video.likes);
+    setLiked(video.liked);
+    setComments(video.comments);
+    setViewCount(video.views);
+  }, [video]);
+
+  /* ------------------------------ body scroll lock -------------------------- */
+  useEffect(() => {
+    if (!open) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [open]);
+
+  /* -------------------------------- fullscreen ------------------------------ */
+  useEffect(() => {
+    const onFsChange = () => setFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener("fullscreenchange", onFsChange);
+    return () => document.removeEventListener("fullscreenchange", onFsChange);
+  }, []);
+
+  /* ------------------------------ keyboard shortcuts ------------------------- */
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        // In fullscreen let the browser exit first; otherwise close the player.
+        if (!document.fullscreenElement) onOpenChange(false);
+        return;
+      }
+      const target = event.target as HTMLElement | null;
+      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)) {
+        return;
+      }
+      const el = videoRef.current;
+      const stage = stageRef.current;
+      switch (event.key) {
+        case " ":
+        case "k":
+          event.preventDefault();
+          togglePlay();
+          break;
+        case "j":
+          event.preventDefault();
+          skip(-SKIP_SECONDS);
+          break;
+        case "l":
+          event.preventDefault();
+          skip(SKIP_SECONDS);
+          break;
+        case "ArrowLeft":
+          event.preventDefault();
+          skip(-5);
+          break;
+        case "ArrowRight":
+          event.preventDefault();
+          skip(5);
+          break;
+        case "ArrowUp":
+          event.preventDefault();
+          changeVolume(Math.min(1, volume + 0.1));
+          break;
+        case "ArrowDown":
+          event.preventDefault();
+          changeVolume(Math.max(0, volume - 0.1));
+          break;
+        case "m":
+          event.preventDefault();
+          toggleMute();
+          break;
+        case "f":
+          event.preventDefault();
+          toggleFullscreen();
+          break;
+        case "c":
+          event.preventDefault();
+          setSubtitlesOn((v) => !v);
+          break;
+        default:
+          if (/^[0-9]$/.test(event.key) && el && Number.isFinite(el.duration)) {
+            event.preventDefault();
+            onSeek((Number(event.key) / 10) * el.duration);
+          }
+      }
+      if (stage) revealControls();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, onOpenChange, volume, playing]);
+
+  /* ------------------------------ auto-hide controls ------------------------- */
+  const revealControls = useCallback(() => {
+    setControlsVisible(true);
+    if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
+    hideTimerRef.current = setTimeout(() => {
+      if (videoRef.current && !videoRef.current.paused) setControlsVisible(false);
+    }, 2800);
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    revealControls();
+    return () => {
+      if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
+    };
+  }, [open, revealControls]);
+
+  /* --------------------------------- playback ------------------------------ */
+  const togglePlay = useCallback(() => {
+    const el = videoRef.current;
+    if (!el) return;
+    if (el.paused || el.ended) {
+      el.play().catch(() => undefined);
+    } else {
+      el.pause();
+    }
+  }, []);
+
+  const skip = useCallback((delta: number) => {
+    const el = videoRef.current;
+    if (!el || !Number.isFinite(el.duration)) return;
+    el.currentTime = Math.min(el.duration, Math.max(0, el.currentTime + delta));
+  }, []);
+
+  const onSeek = useCallback((value: number) => {
+    const el = videoRef.current;
+    if (!el) return;
+    el.currentTime = Math.min(el.duration || value, Math.max(0, value));
+    setCurrent(el.currentTime);
+  }, []);
+
+  const changeVolume = useCallback((value: number) => {
+    const v = Math.max(0, Math.min(1, value));
+    setVolume(v);
+    const el = videoRef.current;
+    if (el) {
+      el.volume = v;
+      el.muted = v === 0;
+    }
+    setMuted(v === 0);
+  }, []);
+
+  const toggleMute = useCallback(() => {
+    const el = videoRef.current;
+    const next = !muted;
+    setMuted(next);
+    if (el) {
+      el.muted = next;
+      if (!next && el.volume === 0) {
+        el.volume = 0.5;
+        setVolume(0.5);
+      }
+    }
+  }, [muted]);
+
+  const onRate = useCallback((rate: number) => {
+    setSpeed(rate);
+    if (videoRef.current) videoRef.current.playbackRate = rate;
+    setShowSpeed(false);
+    setShowSettings(false);
+  }, []);
+
+  const toggleFullscreen = useCallback(() => {
+    const stage = stageRef.current;
+    if (!stage) return;
+    if (!document.fullscreenElement) {
+      stage.requestFullscreen?.().catch(() => undefined);
+    } else {
+      document.exitFullscreen?.().catch(() => undefined);
+    }
+  }, []);
+
+  /* --------------------------- count a view once ----------------------------- */
+  const viewedRef = useRef(false);
+  useEffect(() => {
+    if (playing && !viewedRef.current && video) {
+      viewedRef.current = true;
+      incrementViews(video.id);
+      setViewCount((prev) => prev + 1);
+    }
+  }, [playing, video]);
+
+  /* -------------------------------- handlers ------------------------------- */
+  const handleLike = () => {
+    if (!video) return;
+    const next = toggleLike(video.id);
+    setLiked(next);
+    setLikes((prev) => (next ? prev + 1 : Math.max(0, prev - 1)));
+  };
+
+  const handleComment = () => {
+    if (!video || !commentText.trim()) return;
+    const comment = addComment(video.id, activeProfile.name, commentText);
+    if (comment) {
+      setComments((prev) => [comment, ...prev]);
+      setCommentText("");
+    }
+  };
+
+  const handleDeleteComment = (commentId: string) => {
+    if (!video) return;
+    deleteComment(video.id, commentId);
+    setComments((prev) => prev.filter((c) => c.id !== commentId));
+  };
+
+  // Progress bar drag (pointer events).
+  const progressMax = duration || 0;
+  const progressWidthRef = useRef(0);
+  const { dragging, dragValue, start, move, end: endDrag } = useSliderDrag(onSeek);
+
+  const onProgressPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const rect = event.currentTarget.getBoundingClientRect();
+    progressWidthRef.current = rect.width;
+    start(event.clientX, progressMax, rect.width);
+    (event.target as HTMLElement).setPointerCapture(event.pointerId);
+  };
+  const onProgressPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (!dragging) return;
+    move(event.clientX, progressMax, progressWidthRef.current);
+  };
+  const onProgressPointerUp = (event: ReactPointerEvent<HTMLDivElement>) => {
+    endDrag();
+    try {
+      (event.target as HTMLElement).releasePointerCapture(event.pointerId);
+    } catch {
+      // ignore
+    }
+  };
+
+  const handleVideoClick = () => {
+    // Double-click toggles fullscreen; single click toggles play.
+    const el = videoRef.current;
+    if (el && Number.isFinite(el.duration)) {
+      // Simple single/double click disambiguation.
+      revealControls();
+    }
+    togglePlay();
+  };
+
+  if (!video) return null;
+
+  const progress = (scrubbing && dragValue !== null ? dragValue : current) / (duration || 1);
+  const bufferedPct = duration > 0 ? (buffered / duration) * 100 : 0;
+  const VolumeIcon = muted || volume === 0 ? VolumeX : volume < 0.5 ? Volume1 : Volume2;
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={video.title}
+      onClick={() => onOpenChange(false)}
+      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/95 p-3 sm:p-4 lg:p-6"
+    >
+      <div
+        onClick={(event) => event.stopPropagation()}
+        className="flex w-full max-w-7xl flex-col gap-4 overflow-hidden rounded-2xl bg-card shadow-2xl lg:flex-row"
+      >
+        {/* Left: title + video stage with custom controls */}
+        <div className="flex min-w-0 flex-1 flex-col gap-3 lg:gap-4">
+          <div className="flex items-start justify-between gap-3 px-1">
+            <div className="flex min-w-0 flex-1 flex-col gap-1">
+              <div className="flex items-center gap-2">
+                <Badge
+                  className="border-0 gap-1.5 font-semibold"
+                  style={{ backgroundColor: `${platform?.color}22`, color: platform?.color }}
+                >
+                  <span
+                    className="size-1.5 rounded-full"
+                    style={{ backgroundColor: platform?.color }}
+                    aria-hidden="true"
+                  />
+                  {platform?.name ?? "My Videos"}
+                </Badge>
+              </div>
+              <h2 className="line-clamp-2 text-base font-semibold text-foreground sm:text-lg">
+                {video.title}
+              </h2>
+              <p className="truncate text-xs text-muted-foreground">{video.channel}</p>
+            </div>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="size-9 shrink-0 text-muted-foreground hover:text-foreground"
+              onClick={() => onOpenChange(false)}
+              aria-label="Close player"
+            >
+              <X className="size-5" />
+            </Button>
+          </div>
+
+          {/* Video stage */}
+          <div
+            ref={stageRef}
+            className="group relative w-full overflow-hidden rounded-xl border border-border bg-black"
+            onMouseMove={revealControls}
+            onMouseLeave={() => playing && setControlsVisible(false)}
+          >
+            <div className="aspect-video w-full">
+              {loading ? (
+                <div className="flex size-full items-center justify-center text-sm text-muted-foreground">
+                  Loading video…
+                </div>
+              ) : error ? (
+                <div className="flex size-full flex-col items-center justify-center gap-2 p-6 text-center text-sm text-destructive">
+                  {error}
+                </div>
+              ) : url ? (
+                <>
+                  <video
+                    ref={videoRef}
+                    key={video.id}
+                    src={url}
+                    className="size-full cursor-pointer bg-black"
+                    onLoadedMetadata={(e) => setDuration(e.currentTarget.duration || 0)}
+                    onTimeUpdate={(e) => setCurrent(e.currentTarget.currentTime)}
+                    onProgress={(e) => {
+                      const el = e.currentTarget;
+                      if (el.buffered.length && Number.isFinite(el.duration)) {
+                        setBuffered(el.buffered.end(el.buffered.length - 1));
+                      }
+                    }}
+                    onPlay={() => {
+                      setPlaying(true);
+                      revealControls();
+                    }}
+                    onPause={() => {
+                      setPlaying(false);
+                      setControlsVisible(true);
+                    }}
+                    onEnded={() => {
+                      setPlaying(false);
+                      setControlsVisible(true);
+                    }}
+                    onClick={handleVideoClick}
+                  />
+
+                  {/* Buffering spinner */}
+                  {loading && (
+                    <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+                      <div className="size-10 animate-spin rounded-full border-4 border-white/20 border-t-primary" />
+                    </div>
+                  )}
+
+                  {/* Subtitle overlay */}
+                  {subtitlesOn && activeCue && (
+                    <div className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center px-4 pb-20 text-center">
+                      <span className="rounded bg-black/80 px-2 py-1 text-base font-medium text-white drop-shadow sm:text-lg">
+                        {activeCue.text}
+                      </span>
+                    </div>
+                  )}
+
+                  {/* Center play button when paused */}
+                  {!playing && (
+                    <button
+                      type="button"
+                      onClick={togglePlay}
+                      aria-label="Play"
+                      className="absolute inset-0 flex items-center justify-center"
+                    >
+                      <span className="flex size-16 items-center justify-center rounded-full bg-black/60 text-white backdrop-blur-sm transition-transform hover:scale-110">
+                        <Play className="size-7 fill-white" />
+                      </span>
+                    </button>
+                  )}
+
+                  {/* Loading spinner while waiting */}
+                  {playing && !buffered && duration > 0 && current > buffered && (
+                    <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+                      <div className="size-10 animate-spin rounded-full border-4 border-white/20 border-t-primary" />
+                    </div>
+                  )}
+                </>
+              ) : null}
+            </div>
+
+            {/* Control bar (auto-hides while playing) */}
+            {url && (
+              <div
+                className={`absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/95 to-black/40 px-3 pb-2 pt-10 transition-opacity duration-300 ${
+                  controlsVisible ? "opacity-100" : "opacity-0"
+                }`}
+                onMouseMove={revealControls}
+              >
+                {/* Progress / timeline */}
+                <div
+                  className="group/progress relative h-3 cursor-pointer"
+                  onPointerDown={onProgressPointerDown}
+                  onPointerMove={onProgressPointerMove}
+                  onPointerUp={onProgressPointerUp}
+                  onPointerCancel={onProgressPointerUp}
+                >
+                  <div className="absolute top-1/2 h-1 w-full -translate-y-1/2 rounded-full bg-white/25" />
+                  <div
+                    className="absolute top-1/2 h-1 -translate-y-1/2 rounded-full bg-white/40"
+                    style={{ width: `${bufferedPct}%` }}
+                  />
+                  <div
+                    className="absolute top-1/2 h-1 -translate-y-1/2 rounded-full bg-primary"
+                    style={{ width: `${progress * 100}%` }}
+                  />
+                  <div
+                    className="absolute top-1/2 size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary opacity-0 shadow transition-opacity group-hover/progress:opacity-100"
+                    style={{ left: `${progress * 100}%` }}
+                  />
+                </div>
+
+                <div className="mt-1 flex items-center gap-1">
+                  {/* Play / pause */}
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="size-9 text-white hover:bg-white/10"
+                    onClick={togglePlay}
+                    aria-label={playing ? "Pause" : "Play"}
+                  >
+                    {playing ? <Pause className="size-5" /> : <Play className="size-5" />}
+                  </Button>
+
+                  {/* 10s backward / forward */}
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="size-9 text-white hover:bg-white/10"
+                    onClick={() => skip(-SKIP_SECONDS)}
+                    aria-label="Back 10 seconds"
+                    title="Back 10s (j)"
+                  >
+                    <RotateCcw className="size-4.5" />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="size-9 text-white hover:bg-white/10"
+                    onClick={() => skip(SKIP_SECONDS)}
+                    aria-label="Forward 10 seconds"
+                    title="Forward 10s (l)"
+                  >
+                    <RotateCw className="size-4.5" />
+                  </Button>
+
+                  <span className="ml-1 select-none font-mono text-xs tabular-nums text-white">
+                    {formatTimecode(current)} / {formatTimecode(duration)}
+                  </span>
+
+                  <div className="ml-auto flex items-center gap-1">
+                    {/* Volume */}
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="size-9 text-white hover:bg-white/10"
+                      onClick={toggleMute}
+                      aria-label={muted ? "Unmute" : "Mute"}
+                      title="Mute (m)"
+                    >
+                      <VolumeIcon className="size-5" />
+                    </Button>
+                    <input
+                      type="range"
+                      min={0}
+                      max={1}
+                      step={0.05}
+                      value={muted ? 0 : volume}
+                      onChange={(e) => changeVolume(Number(e.target.value))}
+                      aria-label="Volume"
+                      className="h-1 w-24 cursor-pointer appearance-none rounded-full bg-white/25 accent-primary"
+                      style={{
+                        background: `linear-gradient(to right, var(--primary) ${(muted ? 0 : volume) * 100}%, rgba(255,255,255,0.25) ${(muted ? 0 : volume) * 100}%)`,
+                      }}
+                    />
+
+                    {/* Subtitles toggle */}
+                    {cues.length > 0 && (
+                      <Button
+                        variant={subtitlesOn ? "default" : "ghost"}
+                        size="icon"
+                        className={`size-9 hover:bg-white/10 ${
+                          subtitlesOn ? "bg-primary text-primary-foreground" : "text-white"
+                        }`}
+                        onClick={() => setSubtitlesOn((v) => !v)}
+                        aria-label={subtitlesOn ? "Hide subtitles" : "Show subtitles"}
+                        title="Subtitles (c)"
+                      >
+                        <BadgeIcon className="size-4.5" />
+                      </Button>
+                    )}
+
+                    {/* Settings: speed */}
+                    <div className="relative">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="size-9 text-white hover:bg-white/10"
+                        onClick={() => {
+                          setShowSettings((v) => !v);
+                          setShowSpeed((v) => !v);
+                        }}
+                        aria-label="Playback settings"
+                        title="Settings"
+                      >
+                        <Settings2 className="size-5" />
+                      </Button>
+                      {showSettings && (
+                        <div className="absolute bottom-full right-0 z-10 mb-2 w-44 rounded-lg border border-border bg-card p-1 shadow-xl">
+                          <p className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                            Playback speed
+                          </p>
+                          {SPEEDS.map((rate) => (
+                            <button
+                              key={rate}
+                              type="button"
+                              onClick={() => onRate(rate)}
+                              className={`flex w-full items-center justify-between rounded px-2 py-1.5 text-sm hover:bg-accent ${
+                                rate === speed ? "font-semibold text-primary" : "text-foreground"
+                              }`}
+                            >
+                              <span>{rate}×</span>
+                              {rate === 1 && <span className="text-[10px] text-muted-foreground">normal</span>}
+                            </button>
+                          ))}
+                          {cues.length > 0 && (
+                            <>
+                              <div className="my-1 border-t border-border" />
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setSubtitlesOn((v) => !v);
+                                }}
+                                className={`flex w-full items-center justify-between rounded px-2 py-1.5 text-sm hover:bg-accent ${
+                                  subtitlesOn ? "font-semibold text-primary" : "text-foreground"
+                                }`}
+                              >
+                                <span className="inline-flex items-center gap-1.5">
+                                  <BadgeIcon className="size-3.5" /> Subtitles
+                                </span>
+                                {subtitlesOn ? "On" : "Off"}
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Fullscreen */}
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="size-9 text-white hover:bg-white/10"
+                      onClick={toggleFullscreen}
+                      aria-label={fullscreen ? "Exit fullscreen" : "Fullscreen"}
+                      title="Fullscreen (f)"
+                    >
+                      {fullscreen ? <Minimize className="size-5" /> : <Maximize className="size-5" />}
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Right: details + likes + comments */}
+        <div className="flex w-full flex-col gap-3 overflow-auto border-t border-border p-4 lg:w-80 lg:shrink-0 lg:border-l lg:border-t-0">
+          <div className="flex flex-col gap-2">
+            <div className="flex items-center gap-3 text-xs text-muted-foreground">
+              <span className="flex items-center gap-1">
+                <EyeIcon /> {formatCount(viewCount)} views
+              </span>
+              <span className="text-muted-foreground/60">·</span>
+              <span>{formatAgo(video.uploadedAt)}</span>
+            </div>
+
+            {/* Description */}
+            {video.description && (
+              <div>
+                <p
+                  className={`whitespace-pre-wrap text-sm text-muted-foreground ${
+                    descExpanded ? "" : "line-clamp-2"
+                  }`}
+                >
+                  {video.description}
+                </p>
+                {video.description.length > 60 && (
+                  <button
+                    type="button"
+                    onClick={() => setDescExpanded((v) => !v)}
+                    className="text-xs font-medium text-primary"
+                  >
+                    {descExpanded ? "Show less" : "...more"}
+                  </button>
+                )}
+              </div>
+            )}
+
+            {video.tags.length > 0 && (
+              <div className="flex flex-wrap gap-1.5">
+                {video.tags.map((tag) => (
+                  <Badge key={tag} variant="secondary" className="text-[11px]">
+                    #{tag}
+                  </Badge>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Likes */}
+          <div className="border-t border-border pt-3">
+            <Button
+              variant={liked ? "default" : "outline"}
+              className="w-full gap-2"
+              onClick={handleLike}
+            >
+              <Heart className={`size-4 ${liked ? "fill-current" : ""}`} />
+              {formatCount(likes)} {likes === 1 ? "Like" : "Likes"}
+            </Button>
+          </div>
+
+          {/* Comments */}
+          <div className="flex flex-col gap-3 border-t border-border pt-3">
+            <div className="flex items-center gap-2 text-sm font-medium">
+              <MessageSquare className="size-4" />
+              {comments.length} {comments.length === 1 ? "Comment" : "Comments"}
+            </div>
+            <div className="flex flex-col gap-2">
+              {comments.length === 0 ? (
+                <p className="text-xs text-muted-foreground">No comments yet. Be the first.</p>
+              ) : (
+                comments.map((comment) => (
+                  <div key={comment.id} className="rounded-lg bg-card/50 p-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-medium">{comment.author}</span>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteComment(comment.id)}
+                        className="text-[10px] text-muted-foreground hover:text-destructive"
+                        aria-label="Delete comment"
+                      >
+                        Delete
+                      </button>
+                    </div>
+                    <p className="mt-0.5 text-sm">{comment.text}</p>
+                    <span className="text-[10px] text-muted-foreground">
+                      {formatAgo(comment.createdAt)}
+                    </span>
+                  </div>
+                ))
+              )}
+            </div>
+            <div className="flex gap-2">
+              <Input
+                value={commentText}
+                onChange={(e) => setCommentText(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") handleComment();
+                }}
+                placeholder="Add a comment…"
+              />
+              <Button onClick={handleComment} disabled={!commentText.trim()} size="sm">
+                Post
+              </Button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function EyeIcon() {
+  return (
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+      <circle cx="12" cy="12" r="3" />
+    </svg>
+  );
+}

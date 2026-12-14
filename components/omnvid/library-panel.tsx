@@ -1,0 +1,1460 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import {
+  ArrowUp,
+  ArrowDown,
+  BookOpen,
+  Eye,
+  EyeOff,
+  ListVideo,
+  Lock,
+  NotebookPen,
+  Plus,
+  Save,
+  Search,
+  Trash2,
+  Globe,
+  X,
+  Pencil,
+  FolderOpen,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { DialogHeader } from "@/components/ui/dialog";
+
+import { Input } from "@/components/ui/input";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader as SubDialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
+import { useOmnvid } from "@/hooks/use-omnvid-state";
+import { VideoCard } from "@/components/video-card";
+import { VideoPlayer } from "@/components/video-player";
+import type { MediaItem } from "@/lib/aggregator/types";
+import {
+  addToCollection,
+  addToPlaylist,
+  createCollection,
+  createNote,
+  createPlaylist,
+  deleteCollection,
+  deleteNote,
+  deletePlaylist,
+  deleteSaved,
+  getCollectionPlaylists,
+  listCollections,
+  listNotes,
+  listPlaylists,
+  listSaved,
+  movePlaylistItem,
+  removeFromCollection,
+  removeFromPlaylist,
+  renameCollection,
+  renamePlaylist,
+  searchLibrary,
+  setCollectionVisibility,
+  setPlaylistVisibility,
+  setSavedVisibility,
+  updateNote,
+  type Visibility,
+} from "@/lib/library";
+import { platformById } from "@/lib/platforms";
+import { getActiveMode } from "@/lib/adult-mode";
+
+const VISIBILITY_ICON: Record<Visibility, React.ReactNode> = {
+  private: <Lock className="size-3.5" />,
+  public: <Globe className="size-3.5" />,
+  unlisted: <EyeOff className="size-3.5" />,
+};
+
+const VISIBILITY_LABEL: Record<Visibility, string> = {
+  private: "Private",
+  public: "Public",
+  unlisted: "Unlisted",
+};
+
+export function LibraryPanel() {
+  const { activeProfile, refresh } = useOmnvid();
+  const mode = getActiveMode(activeProfile.id);
+  const pid = activeProfile.id;
+  const [syncTick, setSyncTick] = useState(0);
+  const [globalSearch, setGlobalSearch] = useState("");
+  const [playing, setPlaying] = useState<MediaItem | null>(null);
+
+  const sync = () => {
+    setSyncTick((n) => n + 1);
+    refresh();
+  };
+  const onPlay = setPlaying;
+
+  const saved = useMemo(() => listSaved(pid, mode), [pid, mode, syncTick]);
+  const collections = useMemo(() => listCollections(pid, mode), [pid, mode, syncTick]);
+  const notes = useMemo(() => listNotes(pid, mode), [pid, mode, syncTick]);
+  const playlists = useMemo(() => listPlaylists(pid, mode), [pid, mode, syncTick]);
+
+  const searchResults = useMemo(() => {
+    if (!globalSearch.trim()) return null;
+    return searchLibrary(pid, globalSearch, mode);
+  }, [pid, mode, globalSearch, syncTick]);
+
+  return (
+    <div className="flex h-full flex-col overflow-hidden">
+      <DialogHeader className="border-b border-border px-5 py-4">
+        <h2 className="flex items-center gap-2 text-lg leading-none font-semibold">
+          <BookOpen className="size-5" />
+          Library · {activeProfile.name}
+        </h2>
+        <p className="text-muted-foreground text-sm">
+          Saved videos, organized collections and notes.
+        </p>
+      </DialogHeader>
+
+      {/* Global library search */}
+      <div className="border-b border-border px-4 py-2">
+        <div className="relative">
+          <Search className="absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            value={globalSearch}
+            onChange={(e) => setGlobalSearch(e.target.value)}
+            placeholder="Search across all library sections…"
+            className="pl-8 py-1.5"
+          />
+        </div>
+      </div>
+
+      {/* Primary sections — Saved / Collections / Notes */}
+      <Tabs defaultValue="saved" className="flex-1 flex-col overflow-hidden">
+        <div className="flex items-center justify-between border-b border-border px-4 py-2">
+          <TabsList>
+            <TabsTrigger value="saved">
+              <Save className="size-3.5" /> Saved ({saved.length})
+            </TabsTrigger>
+            <TabsTrigger value="collections">
+              <FolderOpen className="size-3.5" /> Collections ({collections.length})
+            </TabsTrigger>
+            <TabsTrigger value="playlists">
+              <ListVideo className="size-3.5" /> Playlists ({playlists.length})
+            </TabsTrigger>
+            <TabsTrigger value="notes">
+              <NotebookPen className="size-3.5" /> Notes ({notes.length})
+            </TabsTrigger>
+          </TabsList>
+        </div>
+
+        <div className="flex-1 min-h-0 overflow-y-auto">
+          {/* GLOBAL SEARCH RESULTS OVERLAY */}
+          {searchResults && (
+            <div className="p-4">
+              <h3 className="mb-3 text-sm font-semibold text-muted-foreground">
+                Global search: "{globalSearch}"
+              </h3>
+              <GlobalSearchResults
+                pid={pid}
+                mode={mode}
+                results={searchResults}
+                onChange={sync}
+              />
+            </div>
+          )}
+
+          {!searchResults && (
+            <>
+              <TabsContent value="saved" className="mt-0 p-4">
+                <SavedSection pid={pid} mode={mode} items={saved} onChange={sync} />
+              </TabsContent>
+              <TabsContent value="collections" className="mt-0 p-4">
+                <CollectionsSection
+                  pid={pid}
+                  mode={mode}
+                  collections={collections}
+                  onChange={sync}
+                  tick={syncTick}
+                  onPlay={onPlay}
+                />
+              </TabsContent>
+              <TabsContent value="playlists" className="mt-0 p-4">
+                <PlaylistsSection pid={pid} mode={mode} playlists={playlists} onChange={sync} tick={syncTick} onPlay={onPlay} />
+              </TabsContent>
+              <TabsContent value="notes" className="mt-0 p-4">
+                <NotesSection pid={pid} mode={mode} notes={notes} onChange={sync} onPlay={onPlay} />
+              </TabsContent>
+            </>
+          )}
+        </div>
+      </Tabs>
+      <VideoPlayer item={playing} onOpenChange={(open) => !open && setPlaying(null)} />
+    </div>
+  );
+}
+
+/* ── Shared sub-components ── */
+
+function EmptyState({ icon, message }: { icon: React.ReactNode; message: string }) {
+  return (
+    <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-border p-8 text-center">
+      <div className="text-muted-foreground">{icon}</div>
+      <p className="text-sm text-muted-foreground">{message}</p>
+    </div>
+  );
+}
+
+function VisibilityBadge({ visibility }: { visibility: Visibility }) {
+  return (
+    <span className="inline-flex items-center gap-1 rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+      {VISIBILITY_ICON[visibility]}
+      {VISIBILITY_LABEL[visibility]}
+    </span>
+  );
+}
+
+function VisibilitySelector({
+  current,
+  onChange,
+}: {
+  current: Visibility;
+  onChange: (v: Visibility) => void;
+}) {
+  return (
+    <div className="flex items-center gap-1">
+      {(["private", "public", "unlisted"] as Visibility[]).map((v) => (
+        <Button
+          key={v}
+          variant="ghost"
+          size="icon"
+          className={cn(
+            "size-7",
+            current === v && "bg-muted text-foreground",
+          )}
+          onClick={() => onChange(v)}
+          aria-label={`Set ${VISIBILITY_LABEL[v]}`}
+          title={`Set ${VISIBILITY_LABEL[v]}`}
+        >
+          {VISIBILITY_ICON[v]}
+        </Button>
+      ))}
+    </div>
+  );
+}
+
+/* ── Saved (Watch Later) ── */
+
+function SavedSection({
+  pid,
+  mode,
+  items,
+  onChange,
+}: {
+  pid: string;
+  mode: ReturnType<typeof getActiveMode>;
+  items: ReturnType<typeof listSaved>;
+  onChange: () => void;
+}) {
+  const [search, setSearch] = useState("");
+  const [playing, setPlaying] = useState<MediaItem | null>(null);
+
+  const filtered = search.trim()
+    ? items.filter(
+        (v) =>
+          v.title.toLowerCase().includes(search.toLowerCase()) ||
+          v.creator.toLowerCase().includes(search.toLowerCase()),
+      )
+    : items;
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="relative">
+        <Search className="absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+        <Input
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search saved videos by title, channel…"
+          className="pl-8 py-1.5"
+        />
+      </div>
+
+      {filtered.length === 0 ? (
+        <EmptyState icon={<Save className="size-6" />} message="No saved videos yet. Use the video actions menu to save." />
+      ) : (
+        <>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {filtered.map((item) => {
+              // Use the full stored data so embedUrl is available for native playback.
+              const mediaItem: MediaItem = {
+                id: item.id,
+                platformId: item.platformId,
+                title: item.title,
+                creator: item.creator,
+                url: item.url,
+                thumbnail: item.thumbnail,
+                embedUrl: item.embedUrl,
+                twitchChannel: item.twitchChannel,
+                description: item.description,
+                tags: item.tags,
+                durationSeconds: item.durationSeconds,
+                views: item.views,
+                likes: item.likes,
+                viewers: item.viewers,
+                isLive: item.isLive ?? false,
+                kind: item.kind ?? "long",
+                publishedAt: item.publishedAt,
+                pricing: item.pricing ?? "free",
+              };
+              return (
+                <div key={item.id} className="relative">
+                  <VideoCard item={mediaItem} onPlay={setPlaying} />
+                  <div className="absolute right-2 top-2 flex items-center gap-1">
+                    <VisibilityBadge visibility={item.visibility} />
+                  </div>
+                  <div className="absolute right-2 bottom-2 flex items-center gap-1">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="size-6 bg-background/80 text-destructive hover:text-destructive backdrop-blur-sm"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        deleteSaved(pid, item.id, mode);
+                        onChange();
+                      }}
+                      aria-label="Delete saved video"
+                      title="Delete saved video"
+                    >
+                      <Trash2 className="size-3.5" />
+                    </Button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          <VideoPlayer item={playing} onOpenChange={(open) => !open && setPlaying(null)} />
+        </>
+      )}
+    </div>
+  );
+}
+
+/* ── Collections (Organized) — includes nested Playlists ── */
+
+function CollectionsSection({
+  pid,
+  mode,
+  collections,
+  onChange,
+  tick,
+  onPlay,
+}: {
+  pid: string;
+  mode: ReturnType<typeof getActiveMode>;
+  collections: ReturnType<typeof listCollections>;
+  onChange: () => void;
+  tick: number;
+  onPlay: (item: MediaItem) => void;
+}) {
+  const [search, setSearch] = useState("");
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [showCreate, setShowCreate] = useState(false);
+
+  const filtered = search.trim()
+    ? collections.filter((c) =>
+        c.name.toLowerCase().includes(search.toLowerCase()),
+      )
+    : collections;
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex items-center gap-2">
+        <div className="relative flex-1">
+          <Search className="absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search collections by name…"
+            className="pl-8 py-1.5"
+          />
+        </div>
+        <Button size="sm" className="gap-1" onClick={() => setShowCreate(true)}>
+          <Plus className="size-3.5" /> New
+        </Button>
+      </div>
+
+      {filtered.length === 0 ? (
+        <EmptyState icon={<BookOpen className="size-6" />} message="No collections yet. Create one to organize your videos." />
+      ) : (
+        <div className="flex flex-col gap-3">
+          {filtered.map((collection) => {
+            const isExpanded = expandedId === collection.id;
+            const playlists = getCollectionPlaylists(pid, collection.id, mode);
+            return (
+              <div
+                key={collection.id}
+                className="rounded-lg border border-border bg-card/40 p-3"
+              >
+                {/* Collection header — click the name area to expand/collapse */}
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setExpandedId(isExpanded ? null : collection.id)}
+                    className="flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
+                    aria-label={isExpanded ? "Collapse" : "Expand"}
+                  >
+                    <BookOpen className={cn("size-4", isExpanded && "rotate-90")} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setExpandedId(isExpanded ? null : collection.id)}
+                    className="text-sm font-medium text-left hover:text-primary"
+                  >
+                    {collection.name}
+                  </button>
+                  <VisibilityBadge visibility={collection.visibility} />
+                  <span className="ml-auto flex items-center gap-1 text-xs text-muted-foreground">
+                    {collection.videoIds.length} videos · {playlists.length} playlists
+                  </span>
+                  <VisibilitySelector
+                    current={collection.visibility}
+                    onChange={(v) => {
+                      setCollectionVisibility(pid, collection.id, v, mode);
+                      onChange();
+                    }}
+                  />
+                  <RenameDeleteButton
+                    onRename={() => {
+                      const name = window.prompt("Rename collection:", collection.name);
+                      if (name && name.trim()) {
+                        renameCollection(pid, collection.id, name.trim());
+                        onChange();
+                      }
+                    }}
+                    onDelete={() => {
+                      if (window.confirm(`Delete collection "${collection.name}"? Videos remain saved.`)) {
+                        deleteCollection(pid, collection.id, mode);
+                        onChange();
+                      }
+                    }}
+                  />
+                </div>
+
+                {collection.description && (
+                  <p className="mt-1 pl-8 text-xs text-muted-foreground">
+                    {collection.description}
+                  </p>
+                )}
+
+                {isExpanded && (
+                  <CollectionContent
+                    pid={pid}
+                    mode={mode}
+                    collection={collection}
+                    playlists={playlists}
+                    tick={tick}
+                    onChange={onChange}
+                    onPlay={onPlay}
+                  />
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Create collection dialog */}
+      <Dialog open={showCreate} onOpenChange={setShowCreate}>
+        <DialogContent>
+          <SubDialogHeader>
+            <DialogTitle>New Collection</DialogTitle>
+            <DialogDescription>
+              Create a new collection to organize your saved videos.
+            </DialogDescription>
+          </SubDialogHeader>
+          <CollectionCreateForm
+            onSubmit={(name, description, visibility) => {
+              createCollection(pid, name, description, mode, visibility);
+              onChange();
+              setShowCreate(false);
+            }}
+            onCancel={() => setShowCreate(false)}
+          />
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
+
+function CollectionContent({
+  pid,
+  mode,
+  collection,
+  playlists,
+  tick,
+  onChange,
+  onPlay,
+}: {
+  pid: string;
+  mode: ReturnType<typeof getActiveMode>;
+  collection: ReturnType<typeof listCollections>[0];
+  playlists: ReturnType<typeof getCollectionPlaylists>;
+  tick: number;
+  onChange: () => void;
+  onPlay: (item: MediaItem) => void;
+}) {
+  const [search, setSearch] = useState("");
+
+  // Build a flat list of all videos in the collection: direct + from playlists.
+  const allVideos = useMemo(() => {
+    const saved = listSaved(pid, mode);
+    const map = new Map<string, ReturnType<typeof listSaved>[0]>();
+    for (const vid of collection.videoIds) {
+      const v = saved.find((s) => s.id === vid);
+      if (v) map.set(v.id, v);
+    }
+    for (const pl of playlists) {
+      for (const vid of pl.videoIds) {
+        const v = saved.find((s) => s.id === vid);
+        if (v) map.set(v.id, v);
+      }
+    }
+    return [...map.values()];
+  }, [pid, mode, collection.id, collection.videoIds, playlists, tick]);
+
+  const filteredVideos = search.trim()
+    ? allVideos.filter(
+        (v) =>
+          v.title.toLowerCase().includes(search.toLowerCase()) ||
+          v.creator.toLowerCase().includes(search.toLowerCase()),
+      )
+    : allVideos;
+
+  // Playlist search inside collection
+  const filteredPlaylists = search.trim()
+    ? playlists.filter((p) => p.name.toLowerCase().includes(search.toLowerCase()))
+    : playlists;
+
+  return (
+    <div className="mt-3 ml-8 flex flex-col gap-3 border-t border-border pt-3">
+      {/* Collection-level search */}
+      <div className="relative">
+        <Search className="absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+        <Input
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search inside collection (videos & playlists)…"
+          className="pl-8 py-1.5"
+        />
+      </div>
+
+      {/* Individual videos in this collection */}
+      <div>
+        <h4 className="mb-1 flex items-center gap-2 text-xs font-semibold text-muted-foreground">
+          <Save className="size-3" /> Individual Videos ({filteredVideos.length})
+        </h4>
+        {filteredVideos.length === 0 ? (
+          <p className="text-xs text-muted-foreground">
+            No individual videos in this collection.
+          </p>
+        ) : (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {filteredVideos.map((v) => {
+              const mediaItem: MediaItem = {
+                id: v.id,
+                platformId: v.platformId,
+                title: v.title,
+                creator: v.creator,
+                url: v.url,
+                thumbnail: v.thumbnail,
+                embedUrl: v.embedUrl,
+                twitchChannel: v.twitchChannel,
+                description: v.description,
+                tags: v.tags,
+                durationSeconds: v.durationSeconds,
+                views: v.views,
+                likes: v.likes,
+                viewers: v.viewers,
+                isLive: v.isLive ?? false,
+                kind: v.kind ?? "long",
+                publishedAt: v.publishedAt,
+                pricing: v.pricing ?? "free",
+              };
+              return (
+                <div key={v.id} className="relative">
+                  <VideoCard item={mediaItem} onPlay={onPlay} />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="absolute right-2 top-2 size-6 bg-background/80 text-destructive hover:text-destructive backdrop-blur-sm"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      removeFromCollection(pid, collection.id, v.id);
+                      onChange();
+                    }}
+                    aria-label="Remove from collection"
+                    title="Remove from collection (video stays saved)"
+                  >
+                    <X className="size-3.5" />
+                  </Button>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* Playlists inside collection */}
+      <div>
+        <div className="mb-1 flex items-center justify-between">
+          <h4 className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
+            <ListVideo className="size-3" /> Playlists ({filteredPlaylists.length})
+          </h4>
+          <Button size="sm" className="gap-1" onClick={() => {
+            const name = window.prompt("Playlist name:", "New Playlist");
+            if (name && name.trim()) {
+              createPlaylist(pid, collection.id, name.trim(), mode);
+              onChange();
+            }
+          }}>
+            <Plus className="size-3" /> Add
+          </Button>
+        </div>
+        <div className="flex flex-col gap-2">
+          {filteredPlaylists.length === 0 ? (
+            <p className="text-xs text-muted-foreground">
+              No playlists in this collection yet.
+            </p>
+          ) : (
+            filteredPlaylists.map((pl) => (
+              <PlaylistRow
+                key={pl.id}
+                pid={pid}
+                mode={mode}
+                playlist={pl}
+                onChange={onChange}
+              />
+            ))
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function PlaylistRow({
+  pid,
+  mode,
+  playlist,
+  onChange,
+}: {
+  pid: string;
+  mode: ReturnType<typeof getActiveMode>;
+  playlist: ReturnType<typeof listPlaylists>[0];
+  onChange: () => void;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const [search, setSearch] = useState("");
+
+  const saved = listSaved(pid, mode);
+  const videos = playlist.videoIds
+    .map((vid) => saved.find((s) => s.id === vid))
+    .filter((v): v is NonNullable<typeof v> => v !== undefined);
+
+  const filteredVideos = search.trim()
+    ? videos.filter(
+        (v) =>
+          v.title.toLowerCase().includes(search.toLowerCase()) ||
+          v.creator.toLowerCase().includes(search.toLowerCase()),
+      )
+    : videos;
+
+  return (
+    <div className="rounded-md border border-border bg-card/30 p-2">
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          onClick={() => setExpanded(!expanded)}
+          className="flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
+          aria-label={expanded ? "Collapse" : "Expand"}
+        >
+          <ListVideo className={cn("size-3.5", expanded && "rotate-90")} />
+        </button>
+        <button
+          type="button"
+          onClick={() => setExpanded(!expanded)}
+          className="text-xs font-medium text-left hover:text-primary"
+        >
+          {playlist.name}
+        </button>
+        <VisibilityBadge visibility={playlist.visibility} />
+        <span className="ml-auto text-[10px] text-muted-foreground">
+          {videos.length} videos
+        </span>
+        <VisibilitySelector
+          current={playlist.visibility}
+          onChange={(v) => {
+            setPlaylistVisibility(pid, playlist.id, v, mode);
+            onChange();
+          }}
+        />
+        <RenameDeleteButton
+          onRename={() => {
+            const name = window.prompt("Rename playlist:", playlist.name);
+            if (name && name.trim()) {
+              renamePlaylist(pid, playlist.id, name.trim());
+              onChange();
+            }
+          }}
+          onDelete={() => {
+            if (window.confirm(`Delete playlist "${playlist.name}"? Videos stay saved.`)) {
+              deletePlaylist(pid, playlist.id, mode);
+              onChange();
+            }
+          }}
+        />
+      </div>
+
+      {expanded && (
+        <div className="mt-2 flex flex-col gap-1 border-t border-border pt-2">
+          <div className="relative mb-1">
+            <Search className="absolute left-2 top-1/2 size-3 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search inside playlist…"
+              className="h-7 pl-7 text-xs py-0"
+            />
+          </div>
+          {filteredVideos.length === 0 ? (
+            <p className="text-[10px] text-muted-foreground">No videos in this playlist.</p>
+          ) : (
+            filteredVideos.map((v, idx) => {
+              const platform = platformById(v.platformId);
+              return (
+                <div
+                  key={v.id}
+                  className="flex items-center gap-1.5 rounded px-1.5 py-1"
+                >
+                  <span className="text-[10px] text-muted-foreground w-4 text-center">
+                    {idx + 1}
+                  </span>
+                  <span className="truncate text-xs">{v.title}</span>
+                  <span className="truncate text-[10px] text-muted-foreground">
+                    {platform?.name}
+                  </span>
+                  <div className="ml-auto flex items-center gap-0.5">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="size-5"
+                      onClick={() => {
+                        movePlaylistItem(pid, playlist.id, v.id, -1);
+                        onChange();
+                      }}
+                      disabled={idx === 0}
+                      aria-label="Move up"
+                      title="Move up"
+                    >
+                      <ArrowUp className="size-3" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="size-5"
+                      onClick={() => {
+                        movePlaylistItem(pid, playlist.id, v.id, 1);
+                        onChange();
+                      }}
+                      disabled={idx === filteredVideos.length - 1}
+                      aria-label="Move down"
+                      title="Move down"
+                    >
+                      <ArrowDown className="size-3" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="size-5 text-destructive hover:text-destructive"
+                      onClick={() => {
+                        removeFromPlaylist(pid, playlist.id, v.id, mode);
+                        onChange();
+                      }}
+                      aria-label="Remove from playlist"
+                      title="Remove from playlist (video stays saved)"
+                    >
+                      <X className="size-3" />
+                    </Button>
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function RenameDeleteButton({
+  onRename,
+  onDelete,
+}: {
+  onRename: () => void;
+  onDelete: () => void;
+}) {
+  return (
+    <div className="flex items-center gap-0.5">
+      <Button
+        variant="ghost"
+        size="icon"
+        className="size-6"
+        onClick={onRename}
+        aria-label="Rename"
+        title="Rename"
+      >
+        <Pencil className="size-3" />
+      </Button>
+      <Button
+        variant="ghost"
+        size="icon"
+        className="size-6 text-destructive hover:text-destructive"
+        onClick={onDelete}
+        aria-label="Delete"
+        title="Delete"
+      >
+        <Trash2 className="size-3" />
+      </Button>
+    </div>
+  );
+}
+
+/* ── Playlists (top-level in Library) ── */
+
+function PlaylistsSection({
+  pid,
+  mode,
+  playlists,
+  onChange,
+  tick,
+  onPlay,
+}: {
+  pid: string;
+  mode: ReturnType<typeof getActiveMode>;
+  playlists: ReturnType<typeof listPlaylists>;
+  onChange: () => void;
+  tick: number;
+  onPlay: (item: MediaItem) => void;
+}) {
+  const [search, setSearch] = useState("");
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [showCreate, setShowCreate] = useState(false);
+
+  const filtered = search.trim()
+    ? playlists.filter((p) => p.name.toLowerCase().includes(search.toLowerCase()))
+    : playlists;
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex items-center gap-2">
+        <div className="relative flex-1">
+          <Search className="absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search playlists…"
+            className="pl-8 py-1.5"
+          />
+        </div>
+        <Button size="sm" className="gap-1" onClick={() => setShowCreate(true)}>
+          <Plus className="size-3.5" /> New
+        </Button>
+      </div>
+
+      {filtered.length === 0 ? (
+        <EmptyState icon={<ListVideo className="size-6" />} message="No playlists yet. Create one to organize videos." />
+      ) : (
+        <div className="flex flex-col gap-3">
+          {filtered.map((playlist) => {
+            const isExpanded = expandedId === playlist.id;
+            const saved = listSaved(pid, mode);
+            const videos = playlist.videoIds
+              .map((vid) => saved.find((s) => s.id === vid))
+              .filter((v): v is NonNullable<typeof v> => v !== undefined);
+
+            return (
+              <div key={playlist.id} className="overflow-hidden rounded-lg border border-border bg-card/40">
+                <div className="flex items-center gap-2 p-3">
+                  <button
+                    type="button"
+                    onClick={() => setExpandedId(isExpanded ? null : playlist.id)}
+                    className="flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
+                    aria-label={isExpanded ? "Collapse" : "Expand"}
+                  >
+                    <ListVideo className={cn("size-4", isExpanded && "rotate-90")} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setExpandedId(isExpanded ? null : playlist.id)}
+                    className="text-sm font-medium text-left hover:text-primary"
+                  >
+                    {playlist.name}
+                  </button>
+                  <VisibilityBadge visibility={playlist.visibility} />
+                  <span className="ml-auto text-xs text-muted-foreground">{videos.length} videos</span>
+                  <VisibilitySelector
+                    current={playlist.visibility}
+                    onChange={(v) => {
+                      setPlaylistVisibility(pid, playlist.id, v, mode);
+                      onChange();
+                    }}
+                  />
+                  <RenameDeleteButton
+                    onRename={() => {
+                      const name = window.prompt("Rename playlist:", playlist.name);
+                      if (name && name.trim()) {
+                        renamePlaylist(pid, playlist.id, name.trim());
+                        onChange();
+                      }
+                    }}
+                    onDelete={() => {
+                      if (window.confirm(`Delete playlist "${playlist.name}"? Videos stay saved.`)) {
+                        deletePlaylist(pid, playlist.id, mode);
+                        onChange();
+                      }
+                    }}
+                  />
+                </div>
+
+                {isExpanded && (
+                  <div className="border-t border-border bg-card/20 p-3">
+                    {videos.length === 0 ? (
+                      <p className="text-xs text-muted-foreground">No videos in this playlist.</p>
+                    ) : (
+                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                        {videos.map((v) => {
+                          const mediaItem: MediaItem = {
+                            id: v.id,
+                            platformId: v.platformId,
+                            title: v.title,
+                            creator: v.creator,
+                            url: v.url,
+                            thumbnail: v.thumbnail,
+                            embedUrl: v.embedUrl,
+                            twitchChannel: v.twitchChannel,
+                            description: v.description,
+                            tags: v.tags,
+                            durationSeconds: v.durationSeconds,
+                            views: v.views,
+                            likes: v.likes,
+                            viewers: v.viewers,
+                            isLive: v.isLive ?? false,
+                            kind: v.kind ?? "long",
+                            publishedAt: v.publishedAt,
+                            pricing: v.pricing ?? "free",
+                          };
+                          return (
+                            <div key={v.id} className="relative">
+                              <VideoCard item={mediaItem} onPlay={onPlay} />
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                className="absolute right-2 top-2 size-6 bg-background/80 text-destructive hover:text-destructive backdrop-blur-sm"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  removeFromPlaylist(pid, playlist.id, v.id, mode);
+                                  onChange();
+                                }}
+                                aria-label="Remove from playlist"
+                                title="Remove from playlist (video stays saved)"
+                              >
+                                <X className="size-3.5" />
+                              </Button>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      <Dialog open={showCreate} onOpenChange={setShowCreate}>
+        <DialogContent>
+          <SubDialogHeader>
+            <DialogTitle>New Playlist</DialogTitle>
+            <DialogDescription>Create a new playlist to organize videos.</DialogDescription>
+          </SubDialogHeader>
+          <PlaylistCreateForm
+            onSubmit={(name, visibility) => {
+              const cols = listCollections(pid, mode);
+              if (cols[0]) {
+                createPlaylist(pid, cols[0].id, name, mode, visibility);
+              } else {
+                const col = createCollection(pid, "My Collection", mode);
+                createPlaylist(pid, col.id, name, mode, visibility);
+              }
+              onChange();
+              setShowCreate(false);
+            }}
+            onCancel={() => setShowCreate(false)}
+          />
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
+
+function PlaylistCreateForm({
+  onSubmit,
+  onCancel,
+}: {
+  onSubmit: (name: string, visibility: Visibility) => void;
+  onCancel: () => void;
+}) {
+  const [name, setName] = useState("");
+  const [visibility, setVisibility] = useState<Visibility>("private");
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-1">
+        <label className="text-xs font-medium">Name</label>
+        <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="My Playlist" />
+      </div>
+      <div className="flex flex-col gap-1">
+        <label className="text-xs font-medium">Privacy</label>
+        <div className="flex items-center gap-1">
+          {(["private", "public", "unlisted"] as Visibility[]).map((v) => (
+            <Button
+              key={v}
+              type="button"
+              variant={visibility === v ? "default" : "outline"}
+              size="sm"
+              onClick={() => setVisibility(v)}
+            >
+              {VISIBILITY_ICON[v]} {VISIBILITY_LABEL[v]}
+            </Button>
+          ))}
+        </div>
+      </div>
+      <div className="flex justify-end gap-2">
+        <Button type="button" variant="ghost" size="sm" onClick={onCancel}>Cancel</Button>
+        <Button type="button" size="sm" onClick={() => onSubmit(name, visibility)} disabled={!name.trim()}>
+          Create
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+/* ── Notes ── */
+
+function NotesSection({
+  pid,
+  mode,
+  notes,
+  onChange,
+  onPlay,
+}: {
+  pid: string;
+  mode: ReturnType<typeof getActiveMode>;
+  notes: ReturnType<typeof listNotes>;
+  onChange: () => void;
+  onPlay: (item: MediaItem) => void;
+}) {
+  const [search, setSearch] = useState("");
+  const [showCreate, setShowCreate] = useState(false);
+  const [editingNote, setEditingNote] = useState<ReturnType<typeof listNotes>[0] | null>(null);
+
+  const saved = useMemo(() => listSaved(pid, mode), [pid, mode, onChange]);
+
+  const filtered = search.trim()
+    ? notes.filter(
+        (n) =>
+          n.content.toLowerCase().includes(search.toLowerCase()) ||
+          n.videoTitle.toLowerCase().includes(search.toLowerCase()),
+      )
+    : notes;
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex items-center gap-2">
+        <div className="relative flex-1">
+          <Search className="absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search notes by content or video title…"
+            className="pl-8 py-1.5"
+          />
+        </div>
+        <Button size="sm" className="gap-1" onClick={() => setShowCreate(true)}>
+          <Plus className="size-3.5" /> New
+        </Button>
+      </div>
+
+      {filtered.length === 0 ? (
+        <EmptyState icon={<NotebookPen className="size-6" />} message="No notes yet. Create a note attached to a video." />
+      ) : (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          {filtered.map((note) => {
+            const savedVideo = saved.find((v) => v.id === note.videoId);
+            const mediaItem: MediaItem | null = savedVideo
+              ? {
+                  id: savedVideo.id,
+                  platformId: savedVideo.platformId,
+                  title: savedVideo.title,
+                  creator: savedVideo.creator,
+                  url: savedVideo.url,
+                  thumbnail: savedVideo.thumbnail,
+                  embedUrl: savedVideo.embedUrl,
+                  twitchChannel: savedVideo.twitchChannel,
+                  description: savedVideo.description,
+                  tags: savedVideo.tags,
+                  durationSeconds: savedVideo.durationSeconds,
+                  views: savedVideo.views,
+                  likes: savedVideo.likes,
+                  viewers: savedVideo.viewers,
+                  isLive: savedVideo.isLive ?? false,
+                  kind: savedVideo.kind ?? "long",
+                  publishedAt: savedVideo.publishedAt,
+                  pricing: savedVideo.pricing ?? "free",
+                }
+              : null;
+            return (
+              <div
+                key={note.id}
+                className="overflow-hidden rounded-lg border border-border bg-card/40"
+              >
+                {mediaItem ? (
+                  <div className="relative">
+                    <VideoCard item={mediaItem} onPlay={onPlay} compact />
+                    <div className="absolute right-2 top-2 flex items-center gap-1">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="size-6 bg-background/80 backdrop-blur-sm"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setEditingNote(note);
+                        }}
+                        aria-label="Edit note"
+                        title="Edit note"
+                      >
+                        <Pencil className="size-3.5" />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="size-6 bg-background/80 text-destructive hover:text-destructive backdrop-blur-sm"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          deleteNote(pid, note.id, mode);
+                          onChange();
+                        }}
+                        aria-label="Delete note"
+                        title="Delete note"
+                      >
+                        <Trash2 className="size-3.5" />
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-2 p-3">
+                    <NotebookPen className="size-4" />
+                    <span className="truncate text-sm font-medium">{note.videoTitle}</span>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="size-6 ml-auto text-destructive hover:text-destructive"
+                      onClick={() => {
+                        deleteNote(pid, note.id, mode);
+                        onChange();
+                      }}
+                      aria-label="Delete note"
+                      title="Delete note"
+                    >
+                      <Trash2 className="size-3.5" />
+                    </Button>
+                  </div>
+                )}
+                <div className="p-3">
+                  <p className="whitespace-pre-wrap text-xs text-muted-foreground">
+                    {note.content}
+                  </p>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Create note dialog */}
+      <Dialog open={showCreate} onOpenChange={setShowCreate}>
+        <DialogContent>
+          <SubDialogHeader>
+            <DialogTitle>New Note</DialogTitle>
+            <DialogDescription>Create a note attached to a saved video.</DialogDescription>
+          </SubDialogHeader>
+          <NoteEditForm
+            notes={notes}
+            initial={null}
+            onSubmit={(title, content) => {
+              createNote(pid, title, content, mode);
+              onChange();
+              setShowCreate(false);
+            }}
+            onCancel={() => setShowCreate(false)}
+          />
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit note dialog */}
+      <Dialog open={!!editingNote} onOpenChange={(open) => !open && setEditingNote(null)}>
+        <DialogContent>
+          <SubDialogHeader>
+            <DialogTitle>Edit Note</DialogTitle>
+            <DialogDescription>Update the note content.</DialogDescription>
+          </SubDialogHeader>
+          <NoteEditForm
+            notes={notes}
+            initial={editingNote}
+            onSubmit={(title, content) => {
+              if (editingNote) {
+                updateNote(pid, editingNote.id, { videoTitle: title, content }, mode);
+                onChange();
+              }
+              setEditingNote(null);
+            }}
+            onCancel={() => setEditingNote(null)}
+          />
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
+
+/* ── Global search results ── */
+
+function GlobalSearchResults({
+  pid,
+  mode,
+  results,
+  onChange,
+}: {
+  pid: string;
+  mode: ReturnType<typeof getActiveMode>;
+  results: ReturnType<typeof searchLibrary>;
+  onChange: () => void;
+}) {
+  const allSections =
+    results.saved.length === 0 &&
+    results.collections.length === 0 &&
+    results.playlists.length === 0 &&
+    results.notes.length === 0;
+
+  if (allSections) {
+    return <EmptyState icon={<Search className="size-6" />} message="No results found in your library." />;
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      {results.saved.length > 0 && (
+        <div>
+          <h4 className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
+            <Save className="size-3" /> Saved Videos ({results.saved.length})
+          </h4>
+          <div className="flex flex-col gap-1">
+            {results.saved.map((v) => {
+              const platform = platformById(v.platformId);
+              return (
+                <div key={v.id} className="flex items-center gap-2 rounded-md border border-border bg-card/30 px-2 py-1.5">
+                  <a href={v.url} target="_blank" rel="noopener noreferrer" className="flex flex-col min-w-0 flex-1">
+                    <span className="truncate text-xs font-medium">{v.title}</span>
+                    <span className="text-[10px] text-muted-foreground">
+                      {v.creator} · {platform?.name}
+                    </span>
+                  </a>
+                  <VisibilityBadge visibility={v.visibility} />
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {results.collections.length > 0 && (
+        <div>
+          <h4 className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
+            <BookOpen className="size-3" /> Collections ({results.collections.length})
+          </h4>
+          <div className="flex flex-col gap-1">
+            {results.collections.map((c) => (
+              <div key={c.id} className="flex items-center gap-2 rounded-md border border-border bg-card/30 px-2 py-1.5">
+                <BookOpen className="size-3" />
+                <span className="text-xs font-medium">{c.name}</span>
+                <VisibilityBadge visibility={c.visibility} />
+                <span className="ml-auto text-[10px] text-muted-foreground">
+                  {c.videoIds.length} videos · {c.playlistIds.length} playlists
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {results.playlists.length > 0 && (
+        <div>
+          <h4 className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
+            <ListVideo className="size-3" /> Playlists ({results.playlists.length})
+          </h4>
+          <div className="flex flex-col gap-1">
+            {results.playlists.map((p) => (
+              <div key={p.id} className="flex items-center gap-2 rounded-md border border-border bg-card/30 px-2 py-1.5">
+                <ListVideo className="size-3" />
+                <span className="text-xs font-medium">{p.name}</span>
+                <VisibilityBadge visibility={p.visibility} />
+                <span className="ml-auto text-[10px] text-muted-foreground">
+                  {p.videoIds.length} videos
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {results.notes.length > 0 && (
+        <div>
+          <h4 className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
+            <NotebookPen className="size-3" /> Notes ({results.notes.length})
+          </h4>
+          <div className="flex flex-col gap-1">
+            {results.notes.map((n) => (
+              <div key={n.id} className="rounded-md border border-border bg-card/30 px-2 py-1.5">
+                <span className="text-xs font-medium">{n.videoTitle}</span>
+                <p className="mt-0.5 line-clamp-1 text-[10px] text-muted-foreground">{n.content}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ── Forms ── */
+
+function CollectionCreateForm({
+  onSubmit,
+  onCancel,
+}: {
+  onSubmit: (name: string, description: string, visibility: Visibility) => void;
+  onCancel: () => void;
+}) {
+  const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
+  const [visibility, setVisibility] = useState<Visibility>("private");
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-1">
+        <label className="text-xs font-medium">Name</label>
+        <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="My Collection" />
+      </div>
+      <div className="flex flex-col gap-1">
+        <label className="text-xs font-medium">Description (optional)</label>
+        <Input value={description} onChange={(e) => setDescription(e.target.value)} placeholder="What is this collection about?" />
+      </div>
+      <div className="flex flex-col gap-1">
+        <label className="text-xs font-medium">Privacy</label>
+        <div className="flex items-center gap-1">
+          {(["private", "public", "unlisted"] as Visibility[]).map((v) => (
+            <Button
+              key={v}
+              variant={visibility === v ? "default" : "outline"}
+              size="sm"
+              onClick={() => setVisibility(v)}
+            >
+              {VISIBILITY_ICON[v]} {VISIBILITY_LABEL[v]}
+            </Button>
+          ))}
+        </div>
+      </div>
+      <div className="flex justify-end gap-2">
+        <Button variant="ghost" size="sm" onClick={onCancel}>Cancel</Button>
+        <Button size="sm" onClick={() => onSubmit(name, description, visibility)} disabled={!name.trim()}>
+          Create
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+function NoteEditForm({
+  notes,
+  initial,
+  onSubmit,
+  onCancel,
+}: {
+  notes: ReturnType<typeof listNotes>;
+  initial: ReturnType<typeof listNotes>[0] | null;
+  onSubmit: (title: string, content: string) => void;
+  onCancel: () => void;
+}) {
+  const [title, setTitle] = useState(initial?.videoTitle ?? "");
+  const [content, setContent] = useState(initial?.content ?? "");
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-1">
+        <label className="text-xs font-medium">Video title</label>
+        <Input
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          placeholder="Video this note is attached to"
+          list="note-video-options"
+        />
+        <datalist id="note-video-options">
+          {notes.map((n) => (
+            <option key={n.id} value={n.videoTitle} />
+          ))}
+        </datalist>
+      </div>
+      <div className="flex flex-col gap-1">
+        <label className="text-xs font-medium">Note content</label>
+        <textarea
+          value={content}
+          onChange={(e) => setContent(e.target.value)}
+          placeholder="Write your note…"
+          rows={4}
+          className="w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm outline-none focus-visible:border-ring focus-visible:ring-ring/50"
+        />
+      </div>
+      <div className="flex justify-end gap-2">
+        <Button variant="ghost" size="sm" onClick={onCancel}>Cancel</Button>
+        <Button size="sm" onClick={() => onSubmit(title, content)} disabled={!title.trim() && !content.trim()}>
+          {initial ? "Save" : "Create"}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+/* ── cn helper (local to avoid extra import) ── */
+
+function cn(...classes: (string | false | null | undefined)[]) {
+  return classes.filter(Boolean).join(" ");
+}
+
+/* ── syncTickLocal: returns a constant so useMemo dep is stable ── */
+
+function syncTickLocal(_: () => void): number {
+  return 0;
+}

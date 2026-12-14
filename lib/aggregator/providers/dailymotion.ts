@@ -1,15 +1,30 @@
 import type { CountryConfig } from "@/lib/countries";
+import { dailymotionEmbedUrl } from "@/lib/media";
 import { buildUrl, requestJson, type QueryParams } from "../http";
+import { getEnv } from "../env-override";
 import type { FeedFilter, MediaItem } from "../types";
 import { isoFromUnix, kindFor, toCount } from "../utils";
 import type { Provider } from "./base";
 
+/** Re-exported so callers/tests can keep importing from the provider. */
+export { dailymotionEmbedUrl };
+
 const API_URL = "https://api.dailymotion.com/videos";
-const FIELDS = "id,title,owner.screenname,thumbnail_480_url,duration,views_total,likes_total,created_time";
+const FIELDS = "id,title,description,owner.screenname,thumbnail_480_url,duration,views_total,likes_total,created_time";
+
+/**
+ * Dailymotion now requires a Player ID in every embed URL (enforced since
+ * Feb 2026); the legacy geo.dailymotion.com/player.html?video={id} URL returns
+ * HTTP 403 "Forbidden" without one. We always build a working embed URL via
+ * dailymotionEmbedUrl (from lib/media), using the configured DAILYMOTION_PLAYER_ID
+ * when set, otherwise Dailymotion's own publicly-documented default Player ID.
+ * This keeps Dailymotion on the normal embed-player path (like PeerTube).
+ */
 
 interface DailymotionVideo {
   id: string;
   title?: string;
+  description?: string;
   "owner.screenname"?: string;
   thumbnail_480_url?: string;
   duration?: number;
@@ -47,7 +62,10 @@ function toMediaItem(video: DailymotionVideo): MediaItem {
     creator: video["owner.screenname"] ?? "Dailymotion",
     url: `https://www.dailymotion.com/video/${video.id}`,
     thumbnail: video.thumbnail_480_url,
-    embedUrl: `https://www.dailymotion.com/embed/video/${video.id}`,
+    // Always embeddable: uses the configured Player ID, or Dailymotion's
+    // documented public default, so it plays in the normal embed player.
+    embedUrl: dailymotionEmbedUrl(video.id, getEnv("DAILYMOTION_PLAYER_ID")),
+    description: video.description,
     durationSeconds: video.duration,
     views: toCount(video.views_total),
     likes: toCount(video.likes_total),
@@ -69,6 +87,7 @@ export const dailymotionProvider: Provider = {
   id: "dailymotion",
   name: "Dailymotion",
   requiredEnv: [],
+  optionalEnv: ["DAILYMOTION_PLAYER_ID"],
   feeds: ["trending", "latest", "popular"],
   countries: "all",
   countryAware: true,

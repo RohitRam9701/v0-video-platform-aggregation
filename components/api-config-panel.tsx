@@ -13,9 +13,10 @@ export function ApiConfigPanel({ open, onOpenChange }: ApiConfigPanelProps) {
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent className="w-full overflow-auto sm:max-w-md">
         <SheetHeader>
-          <SheetTitle>Source status</SheetTitle>
+          <SheetTitle>API sources</SheetTitle>
           <SheetDescription>
-            API keys are read from server environment variables. They are never sent to the browser.
+            Provider key status and access for the active profile. Manage keys per profile from the
+            API sources tab.
           </SheetDescription>
         </SheetHeader>
         <div className="px-4 pb-6">
