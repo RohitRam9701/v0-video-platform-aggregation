@@ -2,7 +2,7 @@
 
 import * as React from 'react'
 import * as DialogPrimitive from '@radix-ui/react-dialog'
-import { XIcon } from 'lucide-react'
+import { Grip, XIcon } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
 
@@ -66,9 +66,10 @@ function DialogContent({
   }
 
   const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (event.button !== 0 || !contentRef.current || !moveMode) return
+    if (event.button !== 0 || !contentRef.current) return
     const target = event.target as HTMLElement
-    if (target.closest('button, a, input, textarea, select, [role="button"], [contenteditable="true"], [data-no-drag="true"]')) return
+    const dragHandle = target.closest('[data-popup-drag-handle="true"]')
+    if (!dragHandle && (!moveMode || target.closest('button, a, input, textarea, select, [role="button"], [contenteditable="true"], [data-no-drag="true"]'))) return
     const rect = contentRef.current.getBoundingClientRect()
 
     event.preventDefault()
@@ -118,6 +119,9 @@ function DialogContent({
           className,
         )}
       >
+        <button type="button" data-popup-drag-handle="true" data-no-drag="true" aria-label="Drag popup" title="Drag popup" className="absolute top-3 right-12 z-10 inline-flex size-7 cursor-grab touch-none items-center justify-center rounded-md text-muted-foreground opacity-70 transition-opacity hover:bg-accent hover:text-foreground hover:opacity-100 active:cursor-grabbing">
+          <Grip className="size-4" />
+        </button>
         {children}
         {showCloseButton && (
           <DialogPrimitive.Close
