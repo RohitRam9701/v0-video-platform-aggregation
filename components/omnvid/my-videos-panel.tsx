@@ -105,7 +105,7 @@ export function MyVideosPanel() {
   const memberships = useMemo(() => typeof window === "undefined" ? 0 : listChannelMemberships(platformName).length, [platformName, membershipVersion]);
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+    <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden">
       <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
         <div className="flex items-center gap-2">
           <FolderOpen className="size-5 text-primary" />
@@ -121,7 +121,7 @@ export function MyVideosPanel() {
       </div>
 
       {/* One continuous scroll area contains both independent channel sections and the content below them. */}
-      <div className="omnvid-video-scroll min-h-0 flex-1 overflow-y-scroll overscroll-y-contain p-4">
+      <div className="omnvid-video-scroll h-0 min-h-0 flex-1 overflow-y-scroll overscroll-y-contain p-4">
         {loading ? <div className="flex justify-center py-12"><Loader2 className="size-6 animate-spin text-muted-foreground" /></div> : (
           <>
             <VideoGroup
