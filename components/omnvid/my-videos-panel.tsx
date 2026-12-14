@@ -52,8 +52,9 @@ export function MyVideosPanel() {
   const [personalData, setPersonalData] = useState<OrganizerData>(EMPTY_ORGANIZER);
   const [communityData, setCommunityData] = useState<OrganizerData>(EMPTY_ORGANIZER);
   const [membershipVersion, setMembershipVersion] = useState(0);
+  const [videoVersion, setVideoVersion] = useState(0);
 
-  const videos = useMemo(() => listNativeVideos(activeProfile.id, mode), [activeProfile.id, mode, loading]);
+  const videos = useMemo(() => listNativeVideos(activeProfile.id, mode), [activeProfile.id, mode, loading, videoVersion]);
   const personalVideos = useMemo(() => videos.filter(v => !v.community), [videos]);
   const communityVideos = useMemo(() => videos.filter(v => v.community), [videos]);
   const handlePlay = useCallback((item: MediaItem) => {
@@ -88,7 +89,7 @@ export function MyVideosPanel() {
     if (!confirm(`Delete "${video.title}"? This removes the stored file and cannot be undone.`)) return;
     await deleteNativeVideo(video.id);
     refresh();
-    setLoading(v => !v);
+    setVideoVersion(v => v + 1);
   };
 
   const handleJoin = (tier: MembershipTier) => {
@@ -99,8 +100,8 @@ export function MyVideosPanel() {
     leaveMembership(activeProfile.id, platformName);
     setMembershipVersion(v => v + 1);
   };
-  const myMembership = typeof window === "undefined" ? undefined : getMembership(activeProfile.id, platformName);
-  const memberships = typeof window === "undefined" ? 0 : listChannelMemberships(platformName).length;
+  const myMembership = useMemo(() => typeof window === "undefined" ? undefined : getMembership(activeProfile.id, platformName), [activeProfile.id, platformName, membershipVersion]);
+  const memberships = useMemo(() => typeof window === "undefined" ? 0 : listChannelMemberships(platformName).length, [platformName, membershipVersion]);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
