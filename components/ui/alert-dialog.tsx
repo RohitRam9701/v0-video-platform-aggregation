@@ -3,6 +3,8 @@
 import * as React from 'react'
 import * as AlertDialogPrimitive from '@radix-ui/react-alert-dialog'
 
+import { Grip } from 'lucide-react'
+
 import { cn } from '@/lib/utils'
 import { buttonVariants } from '@/components/ui/button'
 
@@ -46,6 +48,7 @@ function AlertDialogOverlay({
 
 function AlertDialogContent({
   className,
+  children,
   style: styleProp,
   ...props
 }: React.ComponentProps<typeof AlertDialogPrimitive.Content>) {
@@ -60,9 +63,10 @@ function AlertDialogContent({
   }
 
   const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (event.button !== 0 || !contentRef.current || !moveMode) return
+    if (event.button !== 0 || !contentRef.current) return
     const target = event.target as HTMLElement
-    if (target.closest('button, a, input, textarea, select, [role="button"], [contenteditable="true"], [data-no-drag="true"]')) return
+    const dragHandle = target.closest('[data-popup-drag-handle="true"]')
+    if (!dragHandle && (!moveMode || target.closest('button, a, input, textarea, select, [role="button"], [contenteditable="true"], [data-no-drag="true"]'))) return
     const rect = contentRef.current.getBoundingClientRect()
     event.preventDefault()
     setPosition({ left: rect.left, top: rect.top })
@@ -110,7 +114,12 @@ function AlertDialogContent({
           moveMode && "cursor-move [&_[data-slot=alert-dialog-header]]:cursor-move",
           className,
         )}
-      />
+      >
+        <button type="button" data-popup-drag-handle="true" data-no-drag="true" aria-label="Drag popup" title="Drag popup" className="absolute top-3 right-3 z-10 inline-flex size-7 cursor-grab touch-none items-center justify-center rounded-md text-muted-foreground opacity-70 transition-opacity hover:bg-accent hover:text-foreground hover:opacity-100 active:cursor-grabbing">
+          <Grip className="size-4" />
+        </button>
+        {children}
+      </AlertDialogPrimitive.Content>
     </AlertDialogPortal>
   )
 }
