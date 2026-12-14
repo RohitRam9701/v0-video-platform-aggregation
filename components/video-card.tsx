@@ -280,7 +280,7 @@ export function VideoCard({ item, onPlay, compact }: VideoCardProps) {
               setSaveDialog(false);
             }}
             onPickPlaylist={(plId) => {
-              addToPlaylist(pid, plId, item.id, mode);
+              addToPlaylist(pid, plId, item.id, mode, item);
               setSaveDialog(false);
             }}
             onNewCollection={(name) => {
@@ -290,7 +290,7 @@ export function VideoCard({ item, onPlay, compact }: VideoCardProps) {
             }}
             onNewPlaylist={(name) => {
               const playlist = createPlaylist(pid, "", name, mode);
-              addToPlaylist(pid, playlist.id, item.id, mode);
+              addToPlaylist(pid, playlist.id, item.id, mode, item);
               setSaveDialog(false);
             }}
           />
