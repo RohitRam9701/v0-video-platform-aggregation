@@ -88,6 +88,7 @@ export function MyVideosPanel() {
       setLoading(false);
     };
     window.addEventListener("omnvid:native-videos-changed", handler);
+    window.addEventListener("omnvid:library-changed", handler);
     window.addEventListener("omnvid:profile-changed", handler);
     setCollections(listCollections(activeProfile.id, mode));
     setPlaylists(listPlaylists(activeProfile.id, mode));
@@ -95,6 +96,7 @@ export function MyVideosPanel() {
     setLoading(false);
     return () => {
       window.removeEventListener("omnvid:native-videos-changed", handler);
+      window.removeEventListener("omnvid:library-changed", handler);
       window.removeEventListener("omnvid:profile-changed", handler);
     };
   }, [activeProfile.id, mode, refresh]);
