@@ -213,7 +213,7 @@ function VideoGroup({
   );
 
   return (
-    <section className="omnvid-video-scroll flex max-h-[68vh] min-h-[320px] flex-col gap-4 overflow-y-auto overscroll-y-contain pr-2" data-video-scope={scope}>
+    <section className="flex flex-col gap-4" data-video-scope={scope}>
       <div>
         <div className="mb-1 flex flex-wrap items-center gap-2"><h2 className="text-lg font-semibold">{title}</h2>{scope === "community" && <Badge variant="secondary">Community</Badge>}<span className="text-xs text-muted-foreground">· {videos.length} videos</span><Button size="sm" className="ml-auto gap-1.5" onClick={onUpload}><Upload className="size-3.5" />Upload to {scope === "personal" ? "Your Videos" : "Community Videos"}</Button></div>
         <p className="text-xs text-muted-foreground">{description}</p>
