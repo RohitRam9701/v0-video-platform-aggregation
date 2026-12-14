@@ -158,7 +158,7 @@ export function VideoCard({ item, onPlay, compact }: VideoCardProps) {
                 color: labelColor,
               }}
             >
-              {item.creator || platform?.name || item.platformId}
+              {platform?.name ?? item.platformId}
             </Badge>
             {item.pricing === "paid" && (
               <Badge className="absolute right-2 top-2 border-0 bg-amber-500/90 text-[10px] font-bold text-white backdrop-blur-sm">
@@ -190,6 +190,19 @@ export function VideoCard({ item, onPlay, compact }: VideoCardProps) {
               {item.creator}
             </span>
             <span className={`mt-1 flex items-center text-muted-foreground ${metaClass}`}>
+              {platform && (
+                <span className="flex items-center gap-1" title={`Provider: ${platform.name}`}>
+                  <Badge
+                    className="border-0 px-1.5 py-0 text-[10px] font-semibold"
+                    style={{
+                      backgroundColor: `${platform.color}22`,
+                      color: labelColor,
+                    }}
+                  >
+                    {platform.name}
+                  </Badge>
+                </span>
+              )}
               {audienceText && (
                 <span className="flex items-center gap-1">
                   <Globe className="size-3" aria-hidden="true" />

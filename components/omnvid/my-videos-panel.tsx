@@ -11,7 +11,6 @@ import {
   Users,
   Crown,
   Video as VideoIcon,
-  ListVideo,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -32,20 +31,16 @@ import { getProvider } from "@/lib/native-storage/registry";
 import { formatAgo, formatCount } from "@/lib/media";
 import {
   createCollection,
-  createPlaylist,
   deleteCollection,
-  deletePlaylist,
   listCollections,
-  listPlaylists,
   joinMembership,
   leaveMembership,
   listChannelMemberships,
   getMembership,
-  type Playlist,
   type MembershipTier,
 } from "@/lib/library";
 
-type Section = "long" | "short" | "playlist" | "collection";
+type Section = "long" | "short" | "collection";
 
 export function MyVideosPanel() {
   const { activeProfile, refresh } = useOmnvid();
@@ -56,8 +51,6 @@ export function MyVideosPanel() {
   const [storageOpen, setStorageOpen] = useState(false);
   const [playing, setPlaying] = useState<NativeVideo | null>(null);
   const [section, setSection] = useState<Section>("long");
-  const [playlists, setPlaylists] = useState<Playlist[]>([]);
-  const [newPlaylistName, setNewPlaylistName] = useState("");
   const [collections, setCollections] = useState<ReturnType<typeof listCollections>>([]);
   const [newCollectionName, setNewCollectionName] = useState("");
 
@@ -75,7 +68,6 @@ export function MyVideosPanel() {
     };
     window.addEventListener("omnvid:native-videos-changed", handler);
     window.addEventListener("omnvid:profile-changed", handler);
-    setPlaylists(listPlaylists(activeProfile.id, mode));
     setCollections(listCollections(activeProfile.id, mode));
     // Initial load.
     setLoading(false);
@@ -110,19 +102,6 @@ export function MyVideosPanel() {
   );
 
 
-
-  const handleCreatePlaylist = () => {
-    if (!newPlaylistName.trim()) return;
-    createPlaylist(activeProfile.id, newPlaylistName.trim(), mode);
-    setPlaylists(listPlaylists(activeProfile.id, mode));
-    setNewPlaylistName("");
-  };
-
-  const handleDeletePlaylist = (playlist: Playlist) => {
-    if (!confirm(`Delete playlist "${playlist.name}"?`)) return;
-    deletePlaylist(activeProfile.id, playlist.id, mode);
-    setPlaylists(listPlaylists(activeProfile.id, mode));
-  };
 
   const handleCreateCollection = () => {
     if (!newCollectionName.trim()) return;
@@ -189,7 +168,6 @@ export function MyVideosPanel() {
       <div className="flex flex-wrap items-center gap-1 border-b border-border px-4 py-2">
         <SectionButton active={section === "long"} onClick={() => setSection("long")} icon={<VideoIcon className="size-3.5" />} label="Long videos" count={longVideos.length} />
         <SectionButton active={section === "short"} onClick={() => setSection("short")} icon={<VideoIcon className="size-3.5" />} label="Short videos" count={shortVideos.length} />
-        <SectionButton active={section === "playlist"} onClick={() => setSection("playlist")} icon={<ListVideo className="size-3.5" />} label="Playlist" count={playlists.length} />
         <SectionButton active={section === "collection"} onClick={() => setSection("collection")} icon={<FolderOpen className="size-3.5" />} label="Collection" count={collections.length} />
       </div>
 
@@ -202,7 +180,7 @@ export function MyVideosPanel() {
           <VideoGrid videos={longVideos} platformName={platformName} mode={mode} onPlay={setPlaying} onDelete={handleDelete} emptyTitle="No long videos yet" emptyDescription={`Upload a video longer than the short-video threshold to list it under ${platformName} Long videos.`} uploadOpen={setUploadOpen} />
         ) : section === "short" ? (
           <VideoGrid videos={shortVideos} platformName={platformName} mode={mode} onPlay={setPlaying} onDelete={handleDelete} emptyTitle="No short videos yet" emptyDescription={`Upload a short video (up to the short-video threshold) to list it under ${platformName} Short videos.`} uploadOpen={setUploadOpen} />
-        ) : section === "collection" ? (
+        ) : (
           <CollectionSection
             collections={collections}
             videos={videos}
@@ -214,19 +192,6 @@ export function MyVideosPanel() {
             onPlay={setPlaying}
             onDeleteVideo={handleDelete}
             onDeleteCollection={handleDeleteCollection}
-          />
-        ) : (
-          <PlaylistSection
-            playlists={playlists}
-            videos={videos}
-            platformName={platformName}
-            mode={mode}
-            newPlaylistName={newPlaylistName}
-            onNewPlaylistNameChange={setNewPlaylistName}
-            onCreatePlaylist={handleCreatePlaylist}
-            onPlay={setPlaying}
-            onDeleteVideo={handleDelete}
-            onDeletePlaylist={handleDeletePlaylist}
           />
         )}
 
@@ -483,6 +448,8 @@ function CollectionSection({
   const name = newCollectionName;
   const setName = onNewCollectionNameChange;
   const create = onCreateCollection;
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-2 rounded-xl border border-border bg-card/40 p-4">
@@ -512,29 +479,44 @@ function CollectionSection({
         <div className="flex flex-col gap-4">
           {collections.map((collection) => {
             const items = videos.filter((v) => collection.videoIds.includes(v.id));
+            const isExpanded = expandedId === collection.id;
             return (
               <div key={collection.id} className="overflow-hidden rounded-xl border border-border bg-card">
-                <div className="flex items-center justify-between gap-2 border-b border-border bg-card/60 px-4 py-2">
-                  <div className="flex items-center gap-2">
-                    <FolderOpen className="size-4 text-primary" />
+                <div className="flex items-center gap-2 border-b border-border bg-card/60 px-4 py-2">
+                  <button
+                    type="button"
+                    onClick={() => setExpandedId(isExpanded ? null : collection.id)}
+                    className="flex flex-1 items-center gap-2 rounded-md py-1 pl-1 pr-2 text-left hover:bg-accent"
+                    aria-label={isExpanded ? "Collapse" : "Expand"}
+                  >
+                    <FolderOpen className={`size-4 shrink-0 ${isExpanded ? "rotate-90 text-primary" : "text-muted-foreground"}`} />
                     <span className="text-sm font-medium">{collection.name}</span>
                     <span className="text-xs text-muted-foreground">· {items.length} videos</span>
-                  </div>
-                  <Button type="button" variant="ghost" size="icon" className="size-7 text-destructive hover:text-destructive" onClick={() => onDeleteCollection(collection)} aria-label="Delete collection">
+                  </button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="size-7 shrink-0 text-destructive hover:text-destructive"
+                    onClick={() => onDeleteCollection(collection)}
+                    aria-label="Delete collection"
+                  >
                     <Trash2 className="size-3.5" />
                   </Button>
                 </div>
-                {items.length === 0 ? (
-                  <p className="px-4 py-6 text-center text-xs text-muted-foreground">
-                    This collection has no videos yet.
-                  </p>
-                ) : (
-                  <div className="grid grid-cols-1 gap-3 p-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                    {items.map((video) => (
-                      <VideoCard key={video.id} video={video} platformName={platformName} mode={mode} onPlay={onPlay} onDelete={onDeleteVideo} />
-                    ))}
-                  </div>
-                )}
+                {isExpanded ? (
+                  items.length === 0 ? (
+                    <p className="px-4 py-6 text-center text-xs text-muted-foreground">
+                      This collection has no videos yet.
+                    </p>
+                  ) : (
+                    <div className="grid grid-cols-1 gap-3 p-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                      {items.map((video) => (
+                        <VideoCard key={video.id} video={video} platformName={platformName} mode={mode} onPlay={onPlay} onDelete={onDeleteVideo} />
+                      ))}
+                    </div>
+                  )
+                ) : null}
               </div>
             );
           })}
@@ -544,89 +526,4 @@ function CollectionSection({
   );
 }
 
-function PlaylistSection({
-  playlists,
-  videos,
-  platformName,
-  mode,
-  newPlaylistName,
-  onNewPlaylistNameChange,
-  onCreatePlaylist,
-  onPlay,
-  onDeleteVideo,
-  onDeletePlaylist,
-}: {
-  playlists: Playlist[];
-  videos: NativeVideo[];
-  platformName: string;
-  mode: string;
-  newPlaylistName: string;
-  onNewPlaylistNameChange: (value: string) => void;
-  onCreatePlaylist: () => void;
-  onPlay: (video: NativeVideo) => void;
-  onDeleteVideo: (video: NativeVideo) => void;
-  onDeletePlaylist: (playlist: Playlist) => void;
-}) {
-  const name = newPlaylistName;
-  const setName = onNewPlaylistNameChange;
-  const create = onCreatePlaylist;
-  return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-2 rounded-xl border border-border bg-card/40 p-4">
-        <label className="text-sm font-medium">New playlist</label>
-        <div className="flex gap-2">
-          <input
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="Playlist name"
-            className="h-9 w-full rounded-md border border-border bg-background px-3 text-sm outline-none focus:border-primary"
-          />
-          <Button size="sm" onClick={create} className="gap-1.5">
-            <ListVideo className="size-3.5" /> Create
-          </Button>
-        </div>
-      </div>
 
-      {playlists.length === 0 ? (
-        <Empty>
-          <EmptyMedia><ListVideo className="size-6" /></EmptyMedia>
-          <EmptyHeader>
-            <EmptyTitle>No playlists yet</EmptyTitle>
-            <EmptyDescription>Create a playlist above to organize your {platformName} uploads.</EmptyDescription>
-          </EmptyHeader>
-        </Empty>
-      ) : (
-        <div className="flex flex-col gap-4">
-          {playlists.map((playlist) => {
-            const items = videos.filter((v) => playlist.videoIds.includes(v.id));
-            return (
-              <div key={playlist.id} className="overflow-hidden rounded-xl border border-border bg-card">
-                <div className="flex items-center justify-between gap-2 border-b border-border bg-card/60 px-4 py-2">
-                  <div className="flex items-center gap-2">
-                    <ListVideo className="size-4 text-primary" />
-                    <span className="text-sm font-medium">{playlist.name}</span>
-                    <span className="text-xs text-muted-foreground">· {items.length} videos</span>
-                  </div>
-                  <Button variant="ghost" size="icon" className="size-7 text-destructive hover:text-destructive" onClick={() => onDeletePlaylist(playlist)} aria-label="Delete playlist">
-                    <Trash2 className="size-3.5" />
-                  </Button>
-                </div>
-                {items.length === 0 ? (
-                  <p className="px-4 py-6 text-center text-xs text-muted-foreground">
-                    This playlist has no videos yet.
-                  </p>
-                ) : (
-                  <div className="grid grid-cols-1 gap-3 p-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                    {items.map((video) => (
-                      <VideoCard key={video.id} video={video} platformName={platformName} mode={mode} onPlay={onPlay} onDelete={onDeleteVideo} />
-                    ))}
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      )}
-    </div>
-  );
-}
