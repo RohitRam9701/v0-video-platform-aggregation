@@ -362,7 +362,7 @@ export function AppShell() {
                 <TabsContent value="liked" className="flex-1 overflow-hidden">
                   <LikedView />
                 </TabsContent>
-                <TabsContent value="my-videos" className="flex-1 overflow-hidden">
+                <TabsContent value="my-videos" className="min-h-0 flex-1 overflow-hidden">
                   <MyVideosPanel />
                 </TabsContent>
                 <TabsContent value="platforms" className="flex-1 overflow-hidden">
