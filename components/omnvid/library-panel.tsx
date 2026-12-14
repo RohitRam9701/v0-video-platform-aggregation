@@ -58,6 +58,7 @@ import {
   searchLibrary,
   setCollectionVisibility,
   setPlaylistVisibility,
+  setPlaylistCollection,
   setSavedVisibility,
   updateNote,
   type Visibility,
@@ -883,6 +884,10 @@ function PlaylistsSection({
                     <VisibilityBadge visibility={playlist.visibility} />
                     <span className="ml-auto text-xs text-muted-foreground">{videos.length} videos</span>
                   </button>
+                  <select value={playlist.collectionId || ""} onChange={(e) => { setPlaylistCollection(pid, playlist.id, e.target.value, mode); onChange(); }} aria-label={`Collection for ${playlist.name}`} className="h-8 max-w-40 rounded-md border border-border bg-background px-2 text-xs">
+                    <option value="">No collection</option>
+                    {listCollections(pid, mode).map((collection) => <option key={collection.id} value={collection.id}>{collection.name}</option>)}
+                  </select>
                   <VisibilitySelector
                     current={playlist.visibility}
                     onChange={(v) => {
@@ -972,14 +977,9 @@ function PlaylistsSection({
             <DialogDescription>Create a new playlist to organize videos.</DialogDescription>
           </SubDialogHeader>
           <PlaylistCreateForm
-            onSubmit={(name, visibility) => {
-              const cols = listCollections(pid, mode);
-              if (cols[0]) {
-                createPlaylist(pid, cols[0].id, name, mode, visibility);
-              } else {
-                const col = createCollection(pid, "My Collection", mode);
-                createPlaylist(pid, col.id, name, mode, visibility);
-              }
+            collections={listCollections(pid, mode)}
+            onSubmit={(name, visibility, collectionId) => {
+              createPlaylist(pid, collectionId, name, mode, visibility);
               onChange();
               setShowCreate(false);
             }}
@@ -992,20 +992,30 @@ function PlaylistsSection({
 }
 
 function PlaylistCreateForm({
+  collections,
   onSubmit,
   onCancel,
 }: {
-  onSubmit: (name: string, visibility: Visibility) => void;
+  collections: ReturnType<typeof listCollections>;
+  onSubmit: (name: string, visibility: Visibility, collectionId: string) => void;
   onCancel: () => void;
 }) {
   const [name, setName] = useState("");
   const [visibility, setVisibility] = useState<Visibility>("private");
+  const [collectionId, setCollectionId] = useState("");
 
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-col gap-1">
         <label className="text-xs font-medium">Name</label>
         <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="My Playlist" />
+      </div>
+      <div className="flex flex-col gap-1">
+        <label className="text-xs font-medium">Collection (optional)</label>
+        <select value={collectionId} onChange={(e) => setCollectionId(e.target.value)} className="h-9 rounded-md border border-border bg-background px-3 text-sm">
+          <option value="">No collection (standalone)</option>
+          {collections.map((collection) => <option key={collection.id} value={collection.id}>{collection.name}</option>)}
+        </select>
       </div>
       <div className="flex flex-col gap-1">
         <label className="text-xs font-medium">Privacy</label>
@@ -1025,7 +1035,7 @@ function PlaylistCreateForm({
       </div>
       <div className="flex justify-end gap-2">
         <Button type="button" variant="ghost" size="sm" onClick={onCancel}>Cancel</Button>
-        <Button type="button" size="sm" onClick={() => onSubmit(name, visibility)} disabled={!name.trim()}>
+        <Button type="button" size="sm" onClick={() => onSubmit(name, visibility, collectionId)} disabled={!name.trim()}>
           Create
         </Button>
       </div>
