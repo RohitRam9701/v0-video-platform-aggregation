@@ -476,6 +476,12 @@ export function deleteCollection(profileId: string, collectionId: string, mode: 
   data.collections = data.collections.filter(
     (c) => !(c.id === collectionId && c.profileId === profileId),
   );
+  // Keep playlists as standalone when their parent collection is deleted.
+  for (const playlist of data.playlists) {
+    if (playlist.profileId === profileId && playlist.collectionId === collectionId) {
+      playlist.collectionId = "";
+    }
+  }
   save(data, mode);
 }
 
