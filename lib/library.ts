@@ -48,6 +48,18 @@ export interface LikedVideo {
   url: string;
   platformId: string;
   thumbnail?: string;
+  embedUrl?: string;
+  twitchChannel?: string;
+  description?: string;
+  tags?: string[];
+  durationSeconds?: number;
+  views?: number;
+  likes?: number;
+  viewers?: number;
+  isLive?: boolean;
+  kind?: "long" | "short" | "live";
+  publishedAt?: string;
+  pricing?: "free" | "paid";
   likedAt: string;
 }
 
@@ -117,6 +129,18 @@ export interface WatchHistoryEntry {
   platformId: string;
   creator: string;
   thumbnail?: string;
+  embedUrl?: string;
+  twitchChannel?: string;
+  description?: string;
+  tags?: string[];
+  durationSeconds?: number;
+  views?: number;
+  likes?: number;
+  viewers?: number;
+  isLive?: boolean;
+  kind?: "long" | "short" | "live";
+  publishedAt?: string;
+  pricing?: "free" | "paid";
   watchedAt: string;
   progressSeconds: number;
 }
@@ -210,6 +234,18 @@ function load(mode: LibraryMode = "normal"): LibraryData {
       if (!p.visibility) p.visibility = "private";
     }
     if (!parsed.followedChannels) parsed.followedChannels = [];
+    for (const l of parsed.liked) {
+      if (l.tags === undefined) l.tags = [];
+      if (l.isLive === undefined) l.isLive = false;
+      if (l.kind === undefined) l.kind = "long";
+      if (l.pricing === undefined) l.pricing = "free";
+    }
+    for (const h of parsed.history) {
+      if (h.tags === undefined) h.tags = [];
+      if (h.isLive === undefined) h.isLive = false;
+      if (h.kind === undefined) h.kind = "long";
+      if (h.pricing === undefined) h.pricing = "free";
+    }
     return parsed;
   } catch {
     return emptyLibrary();
@@ -260,6 +296,18 @@ function fromMediaLiked(profileId: string, item: MediaItem): LikedVideo {
     url: item.url,
     platformId: item.platformId,
     thumbnail: item.thumbnail,
+    embedUrl: item.embedUrl,
+    twitchChannel: item.twitchChannel,
+    description: item.description,
+    tags: item.tags,
+    durationSeconds: item.durationSeconds,
+    views: item.views,
+    likes: item.likes,
+    viewers: item.viewers,
+    isLive: item.isLive,
+    kind: item.kind,
+    publishedAt: item.publishedAt,
+    pricing: item.pricing,
     likedAt: new Date().toISOString(),
   };
 }
@@ -748,6 +796,18 @@ export function recordWatch(
       platformId: item.platformId,
       creator: item.creator,
       thumbnail: item.thumbnail,
+      embedUrl: item.embedUrl,
+      twitchChannel: item.twitchChannel,
+      description: item.description,
+      tags: item.tags,
+      durationSeconds: item.durationSeconds,
+      views: item.views,
+      likes: item.likes,
+      viewers: item.viewers,
+      isLive: item.isLive,
+      kind: item.kind,
+      publishedAt: item.publishedAt,
+      pricing: item.pricing,
       watchedAt: new Date().toISOString(),
       progressSeconds,
     });
@@ -765,8 +825,18 @@ export function historyEntryToMediaItem(entry: WatchHistoryEntry): MediaItem {
     creator: entry.creator,
     url: entry.url,
     thumbnail: entry.thumbnail,
-    isLive: false,
-    kind: "long",
+    embedUrl: entry.embedUrl,
+    twitchChannel: entry.twitchChannel,
+    description: entry.description,
+    tags: entry.tags,
+    durationSeconds: entry.durationSeconds,
+    views: entry.views,
+    likes: entry.likes,
+    viewers: entry.viewers,
+    isLive: entry.isLive ?? false,
+    kind: entry.kind ?? "long",
+    publishedAt: entry.publishedAt,
+    pricing: entry.pricing ?? "free",
   };
 }
 

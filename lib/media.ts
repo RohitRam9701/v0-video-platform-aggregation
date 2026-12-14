@@ -48,6 +48,48 @@ export function canEmbed(item: MediaItem): boolean {
   return Boolean(item.embedUrl || item.twitchChannel);
 }
 
+/** Derive an iframe-embeddable URL from a watch-page URL when embedUrl is
+ *  not stored. This lets saved/liked/history videos (which may have been
+ *  stored before embedUrl was added) play in the embedded player. */
+export function deriveEmbedUrl(item: MediaItem): string | undefined {
+  if (item.embedUrl) return item.embedUrl;
+  if (item.twitchChannel) return undefined;
+  const url = item.url;
+  if (!url) return undefined;
+  try {
+    const u = new URL(url);
+    const host = u.hostname.replace(/^www\./, "");
+    // YouTube: watch?v=ID, youtu.be/ID, /embed/ID, /shorts/ID
+    if (host === "youtube.com" || host === "youtu.be") {
+      const v = u.searchParams.get("v") ?? (host === "youtu.be" ? u.pathname.split("/").filter(Boolean)[0] : "");
+      if (v) return `https://www.youtube.com/embed/${v}`;
+      const parts = u.pathname.split("/").filter(Boolean);
+      if (parts[0] === "embed" || parts[0] === "shorts" && parts[1]) {
+        return `https://www.youtube.com/embed/${parts[1]}`;
+      }
+    }
+    // Vimeo: /video/ID or vimeo.com/ID
+    if (host === "vimeo.com") {
+      const parts = u.pathname.split("/").filter(Boolean);
+      const id = parts[0] === "video" ? parts[1] : parts[0];
+      if (id && /^\d+$/.test(id)) return `https://player.vimeo.com/video/${id}`;
+    }
+    // Dailymotion: /video/ID
+    if (host === "www.dailymotion.com" || host === "dailymotion.com") {
+      const parts = u.pathname.split("/").filter(Boolean);
+      if (parts[0] === "video" && parts[1]) return `https://www.dailymotion.com/embed/video/${parts[1]}`;
+    }
+    // PeerTube: /w/ID or /videos/watch/ID
+    if (host.endsWith(".tube") || host.endsWith(".peertube.host")) {
+      const parts = u.pathname.split("/").filter(Boolean);
+      if (parts[0] === "w" && parts[1]) return `${u.origin}/embed/video/${parts[1]}`;
+    }
+  } catch {
+    return undefined;
+  }
+  return undefined;
+}
+
 const DIRECT_VIDEO_EXT = /\.(mp4|webm|ogg|ogv|m4v|mov|mkv)((\?|#).*)?$/i;
 
 /** True when the URL points to a direct, downloadable video file. */

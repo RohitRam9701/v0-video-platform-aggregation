@@ -23,13 +23,16 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { StaticFeedGrid } from "@/components/feed-grid";
+import { cn } from "@/lib/utils";
 import { VideoCard } from "@/components/video-card";
 import { VideoPlayer } from "@/components/video-player";
 import { VideoActionsMenu } from "@/components/omnvid/video-actions-menu";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
 import {
+  createCollection,
   createPlaylist,
   deletePlaylist,
+  listCollections,
   historyEntryToMediaItem,
   listHistory,
   listLiked,
@@ -57,8 +60,18 @@ function toMediaItem(entry: SavedVideo | LikedVideo): MediaItem {
     creator: entry.creator,
     url: entry.url,
     thumbnail: entry.thumbnail,
-    isLive: false,
-    kind: "long",
+    embedUrl: entry.embedUrl,
+    twitchChannel: entry.twitchChannel,
+    description: entry.description,
+    tags: entry.tags,
+    durationSeconds: entry.durationSeconds,
+    views: entry.views,
+    likes: entry.likes,
+    viewers: entry.viewers,
+    isLive: entry.isLive ?? false,
+    kind: entry.kind ?? "long",
+    publishedAt: entry.publishedAt,
+    pricing: entry.pricing ?? "free",
   };
 }
 
@@ -243,7 +256,7 @@ export function PlaylistsView() {
   const [playing, setPlaying] = useState<MediaItem | null>(null);
   const [syncTick, setSyncTick] = useState(0);
   const [newName, setNewName] = useState("");
-  const [openPlaylist, setOpenPlaylist] = useState<Playlist | null>(null);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
 
   const playlists = useMemo(
     () => listPlaylists(activeProfile.id, mode),
@@ -259,7 +272,13 @@ export function PlaylistsView() {
   const handleCreate = () => {
     const name = newName.trim();
     if (!name) return;
-    createPlaylist(activeProfile.id, name, mode);
+    const cols = listCollections(activeProfile.id, mode);
+    if (cols[0]) {
+      createPlaylist(activeProfile.id, cols[0].id, name, mode);
+    } else {
+      const col = createCollection(activeProfile.id, "My Collection", mode);
+      createPlaylist(activeProfile.id, col.id, name, mode);
+    }
     setNewName("");
     sync();
   };
@@ -296,90 +315,88 @@ export function PlaylistsView() {
             </div>
           ) : (
             <div className="mt-4 flex flex-col gap-3">
-              {playlists.map((playlist) => (
-                <div
-                  key={playlist.id}
-                  className="rounded-lg border border-border bg-card/40 p-4"
-                >
-                  <div className="flex items-center gap-2">
-                    <ListVideo className="size-4" />
-                    <button
-                      type="button"
-                      onClick={() => setOpenPlaylist(playlist)}
-                      className="text-sm font-semibold text-foreground hover:underline"
-                    >
-                      {playlist.name}
-                    </button>
-                    <span className="ml-auto text-xs text-muted-foreground">
-                      {playlist.videoIds.length} videos
-                    </span>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="size-7 text-destructive hover:text-destructive"
-                      onClick={() => {
-                        deletePlaylist(activeProfile.id, playlist.id, mode);
-                        sync();
-                      }}
-                      aria-label="Delete playlist"
-                    >
-                      <Trash2 className="size-3.5" />
-                    </Button>
+              {playlists.map((playlist) => {
+                const isExpanded = expandedId === playlist.id;
+                return (
+                  <div
+                    key={playlist.id}
+                    className="overflow-hidden rounded-lg border border-border bg-card/40"
+                  >
+                    {/* Playlist header — click to unfold */}
+                    <div className="flex items-center gap-2 p-4">
+                      <button
+                        type="button"
+                        onClick={() => setExpandedId(isExpanded ? null : playlist.id)}
+                        className="flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
+                        aria-label={isExpanded ? "Collapse" : "Expand"}
+                      >
+                        <ListVideo className={cn("size-4", isExpanded && "rotate-90")} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setExpandedId(isExpanded ? null : playlist.id)}
+                        className="text-sm font-semibold text-foreground hover:text-primary"
+                      >
+                        {playlist.name}
+                      </button>
+                      <span className="ml-auto text-xs text-muted-foreground">
+                        {playlist.videoIds.length} videos
+                      </span>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="size-7 text-destructive hover:text-destructive"
+                        onClick={() => {
+                          deletePlaylist(activeProfile.id, playlist.id, mode);
+                          sync();
+                        }}
+                        aria-label="Delete playlist"
+                      >
+                        <Trash2 className="size-3.5" />
+                      </Button>
+                    </div>
+
+                    {isExpanded && (
+                      <PlaylistContent
+                        playlist={playlist}
+                        mode={mode}
+                        onPlay={setPlaying}
+                        onChange={sync}
+                      />
+                    )}
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>
       </div>
-
-      {/* Playlist detail dialog */}
-      {openPlaylist && (
-        <PlaylistDetailDialog
-          playlist={openPlaylist}
-          mode={mode}
-          onClose={() => setOpenPlaylist(null)}
-          onPlay={setPlaying}
-          onChange={sync}
-        />
-      )}
       <VideoPlayer item={playing} onOpenChange={(open) => !open && setPlaying(null)} />
     </div>
   );
 }
 
-function PlaylistDetailDialog({
+function PlaylistContent({
   playlist,
   mode,
-  onClose,
   onPlay,
   onChange,
 }: {
   playlist: Playlist;
   mode: ReturnType<typeof getActiveMode>;
-  onClose: () => void;
   onPlay: (item: MediaItem) => void;
   onChange: () => void;
 }) {
   const { activeProfile } = useOmnvid();
   const [syncTick, setSyncTick] = useState(0);
-  const [newUrl, setNewUrl] = useState("");
 
-  // Resolve the playlist's video ids against saved + history + native videos.
   const items = useMemo(() => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     const saved = listSaved(activeProfile.id, mode);
     const history = listHistory(activeProfile.id, mode);
-    const native = listNativeVideos(activeProfile.id, mode);
     const map = new Map<string, MediaItem>();
     for (const v of saved) map.set(v.id, toMediaItem(v));
     for (const h of history) map.set(h.videoId, historyEntryToMediaItem(h));
-    for (const n of native) {
-      const item = nativeVideosToMediaItems(activeProfile.id, mode).find(
-        (m) => m.id === n.id,
-      );
-      if (item) map.set(n.id, item);
-    }
     return playlist.videoIds
       .map((id) => map.get(id))
       .filter((item): item is MediaItem => Boolean(item));
@@ -391,91 +408,23 @@ function PlaylistDetailDialog({
     onChange();
   };
 
-  const handleAddUrl = () => {
-    // Adding a raw URL to a playlist requires a saved/history entry to resolve
-    // against; we surface a helpful note instead of silently failing.
-    setNewUrl("");
-    if (typeof window !== "undefined") {
-      window.alert(
-        "Add videos to a playlist from a video's actions menu (Add to playlist).",
-      );
-    }
-  };
-
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={playlist.name}
-      onClick={onClose}
-      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/80 p-4"
-    >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className="flex w-full max-w-3xl flex-col gap-4 rounded-2xl bg-card p-5 shadow-2xl"
-      >
-        <div className="flex items-center gap-2">
-          <ListVideo className="size-5" />
-          <h2 className="text-base font-semibold">{playlist.name}</h2>
-          <span className="ml-auto text-xs text-muted-foreground">
-            {items.length} videos
-          </span>
-          <Button variant="ghost" size="icon" onClick={onClose} aria-label="Close">
-            <Trash2 className="size-4" />
-          </Button>
-        </div>
-
-        <div className="flex items-center gap-2 rounded-lg border border-border bg-card/40 p-2">
-          <Play className="size-4 text-muted-foreground" />
-          <Input
-            value={newUrl}
-            onChange={(e) => setNewUrl(e.target.value)}
-            placeholder="Add a video URL…"
-            className="h-8"
-            onKeyDown={(e) => e.key === "Enter" && handleAddUrl()}
-          />
-          <Button size="sm" onClick={handleAddUrl} className="h-8 shrink-0">
-            Add
-          </Button>
-        </div>
-
-        {items.length === 0 ? (
-          <EmptyState message="This playlist is empty. Add videos from a video's actions menu." />
-        ) : (
-          <ScrollArea className="max-h-[50vh]">
-            <ul className="flex flex-col gap-2">
-              {items.map((item) => {
-                const platform = platformById(item.platformId);
-                return (
-                  <li
-                    key={item.id}
-                    className="flex items-center gap-3 rounded-lg border border-border bg-card/40 p-2"
-                  >
-                    <button
-                      type="button"
-                      onClick={() => onPlay(item)}
-                      className="flex min-w-0 flex-1 flex-col text-left"
-                    >
-                      <span className="truncate text-sm font-medium">{item.title}</span>
-                      <span className="truncate text-xs text-muted-foreground">
-                        {item.creator} · {platform?.name ?? item.platformId}
-                      </span>
-                    </button>
-                    <VideoActionsMenu
-                      profile={activeProfile}
-                      item={item}
-                      onChange={sync}
-                    />
-                  </li>
-                );
-              })}
-            </ul>
-          </ScrollArea>
-        )}
-      </div>
+    <div className="border-t border-border bg-card/20 p-4">
+      {items.length === 0 ? (
+        <EmptyState message="This playlist is empty. Add videos from a video's actions menu." />
+      ) : (
+        <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          {items.map((item) => (
+            <li key={item.id}>
+              <VideoCard item={item} onPlay={onPlay} />
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }
+
 
 /* ------------------------------ Your videos ------------------------------ */
 /* Re-exported so the nav can route "Your videos" to the existing panel. */
