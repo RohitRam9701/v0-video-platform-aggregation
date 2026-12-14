@@ -621,6 +621,35 @@ export function deletePlaylist(profileId: string, playlistId: string, mode: Libr
   save(data, mode);
 }
 
+/** Attach a playlist to a collection, or detach it when collectionId is empty. */
+export function setPlaylistCollection(
+  profileId: string,
+  playlistId: string,
+  collectionId: string,
+  mode: LibraryMode = "normal",
+): void {
+  const data = load(mode);
+  const playlist = data.playlists.find(
+    (p) => p.id === playlistId && p.profileId === profileId,
+  );
+  if (!playlist) throw new Error("Playlist not found.");
+  if (collectionId) {
+    const target = data.collections.find(
+      (c) => c.id === collectionId && c.profileId === profileId,
+    );
+    if (!target) throw new Error("Collection not found.");
+  }
+  for (const collection of data.collections) {
+    collection.playlistIds = collection.playlistIds.filter((id) => id !== playlistId);
+  }
+  playlist.collectionId = collectionId;
+  if (collectionId) {
+    const target = data.collections.find((c) => c.id === collectionId && c.profileId === profileId);
+    if (target && !target.playlistIds.includes(playlistId)) target.playlistIds.push(playlistId);
+  }
+  save(data, mode);
+}
+
 export function addToPlaylist(profileId: string, playlistId: string, videoId: string, mode: LibraryMode = "normal"): void {
   const data = load(mode);
   const playlist = data.playlists.find(
