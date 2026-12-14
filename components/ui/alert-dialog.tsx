@@ -52,13 +52,18 @@ function AlertDialogContent({
   const contentRef = React.useRef<HTMLDivElement>(null)
   const dragRef = React.useRef<{ pointerId: number; startX: number; startY: number; left: number; top: number } | null>(null)
   const [position, setPosition] = React.useState<{ left: number; top: number } | null>(null)
+  const [moveMode, setMoveMode] = React.useState(false)
+
+  const handleDoubleClick = (event: React.MouseEvent<HTMLDivElement>) => {
+    const target = event.target as HTMLElement
+    if (target.closest("[data-slot=\"alert-dialog-header\"]")) setMoveMode(true)
+  }
 
   const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (event.button !== 0 || !contentRef.current) return
+    if (event.button !== 0 || !contentRef.current || !moveMode) return
     const target = event.target as HTMLElement
-    if (target.closest('button, a, input, textarea, select, [role="button"], [contenteditable="true"]')) return
+    if (target.closest('button, a, input, textarea, select, [role="button"], [contenteditable="true"], [data-no-drag="true"]')) return
     const rect = contentRef.current.getBoundingClientRect()
-    if (!target.closest('[data-slot="alert-dialog-header"]') && event.clientY > rect.top + 56) return
     event.preventDefault()
     setPosition({ left: rect.left, top: rect.top })
     dragRef.current = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, left: rect.left, top: rect.top }
@@ -87,6 +92,7 @@ function AlertDialogContent({
         ref={contentRef}
         data-slot="alert-dialog-content"
         {...props}
+        onDoubleClick={handleDoubleClick}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
@@ -94,6 +100,7 @@ function AlertDialogContent({
         style={{ ...styleProp, ...(position ? { left: position.left, top: position.top, transform: 'none' } : {}) }}
         className={cn(
           'bg-background data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-lg border p-6 shadow-lg duration-200 sm:max-w-lg [&_[data-slot=alert-dialog-header]]:cursor-grab [&_[data-slot=alert-dialog-header]]:touch-none',
+          moveMode && "cursor-move [&_[data-slot=alert-dialog-header]]:cursor-move",
           className,
         )}
       />
