@@ -125,9 +125,6 @@ export function HistoryView() {
             <div className="mt-4">
               <StaticFeedGrid
                 items={items}
-                actions={(item) => (
-                  <VideoActionsMenu profile={activeProfile} item={item} onChange={sync} />
-                )}
               />
             </div>
           )}
@@ -178,9 +175,6 @@ export function WatchLaterView() {
             <div className="mt-4">
               <StaticFeedGrid
                 items={items}
-                actions={(item) => (
-                  <VideoActionsMenu profile={activeProfile} item={item} onChange={sync} />
-                )}
               />
             </div>
           )}
@@ -231,9 +225,6 @@ export function LikedView() {
             <div className="mt-4">
               <StaticFeedGrid
                 items={items}
-                actions={(item) => (
-                  <VideoActionsMenu profile={activeProfile} item={item} onChange={sync} />
-                )}
               />
             </div>
           )}

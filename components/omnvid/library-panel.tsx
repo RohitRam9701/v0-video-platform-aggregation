@@ -32,6 +32,9 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
+import { VideoCard } from "@/components/video-card";
+import { VideoPlayer } from "@/components/video-player";
+import type { MediaItem } from "@/lib/aggregator/types";
 import {
   addToCollection,
   addToPlaylist,
@@ -240,12 +243,13 @@ function SavedSection({
   onChange: () => void;
 }) {
   const [search, setSearch] = useState("");
+  const [playing, setPlaying] = useState<MediaItem | null>(null);
+
   const filtered = search.trim()
     ? items.filter(
         (v) =>
           v.title.toLowerCase().includes(search.toLowerCase()) ||
-          v.creator.toLowerCase().includes(search.toLowerCase()) ||
-          v.platformId.toLowerCase().includes(search.toLowerCase()),
+          v.creator.toLowerCase().includes(search.toLowerCase()),
       )
     : items;
 
@@ -256,7 +260,7 @@ function SavedSection({
         <Input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search saved videos by title, channel, platform…"
+          placeholder="Search saved videos by title, channel…"
           className="pl-8 py-1.5"
         />
       </div>
@@ -264,50 +268,47 @@ function SavedSection({
       {filtered.length === 0 ? (
         <EmptyState icon={<Save className="size-6" />} message="No saved videos yet. Use the video actions menu to save." />
       ) : (
-        <div className="flex flex-col gap-2">
-          {filtered.map((item) => {
-            const platform = platformById(item.platformId);
-            return (
-              <div
-                key={item.id}
-                className="flex items-center gap-3 rounded-lg border border-border bg-card/40 p-3"
-              >
-                <a
-                  href={item.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex flex-col min-w-0 flex-1"
-                >
-                  <span className="truncate text-sm font-medium">{item.title}</span>
-                  <span className="truncate text-xs text-muted-foreground">
-                    {item.creator} · {platform?.name ?? item.platformId}
-                  </span>
-                </a>
-                <VisibilityBadge visibility={item.visibility} />
-                <VisibilitySelector
-                  current={item.visibility}
-                  onChange={(v) => {
-                    setSavedVisibility(pid, item.id, v, mode);
-                    onChange();
-                  }}
-                />
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="size-8 text-destructive hover:text-destructive"
-                  onClick={() => {
-                    deleteSaved(pid, item.id, mode);
-                    onChange();
-                  }}
-                  aria-label="Delete saved video"
-                  title="Delete saved video"
-                >
-                  <Trash2 className="size-4" />
-                </Button>
-              </div>
-            );
-          })}
-        </div>
+        <>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {filtered.map((item) => {
+              const mediaItem: MediaItem = {
+                id: item.id,
+                platformId: item.platformId,
+                title: item.title,
+                creator: item.creator,
+                url: item.url,
+                thumbnail: item.thumbnail,
+                isLive: false,
+                kind: "long",
+              };
+              return (
+                <div key={item.id} className="relative">
+                  <VideoCard item={mediaItem} onPlay={setPlaying} />
+                  <div className="absolute right-2 top-2 flex items-center gap-1">
+                    <VisibilityBadge visibility={item.visibility} />
+                  </div>
+                  <div className="absolute left-2 bottom-2 flex items-center gap-1">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="size-6 bg-background/80 text-destructive hover:text-destructive backdrop-blur-sm"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        deleteSaved(pid, item.id, mode);
+                        onChange();
+                      }}
+                      aria-label="Delete saved video"
+                      title="Delete saved video"
+                    >
+                      <Trash2 className="size-3.5" />
+                    </Button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          <VideoPlayer item={playing} onOpenChange={(open) => !open && setPlaying(null)} />
+        </>
       )}
     </div>
   );

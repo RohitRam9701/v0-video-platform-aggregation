@@ -119,6 +119,11 @@ export interface FollowedPlatform {
   platformId: string;
 }
 
+export interface FollowedChannel {
+  profileId: string;
+  creator: string;
+}
+
 /** Content mode — normal and adult libraries are kept fully separate so the
  *  two modes never overlap (each mode has its own saved/liked/history/etc). */
 export type LibraryMode = "normal" | "adult";
@@ -143,6 +148,7 @@ interface LibraryData {
   history: WatchHistoryEntry[];
   searchHistory: SearchHistoryEntry[];
   followed: FollowedPlatform[];
+  followedChannels: FollowedChannel[];
   memberships: ChannelMembership[];
 }
 
@@ -157,6 +163,7 @@ function emptyLibrary(): LibraryData {
     history: [],
     searchHistory: [],
     followed: [],
+    followedChannels: [],
     memberships: [],
   };
 }
@@ -183,6 +190,7 @@ function load(mode: LibraryMode = "normal"): LibraryData {
       if (!p.collectionId) p.collectionId = "";
       if (!p.visibility) p.visibility = "private";
     }
+    if (!parsed.followedChannels) parsed.followedChannels = [];
     return parsed;
   } catch {
     return emptyLibrary();
@@ -796,6 +804,33 @@ export function isFollowed(profileId: string, platformId: string): boolean {
   return load().followed.some(
     (f) => f.profileId === profileId && f.platformId === platformId,
   );
+}
+
+/* --------------------------- Followed channels ------------------------------ */
+
+/** Check if a channel (by creator name) is followed by a profile. */
+export function isFollowedChannel(profileId: string, creator: string): boolean {
+  if (!creator) return false;
+  return load().followedChannels.some(
+    (f) => f.profileId === profileId && f.creator === creator,
+  );
+}
+
+/** Toggle following a channel (by creator name). Returns true if now followed. */
+export function toggleFollowChannel(profileId: string, creator: string): boolean {
+  if (!creator) return false;
+  const data = load();
+  const index = data.followedChannels.findIndex(
+    (f) => f.profileId === profileId && f.creator === creator,
+  );
+  if (index >= 0) {
+    data.followedChannels.splice(index, 1);
+    save(data);
+    return false;
+  }
+  data.followedChannels.push({ profileId, creator });
+  save(data);
+  return true;
 }
 
 /* --------------------------------- Recommendations ----------------------------- */

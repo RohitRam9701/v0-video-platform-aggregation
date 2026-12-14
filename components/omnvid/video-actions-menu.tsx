@@ -101,7 +101,15 @@ export function VideoActionsMenu({ profile, item, onChange }: VideoActionsMenuPr
       setError("Enter a playlist name.");
       return;
     }
-    const playlist = createPlaylist(pid, name, mode);
+    const cols = listCollections(pid, mode);
+    const targetCol = cols[0];
+    let playlist;
+    if (!targetCol) {
+      const col = createCollection(pid, "My Collection", mode);
+      playlist = createPlaylist(pid, col.id, name, mode);
+    } else {
+      playlist = createPlaylist(pid, targetCol.id, name, mode);
+    }
     addToPlaylist(pid, playlist.id, item.id, mode);
     setPlaylistName("");
     setPlaylistDialog(false);

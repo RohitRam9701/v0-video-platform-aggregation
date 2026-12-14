@@ -53,7 +53,6 @@ import {
 import { FeedGrid, StaticFeedGrid } from "@/components/feed-grid";
 import { VideoCard } from "@/components/video-card";
 import { VideoPlayer } from "@/components/video-player";
-import { VideoActionsMenu } from "@/components/omnvid/video-actions-menu";
 import { AddVideoDialog } from "@/components/omnvid/add-video-dialog";
 import { CategoryNavigation, CategorySlider } from "@/components/omnvid/category-navigation";
 import {
@@ -155,9 +154,6 @@ function GlobalPopularSection({
       ) : (
         <StaticFeedGrid
           items={items}
-          actions={(item) => (
-            <VideoActionsMenu profile={profile} item={item} onChange={onAction} />
-          )}
         />
       )}
     </section>
@@ -751,9 +747,6 @@ export function CategoryBrowseView({
                   countryCode={country}
                   filter={sort === "recommended" ? "trending" : sort}
                   items={allItems}
-                  actions={(item) => (
-                    <VideoActionsMenu profile={activeProfile} item={item} onChange={() => {}} />
-                  )}
                 />
               </div>
               {globalPopular && country !== GLOBAL_CODE && (
@@ -785,9 +778,6 @@ export function CategoryBrowseView({
                   countryCode={country}
                   filter={sort === "recommended" ? "trending" : sort}
                   items={longFiltered}
-                  actions={(item) => (
-                    <VideoActionsMenu profile={activeProfile} item={item} onChange={() => {}} />
-                  )}
                 />
               </div>
 
@@ -850,7 +840,6 @@ export function CategoryBrowseView({
                           item={item}
                           onPlay={setShortPlayer}
                           compact
-                          actions={<VideoActionsMenu profile={activeProfile} item={item} onChange={() => {}} />}
                         />
                       </li>
                     ))}
@@ -881,7 +870,6 @@ export function CategoryBrowseView({
                         item={item}
                         onPlay={setLivePlayer}
                         compact
-                        actions={<VideoActionsMenu profile={activeProfile} item={item} onChange={() => {}} />}
                       />
                     </li>
                   ))}
@@ -943,9 +931,6 @@ export function CategoryBrowseView({
                   countryCode={country}
                   filter={sort === "recommended" ? "trending" : sort}
                   items={subscriptionsItems}
-                  actions={(item) => (
-                    <VideoActionsMenu profile={activeProfile} item={item} onChange={() => {}} />
-                  )}
                 />
               )}
               <VideoPlayer item={subsPlayer} onOpenChange={(open) => !open && setSubsPlayer(null)} />
