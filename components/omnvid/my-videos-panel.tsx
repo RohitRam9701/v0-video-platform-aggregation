@@ -30,7 +30,6 @@ import {
 } from "@/lib/native-videos";
 import { getActiveMode } from "@/lib/adult-mode";
 import {
-  addToPlaylist,
   createCollection,
   createPlaylist,
   deleteCollection,
@@ -84,6 +83,8 @@ export function MyVideosPanel() {
     setLoading(true);
     const handler = () => {
       refresh();
+      setCollections(listCollections(activeProfile.id, mode));
+      setPlaylists(listPlaylists(activeProfile.id, mode));
       setLoading(false);
     };
     window.addEventListener("omnvid:native-videos-changed", handler);
@@ -230,6 +231,7 @@ export function MyVideosPanel() {
             onPlay={handlePlayMediaItem}
             onDeleteVideo={handleDelete}
             onDeleteCollection={handleDeleteCollection}
+            playlists={playlists}
           />
         ) : (
           <PlaylistSection
@@ -540,6 +542,7 @@ function CollectionSection({
   onPlay,
   onDeleteVideo,
   onDeleteCollection,
+  playlists,
 }: {
   collections: ReturnType<typeof listCollections>;
   videos: NativeVideo[];
@@ -551,6 +554,7 @@ function CollectionSection({
   onPlay: (item: MediaItem) => void;
   onDeleteVideo: (video: NativeVideo) => void;
   onDeleteCollection: (collection: ReturnType<typeof listCollections>[0]) => void;
+  playlists: ReturnType<typeof listPlaylists>;
 }) {
   const name = newCollectionName;
   const setName = onNewCollectionNameChange;
@@ -612,32 +616,39 @@ function CollectionSection({
                   </Button>
                 </div>
                 {isExpanded ? (
-                  items.length === 0 ? (
-                    <p className="px-4 py-6 text-center text-xs text-muted-foreground">
-                      This collection has no videos yet.
-                    </p>
-                  ) : (
-                    <div className="grid grid-cols-1 gap-3 p-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                      {items.map((video) => (
-                        <div key={video.id} className="relative">
-                          <SharedVideoCard item={toMediaItem(video)} onPlay={onPlay} />
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="absolute right-2 top-2 size-6 bg-background/80 text-destructive hover:text-destructive backdrop-blur-sm"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              onDeleteVideo(video);
-                            }}
-                            aria-label="Delete video"
-                            title="Delete video"
-                          >
-                            <Trash2 className="size-3.5" />
-                          </Button>
+                  <div className="flex flex-col gap-4 p-3">
+                    {items.length === 0 ? (
+                      <p className="py-3 text-center text-xs text-muted-foreground">No videos were added directly to this collection.</p>
+                    ) : (
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                        {items.map((video) => (
+                          <div key={video.id} className="relative">
+                            <SharedVideoCard item={toMediaItem(video)} onPlay={onPlay} />
+                            <Button variant="ghost" size="icon" className="absolute right-2 top-2 size-6 bg-background/80 text-destructive hover:text-destructive backdrop-blur-sm"
+                              onClick={(e) => { e.stopPropagation(); onDeleteVideo(video); }} aria-label="Delete video" title="Delete video">
+                              <Trash2 className="size-3.5" />
+                            </Button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    {playlists.filter((playlist) => playlist.collectionId === collection.id).map((playlist) => {
+                      const playlistVideos = playlist.videoIds.map((id) => videos.find((video) => video.id === id))
+                        .filter((video): video is NativeVideo => Boolean(video));
+                      return (
+                        <div key={playlist.id} className="rounded-lg border border-border/70 p-3">
+                          <div className="mb-3 flex items-center gap-2 text-sm font-medium"><ListVideo className="size-4 text-muted-foreground" />{playlist.name}<span className="text-xs text-muted-foreground">· {playlistVideos.length} videos</span></div>
+                          {playlistVideos.length === 0 ? (
+                            <p className="py-2 text-center text-xs text-muted-foreground">This playlist has no videos yet.</p>
+                          ) : (
+                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                              {playlistVideos.map((video) => <div key={video.id}><SharedVideoCard item={toMediaItem(video)} onPlay={onPlay} /></div>)}
+                            </div>
+                          )}
                         </div>
-                      ))}
-                    </div>
-                  )
+                      );
+                    })}
+                  </div>
                 ) : null}
               </div>
             );
