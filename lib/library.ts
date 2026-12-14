@@ -70,6 +70,8 @@ export interface Collection {
   description?: string;
   /** Individual videos directly in this collection. */
   videoIds: string[];
+  /** Video metadata snapshots keep collection items available even when they are not in Watch Later. */
+  videoItems?: SavedVideo[];
   /** Playlists nested inside this collection. */
   playlistIds: string[];
   visibility: Visibility;
@@ -499,13 +501,28 @@ export function getCollectionPlaylists(
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 }
 
-export function addToCollection(profileId: string, collectionId: string, videoId: string, mode: LibraryMode = "normal"): void {
+export function addToCollection(
+  profileId: string,
+  collectionId: string,
+  videoId: string,
+  mode: LibraryMode = "normal",
+  item?: MediaItem,
+): void {
   const data = load(mode);
   const collection = data.collections.find(
     (c) => c.id === collectionId && c.profileId === profileId,
   );
   if (!collection) throw new Error("Collection not found.");
   if (!collection.videoIds.includes(videoId)) collection.videoIds.push(videoId);
+  // Keep a playable metadata snapshot in the collection itself. A collection
+  // must not depend on the video also being present in Watch Later.
+  if (item) {
+    collection.videoItems ??= [];
+    const snapshot = fromMedia(profileId, item, "private");
+    const existingIndex = collection.videoItems.findIndex((video) => video.id === videoId);
+    if (existingIndex >= 0) collection.videoItems[existingIndex] = snapshot;
+    else collection.videoItems.push(snapshot);
+  }
   save(data, mode);
 }
 
