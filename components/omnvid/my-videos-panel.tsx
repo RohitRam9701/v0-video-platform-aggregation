@@ -17,8 +17,8 @@ import { joinMembership, leaveMembership, listChannelMemberships, getMembership,
 
 type Section = "long" | "short" | "collection" | "playlist";
 type Scope = "personal" | "community";
-type VideoCollection = { id: string; name: string; videoIds: string[]; createdAt: string };
-type VideoPlaylist = { id: string; name: string; collectionId: string; videoIds: string[]; createdAt: string };
+type VideoCollection = { id: string; name: string; videoIds: string[]; videoItems?: NativeVideo[]; createdAt: string };
+type VideoPlaylist = { id: string; name: string; collectionId: string; videoIds: string[]; videoItems?: NativeVideo[]; createdAt: string };
 type OrganizerData = { collections: VideoCollection[]; playlists: VideoPlaylist[] };
 const EMPTY_ORGANIZER: OrganizerData = { collections: [], playlists: [] };
 
@@ -197,10 +197,26 @@ function VideoGroup({
     setNewPlaylistCollection("");
   };
   const updateCollectionVideos = (id: string, videoId: string, add: boolean) => {
-    onDataChange({ ...data, collections: data.collections.map(c => c.id !== id ? c : { ...c, videoIds: add ? [...new Set([...c.videoIds, videoId])] : c.videoIds.filter(x => x !== videoId) }) });
+    const selected = videos.find(video => video.id === videoId);
+    onDataChange({ ...data, collections: data.collections.map(c => {
+      if (c.id !== id) return c;
+      const videoIds = add ? [...new Set([...c.videoIds, videoId])] : c.videoIds.filter(x => x !== videoId);
+      const videoItems = add && selected
+        ? [...(c.videoItems ?? []).filter(video => video.id !== videoId), selected]
+        : (c.videoItems ?? []).filter(video => video.id !== videoId);
+      return { ...c, videoIds, videoItems };
+    }) });
   };
   const updatePlaylistVideos = (id: string, videoId: string, add: boolean) => {
-    onDataChange({ ...data, playlists: data.playlists.map(p => p.id !== id ? p : { ...p, videoIds: add ? [...new Set([...p.videoIds, videoId])] : p.videoIds.filter(x => x !== videoId) }) });
+    const selected = videos.find(video => video.id === videoId);
+    onDataChange({ ...data, playlists: data.playlists.map(p => {
+      if (p.id !== id) return p;
+      const videoIds = add ? [...new Set([...p.videoIds, videoId])] : p.videoIds.filter(x => x !== videoId);
+      const videoItems = add && selected
+        ? [...(p.videoItems ?? []).filter(video => video.id !== videoId), selected]
+        : (p.videoItems ?? []).filter(video => video.id !== videoId);
+      return { ...p, videoIds, videoItems };
+    }) });
   };
   const renderVideos = (items: NativeVideo[]) => items.length === 0 ? (
     <Empty><EmptyMedia><VideoIcon className="size-6" /></EmptyMedia><EmptyHeader><EmptyTitle>No videos here yet</EmptyTitle><EmptyDescription>Upload a video to your {scope === "personal" ? "personal" : "community"} channel to see it here.</EmptyDescription></EmptyHeader></Empty>
@@ -232,7 +248,8 @@ function VideoGroup({
           </div>
           {data.collections.length === 0 ? <p className="py-6 text-center text-sm text-muted-foreground">No {scope} collections yet.</p> : data.collections.map(collection => {
             const expanded = expandedCollection === collection.id;
-            const items = videos.filter(v => collection.videoIds.includes(v.id));
+            const currentById = new Map(videos.map(video => [video.id, video]));
+            const items = collection.videoIds.map(id => collection.videoItems?.find(video => video.id === id) ?? currentById.get(id)).filter((video): video is NativeVideo => Boolean(video));
             return <div key={collection.id} className="overflow-hidden rounded-xl border border-border bg-card">
               <div className="flex items-center gap-2 px-3 py-2">
                 <button className="flex min-w-0 flex-1 items-center gap-2 text-left text-sm font-medium" onClick={() => setExpandedCollection(expanded ? null : collection.id)}><FolderOpen className="size-4" />{collection.name}<span className="text-xs text-muted-foreground">· {items.length} videos</span></button>
@@ -254,7 +271,8 @@ function VideoGroup({
           </div>
           {data.playlists.length === 0 ? <p className="py-6 text-center text-sm text-muted-foreground">No {scope} playlists yet.</p> : data.playlists.map(playlist => {
             const expanded = expandedPlaylist === playlist.id;
-            const items = videos.filter(v => playlist.videoIds.includes(v.id));
+            const currentById = new Map(videos.map(video => [video.id, video]));
+            const items = playlist.videoIds.map(id => playlist.videoItems?.find(video => video.id === id) ?? currentById.get(id)).filter((video): video is NativeVideo => Boolean(video));
             return <div key={playlist.id} className="overflow-hidden rounded-xl border border-border bg-card">
               <div className="flex flex-wrap items-center gap-2 px-3 py-2">
                 <button className="flex min-w-0 flex-1 items-center gap-2 text-left text-sm font-medium" onClick={() => setExpandedPlaylist(expanded ? null : playlist.id)}><ListVideo className="size-4" />{playlist.name}<span className="text-xs text-muted-foreground">· {items.length} videos</span></button>
