@@ -660,7 +660,7 @@ function PlaylistRow({
 
   const saved = listSaved(pid, mode);
   const videos = playlist.videoIds
-    .map((vid) => saved.find((s) => s.id === vid))
+    .map((vid) => playlist.videoItems?.find((item) => item.id === vid) ?? saved.find((item) => item.id === vid))
     .filter((v): v is NonNullable<typeof v> => v !== undefined);
 
   const filteredVideos = search.trim()
@@ -698,7 +698,7 @@ function PlaylistRow({
           onRename={() => {
             const name = window.prompt("Rename playlist:", playlist.name);
             if (name && name.trim()) {
-              renamePlaylist(pid, playlist.id, name.trim());
+              renamePlaylist(pid, playlist.id, name.trim(), mode);
               onChange();
             }
           }}
@@ -745,7 +745,7 @@ function PlaylistRow({
                       size="icon"
                       className="size-5"
                       onClick={() => {
-                        movePlaylistItem(pid, playlist.id, v.id, -1);
+                        movePlaylistItem(pid, playlist.id, v.id, -1, mode);
                         onChange();
                       }}
                       disabled={idx === 0}
@@ -759,7 +759,7 @@ function PlaylistRow({
                       size="icon"
                       className="size-5"
                       onClick={() => {
-                        movePlaylistItem(pid, playlist.id, v.id, 1);
+                        movePlaylistItem(pid, playlist.id, v.id, 1, mode);
                         onChange();
                       }}
                       disabled={idx === filteredVideos.length - 1}
@@ -875,7 +875,7 @@ function PlaylistsSection({
             const isExpanded = expandedId === playlist.id;
             const saved = listSaved(pid, mode);
             const videos = playlist.videoIds
-              .map((vid) => saved.find((s) => s.id === vid))
+              .map((vid) => playlist.videoItems?.find((item) => item.id === vid) ?? saved.find((item) => item.id === vid))
               .filter((v): v is NonNullable<typeof v> => v !== undefined);
 
             return (
