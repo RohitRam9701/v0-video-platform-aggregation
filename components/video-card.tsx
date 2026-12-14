@@ -61,9 +61,11 @@ export function VideoCard({ item, onPlay, compact }: VideoCardProps) {
   const mode = getActiveMode(activeProfile.id);
   const pid = activeProfile.id;
 
-  const saved = isSaved(pid, item.id, mode);
-  const liked = isLiked(pid, item.id, mode);
-  const followed = isFollowedChannel(pid, item.creator);
+  // Local state for instant UI feedback — mirrors library state but updates
+  // synchronously on click, so the highlight appears immediately (no delay).
+  const [saved, setSaved] = useState(() => isSaved(pid, item.id, mode));
+  const [liked, setLiked] = useState(() => isLiked(pid, item.id, mode));
+  const [followed, setFollowed] = useState(() => isFollowedChannel(pid, item.creator));
 
   // Dialog state
   const [saveDialog, setSaveDialog] = useState(false);
@@ -74,15 +76,18 @@ export function VideoCard({ item, onPlay, compact }: VideoCardProps) {
   const [noteError, setNoteError] = useState("");
 
   const handleSave = () => {
-    toggleSave(pid, item, mode);
+    const nowSaved = toggleSave(pid, item, mode);
+    setSaved(nowSaved);
   };
 
   const handleLike = () => {
-    toggleLike(pid, item, mode);
+    const nowLiked = toggleLike(pid, item, mode);
+    setLiked(nowLiked);
   };
 
   const handleFollow = () => {
-    toggleFollowChannel(pid, item.creator);
+    const nowFollowed = toggleFollowChannel(pid, item.creator);
+    setFollowed(nowFollowed);
   };
 
   const handleSaveNote = () => {
