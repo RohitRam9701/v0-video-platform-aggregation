@@ -173,55 +173,56 @@ export function VideoCard({ item, onPlay, compact }: VideoCardProps) {
 
           </span>
 
-          <span className={`block ${bodyClass}`}>
-            <span className={`block font-medium leading-snug text-foreground transition-colors group-hover:text-primary ${titleClass}`}>
-              {item.title}
-            </span>
-            {/* Single horizontal line: channel · views · time · platform */}
-            <span className={`mt-1 flex items-center text-muted-foreground ${metaClass}`}>
-              <span className="truncate" title={item.creator}>
-                {item.creator}
+          <span className={`flex flex-1 flex-col ${bodyClass}`}>
+            <div className="flex flex-col gap-1">
+              <span className={`block font-medium leading-snug text-foreground transition-colors group-hover:text-primary ${titleClass}`}>
+                {item.title}
               </span>
-              {audienceText && (
-                <span className="shrink-0">· {audienceText}</span>
-              )}
-              {item.publishedAt && !item.isLive && (
-                <span className="shrink-0">· {formatAgo(item.publishedAt)}</span>
-              )}
-              {platform && (
-                <span
-                  className="shrink-0 font-medium"
-                  style={{ color: labelColor }}
-                  title={`Provider: ${platform.name}`}
-                >
-                  · {platform.name}
+              {/* Single horizontal line: channel · views · time · platform */}
+              <span className={`flex items-center text-muted-foreground ${metaClass}`}>
+                <span className="truncate" title={item.creator}>
+                  {item.creator}
+                </span>
+                {audienceText && (
+                  <span className="shrink-0">· {audienceText}</span>
+                )}
+                {item.publishedAt && !item.isLive && (
+                  <span className="shrink-0">· {formatAgo(item.publishedAt)}</span>
+                )}
+                {platform && (
+                  <span
+                    className="shrink-0 font-medium"
+                    style={{ color: labelColor }}
+                    title={`Provider: ${platform.name}`}
+                  >
+                    · {platform.name}
+                  </span>
+                )}
+              </span>
+              {/* Tags / hashtags in one sequence */}
+              {visibleTags.length > 0 && (
+                <span className={`flex flex-wrap items-center gap-1 text-muted-foreground ${tagClass}`}>
+                  <Tag className="size-3 shrink-0" aria-hidden="true" />
+                  {visibleTags.map((tag) => (
+                    <span
+                      key={tag}
+                      className="rounded bg-muted/70 px-1 py-0.5 leading-tight"
+                    >
+                      #{tag}
+                    </span>
+                  ))}
                 </span>
               )}
-            </span>
-            {/* Tags / hashtags in one sequence */}
-            {visibleTags.length > 0 && (
-              <span className={`mt-1 flex flex-wrap items-center gap-1 text-muted-foreground ${tagClass}`}>
-                <Tag className="size-3 shrink-0" aria-hidden="true" />
-                {visibleTags.map((tag) => (
-                  <span
-                    key={tag}
-                    className="rounded bg-muted/70 px-1 py-0.5 leading-tight"
-                  >
-                    #{tag}
-                  </span>
-                ))}
-              </span>
-            )}
-            {item.note && (
-              <span className="mt-1.5 flex items-start gap-1 text-[10px] leading-snug text-muted-foreground">
-                <PencilLine className="mt-0.5 size-3 shrink-0" aria-hidden="true" />
-                <span className="line-clamp-2">{item.note}</span>
-              </span>
-            )}
-            {/* Six action icons in a horizontal line, in proper sequence:
-                Save (Watch Later) · Like · Follow (Channel) · Collection · Playlist · Note.
-                Each opens a dialog or toggles directly. */}
-            <div className="mt-2 flex items-center justify-start gap-1">
+              {item.note && (
+                <span className="flex items-start gap-1 text-[10px] leading-snug text-muted-foreground">
+                  <PencilLine className="mt-0.5 size-3 shrink-0" aria-hidden="true" />
+                  <span className="line-clamp-2">{item.note}</span>
+                </span>
+              )}
+            </div>
+            {/* Six action icons — fixed at bottom in a parallel line.
+                Save (Watch Later) · Like · Follow (Channel) · Collection · Playlist · Note. */}
+            <div className="mt-auto flex items-center justify-start gap-1 border-t border-border/40 pt-2">
               <VideoActionButton
                 icon={Save}
                 label={saved ? "Remove from Watch Later" : "Save to Watch Later"}
@@ -406,7 +407,7 @@ function VideoActionButton({
       aria-label={label}
       title={label}
       className={cn(
-        "flex size-7 items-center justify-center rounded-md transition-colors",
+        "flex size-7 shrink-0 items-center justify-center rounded-md transition-colors",
         active
           ? "bg-primary/15 text-primary"
           : "text-muted-foreground hover:bg-accent hover:text-foreground",
