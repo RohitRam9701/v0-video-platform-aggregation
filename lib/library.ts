@@ -22,6 +22,20 @@ export interface SavedVideo {
   url: string;
   platformId: string;
   thumbnail?: string;
+  /** Iframe-ready player URL for native playback (same as MediaItem.embedUrl). */
+  embedUrl?: string;
+  /** Twitch embedding hostname, if applicable. */
+  twitchChannel?: string;
+  description?: string;
+  tags?: string[];
+  durationSeconds?: number;
+  views?: number;
+  likes?: number;
+  viewers?: number;
+  isLive?: boolean;
+  kind?: "long" | "short" | "live";
+  publishedAt?: string;
+  pricing?: "free" | "paid";
   savedAt: string;
   visibility: Visibility;
 }
@@ -181,6 +195,11 @@ function load(mode: LibraryMode = "normal"): LibraryData {
     // Backward compat: add missing fields for old data.
     for (const v of parsed.saved) {
       if (!v.visibility) v.visibility = "private";
+      if (v.embedUrl === undefined) v.embedUrl = undefined;
+      if (v.tags === undefined) v.tags = [];
+      if (v.isLive === undefined) v.isLive = false;
+      if (v.kind === undefined) v.kind = "long";
+      if (v.pricing === undefined) v.pricing = "free";
     }
     for (const c of parsed.collections) {
       if (!c.playlistIds) c.playlistIds = [];
@@ -215,6 +234,18 @@ function fromMedia(profileId: string, item: MediaItem, visibility: Visibility = 
     url: item.url,
     platformId: item.platformId,
     thumbnail: item.thumbnail,
+    embedUrl: item.embedUrl,
+    twitchChannel: item.twitchChannel,
+    description: item.description,
+    tags: item.tags,
+    durationSeconds: item.durationSeconds,
+    views: item.views,
+    likes: item.likes,
+    viewers: item.viewers,
+    isLive: item.isLive,
+    kind: item.kind,
+    publishedAt: item.publishedAt,
+    pricing: item.pricing,
     savedAt: new Date().toISOString(),
     visibility,
   };

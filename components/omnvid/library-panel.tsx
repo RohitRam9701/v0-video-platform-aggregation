@@ -22,7 +22,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DialogHeader } from "@/components/ui/dialog";
-import { ScrollArea } from "@/components/ui/scroll-area";
+
 import { Input } from "@/components/ui/input";
 import {
   Dialog,
@@ -139,7 +139,7 @@ export function LibraryPanel() {
           </TabsList>
         </div>
 
-        <ScrollArea className="h-[50vh]">
+        <div className="flex-1 min-h-0 overflow-y-auto">
           {/* GLOBAL SEARCH RESULTS OVERLAY */}
           {searchResults && (
             <div className="p-4">
@@ -174,7 +174,7 @@ export function LibraryPanel() {
               </TabsContent>
             </>
           )}
-        </ScrollArea>
+        </div>
       </Tabs>
     </div>
   );
@@ -271,6 +271,7 @@ function SavedSection({
         <>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {filtered.map((item) => {
+              // Use the full stored data so embedUrl is available for native playback.
               const mediaItem: MediaItem = {
                 id: item.id,
                 platformId: item.platformId,
@@ -278,8 +279,18 @@ function SavedSection({
                 creator: item.creator,
                 url: item.url,
                 thumbnail: item.thumbnail,
-                isLive: false,
-                kind: "long",
+                embedUrl: item.embedUrl,
+                twitchChannel: item.twitchChannel,
+                description: item.description,
+                tags: item.tags,
+                durationSeconds: item.durationSeconds,
+                views: item.views,
+                likes: item.likes,
+                viewers: item.viewers,
+                isLive: item.isLive ?? false,
+                kind: item.kind ?? "long",
+                publishedAt: item.publishedAt,
+                pricing: item.pricing ?? "free",
               };
               return (
                 <div key={item.id} className="relative">
@@ -287,8 +298,9 @@ function SavedSection({
                   <div className="absolute right-2 top-2 flex items-center gap-1">
                     <VisibilityBadge visibility={item.visibility} />
                   </div>
-                  <div className="absolute left-2 bottom-2 flex items-center gap-1">
+                  <div className="absolute right-2 bottom-2 flex items-center gap-1">
                     <Button
+                      type="button"
                       variant="ghost"
                       size="icon"
                       className="size-6 bg-background/80 text-destructive hover:text-destructive backdrop-blur-sm"
@@ -368,18 +380,23 @@ function CollectionsSection({
                 key={collection.id}
                 className="rounded-lg border border-border bg-card/40 p-3"
               >
-                {/* Collection header */}
+                {/* Collection header — click the name area to expand/collapse */}
                 <div className="flex items-center gap-2">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="size-6 shrink-0"
+                  <button
+                    type="button"
                     onClick={() => setExpandedId(isExpanded ? null : collection.id)}
+                    className="flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
                     aria-label={isExpanded ? "Collapse" : "Expand"}
                   >
                     <BookOpen className={cn("size-4", isExpanded && "rotate-90")} />
-                  </Button>
-                  <span className="text-sm font-medium">{collection.name}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setExpandedId(isExpanded ? null : collection.id)}
+                    className="text-sm font-medium text-left hover:text-primary"
+                  >
+                    {collection.name}
+                  </button>
                   <VisibilityBadge visibility={collection.visibility} />
                   <span className="ml-auto flex items-center gap-1 text-xs text-muted-foreground">
                     {collection.videoIds.length} videos · {playlists.length} playlists
@@ -623,15 +640,21 @@ function PlaylistRow({
   return (
     <div className="rounded-md border border-border bg-card/30 p-2">
       <div className="flex items-center gap-2">
-        <Button
-          variant="ghost"
-          size="icon"
-          className="size-6 shrink-0"
+        <button
+          type="button"
           onClick={() => setExpanded(!expanded)}
+          className="flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
+          aria-label={expanded ? "Collapse" : "Expand"}
         >
           <ListVideo className={cn("size-3.5", expanded && "rotate-90")} />
-        </Button>
-        <span className="text-xs font-medium">{playlist.name}</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setExpanded(!expanded)}
+          className="text-xs font-medium text-left hover:text-primary"
+        >
+          {playlist.name}
+        </button>
         <VisibilityBadge visibility={playlist.visibility} />
         <span className="ml-auto text-[10px] text-muted-foreground">
           {videos.length} videos
