@@ -276,7 +276,7 @@ export function VideoCard({ item, onPlay, compact }: VideoCardProps) {
               setSaveDialog(false);
             }}
             onPickCollection={(cid) => {
-              addToCollection(pid, cid, item.id, mode);
+              addToCollection(pid, cid, item.id, mode, item);
               setSaveDialog(false);
             }}
             onPickPlaylist={(plId) => {
@@ -285,7 +285,7 @@ export function VideoCard({ item, onPlay, compact }: VideoCardProps) {
             }}
             onNewCollection={(name) => {
               const col = createCollection(pid, name, mode);
-              addToCollection(pid, col.id, item.id, mode);
+              addToCollection(pid, col.id, item.id, mode, item);
               setSaveDialog(false);
             }}
             onNewPlaylist={(name) => {
@@ -308,12 +308,12 @@ export function VideoCard({ item, onPlay, compact }: VideoCardProps) {
             pid={pid}
             mode={mode}
             onPick={(cid) => {
-              addToCollection(pid, cid, item.id, mode);
+              addToCollection(pid, cid, item.id, mode, item);
               setCollectionDialog(false);
             }}
             onCreate={(name) => {
               const col = createCollection(pid, name, mode);
-              addToCollection(pid, col.id, item.id, mode);
+              addToCollection(pid, col.id, item.id, mode, item);
               setCollectionDialog(false);
             }}
           />
