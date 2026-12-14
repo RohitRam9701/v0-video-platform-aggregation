@@ -73,15 +73,21 @@ function AlertDialogContent({
   const handlePointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
     const drag = dragRef.current
     if (!drag || !contentRef.current || drag.pointerId !== event.pointerId) return
+    const rect = element.getBoundingClientRect()
+    const nextLeft = drag.left + event.clientX - drag.startX
+    const nextTop = drag.top + event.clientY - drag.startY
+    const maxLeft = Math.max(0, window.innerWidth - rect.width)
+    const maxTop = Math.max(0, window.innerHeight - rect.height)
     setPosition({
-      left: Math.min(window.innerWidth - 96, Math.max(0, drag.left + event.clientX - drag.startX)),
-      top: Math.min(window.innerHeight - 48, Math.max(0, drag.top + event.clientY - drag.startY)),
+      left: Math.min(maxLeft, Math.max(0, nextLeft)),
+      top: Math.min(maxTop, Math.max(0, nextTop)),
     })
   }
 
   const handlePointerUp = (event: React.PointerEvent<HTMLDivElement>) => {
     if (dragRef.current?.pointerId !== event.pointerId) return
     dragRef.current = null
+    setMoveMode(false)
     if (contentRef.current?.hasPointerCapture(event.pointerId)) contentRef.current.releasePointerCapture(event.pointerId)
   }
 
@@ -99,7 +105,7 @@ function AlertDialogContent({
         onPointerCancel={handlePointerUp}
         style={{ ...styleProp, ...(position ? { left: position.left, top: position.top, transform: 'none' } : {}) }}
         className={cn(
-          'bg-background data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-lg border p-6 shadow-lg duration-200 sm:max-w-lg [&_[data-slot=alert-dialog-header]]:cursor-grab [&_[data-slot=alert-dialog-header]]:touch-none',
+          'bg-background data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-lg border p-6 shadow-lg duration-200 sm:max-w-lg [&_[data-slot=alert-dialog-header]]:cursor-default',
           moveMode && "cursor-move [&_[data-slot=alert-dialog-header]]:cursor-move",
           className,
         )}
