@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ArrowUp,
   ArrowDown,
@@ -90,6 +90,11 @@ export function LibraryPanel() {
     setSyncTick((n) => n + 1);
     refresh();
   };
+  useEffect(() => {
+    const handleLibraryChange = () => setSyncTick((n) => n + 1);
+    window.addEventListener("omnvid:library-changed", handleLibraryChange);
+    return () => window.removeEventListener("omnvid:library-changed", handleLibraryChange);
+  }, []);
   const onPlay = setPlaying;
 
   const saved = useMemo(() => listSaved(pid, mode), [pid, mode, syncTick]);
