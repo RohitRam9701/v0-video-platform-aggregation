@@ -331,12 +331,12 @@ export function VideoCard({ item, onPlay, compact }: VideoCardProps) {
             pid={pid}
             mode={mode}
             onPick={(plId) => {
-              addToPlaylist(pid, plId, item.id, mode);
+              addToPlaylist(pid, plId, item.id, mode, item);
               setPlaylistDialog(false);
             }}
             onCreate={(name) => {
               const playlist = createPlaylist(pid, "", name, mode);
-              addToPlaylist(pid, playlist.id, item.id, mode);
+              addToPlaylist(pid, playlist.id, item.id, mode, item);
               setPlaylistDialog(false);
             }}
           />
