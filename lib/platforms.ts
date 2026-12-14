@@ -1,3 +1,4 @@
+import { isHydrated } from "@/lib/hydration";
 export type PlatformCategory = "all" | "long-form" | "short-form" | "live";
 export type PlatformRegion = "india" | "global" | "asia" | "americas" | "europe" | "middle-east";
 /**
@@ -49,11 +50,16 @@ export const categories: { value: PlatformCategory; label: string }[] = [
 ];
 
 export const platforms: Platform[] = [
+  // In-app own platform — uploaded videos appear here as an independent
+  // provider (Prism in normal mode). It is not an external site; the
+  // platform browser shows the profile's uploaded videos for it.
+  linkPlatform({ id: "prism", name: "Prism", url: "https://prism.omnvid.local", icon: "PR", color: "#7C3AED", country: "In-app", region: "global", category: ["long-form"], description: "Your own uploaded videos — the in-app Prism platform for normal-mode content." }),
+
   // India
   linkPlatform({ id: "jiohotstar", name: "JioHotstar", url: "https://www.jiohotstar.com", icon: "JH", color: "#1F80E0", country: "India", region: "india", category: ["long-form", "live"], description: "Indian movies, series and live sports streaming." }),
   linkPlatform({ id: "zee5", name: "ZEE5", url: "https://www.zee5.com", icon: "Z5", color: "#8230C6", country: "India", region: "india", category: ["long-form"], description: "Indian movies, shows and original series." }),
   linkPlatform({ id: "sonyliv", name: "SonyLIV", url: "https://www.sonyliv.com", icon: "SL", color: "#E0301E", country: "India", region: "india", category: ["long-form", "live"], description: "Indian entertainment, sports and news streaming." }),
-  linkPlatform({ id: "mx-player", name: "MX Player", url: "https://www.mxplayer.in", icon: "MX", color: "#1E88E5", country: "India", region: "india", category: ["long-form", "short-form"], description: "Free local-language videos and short clips." }),
+
   linkPlatform({ id: "moj", name: "Moj", url: "https://mojapp.in", icon: "MJ", color: "#FF4F00", country: "India", region: "india", category: ["short-form"], description: "Short-form videos in Indian languages." }),
   linkPlatform({ id: "josh", name: "Josh", url: "https://joshapp.com", icon: "JS", color: "#FF2D55", country: "India", region: "india", category: ["short-form"], description: "Short vertical videos from Indian creators." }),
   linkPlatform({ id: "chingari", name: "Chingari", url: "https://chingari.io", icon: "CH", color: "#7C3AED", country: "India", region: "india", category: ["short-form"], description: "Short videos and a regional creator community." }),
@@ -66,6 +72,8 @@ export const platforms: Platform[] = [
   apiPlatform({ id: "peertube", name: "PeerTube", url: "https://joinpeertube.org", icon: "PT", color: "#F2690D", country: "Federated", region: "global", category: ["long-form", "live"], description: "Federated, open-source video network with many independent instances." }, "PeerTube REST API across several public instances. No key needed. Language filter applied."),
   apiPlatform({ id: "internet-archive", name: "Internet Archive", url: "https://archive.org/details/movies", icon: "IA", color: "#5C6F7B", country: "United States", region: "global", category: ["long-form"], description: "Free public-domain and archival films, including Indian-language titles." }, "Internet Archive advanced search. No key needed. India feed covers Indian-language films."),
   apiPlatform({ id: "odysee", name: "Odysee", url: "https://odysee.com", icon: "OD", color: "#EF1A6C", country: "United States", region: "global", category: ["long-form"], description: "Decentralized video platform on the LBRY network." }, "Odysee claim search. No key needed. Worldwide feed only."),
+  apiPlatform({ id: "reddit-video", name: "Reddit", url: "https://www.reddit.com/r/videos", icon: "RD", color: "#FF4500", country: "United States", region: "global", category: ["long-form", "short-form"], description: "Video posts from Reddit communities." }, "Reddit video posts. No key needed: uses Reddit's public JSON when no OAuth keys are set; OAuth (REDDIT_CLIENT_ID/SECRET) is used when configured for higher rate limits."),
+  linkPlatform({ id: "amazon-prime-video", name: "Amazon Prime Video", url: "https://www.primevideo.com", icon: "AV", color: "#00A8E1", country: "United States", region: "global", category: ["long-form", "live"], description: "Amazon's subscription streaming service with films, series and live channels." }),
   linkPlatform({ id: "rumble", name: "Rumble", url: "https://rumble.com", icon: "RB", color: "#85C742", country: "Canada", region: "global", category: ["long-form", "live"], description: "Video platform for news, commentary and creators." }),
   linkPlatform({ id: "bitchute", name: "BitChute", url: "https://www.bitchute.com", icon: "BC", color: "#EE6E1D", country: "Global", region: "global", category: ["long-form"], description: "Creator video platform." }),
   linkPlatform({ id: "nebula", name: "Nebula", url: "https://nebula.tv", icon: "NB", color: "#4B3EFF", country: "United States", region: "global", category: ["long-form"], description: "Creator-owned video streaming service." }),
@@ -75,21 +83,20 @@ export const platforms: Platform[] = [
   linkPlatform({ id: "facebook-reels", name: "Facebook Reels", url: "https://www.facebook.com/reel/", icon: "FR", color: "#1877F2", country: "United States", region: "global", category: ["short-form"], description: "Vertical short videos on Facebook." }),
 
   // Global: short-form
-  linkPlatform({ id: "instagram-reels", name: "Instagram Reels", url: "https://www.instagram.com/reels/", icon: "IG", color: "#E1306C", country: "United States", region: "global", category: ["short-form"], description: "Vertical short videos on Instagram." }),
-  linkPlatform({ id: "tiktok", name: "TikTok", url: "https://www.tiktok.com", icon: "TT", color: "#010101", country: "Global", region: "global", category: ["short-form"], description: "Short-form video platform for creators worldwide." }),
+  apiPlatform({ id: "instagram-reels", name: "Instagram Reels", url: "https://www.instagram.com/reels/", icon: "IG", color: "#E1306C", country: "United States", region: "global", category: ["short-form"], description: "Vertical short videos on Instagram." }, "Instagram Reels via Instagram's internal web_profile_info endpoint (popular accounts' public reels). No key needed. Unofficial; may change without notice."),
+  apiPlatform({ id: "tiktok", name: "TikTok", url: "https://www.tiktok.com", icon: "TT", color: "#010101", country: "Global", region: "global", category: ["short-form"], description: "Short-form video platform for creators worldwide." }, "TikTok trending via TikTok Creative Center's public Top Contents endpoint. No key needed. Unofficial; may change without notice."),
   linkPlatform({ id: "snapchat-spotlight", name: "Snapchat Spotlight", url: "https://www.snapchat.com/spotlight", icon: "SS", color: "#FFFC00", country: "United States", region: "global", category: ["short-form"], description: "Public short videos from Snapchat." }),
   linkPlatform({ id: "pinterest-video", name: "Pinterest Video", url: "https://www.pinterest.com/videos/", icon: "PV", color: "#E60023", country: "United States", region: "global", category: ["short-form"], description: "Video pins and idea clips." }),
 
   // Live
   apiPlatform({ id: "twitch", name: "Twitch", url: "https://www.twitch.tv", icon: "TV", color: "#9146FF", country: "United States", region: "global", category: ["live"], description: "Live game, music and talk streams." }, "Twitch Helix API. Needs TWITCH_CLIENT_ID and TWITCH_CLIENT_SECRET. Live streams filtered by language."),
   linkPlatform({ id: "kick", name: "Kick", url: "https://kick.com", icon: "KK", color: "#53FC18", country: "Global", region: "global", category: ["live"], description: "Live streaming platform for gaming and talk." }),
-  linkPlatform({ id: "trovo", name: "Trovo", url: "https://trovo.live", icon: "TR", color: "#19D26B", country: "Singapore", region: "asia", category: ["live"], description: "Live game streaming platform." }),
   linkPlatform({ id: "afreecatv", name: "AfreecaTV", url: "https://www.afreecatv.com", icon: "AF", color: "#1A8BFF", country: "South Korea", region: "asia", category: ["live"], description: "Live broadcasting from Korean creators." }),
   linkPlatform({ id: "bigo-live", name: "BIGO LIVE", url: "https://www.bigo.tv", icon: "BG", color: "#F7B500", country: "Singapore", region: "asia", category: ["live"], description: "Live video streaming app." }),
 
   // Asia
   apiPlatform({ id: "bilibili", name: "Bilibili", url: "https://www.bilibili.com", icon: "BL", color: "#00A1D6", country: "China", region: "asia", category: ["long-form", "short-form"], description: "Chinese video platform with an official worldwide ranking." }, "Bilibili public ranking API. No key needed. Worldwide ranking, mostly Chinese-language."),
-  apiPlatform({ id: "niconico", name: "Niconico", url: "https://www.nicovideo.jp", icon: "NC", color: "#252525", country: "Japan", region: "asia", category: ["long-form"], description: "Japanese video platform with timed comments." }, "Niconico Snapshot Search API. No key needed. Search only. May be blocked on some networks."),
+  apiPlatform({ id: "niconico", name: "Niconico", url: "https://www.nicovideo.jp", icon: "NC", color: "#252525", country: "Japan", region: "asia", category: ["long-form"], description: "Japanese video platform with timed comments." }, "Niconico Snapshot Search API. No key needed. Popular feed via keyword-less view-count search. May be blocked on some networks."),
   linkPlatform({ id: "douyin", name: "Douyin", url: "https://www.douyin.com", icon: "DY", color: "#161823", country: "China", region: "asia", category: ["short-form"], description: "China's short-video app and TikTok's sister app." }),
   linkPlatform({ id: "kuaishou", name: "Kuaishou", url: "https://www.kuaishou.com", icon: "KS", color: "#FF5000", country: "China", region: "asia", category: ["short-form", "live"], description: "Short videos and live streaming." }),
   linkPlatform({ id: "kwai", name: "Kwai", url: "https://www.kwai.com", icon: "KW", color: "#FF7A00", country: "China", region: "asia", category: ["short-form"], description: "International short-video app from Kuaishou." }),
@@ -102,14 +109,67 @@ export const platforms: Platform[] = [
 
   // Americas, Europe, Middle East
   linkPlatform({ id: "globoplay", name: "Globoplay", url: "https://globoplay.globo.com", icon: "GP", color: "#E50A1F", country: "Brazil", region: "americas", category: ["long-form", "live"], description: "Brazilian streaming service for TV channels and shows." }),
-  linkPlatform({ id: "x-video", name: "X (Twitter) Video", url: "https://x.com/explore/tabs/videos", icon: "X", color: "#010101", country: "United States", region: "americas", category: ["long-form", "short-form"], description: "Video posts on X." }),
+  apiPlatform({ id: "x-video", name: "X (Twitter) Video", url: "https://x.com/explore/tabs/videos", icon: "X", color: "#010101", country: "United States", region: "americas", category: ["long-form", "short-form"], description: "Video posts on X." }, "X API v2 search. Needs X_BEARER_TOKEN. Only the latest feed is available via the search API."),
   linkPlatform({ id: "vk-video", name: "VK Video", url: "https://vk.com/video", icon: "VK", color: "#0077FF", country: "Russia", region: "europe", category: ["long-form", "live"], description: "Russian video platform owned by VK." }),
   linkPlatform({ id: "rutube", name: "Rutube", url: "https://rutube.ru", icon: "RT", color: "#00A3FF", country: "Russia", region: "europe", category: ["long-form"], description: "Russian video-sharing platform." }),
   linkPlatform({ id: "shahid", name: "Shahid", url: "https://shahid.mbc.net", icon: "SH", color: "#6B1F7C", country: "Saudi Arabia", region: "middle-east", category: ["long-form"], description: "Arabic streaming service for series and films." }),
 ];
 
 export function platformById(id: string): Platform | undefined {
-  return platforms.find((platform) => platform.id === id);
+  return getAllPlatforms().find((platform) => platform.id === id);
+}
+
+/* --------------------------- runtime discovered platforms --------------------------- */
+/*
+ * Video platforms discovered by the Atlas Discovery Agent and added by the
+ * user. Persisted in localStorage. Discovered platforms are "link" access
+ * (they open on their own site — no public discovery API), so they appear in
+ * the Platform directory as browsable entries. They merge into the platform
+ * list via getAllPlatforms() so the PlatformBrowser shows them too.
+ */
+
+const RUNTIME_PLATFORMS_KEY = "omnvid.platforms.runtime.v1";
+
+function readRuntimePlatforms(): Platform[] {
+  if (typeof window === "undefined") return [];
+  // Until the app hydrates, return the SSR-safe default so the first
+  // client render matches the server HTML (avoids hydration mismatches
+  // from persisted localStorage data the server never sees).
+  if (!isHydrated()) return [];
+  try {
+    const raw = window.localStorage.getItem(RUNTIME_PLATFORMS_KEY);
+    const parsed = raw ? (JSON.parse(raw) as Platform[]) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeRuntimePlatforms(items: Platform[]): void {
+  if (typeof window === "undefined") return;
+  window.localStorage.setItem(RUNTIME_PLATFORMS_KEY, JSON.stringify(items));
+}
+
+/** Runtime-discovered platforms added by the user. */
+export function getRuntimePlatforms(): Platform[] {
+  return readRuntimePlatforms();
+}
+
+/** Adds a discovered platform (idempotent on id). */
+export function addRuntimePlatform(platform: Platform): void {
+  const items = readRuntimePlatforms().filter((p) => p.id !== platform.id);
+  items.push(platform);
+  writeRuntimePlatforms(items);
+}
+
+/** Removes a runtime-discovered platform by id. */
+export function removeRuntimePlatform(id: string): void {
+  writeRuntimePlatforms(readRuntimePlatforms().filter((p) => p.id !== id));
+}
+
+/** All platforms: the built-in list merged with user-discovered ones. */
+export function getAllPlatforms(): Platform[] {
+  return [...platforms, ...getRuntimePlatforms()];
 }
 
 /** Returns a text color that stays readable on a dark background for very dark brand colors. */

@@ -16,6 +16,8 @@ interface YouTubeVideo {
   snippet?: {
     title?: string;
     channelTitle?: string;
+    description?: string;
+    tags?: string[];
     publishedAt?: string;
     liveBroadcastContent?: string;
     thumbnails?: { default?: YouTubeThumbnail; medium?: YouTubeThumbnail; high?: YouTubeThumbnail };
@@ -50,6 +52,8 @@ function toMediaItem(video: YouTubeVideo): MediaItem {
     url: `https://www.youtube.com/watch?v=${video.id}`,
     thumbnail: (thumbnails?.high ?? thumbnails?.medium ?? thumbnails?.default)?.url,
     embedUrl: `https://www.youtube.com/embed/${video.id}`,
+    description: video.snippet?.description,
+    tags: video.snippet?.tags?.length ? video.snippet.tags : undefined,
     durationSeconds,
     views: toCount(video.statistics?.viewCount),
     likes: toCount(video.statistics?.likeCount),

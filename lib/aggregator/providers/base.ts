@@ -1,6 +1,7 @@
 import type { CountryCode, CountryConfig } from "@/lib/countries";
 import type { FeedFilter, MediaItem } from "../types";
 import { ProviderError } from "../http";
+import { getEnv } from "../env-override";
 
 export interface Provider {
   /** Matches a platform id in lib/platforms.ts. */
@@ -8,6 +9,9 @@ export interface Provider {
   name: string;
   /** Server environment variables that must be set before the provider runs. */
   requiredEnv: readonly string[];
+  /** Optional settings that improve playback/embedding but are not required
+   *  for the feed to work (e.g. a Dailymotion Player ID for embeds). */
+  optionalEnv?: readonly string[];
   feeds: readonly FeedFilter[];
   countries: "all" | readonly CountryCode[];
   /** True when the API filters results by country, so country feeds are real regional results. */
@@ -21,7 +25,7 @@ export function supportsCountry(provider: Provider, code: CountryCode): boolean 
 }
 
 export function requireEnv(name: string): string {
-  const value = process.env[name];
+  const value = getEnv(name);
   if (!value) throw new ProviderError(`${name} is not set`);
   return value;
 }

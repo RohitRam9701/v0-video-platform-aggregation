@@ -40,15 +40,46 @@ export async function requestJson<T>(url: string, options: RequestOptions = {}):
   return (await response.json()) as T;
 }
 
+/** Fetches an HTML page as text (for sites with no JSON API that we scrape). */
+export async function requestText(url: string, options: RequestOptions = {}): Promise<string> {
+  const { headers, revalidate = 900 } = options;
+  const response = await fetch(url, {
+    headers: {
+      Accept: "text/html,application/xhtml+xml",
+      "User-Agent": USER_AGENT,
+      ...headers,
+    },
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    next: { revalidate },
+  });
+  if (!response.ok) throw new ProviderError(`HTTP ${response.status}`);
+  return response.text();
+}
+
 async function describeFailure(response: Response): Promise<string> {
   const text = await response.text().catch(() => "");
   try {
-    const parsed = JSON.parse(text) as { error?: { message?: string } | string; message?: string };
-    const message =
+    const parsed = JSON.parse(text) as {
+      error?: { message?: string } | string;
+      message?: string;
+      invalid_parameters?: Array<{ field?: string; error?: string }>;
+      error_code?: number;
+      developer_message?: string;
+    };
+    // Extract the top-level error message
+    const errorMsg =
       typeof parsed.error === "string"
         ? parsed.error
         : (parsed.error?.message ?? parsed.message);
-    if (message) return `HTTP ${response.status}: ${message}`;
+    // If Vimeo provides invalid_parameters, include the specific field errors
+    if (parsed.invalid_parameters?.length) {
+      const fieldDetails = parsed.invalid_parameters
+        .map((p) => `${p.field}: ${p.error ?? p.field}`)
+        .join("; ");
+      const base = errorMsg ?? `Error ${parsed.error_code ?? response.status}`;
+      return `HTTP ${response.status}: ${base} — ${fieldDetails}`;
+    }
+    if (errorMsg) return `HTTP ${response.status}: ${errorMsg}`;
   } catch {
     // Non-JSON error bodies fall through to the status-only message.
   }

@@ -9,6 +9,7 @@ const API_URL = "https://archive.org/advancedsearch.php";
 interface ArchiveDoc {
   identifier: string;
   title?: string;
+  description?: string;
   creator?: string | string[];
   downloads?: number;
   date?: string;
@@ -36,6 +37,7 @@ function toMediaItem(doc: ArchiveDoc): MediaItem {
     url: `https://archive.org/details/${doc.identifier}`,
     embedUrl: `https://archive.org/embed/${doc.identifier}`,
     thumbnail: `https://archive.org/services/img/${doc.identifier}`,
+    description: doc.description,
     durationSeconds,
     views: doc.downloads,
     publishedAt: isoFromDate(doc.date),
@@ -48,7 +50,7 @@ async function search(query: string, country: CountryConfig, sort: string): Prom
   const data = await requestJson<ArchiveResponse>(
     buildUrl(API_URL, {
       q: `(${query}) AND mediatype:movies ${languageClause(country)}`.trim(),
-      "fl[]": ["identifier", "title", "creator", "downloads", "date", "runtime"],
+      "fl[]": ["identifier", "title", "description", "creator", "downloads", "date", "runtime"],
       "sort[]": sort,
       rows: "30",
       output: "json",
