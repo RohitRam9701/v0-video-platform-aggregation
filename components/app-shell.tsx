@@ -2,12 +2,12 @@
 
 import { useCallback, useEffect, useState, type ComponentType } from "react";
 import {
-  BookOpen,
   Clock,
   Heart,
   ListVideo,
   LayoutGrid,
   Satellite,
+  Save,
   Tv,
   Upload,
   type LucideProps,
@@ -54,7 +54,7 @@ const ADULT_TABS: TabDef[] = [
   { value: "browse", label: "Browse", icon: LayoutGrid },
   { value: "history", label: "History", icon: Clock },
   { value: "playlists", label: "Playlists", icon: ListVideo },
-  { value: "watch-later", label: "Library", icon: BookOpen },
+  { value: "watch-later", label: "Watch later", icon: Save },
   { value: "liked", label: "Liked videos", icon: Heart },
   { value: "my-videos", label: "My Videos", icon: Upload },
   { value: "platforms", label: "Platforms", icon: Tv },
@@ -318,7 +318,7 @@ export function AppShell() {
             {adultActive && adultUnlocked ? (
               <>
                 {/* Adult Mode: same framework, adult sources + adult categories.
-                    The library tabs (History/Playlists/Library/Liked) use the
+                    The library tabs (History/Playlists/Watch later/Liked) use the
                     mode-scoped library so adult data stays separate from normal. */}
                 <TabsContent value="browse" className="flex-1 overflow-auto">
                   <AdultWorkspaceTab />

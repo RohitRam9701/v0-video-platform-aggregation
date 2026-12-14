@@ -5,7 +5,6 @@ import { Globe, Film, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   currentHostname,
-  deriveEmbedUrl,
   directVideoMime,
   isDirectVideo,
 } from "@/lib/media";
@@ -76,14 +75,12 @@ export function VideoStage({ video }: VideoStageProps) {
   }, [isNative, nativeId]);
 
   // Build the embed source (Twitch needs the embedding hostname).
-  // Always derive an embed URL from the watch URL when embedUrl is not stored,
-  // so saved/liked/history/playlist videos play in the embedded player.
   let embedSrc: string | undefined;
   if (video.twitchChannel) {
     const params = new URLSearchParams({ channel: video.twitchChannel, parent: currentHostname() });
     embedSrc = `https://player.twitch.tv/?${params.toString()}`;
   } else {
-    embedSrc = video.embedUrl ?? deriveEmbedUrl(video as Parameters<typeof deriveEmbedUrl>[0]);
+    embedSrc = video.embedUrl;
   }
 
   // A native video resolves to a direct blob/object URL.

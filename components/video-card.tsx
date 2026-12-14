@@ -27,7 +27,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import type { MediaItem } from "@/lib/aggregator/types";
-import { formatAgo, formatCount, formatDuration, resolvePlatformBadge } from "@/lib/media";
+import { canEmbed, formatAgo, formatCount, formatDuration, resolvePlatformBadge } from "@/lib/media";
 import { readableColor } from "@/lib/platforms";
 import { cn } from "@/lib/utils";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
@@ -57,7 +57,7 @@ interface VideoCardProps {
 
 export function VideoCard({ item, onPlay, compact }: VideoCardProps) {
   const [imageFailed, setImageFailed] = useState(false);
-  const { activeProfile } = useOmnvid();
+  const { openInMainframe, activeProfile } = useOmnvid();
   const mode = getActiveMode(activeProfile.id);
   const pid = activeProfile.id;
 
@@ -102,6 +102,7 @@ export function VideoCard({ item, onPlay, compact }: VideoCardProps) {
   };
 
   const platform = resolvePlatformBadge(item.platformId);
+  const embeddable = canEmbed(item);
   const showImage = Boolean(item.thumbnail) && !imageFailed;
   const labelColor = platform ? readableColor(platform.color) : undefined;
   const audienceText = item.isLive
@@ -117,11 +118,9 @@ export function VideoCard({ item, onPlay, compact }: VideoCardProps) {
   const tagClass = compact ? "mt-1.5 text-[9px]" : "mt-2 text-[11px]";
   const visibleTags = (item.tags ?? []).filter(Boolean).slice(0, compact ? 3 : 5);
 
-  // All videos open in the built-in embedded player — same as the browse feed.
-  // The VideoStage derives an embed URL from the watch URL when needed, so
-  // saved/liked/history/playlist videos play the same way.
   const activate = () => {
-    onPlay(item);
+    if (embeddable) onPlay(item);
+    else openInMainframe(item.url, item.title);
   };
 
   return (
@@ -130,7 +129,7 @@ export function VideoCard({ item, onPlay, compact }: VideoCardProps) {
         <button
           type="button"
           onClick={activate}
-          aria-label={`Play: ${item.title}`}
+          aria-label={`${embeddable ? "Play" : "Open in app browser"}: ${item.title}`}
           className="block w-full text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <span className="relative block aspect-video overflow-hidden bg-muted">
@@ -179,7 +178,14 @@ export function VideoCard({ item, onPlay, compact }: VideoCardProps) {
                 )
               )}
             </span>
-
+            {!embeddable && (
+              <span
+                className="absolute right-2 top-2 flex size-6 items-center justify-center rounded-full bg-background/85 text-foreground"
+                title="Opens in the in-app browser"
+              >
+                <Globe className="size-3" aria-hidden="true" />
+              </span>
+            )}
           </span>
 
           <span className={`block ${bodyClass}`}>

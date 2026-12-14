@@ -8,7 +8,7 @@
  * (not just on the Browse tab) and holds:
  *
  *   • Your channel   — profile identity + editable channel name
- *   • Navigation     — Browse, History, Playlists, Library, Liked videos,
+ *   • Navigation     — Browse, History, Playlists, Watch later, Liked videos,
  *                      Your videos, Platforms, Discover
  *   • Manage         — Profiles & family, Library, Sections, AI customization,
  *                      Adult Mode
@@ -30,6 +30,7 @@ import {
   LayoutGrid,
   ListVideo,
   Radio,
+  Save,
   Satellite,
   ShieldAlert,
   ShieldCheck,
@@ -78,7 +79,7 @@ const NAV_ITEMS: NavItem[] = [
   { value: "browse", tKey: "nav.browse", icon: LayoutGrid, group: "nav" },
   { value: "history", tKey: "nav.history", icon: Clock, group: "nav" },
   { value: "playlists", tKey: "nav.playlists", icon: ListVideo, group: "nav" },
-  { value: "watch-later", tKey: "nav.library", icon: BookOpen, group: "nav" },
+  { value: "watch-later", tKey: "nav.watchLater", icon: Save, group: "nav" },
   { value: "liked", tKey: "nav.liked", icon: Heart, group: "nav" },
   { value: "my-videos", tKey: "nav.myVideos", icon: Upload, group: "nav" },
   { value: "clips", tKey: "nav.clips", icon: Clapperboard, group: "nav" },

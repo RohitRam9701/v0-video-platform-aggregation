@@ -31,11 +31,8 @@ import { getActiveMode } from "@/lib/adult-mode";
 import { getProvider } from "@/lib/native-storage/registry";
 import { formatAgo, formatCount } from "@/lib/media";
 import {
-  createCollection,
   createPlaylist,
-  deleteCollection,
   deletePlaylist,
-  listCollections,
   listPlaylists,
   joinMembership,
   leaveMembership,
@@ -45,7 +42,7 @@ import {
   type MembershipTier,
 } from "@/lib/library";
 
-type Section = "long" | "short" | "playlist" | "collection";
+type Section = "long" | "short" | "playlist";
 
 export function MyVideosPanel() {
   const { activeProfile, refresh } = useOmnvid();
@@ -58,9 +55,6 @@ export function MyVideosPanel() {
   const [section, setSection] = useState<Section>("long");
   const [playlists, setPlaylists] = useState<Playlist[]>([]);
   const [newPlaylistName, setNewPlaylistName] = useState("");
-  const [collections, setCollections] = useState<ReturnType<typeof listCollections>>([]);
-  const [newCollectionName, setNewCollectionName] = useState("");
-
 
   const videos = useMemo(
     () => listNativeVideos(activeProfile.id, mode),
@@ -76,7 +70,6 @@ export function MyVideosPanel() {
     window.addEventListener("omnvid:native-videos-changed", handler);
     window.addEventListener("omnvid:profile-changed", handler);
     setPlaylists(listPlaylists(activeProfile.id, mode));
-    setCollections(listCollections(activeProfile.id, mode));
     // Initial load.
     setLoading(false);
     return () => {
@@ -105,11 +98,9 @@ export function MyVideosPanel() {
     [videos],
   );
   const communityVideos = useMemo(
-    () => videos.filter((v) => v.community !== undefined),
+    () => videos.filter((v) => v.community),
     [videos],
   );
-
-
 
   const handleCreatePlaylist = () => {
     if (!newPlaylistName.trim()) return;
@@ -122,19 +113,6 @@ export function MyVideosPanel() {
     if (!confirm(`Delete playlist "${playlist.name}"?`)) return;
     deletePlaylist(activeProfile.id, playlist.id, mode);
     setPlaylists(listPlaylists(activeProfile.id, mode));
-  };
-
-  const handleCreateCollection = () => {
-    if (!newCollectionName.trim()) return;
-    createCollection(activeProfile.id, newCollectionName.trim(), mode);
-    setCollections(listCollections(activeProfile.id, mode));
-    setNewCollectionName("");
-  };
-
-  const handleDeleteCollection = (collection: ReturnType<typeof listCollections>[0]) => {
-    if (!confirm(`Delete collection "${collection.name}"?`)) return;
-    deleteCollection(activeProfile.id, collection.id, mode);
-    setCollections(listCollections(activeProfile.id, mode));
   };
 
   const handleJoin = (tier: MembershipTier) => {
@@ -190,7 +168,6 @@ export function MyVideosPanel() {
         <SectionButton active={section === "long"} onClick={() => setSection("long")} icon={<VideoIcon className="size-3.5" />} label="Long videos" count={longVideos.length} />
         <SectionButton active={section === "short"} onClick={() => setSection("short")} icon={<VideoIcon className="size-3.5" />} label="Short videos" count={shortVideos.length} />
         <SectionButton active={section === "playlist"} onClick={() => setSection("playlist")} icon={<ListVideo className="size-3.5" />} label="Playlist" count={playlists.length} />
-        <SectionButton active={section === "collection"} onClick={() => setSection("collection")} icon={<FolderOpen className="size-3.5" />} label="Collection" count={collections.length} />
       </div>
 
       <div className="flex-1 overflow-auto p-4">
@@ -202,19 +179,6 @@ export function MyVideosPanel() {
           <VideoGrid videos={longVideos} platformName={platformName} mode={mode} onPlay={setPlaying} onDelete={handleDelete} emptyTitle="No long videos yet" emptyDescription={`Upload a video longer than the short-video threshold to list it under ${platformName} Long videos.`} uploadOpen={setUploadOpen} />
         ) : section === "short" ? (
           <VideoGrid videos={shortVideos} platformName={platformName} mode={mode} onPlay={setPlaying} onDelete={handleDelete} emptyTitle="No short videos yet" emptyDescription={`Upload a short video (up to the short-video threshold) to list it under ${platformName} Short videos.`} uploadOpen={setUploadOpen} />
-        ) : section === "collection" ? (
-          <CollectionSection
-            collections={collections}
-            videos={videos}
-            platformName={platformName}
-            mode={mode}
-            newCollectionName={newCollectionName}
-            onNewCollectionNameChange={setNewCollectionName}
-            onCreateCollection={handleCreateCollection}
-            onPlay={setPlaying}
-            onDeleteVideo={handleDelete}
-            onDeleteCollection={handleDeleteCollection}
-          />
         ) : (
           <PlaylistSection
             playlists={playlists}
@@ -234,7 +198,7 @@ export function MyVideosPanel() {
         <div className="mt-8">
           <div className="mb-3 flex items-center gap-2">
             <Users className="size-5 text-primary" />
-            <h3 className="text-sm font-semibold text-foreground">Community Videos</h3>
+            <h3 className="text-sm font-semibold text-foreground">Community Channel</h3>
             <Badge variant="secondary" className="text-[11px]">Community</Badge>
             <span className="text-xs text-muted-foreground">
               · {communityVideos.length} {communityVideos.length === 1 ? "video" : "videos"}
@@ -454,93 +418,6 @@ function VideoCard({
         </div>
       </div>
     </article>
-  );
-}
-
-function CollectionSection({
-  collections,
-  videos,
-  platformName,
-  mode,
-  newCollectionName,
-  onNewCollectionNameChange,
-  onCreateCollection,
-  onPlay,
-  onDeleteVideo,
-  onDeleteCollection,
-}: {
-  collections: ReturnType<typeof listCollections>;
-  videos: NativeVideo[];
-  platformName: string;
-  mode: string;
-  newCollectionName: string;
-  onNewCollectionNameChange: (value: string) => void;
-  onCreateCollection: () => void;
-  onPlay: (video: NativeVideo) => void;
-  onDeleteVideo: (video: NativeVideo) => void;
-  onDeleteCollection: (collection: ReturnType<typeof listCollections>[0]) => void;
-}) {
-  const name = newCollectionName;
-  const setName = onNewCollectionNameChange;
-  const create = onCreateCollection;
-  return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-2 rounded-xl border border-border bg-card/40 p-4">
-        <label className="text-sm font-medium">New collection</label>
-        <div className="flex gap-2">
-          <input
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="Collection name"
-            className="h-9 w-full rounded-md border border-border bg-background px-3 text-sm outline-none focus:border-primary"
-          />
-          <Button type="button" size="sm" onClick={create} className="gap-1.5">
-            <FolderOpen className="size-3.5" /> Create
-          </Button>
-        </div>
-      </div>
-
-      {collections.length === 0 ? (
-        <Empty>
-          <EmptyMedia><FolderOpen className="size-6" /></EmptyMedia>
-          <EmptyHeader>
-            <EmptyTitle>No collections yet</EmptyTitle>
-            <EmptyDescription>Create a collection above to organize your {platformName} uploads.</EmptyDescription>
-          </EmptyHeader>
-        </Empty>
-      ) : (
-        <div className="flex flex-col gap-4">
-          {collections.map((collection) => {
-            const items = videos.filter((v) => collection.videoIds.includes(v.id));
-            return (
-              <div key={collection.id} className="overflow-hidden rounded-xl border border-border bg-card">
-                <div className="flex items-center justify-between gap-2 border-b border-border bg-card/60 px-4 py-2">
-                  <div className="flex items-center gap-2">
-                    <FolderOpen className="size-4 text-primary" />
-                    <span className="text-sm font-medium">{collection.name}</span>
-                    <span className="text-xs text-muted-foreground">· {items.length} videos</span>
-                  </div>
-                  <Button type="button" variant="ghost" size="icon" className="size-7 text-destructive hover:text-destructive" onClick={() => onDeleteCollection(collection)} aria-label="Delete collection">
-                    <Trash2 className="size-3.5" />
-                  </Button>
-                </div>
-                {items.length === 0 ? (
-                  <p className="px-4 py-6 text-center text-xs text-muted-foreground">
-                    This collection has no videos yet.
-                  </p>
-                ) : (
-                  <div className="grid grid-cols-1 gap-3 p-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                    {items.map((video) => (
-                      <VideoCard key={video.id} video={video} platformName={platformName} mode={mode} onPlay={onPlay} onDelete={onDeleteVideo} />
-                    ))}
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      )}
-    </div>
   );
 }
 
