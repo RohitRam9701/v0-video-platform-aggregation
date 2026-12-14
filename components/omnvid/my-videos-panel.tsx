@@ -18,17 +18,16 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/
 import { UploadVideoDialog } from "@/components/omnvid/upload-video-dialog";
 import { StorageDialog } from "@/components/omnvid/storage-dialog";
 import { NativeVideoPlayer } from "@/components/native-video-player";
+import { VideoCard as SharedVideoCard } from "@/components/video-card";
+import type { MediaItem } from "@/lib/aggregator/types";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
 import {
   deleteNativeVideo,
-  formatTimecode,
   listNativeVideos,
   videoKind,
   type NativeVideo,
 } from "@/lib/native-videos";
 import { getActiveMode } from "@/lib/adult-mode";
-import { getProvider } from "@/lib/native-storage/registry";
-import { formatAgo, formatCount } from "@/lib/media";
 import {
   createCollection,
   deleteCollection,
@@ -59,6 +58,19 @@ export function MyVideosPanel() {
     () => listNativeVideos(activeProfile.id, mode),
     [activeProfile.id, mode, loading],
   );
+
+  // Map for converting MediaItem back to NativeVideo when playing from a shared card.
+  const videoById = useMemo(() => {
+    const map = new Map<string, NativeVideo>();
+    for (const v of videos) map.set(v.id, v);
+    return map;
+  }, [videos]);
+
+  // onPlay for shared VideoCard — converts MediaItem back to NativeVideo.
+  const handlePlayMediaItem = (item: MediaItem) => {
+    const native = videoById.get(item.id);
+    if (native) setPlaying(native);
+  };
 
   useEffect(() => {
     setLoading(true);
@@ -171,15 +183,15 @@ export function MyVideosPanel() {
         <SectionButton active={section === "collection"} onClick={() => setSection("collection")} icon={<FolderOpen className="size-3.5" />} label="Collection" count={collections.length} />
       </div>
 
-      <div className="flex-1 overflow-auto p-4">
+      <div className="flex-1 min-h-0 overflow-y-auto p-4">
         {loading ? (
           <div className="flex justify-center py-12">
             <Loader2 className="size-6 animate-spin text-muted-foreground" />
           </div>
         ) : section === "long" ? (
-          <VideoGrid videos={longVideos} platformName={platformName} mode={mode} onPlay={setPlaying} onDelete={handleDelete} emptyTitle="No long videos yet" emptyDescription={`Upload a video longer than the short-video threshold to list it under ${platformName} Long videos.`} uploadOpen={setUploadOpen} />
+          <VideoGrid videos={longVideos} platformName={platformName} mode={mode} onPlay={handlePlayMediaItem} onDelete={handleDelete} emptyTitle="No long videos yet" emptyDescription={`Upload a video longer than the short-video threshold to list it under ${platformName} Long videos.`} uploadOpen={setUploadOpen} />
         ) : section === "short" ? (
-          <VideoGrid videos={shortVideos} platformName={platformName} mode={mode} onPlay={setPlaying} onDelete={handleDelete} emptyTitle="No short videos yet" emptyDescription={`Upload a short video (up to the short-video threshold) to list it under ${platformName} Short videos.`} uploadOpen={setUploadOpen} />
+          <VideoGrid videos={shortVideos} platformName={platformName} mode={mode} onPlay={handlePlayMediaItem} onDelete={handleDelete} emptyTitle="No short videos yet" emptyDescription={`Upload a short video (up to the short-video threshold) to list it under ${platformName} Short videos.`} uploadOpen={setUploadOpen} />
         ) : (
           <CollectionSection
             collections={collections}
@@ -189,7 +201,7 @@ export function MyVideosPanel() {
             newCollectionName={newCollectionName}
             onNewCollectionNameChange={setNewCollectionName}
             onCreateCollection={handleCreateCollection}
-            onPlay={setPlaying}
+            onPlay={handlePlayMediaItem}
             onDeleteVideo={handleDelete}
             onDeleteCollection={handleDeleteCollection}
           />
@@ -221,7 +233,22 @@ export function MyVideosPanel() {
           ) : (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {communityVideos.map((video) => (
-                <VideoCard key={video.id} video={video} platformName={platformName} mode={mode} onPlay={setPlaying} onDelete={handleDelete} />
+                <div key={video.id} className="relative">
+                  <SharedVideoCard item={toMediaItem(video)} onPlay={handlePlayMediaItem} />
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="absolute right-2 top-2 size-6 bg-background/80 text-destructive hover:text-destructive backdrop-blur-sm"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleDelete(video);
+                    }}
+                    aria-label="Delete video"
+                    title="Delete video"
+                  >
+                    <Trash2 className="size-3.5" />
+                  </Button>
+                </div>
               ))}
             </div>
           )}
@@ -303,6 +330,25 @@ function SectionButton({
   );
 }
 
+function toMediaItem(video: NativeVideo): MediaItem {
+  return {
+    id: video.id,
+    platformId: video.platformId,
+    title: video.title,
+    creator: video.channel,
+    url: `native:${video.id}`,
+    description: video.description,
+    tags: video.tags,
+    durationSeconds: video.durationSeconds,
+    views: video.views,
+    likes: video.likes,
+    isLive: false,
+    kind: videoKind(video.durationSeconds),
+    publishedAt: video.uploadedAt,
+    pricing: video.pricing === "paid" ? "paid" : "free",
+  };
+}
+
 function VideoGrid({
   videos,
   platformName,
@@ -316,7 +362,7 @@ function VideoGrid({
   videos: NativeVideo[];
   platformName: string;
   mode: string;
-  onPlay: (video: NativeVideo) => void;
+  onPlay: (item: MediaItem) => void;
   onDelete: (video: NativeVideo) => void;
   emptyTitle: string;
   emptyDescription: string;
@@ -340,92 +386,24 @@ function VideoGrid({
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
       {videos.map((video) => (
-        <VideoCard key={video.id} video={video} platformName={platformName} mode={mode} onPlay={onPlay} onDelete={onDelete} />
-      ))}
-    </div>
-  );
-}
-
-function VideoCard({
-  video,
-  platformName,
-  mode,
-  onPlay,
-  onDelete,
-}: {
-  video: NativeVideo;
-  platformName: string;
-  mode: string;
-  onPlay: (video: NativeVideo) => void;
-  onDelete: (video: NativeVideo) => void;
-}) {
-  return (
-    <article className="group flex flex-col overflow-hidden rounded-xl border border-border bg-card transition-colors hover:border-primary/40">
-      <button
-        type="button"
-        onClick={() => onPlay(video)}
-        className="relative block aspect-video w-full overflow-hidden bg-muted text-left"
-        aria-label={`Play ${video.title}`}
-      >
-        <span
-          className="absolute inset-0 flex items-center justify-center text-2xl font-bold text-white/70"
-          style={{ color: mode === "adult" ? "#E11D48" : "#7C3AED" }}
-        >
-          {platformName.slice(0, 2).toUpperCase()}
-        </span>
-        <span className="absolute inset-0 flex items-center justify-center opacity-0 transition-opacity group-hover:opacity-100">
-          <span className="flex size-12 items-center justify-center rounded-full bg-black/60 text-white">
-            <Upload className="size-5" />
-          </span>
-        </span>
-        {(() => {
-          const prov = getProvider(video.storageProviderId);
-          return prov && prov.id !== "local" ? (
-            <span className="absolute right-2 top-2 rounded bg-black/70 px-1.5 py-0.5 text-[9px] font-medium text-white">
-              {prov.displayName}
-            </span>
-          ) : null;
-        })()}
-        {video.durationSeconds ? (
-          <span className="absolute bottom-2 right-2 rounded-md bg-background/85 px-1.5 py-0.5 text-[11px] font-medium">
-            {formatTimecode(video.durationSeconds)}
-          </span>
-        ) : null}
-      </button>
-
-      <div className="flex flex-1 flex-col gap-1.5 p-3">
-        <h3 className="line-clamp-2 text-sm font-medium leading-snug">{video.title}</h3>
-        {/* Single horizontal line: channel · views · time · platform */}
-        <div className="flex items-center gap-1 text-[11px] text-muted-foreground">
-          <span className="truncate" title={video.channel}>{video.channel}</span>
-          <span className="shrink-0">· {formatCount(video.views)} views</span>
-          <span className="shrink-0">· {formatAgo(video.uploadedAt)}</span>
-          <span className="shrink-0 font-medium" style={{ color: mode === "adult" ? "#E11D48" : "#7C3AED" }}>
-            · {platformName}
-          </span>
-        </div>
-        {video.tags && video.tags.length > 0 && (
-          <div className="flex flex-wrap items-center gap-1 text-[11px] text-muted-foreground">
-            {video.tags.filter(Boolean).slice(0, 5).map((tag) => (
-              <span key={tag} className="rounded bg-muted/70 px-1 py-0.5 leading-tight">
-                #{tag}
-              </span>
-            ))}
-          </div>
-        )}
-        <div className="mt-auto flex justify-end pt-1">
+        <div key={video.id} className="relative">
+          <SharedVideoCard item={toMediaItem(video)} onPlay={onPlay} />
           <Button
             variant="ghost"
             size="icon"
-            className="size-8 text-destructive hover:text-destructive"
-            onClick={() => onDelete(video)}
+            className="absolute right-2 top-2 size-6 bg-background/80 text-destructive hover:text-destructive backdrop-blur-sm"
+            onClick={(e) => {
+              e.stopPropagation();
+              onDelete(video);
+            }}
             aria-label="Delete video"
+            title="Delete video"
           >
-            <Trash2 className="size-4" />
+            <Trash2 className="size-3.5" />
           </Button>
         </div>
-      </div>
-    </article>
+      ))}
+    </div>
   );
 }
 
@@ -448,7 +426,7 @@ function CollectionSection({
   newCollectionName: string;
   onNewCollectionNameChange: (value: string) => void;
   onCreateCollection: () => void;
-  onPlay: (video: NativeVideo) => void;
+  onPlay: (item: MediaItem) => void;
   onDeleteVideo: (video: NativeVideo) => void;
   onDeleteCollection: (collection: ReturnType<typeof listCollections>[0]) => void;
 }) {
@@ -519,7 +497,22 @@ function CollectionSection({
                   ) : (
                     <div className="grid grid-cols-1 gap-3 p-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                       {items.map((video) => (
-                        <VideoCard key={video.id} video={video} platformName={platformName} mode={mode} onPlay={onPlay} onDelete={onDeleteVideo} />
+                        <div key={video.id} className="relative">
+                          <SharedVideoCard item={toMediaItem(video)} onPlay={onPlay} />
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="absolute right-2 top-2 size-6 bg-background/80 text-destructive hover:text-destructive backdrop-blur-sm"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onDeleteVideo(video);
+                            }}
+                            aria-label="Delete video"
+                            title="Delete video"
+                          >
+                            <Trash2 className="size-3.5" />
+                          </Button>
+                        </div>
                       ))}
                     </div>
                   )
