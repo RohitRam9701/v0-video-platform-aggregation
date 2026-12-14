@@ -26,8 +26,6 @@ interface FeedGridProps {
   items?: MediaItem[];
   loading?: boolean;
   error?: Error | null;
-  /** Action controls rendered on each card. */
-  actions?: (item: MediaItem) => React.ReactNode;
 }
 
 function FeedSkeleton() {
@@ -51,12 +49,10 @@ export function StaticFeedGrid({
   items,
   loading,
   error,
-  actions,
 }: {
   items: MediaItem[];
   loading?: boolean;
   error?: Error | null;
-  actions?: (item: MediaItem) => React.ReactNode;
 }) {
   const [selected, setSelected] = useState<MediaItem | null>(null);
 
@@ -80,7 +76,7 @@ export function StaticFeedGrid({
     <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
       {items.map((item) => (
         <li key={item.id}>
-          <VideoCard item={item} onPlay={setSelected} actions={actions?.(item)} />
+          <VideoCard item={item} onPlay={setSelected} />
         </li>
       ))}
       <VideoPlayer item={selected} onOpenChange={(open) => !open && setSelected(null)} />
@@ -95,7 +91,6 @@ export function FeedGrid({
   items: externalItems,
   loading: externalLoading,
   error: externalError,
-  actions,
 }: FeedGridProps) {
   const [sourceId, setSourceId] = useState<string | null>(null);
   const [selected, setSelected] = useState<MediaItem | null>(null);
@@ -128,7 +123,6 @@ export function FeedGrid({
         items={externalItems}
         loading={externalLoading}
         error={externalError}
-        actions={actions}
       />
     );
   }
@@ -175,7 +169,7 @@ export function FeedGrid({
           <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {pagedItems.map((item) => (
               <li key={item.id}>
-                <VideoCard item={item} onPlay={setSelected} actions={actions?.(item)} />
+                <VideoCard item={item} onPlay={setSelected} />
               </li>
             ))}
           </ul>

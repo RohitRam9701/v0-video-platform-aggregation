@@ -54,7 +54,6 @@ import { nativeVideosToMediaItems } from "@/lib/native-videos";
 import type { MediaItem } from "@/lib/aggregator/types";
 import { VideoCard } from "@/components/video-card";
 import { VideoPlayer } from "@/components/video-player";
-import { VideoActionsMenu } from "@/components/omnvid/video-actions-menu";
 import { cn } from "@/lib/utils";
 import { listFollowed, recommendations, toggleFollowPlatform } from "@/lib/library";
 import { platformById } from "@/lib/platforms";
@@ -644,7 +643,6 @@ export function AdultWorkspaceTab() {
                           item={item}
                           onPlay={setPlaying}
                           compact
-                          actions={<VideoActionsMenu profile={activeProfile} item={item} onChange={refresh} />}
                         />
                       </li>
                     ))}
@@ -720,7 +718,7 @@ export function AdultWorkspaceTab() {
                         item={item}
                         onPlay={setPlaying}
                         compact
-                        actions={<VideoActionsMenu profile={activeProfile} item={item} onChange={refresh} />}
+
                       />
                     </li>
                   ))}
@@ -768,7 +766,7 @@ export function AdultWorkspaceTab() {
                         item={item}
                         onPlay={setPlaying}
                         compact
-                        actions={<VideoActionsMenu profile={activeProfile} item={item} onChange={refresh} />}
+
                       />
                     </li>
                   ))}
@@ -851,7 +849,7 @@ export function AdultWorkspaceTab() {
                         item={item}
                         onPlay={setPlaying}
                         compact
-                        actions={<VideoActionsMenu profile={activeProfile} item={item} onChange={refresh} />}
+
                       />
                     </li>
                   ))}

@@ -304,13 +304,6 @@ export function SearchResults({
                   item={item}
                   onPlay={setExpanded}
                   compact
-                  actions={
-                    <VideoActionsMenu
-                      profile={activeProfile}
-                      item={item}
-                      onChange={() => {}}
-                    />
-                  }
                 />
               </li>
             ))}
@@ -529,13 +522,6 @@ export function SearchView({ initialQuery = "", adult = false }: SearchViewProps
                       item={item}
                       onPlay={handleExpand}
                       compact
-                      actions={
-                        <VideoActionsMenu
-                          profile={activeProfile}
-                          item={item}
-                          onChange={() => {}}
-                        />
-                      }
                     />
                   </li>
                 ))}
