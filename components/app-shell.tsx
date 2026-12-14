@@ -5,7 +5,6 @@ import {
   BookOpen,
   Clock,
   Heart,
-  ListVideo,
   LayoutGrid,
   Satellite,
   Tv,
@@ -32,7 +31,7 @@ import {
   AdultUnlockScreen,
   AdultWorkspaceTab,
 } from "@/components/omnvid/adult-shell-views";
-import { HistoryView, PlaylistsView, WatchLaterView, LikedView } from "@/components/omnvid/library-views";
+import { HistoryView, LikedView } from "@/components/omnvid/library-views";
 import { platformById, type Platform } from "@/lib/platforms";
 import { type SelectablePlatform } from "@/lib/country-platforms";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
@@ -53,7 +52,6 @@ interface TabDef {
 const ADULT_TABS: TabDef[] = [
   { value: "browse", label: "Browse", icon: LayoutGrid },
   { value: "history", label: "History", icon: Clock },
-  { value: "playlists", label: "Playlists", icon: ListVideo },
   { value: "watch-later", label: "Library", icon: BookOpen },
   { value: "liked", label: "Liked videos", icon: Heart },
   { value: "my-videos", label: "My Videos", icon: Upload },
@@ -84,9 +82,6 @@ function ManageTabs({ profile }: { profile: ReturnType<typeof useOmnvid>["active
     <>
       <TabsContent value="manage:profiles" className="flex-1 overflow-auto">
         <ProfileManagerDialog />
-      </TabsContent>
-      <TabsContent value="manage:library" className="flex-1 overflow-auto">
-        <LibraryPanel />
       </TabsContent>
       <TabsContent value="manage:sections" className="flex-1 overflow-auto">
         <SectionsDialog />
@@ -326,11 +321,8 @@ export function AppShell() {
                 <TabsContent value="history" className="flex-1 overflow-hidden">
                   <HistoryView />
                 </TabsContent>
-                <TabsContent value="playlists" className="flex-1 overflow-hidden">
-                  <PlaylistsView />
-                </TabsContent>
                 <TabsContent value="watch-later" className="flex-1 overflow-hidden">
-                  <WatchLaterView />
+                  <LibraryPanel />
                 </TabsContent>
                 <TabsContent value="liked" className="flex-1 overflow-hidden">
                   <LikedView />
@@ -364,11 +356,8 @@ export function AppShell() {
                 <TabsContent value="history" className="flex-1 overflow-hidden">
                   <HistoryView />
                 </TabsContent>
-                <TabsContent value="playlists" className="flex-1 overflow-hidden">
-                  <PlaylistsView />
-                </TabsContent>
                 <TabsContent value="watch-later" className="flex-1 overflow-hidden">
-                  <WatchLaterView />
+                  <LibraryPanel />
                 </TabsContent>
                 <TabsContent value="liked" className="flex-1 overflow-hidden">
                   <LikedView />
