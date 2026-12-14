@@ -255,6 +255,7 @@ function load(mode: LibraryMode = "normal"): LibraryData {
 function save(data: LibraryData, mode: LibraryMode = "normal"): void {
   if (typeof window === "undefined") return;
   window.localStorage.setItem(storageKey(mode), JSON.stringify(data));
+  window.dispatchEvent(new Event("omnvid:library-changed"));
 }
 
 function uid(prefix: string): string {
