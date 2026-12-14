@@ -29,7 +29,6 @@ import { VideoPlayer } from "@/components/video-player";
 import { VideoActionsMenu } from "@/components/omnvid/video-actions-menu";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
 import {
-  createCollection,
   createPlaylist,
   deletePlaylist,
   listCollections,
@@ -38,6 +37,7 @@ import {
   listLiked,
   listPlaylists,
   listSaved,
+  setPlaylistCollection,
   unsaveVideo,
   unlikeVideo,
   type LikedVideo,
@@ -256,6 +256,7 @@ export function PlaylistsView() {
   const [playing, setPlaying] = useState<MediaItem | null>(null);
   const [syncTick, setSyncTick] = useState(0);
   const [newName, setNewName] = useState("");
+  const [newCollectionId, setNewCollectionId] = useState("");
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
   const playlists = useMemo(
@@ -272,13 +273,8 @@ export function PlaylistsView() {
   const handleCreate = () => {
     const name = newName.trim();
     if (!name) return;
-    const cols = listCollections(activeProfile.id, mode);
-    if (cols[0]) {
-      createPlaylist(activeProfile.id, cols[0].id, name, mode);
-    } else {
-      const col = createCollection(activeProfile.id, "My Collection", mode);
-      createPlaylist(activeProfile.id, col.id, name, mode);
-    }
+    createPlaylist(activeProfile.id, newCollectionId, name, mode);
+    setNewCollectionId("");
     setNewName("");
     sync();
   };
@@ -303,6 +299,10 @@ export function PlaylistsView() {
               className="h-8"
               onKeyDown={(e) => e.key === "Enter" && handleCreate()}
             />
+            <select value={newCollectionId} onChange={(e) => setNewCollectionId(e.target.value)} aria-label="Optional collection for new playlist" className="h-8 rounded-md border border-border bg-background px-2 text-xs">
+              <option value="">No collection (standalone)</option>
+              {listCollections(activeProfile.id, mode).map((collection) => <option key={collection.id} value={collection.id}>{collection.name}</option>)}
+            </select>
             <Button size="sm" onClick={handleCreate} className="h-8 shrink-0">
               <Plus className="size-3.5" />
               Create
@@ -342,6 +342,10 @@ export function PlaylistsView() {
                       <span className="ml-auto text-xs text-muted-foreground">
                         {playlist.videoIds.length} videos
                       </span>
+                      <select value={playlist.collectionId || ""} onChange={(e) => { setPlaylistCollection(activeProfile.id, playlist.id, e.target.value, mode); sync(); }} aria-label={`Collection for ${playlist.name}`} className="h-8 max-w-40 rounded-md border border-border bg-background px-2 text-xs">
+                        <option value="">No collection</option>
+                        {listCollections(activeProfile.id, mode).map((collection) => <option key={collection.id} value={collection.id}>{collection.name}</option>)}
+                      </select>
                       <Button
                         variant="ghost"
                         size="icon"
