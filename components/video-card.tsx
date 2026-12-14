@@ -428,7 +428,13 @@ function SaveDialogBody({
     () => listCollections(pid, mode),
     [pid, mode],
   );
-  const playlists = useMemo(() => listPlaylists(pid, mode), [pid, mode]);
+  const [playlists, setPlaylists] = useState(() => listPlaylists(pid, mode));
+  useEffect(() => {
+    const refreshPlaylists = () => setPlaylists(listPlaylists(pid, mode));
+    refreshPlaylists();
+    window.addEventListener("omnvid:library-changed", refreshPlaylists);
+    return () => window.removeEventListener("omnvid:library-changed", refreshPlaylists);
+  }, [pid, mode]);
 
   const filteredCollections = search.trim()
     ? collections.filter((c) => c.name.toLowerCase().includes(search.toLowerCase()))
