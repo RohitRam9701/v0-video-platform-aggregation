@@ -6,14 +6,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { getCommunityChannel, listCommunityAssignableProfiles, setCommunityRole, updateCommunityChannel, type CommunityRole } from "@/lib/community-channel";
+import { getCommunityChannel, listCommunityAssignableProfiles, setCommunityRole, updateCommunityChannel, type CommunityChannel, type CommunityRole } from "@/lib/community-channel";
 import { getChannelAccessRules, updateChannelAccessRules, type AccessTierRules } from "@/lib/channel-access";
 
 export function CommunityChannelManagementPanel({ ownerProfileId, channelId }: { ownerProfileId: string; channelId: string }) {
-  const [community, setCommunity] = useState(() => getCommunityChannel(ownerProfileId, channelId));
-  const [rules, setRules] = useState<AccessTierRules>(() => getChannelAccessRules(channelId).memberships);
-  const [name, setName] = useState(community.name);
-  const [avatar, setAvatar] = useState(community.avatar ?? "");
+  const [community, setCommunity] = useState<CommunityChannel | null>(null);
+  const [rules, setRules] = useState<AccessTierRules | null>(null);
+  const [name, setName] = useState("");
+  const [avatar, setAvatar] = useState("");
   const [roleTarget, setRoleTarget] = useState("");
   const [role, setRole] = useState<CommunityRole>("member");
   const [saved, setSaved] = useState(false);
@@ -49,6 +49,7 @@ export function CommunityChannelManagementPanel({ ownerProfileId, channelId }: {
     window.setTimeout(() => setSaved(false), 1800);
   };
   const saveRules = () => {
+    if (!rules) return;
     const current = getChannelAccessRules(channelId);
     updateChannelAccessRules(channelId, { ...current, memberships: rules });
     setSaved(true);
@@ -59,8 +60,9 @@ export function CommunityChannelManagementPanel({ ownerProfileId, channelId }: {
     setCommunity(setCommunityRole(ownerProfileId, channelId, roleTarget, role));
     setRoleTarget("");
   };
-  const updateTier = (patch: Partial<AccessTierRules>) => setRules(current => ({ ...current, ...patch }));
+  const updateTier = (patch: Partial<AccessTierRules>) => setRules(current => current ? ({ ...current, ...patch }) : current);
 
+  if (!community || !rules) return null;
   return <section className="flex flex-col gap-5 rounded-xl border border-border bg-card/40 p-4">
     <div>
       <div className="mb-2 flex items-center gap-2"><Users className="size-4 text-primary" /><h3 className="text-sm font-semibold">Community channel identity</h3><Badge variant="secondary">Community only</Badge></div>
