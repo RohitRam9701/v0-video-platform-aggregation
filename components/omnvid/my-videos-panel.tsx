@@ -83,7 +83,7 @@ export function MyVideosPanel() {
       window.removeEventListener("omnvid:native-videos-changed", handler);
       window.removeEventListener("omnvid:profile-changed", handler);
     };
-  }, [reloadOrganizers, refresh]);
+  }, [reloadOrganizers, refresh, activeProfile]);
 
   const persist = (scope: Scope, data: OrganizerData) => {
     if (!activeChannel) return;
