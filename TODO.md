@@ -80,6 +80,19 @@ This file tracks unfinished work so important product requirements are not lost 
 - [ ] Add automated tests proving Personal subscribers never appear as Community members and vice versa.
 - [ ] Replace local profile-based Community member records with server-backed account membership before enabling cross-account communities.
 
+## Channel engagement prototype status
+
+- [x] Add channel-ID-scoped Personal and Community follower records in a separate local prototype store.
+- [x] Keep Personal subscriptions and Community memberships in separate collections and channel kinds.
+- [x] Add explicit free-tier activation helpers. Following never activates subscription or membership.
+- [x] Refuse to activate paid access from client-side actions. Paid requests remain pending until verified server payment integration exists.
+- [x] Add local Personal Subscribers and Followers overviews and Community Members access-activation and Followers overviews.
+- [x] Record cancellation against the exact activation timestamp; within 24 hours access is revoked locally, while later cancellation preserves access through the current calendar-month end.
+- [ ] Mount the reusable Follow / Subscribe / Join action component on actual public Personal and Community channel detail pages. The current app has no verified public channel detail route to attach it to.
+- [ ] Replace the local prototype store with authenticated server records, account identities, server timestamps, database constraints and authorization policies.
+- [ ] Implement verified paid checkout, payment webhooks, monthly renewals, price changes, cancellation and refund processing. Do not treat the local prototype as production billing.
+- [ ] Add automated tests for Personal/Community separation, explicit free activation, paid-access denial without payment, follower independence and exact 24-hour cancellation boundaries.
+
 ## Monthly subscription and membership billing policy
 
 - [ ] Use one fixed calendar-month billing cycle for both Personal channel subscriptions and Community channel memberships. The renewal date is the first day of each month.
