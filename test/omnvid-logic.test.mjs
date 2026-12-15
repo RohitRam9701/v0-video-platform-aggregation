@@ -402,6 +402,7 @@ await testAsync("Personal channel free limit is three per profile across modes",
   assert.equal(listChannels(profile.id, "normal").length + listChannels(profile.id, "adult").length, 3);
   assert.throws(() => createChannel(profile.id, "Fourth Personal", "adult"), /3 free Personal channel limit/i);
   assert.equal(listChannels(owner, "normal").length + listChannels(owner, "adult").length, 3, "another profile's allowance is unchanged");
+  deleteProfile(profile.id);
 });
 
 await testAsync("Community channels have a separate two-channel allowance per profile", async () => {
@@ -417,6 +418,7 @@ await testAsync("Community channels have a separate two-channel allowance per pr
   assert.equal(getActiveCommunityChannelId(profile.id, "normal"), first.channelId);
   assert.equal(getActiveCommunityChannelId(profile.id, "adult"), second.channelId);
   assert.equal(listChannels(profile.id, "normal").length + listChannels(profile.id, "adult").length, 2, "Community creation does not create Personal channels");
+  deleteProfile(profile.id);
 });
 
 console.log("\nCustom sections & video URLs (profile-level)");
