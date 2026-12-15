@@ -72,6 +72,7 @@ export function UploadVideoDialog({
   const [dragOver, setDragOver] = useState(false);
   const [storageOpen, setStorageOpen] = useState(false);
   const [pricing, setPricing] = useState<"free" | "paid">("free");
+  const [visibility, setVisibility] = useState<"private" | "public">("private");
   const selectedTierEnabled = community
     ? (pricing === "free" ? accessRules?.memberships.freeEnabled : accessRules?.memberships.paidEnabled)
     : (pricing === "free" ? accessRules?.subscriptions.freeEnabled : accessRules?.subscriptions.paidEnabled);
@@ -152,6 +153,7 @@ export function UploadVideoDialog({
         tags,
         srt: srtText,
         pricing,
+        visibility,
         accessModel: community ? "membership" : "subscription",
         accessPrice: pricing === "paid" ? (community ? accessRules?.memberships.paidPrice : accessRules?.subscriptions.paidPrice) : 0,
         channelId: activeChannel?.id,
@@ -167,7 +169,7 @@ export function UploadVideoDialog({
     } finally {
       setSaving(false);
     }
-  }, [activeProfile.id, mode, activeChannel, communityChannel, description, file, onOpenChange, onUploaded, pricing, refresh, reset, selectedTierEnabled, srtText, title, tagsRaw, community]);
+  }, [activeProfile.id, mode, activeChannel, communityChannel, description, file, onOpenChange, onUploaded, pricing, visibility, refresh, reset, selectedTierEnabled, srtText, title, tagsRaw, community]);
 
   const tags = normalizeTags(
     tagsRaw
@@ -354,6 +356,16 @@ export function UploadVideoDialog({
               >
                 Paid
               </Button>
+            </div>
+          </div>
+
+          {/* Visibility is independent of free/paid access. */}
+          <div className="flex flex-col gap-1.5">
+            <Label>Video visibility</Label>
+            <p className="text-[11px] text-muted-foreground">Private videos are visible only in your own account. Public videos can be listed for other viewers. This does not change Free / Paid access.</p>
+            <div className="inline-flex gap-1 rounded-lg border border-border bg-card/40 p-1" role="group" aria-label="Video visibility">
+              <Button type="button" size="sm" variant={visibility === "private" ? "default" : "ghost"} aria-pressed={visibility === "private"} onClick={() => setVisibility("private")}>Private</Button>
+              <Button type="button" size="sm" variant={visibility === "public" ? "default" : "ghost"} aria-pressed={visibility === "public"} onClick={() => setVisibility("public")}>Public</Button>
             </div>
           </div>
 
