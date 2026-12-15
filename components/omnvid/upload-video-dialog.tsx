@@ -36,6 +36,7 @@ import {
   formatTimecode,
 } from "@/lib/native-videos";
 import { getActiveMode } from "@/lib/adult-mode";
+import type { NativeVideo } from "@/lib/native-videos";
 import { getActiveChannel } from "@/lib/profile-store";
 
 const VIDEO_ACCEPT = "video/*";
@@ -44,10 +45,12 @@ export function UploadVideoDialog({
   open,
   onOpenChange,
   community,
+  onUploaded,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   community: boolean;
+  onUploaded?: (video: NativeVideo) => void;
 }) {
   const { activeProfile, refresh } = useOmnvid();
   const mode = getActiveMode(activeProfile.id);
@@ -127,13 +130,14 @@ export function UploadVideoDialog({
         .split(/[,\s]+/)
         .map((tag) => tag.trim())
         .filter(Boolean);
-      await saveNativeVideo(activeProfile.id, getActiveChannel(activeProfile.id, mode)?.name ?? activeProfile.name, file, {
+      const uploadedVideo = await saveNativeVideo(activeProfile.id, getActiveChannel(activeProfile.id, mode)?.name ?? activeProfile.name, file, {
         title: title.trim(),
         description,
         tags,
         srt: srtText,
         pricing,
       }, mode, community);
+      onUploaded?.(uploadedVideo);
       reset();
       refresh();
       // Notify the app that the upload list changed.
@@ -144,7 +148,7 @@ export function UploadVideoDialog({
     } finally {
       setSaving(false);
     }
-  }, [activeProfile.id, mode, description, file, onOpenChange, pricing, refresh, reset, srtText, title, tagsRaw, community]);
+  }, [activeProfile.id, mode, description, file, onOpenChange, onUploaded, pricing, refresh, reset, srtText, title, tagsRaw, community]);
 
   const tags = normalizeTags(
     tagsRaw
