@@ -40,7 +40,7 @@ const empty = (): EngagementData => ({ followers: [], subscriptions: [], members
 function read(): EngagementData {
   if (typeof window === "undefined") return empty();
   try {
-    const value = JSON.parse(localStorage.getItem(KEY) || "{}");
+    const value = JSON.parse(window.localStorage.getItem(KEY) || "{}");
     const data = { ...empty(), ...value } as EngagementData;
     data.followers = Array.isArray(data.followers) ? data.followers : [];
     data.subscriptions = Array.isArray(data.subscriptions) ? data.subscriptions : [];
@@ -53,13 +53,13 @@ function read(): EngagementData {
         changed = true;
       }
     }
-    if (changed) localStorage.setItem(KEY, JSON.stringify(data));
+    if (changed) window.localStorage.setItem(KEY, JSON.stringify(data));
     return data;
   } catch { return empty(); }
 }
 function write(data: EngagementData) {
   if (typeof window === "undefined") return;
-  localStorage.setItem(KEY, JSON.stringify(data));
+  window.localStorage.setItem(KEY, JSON.stringify(data));
   window.dispatchEvent(new CustomEvent("omnivid:channel-engagement-changed"));
 }
 function id(prefix: string) {
