@@ -10,7 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { getCommunityChannel, listCommunityAssignableProfiles, setCommunityRole, updateCommunityChannel, type CommunityChannel, type CommunityRole } from "@/lib/community-channel";
 import { getChannelAccessRules, updateChannelAccessRules, type AccessTierRules } from "@/lib/channel-access";
 
-type ManagementView = "members" | "membership" | "identity" | "followers";
+type ManagementView = "channel" | "membership" | "members" | "followers";
 
 export function CommunityChannelManagementPanel({ ownerProfileId, channelId }: { ownerProfileId: string; channelId: string }) {
   const [community, setCommunity] = useState<CommunityChannel | null>(null);
@@ -20,7 +20,7 @@ export function CommunityChannelManagementPanel({ ownerProfileId, channelId }: {
   const [roleTarget, setRoleTarget] = useState("");
   const [role, setRole] = useState<CommunityRole>("member");
   const [saved, setSaved] = useState(false);
-  const [view, setView] = useState<ManagementView>("members");
+  const [view, setView] = useState<ManagementView>("channel");
   const [memberSearch, setMemberSearch] = useState("");
   const profiles = useMemo(() => listCommunityAssignableProfiles(ownerProfileId), [ownerProfileId]);
 
@@ -86,9 +86,9 @@ export function CommunityChannelManagementPanel({ ownerProfileId, channelId }: {
       <Badge variant="outline">{members.length} {members.length === 1 ? "member" : "members"}</Badge>
     </div>
     <div role="tablist" aria-label="Community channel management sections" className="flex flex-wrap gap-2 border-b border-border pb-2">
-      <Button size="sm" variant={view === "members" ? "default" : "ghost"} onClick={() => setView("members")}><Users className="mr-1 size-3.5" />Members overview</Button>
-      <Button size="sm" variant={view === "membership" ? "default" : "ghost"} onClick={() => setView("membership")}><ShieldCheck className="mr-1 size-3.5" />Membership settings</Button>
-      <Button size="sm" variant={view === "identity" ? "default" : "ghost"} onClick={() => setView("identity")}><Crown className="mr-1 size-3.5" />Channel identity</Button>
+      <Button size="sm" variant={view === "channel" ? "default" : "ghost"} onClick={() => setView("channel")}><Crown className="mr-1 size-3.5" />Channel Settings</Button>
+      <Button size="sm" variant={view === "membership" ? "default" : "ghost"} onClick={() => setView("membership")}><ShieldCheck className="mr-1 size-3.5" />Membership Settings</Button>
+      <Button size="sm" variant={view === "members" ? "default" : "ghost"} onClick={() => setView("members")}><Users className="mr-1 size-3.5" />Members</Button>
       <Button size="sm" variant={view === "followers" ? "default" : "ghost"} onClick={() => setView("followers")}><UserPlus className="mr-1 size-3.5" />Followers</Button>
     </div>
 
@@ -125,13 +125,13 @@ export function CommunityChannelManagementPanel({ ownerProfileId, channelId }: {
     </div>}
 
     {view === "followers" && <div className="flex flex-col gap-3">
-      <div><h4 className="text-sm font-semibold">Community channel followers</h4><p className="text-xs text-muted-foreground">Followers can follow this Community channel without becoming paid or free members. Following does not grant member-only video access.</p></div>
-      <div className="rounded-lg border border-dashed border-border p-4"><div className="mb-1 flex items-center gap-2"><Users className="size-4 text-primary" /><h4 className="text-sm font-semibold">Followers overview</h4></div><p className="text-xs text-muted-foreground">The follower directory and count will appear here when account-backed follow records are implemented. This is separate from the Members overview. No follower identities or counts are fabricated.</p></div>
+      <div><h4 className="text-sm font-semibold">Community channel followers</h4><p className="text-xs text-muted-foreground">People can follow this Community channel without becoming members. Followers can access its public free videos, but following does not grant access to private, paid or members-only videos.</p></div>
+      <div className="rounded-lg border border-dashed border-border p-4"><div className="mb-1 flex items-center gap-2"><Users className="size-4 text-primary" /><h4 className="text-sm font-semibold">Followers overview</h4></div><p className="text-xs text-muted-foreground">The follower directory and count will appear here when account-backed follow records are implemented. Followers are separate from Members and can view public free videos without joining. No follower identities or counts are fabricated.</p></div>
     </div>}
 
-    {view === "identity" && <div className="flex flex-wrap items-center gap-3">
-      <div className="flex size-14 items-center justify-center overflow-hidden rounded-full border border-border bg-muted">{avatar ? <AvatarVisual value={avatar} className="size-full" /> : <Users className="size-6 text-muted-foreground" />}</div>
-      <div className="min-w-0 flex-1"><Label htmlFor="community-name">Community channel name</Label><Input id="community-name" value={name} onChange={event => setName(event.target.value)} /><label className="mt-2 inline-flex w-fit cursor-pointer items-center gap-2 rounded-md border border-border px-3 py-2 text-xs hover:bg-accent"><Camera className="size-3.5" />Choose display picture<input type="file" accept="image/*" className="hidden" onChange={event => handleAvatar(event.target.files?.[0])} /></label></div>
+    {view === "channel" && <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center gap-3"><div className="flex size-14 items-center justify-center overflow-hidden rounded-full border border-border bg-muted">{avatar ? <AvatarVisual value={avatar} className="size-full" /> : <Users className="size-6 text-muted-foreground" />}</div>
+      <div className="min-w-0 flex-1"><div className="mb-2"><h4 className="text-sm font-semibold">Community channel settings</h4><p className="text-xs text-muted-foreground">Manage the name and display picture for this Community channel only.</p></div><Label htmlFor="community-name">Community channel name</Label><Input id="community-name" value={name} onChange={event => setName(event.target.value)} /><label className="mt-2 inline-flex w-fit cursor-pointer items-center gap-2 rounded-md border border-border px-3 py-2 text-xs hover:bg-accent"><Camera className="size-3.5" />Choose display picture<input type="file" accept="image/*" className="hidden" onChange={event => handleAvatar(event.target.files?.[0])} /></label></div>
       <Button size="sm" onClick={saveIdentity} disabled={!name.trim()}><Save className="mr-1 size-3.5" />Save identity</Button>
     </div>}
     {saved && <span className="text-right text-xs text-muted-foreground">Saved</span>}
