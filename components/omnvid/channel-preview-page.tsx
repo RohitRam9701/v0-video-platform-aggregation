@@ -52,7 +52,7 @@ export function ChannelPreviewPage() {
       setChannel({ name: found.name, avatar: found.avatar });
       setVideos(listNativeVideos(ownerProfileId, mode, true).filter(video => (video.communityChannelId ?? video.channelId) === channelId));
     }
-  }, []);
+  }, [activeProfile]);
 
   const isOwner = Boolean(target && target.ownerProfileId === activeProfile.id);
   const holder = target && !isOwner ? getChannelAccessHolder(activeProfile.id, target.channelId, target.kind) : undefined;
