@@ -17,7 +17,7 @@ import { deleteNativeVideo, listNativeVideos, updateNativeVideoVisibility, video
 import { getActiveMode } from "@/lib/adult-mode";
 import { getActiveChannel, listChannels, setActiveChannel, type Channel } from "@/lib/profile-store";
 
-type Section = "long" | "short" | "collection" | "playlist";
+export type Section = "long" | "short" | "collection" | "playlist";
 export type Scope = "personal" | "community";
 export type VideoCollection = { id: string; name: string; visibility?: NativeVideoVisibility; videoIds: string[]; videoItems?: NativeVideo[]; createdAt: string };
 export type VideoPlaylist = { id: string; name: string; collectionId: string; visibility?: NativeVideoVisibility; videoIds: string[]; videoItems?: NativeVideo[]; createdAt: string };
