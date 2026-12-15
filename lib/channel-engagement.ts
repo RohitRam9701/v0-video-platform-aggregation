@@ -40,7 +40,20 @@ function read(): EngagementData {
   if (typeof window === "undefined") return empty();
   try {
     const value = JSON.parse(localStorage.getItem(KEY) || "{}");
-    return { ...empty(), ...value };
+    const data = { ...empty(), ...value } as EngagementData;
+    data.followers = Array.isArray(data.followers) ? data.followers : [];
+    data.subscriptions = Array.isArray(data.subscriptions) ? data.subscriptions : [];
+    data.memberships = Array.isArray(data.memberships) ? data.memberships : [];
+    const now = Date.now();
+    let changed = false;
+    for (const record of [...data.subscriptions, ...data.memberships]) {
+      if (record.status === "active" && record.accessUntil && Date.parse(record.accessUntil) < now) {
+        record.status = "cancelled";
+        changed = true;
+      }
+    }
+    if (changed) localStorage.setItem(KEY, JSON.stringify(data));
+    return data;
   } catch { return empty(); }
 }
 function write(data: EngagementData) {
@@ -74,7 +87,13 @@ export function listChannelAccessHolders(channelId: string, kind: ChannelKind) {
   return data[collection(kind)].filter(x => x.channelId === channelId && x.channelKind === kind);
 }
 export function getChannelAccessHolder(profileId: string, channelId: string, kind: ChannelKind) {
-  return read()[collection(kind)].find(x => x.profileId === profileId && x.channelId === channelId && x.channelKind === kind && x.status === "active");
+  return read()[collection(kind)].find(x =>
+    x.profileId === profileId &&
+    x.channelId === channelId &&
+    x.channelKind === kind &&
+    x.status === "active" &&
+    (!x.accessUntil || Date.parse(x.accessUntil) >= Date.now())
+  );
 }
 export type ActivationResult =
   | { status: "activated"; record: ChannelAccessRecord }
