@@ -219,7 +219,6 @@ function AdultNavRail({
   isOpen,
   activeTab,
   onSelectTab,
-  onOpenChannelName,
   onOpenClips,
 }: {
   isOpen: boolean;
