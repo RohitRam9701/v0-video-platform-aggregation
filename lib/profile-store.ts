@@ -435,6 +435,10 @@ export function createChannel(
   const account = load();
   const profile = account.profiles.find((p) => p.id === profileId);
   if (!profile) throw new Error("Profile not found.");
+  const totalPersonalChannels = profile.normalChannels.length + profile.adultChannels.length;
+  if (totalPersonalChannels >= 3) {
+    throw new Error("This profile has reached its 3 free Personal channel limit. Upgrade the channel plan to add more.");
+  }
   const set = channelSet(profile, mode);
   const channel: Channel = {
     id: uid("chan"),
