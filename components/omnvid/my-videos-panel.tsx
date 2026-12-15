@@ -51,6 +51,7 @@ export function MyVideosPanel() {
   const mode = getActiveMode(activeProfile.id);
   const platformName = mode === "adult" ? "Spectrum" : "Prism";
   const activeChannel = getActiveChannel(activeProfile.id, mode);
+  const totalPersonalChannels = listChannels(activeProfile.id, "normal").length + listChannels(activeProfile.id, "adult").length;
   const [loading, setLoading] = useState(true);
   const [personalUploadOpen, setPersonalUploadOpen] = useState(false);
   const [personalUploadTarget, setPersonalUploadTarget] = useState<UploadTarget>({});
@@ -138,7 +139,7 @@ export function MyVideosPanel() {
             <section className="mb-5 flex flex-col gap-3">
               <div className="flex items-center justify-between gap-3">
                 <div><h2 className="text-lg font-semibold">Personal channels</h2><p className="text-xs text-muted-foreground">Each tab has its own videos, collections, playlists and subscription settings.</p></div>
-                <Button size="sm" variant="outline" onClick={() => setChannelsOpen(true)}><Plus className="mr-1 size-3.5" />Manage channels</Button>
+                <div className="flex flex-wrap items-center gap-2"><span className="text-xs text-muted-foreground">Free channels: {totalPersonalChannels}/3 per profile</span>{totalPersonalChannels >= 3 && <Button size="sm" variant="outline" onClick={() => window.location.assign("/channel-plans?type=personal")}>Get more Personal channels</Button>}<Button size="sm" variant="outline" onClick={() => setChannelsOpen(true)}><Plus className="mr-1 size-3.5" />Manage channels</Button></div>
               </div>
               <div role="tablist" aria-label="Personal channels" className="flex items-end gap-1 overflow-x-auto border-b border-border">
                 {channels.map(channel => <button key={channel.id} role="tab" aria-selected={activeChannel?.id === channel.id} onClick={() => { setActiveChannel(activeProfile.id, channel.id, mode); setChannels(listChannels(activeProfile.id, mode)); refresh(); }} className={activeChannel?.id === channel.id ? "flex max-w-48 shrink-0 items-center gap-2 rounded-t-lg border border-b-0 border-primary/40 bg-card px-3 py-2 text-sm font-semibold" : "flex max-w-48 shrink-0 items-center gap-2 rounded-t-lg border border-transparent px-3 py-2 text-sm text-muted-foreground hover:bg-muted"}><span className="flex size-6 shrink-0 items-center justify-center overflow-hidden rounded-full bg-sky-500/10 text-sky-700 dark:text-sky-300">{channel.avatar ? <span className="size-full"><AvatarVisual value={channel.avatar} className="size-full" /></span> : <Radio className="size-3.5" />}</span>{channel.name}</button>)}
