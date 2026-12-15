@@ -7,6 +7,7 @@ import { getChannelAccessRules } from "@/lib/channel-access";
 import {
   activateFreeChannelAccess,
   getChannelAccessHolder,
+  listChannelAccessHolders,
   isChannelFollowed,
   requestChannelAccessCancellation,
   reconcileChannelAccess,
@@ -27,7 +28,7 @@ export function ChannelEngagementActions({
   useEffect(() => {
     reconcileChannelAccess(channelId, kind, rules.paidPrice, rules.freeEnabled, rules.paidEnabled);
     setFollowed(isChannelFollowed(profileId, channelId, kind));
-    setAccess(getChannelAccessHolder(profileId, channelId, kind));
+    setAccess(listChannelAccessHolders(channelId, kind).find(record => record.profileId === profileId));
   }, [profileId, channelId, kind, refresh, rules.paidPrice, rules.freeEnabled, rules.paidEnabled]);
 
   const followLabel = kind === "personal" ? "Follow channel" : "Follow community";
