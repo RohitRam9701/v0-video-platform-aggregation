@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Crown, Save, Users, Settings2, Trash2, UserPlus } from "lucide-react";
+import { Crown, Save, Users, Settings2, Trash2, UserPlus, Eye } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -89,6 +89,7 @@ export function ChannelManagementPanel({
   const updateRules = (patch: Partial<AccessTierRules>) => setRules(current => current ? { ...current, ...patch } : current);
 
   return <section className="rounded-xl border border-border bg-card/40 p-4">
+    <div className="mb-3 flex justify-end"><Button size="sm" variant="outline" onClick={() => window.location.assign("/channel-preview?kind=personal&ownerProfileId=" + encodeURIComponent(ownerProfileId) + "&channelId=" + encodeURIComponent(channelId) + "&mode=" + mode)}><Eye className="mr-1 size-3.5" />View channel</Button></div>
     <div className="mb-3 flex flex-wrap gap-2 border-b border-border pb-2" role="tablist" aria-label="Personal channel settings">
       <Button size="sm" variant={view === "channel" ? "default" : "ghost"} onClick={() => setView("channel")}><Settings2 className="mr-1 size-3.5" />Channel Settings</Button>
       <Button size="sm" variant={view === "subscription" ? "default" : "ghost"} onClick={() => setView("subscription")}><Crown className="mr-1 size-3.5" />Subscription Settings</Button>
