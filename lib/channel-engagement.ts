@@ -167,14 +167,18 @@ export function requestPaidChannelAccess(amount: number, enabled: boolean): Acti
 export function requestChannelAccessCancellation(profileId: string, channelId: string, kind: ChannelKind) {
   const data = read();
   const key = collection(kind);
-  const record = data[key].find(x => x.profileId === profileId && x.channelId === channelId && x.channelKind === kind && x.status === "active");
+  const record = data[key].find(x => x.profileId === profileId && x.channelId === channelId && x.channelKind === kind && (x.status === "active" || x.status === "payment_required"));
   if (!record) return null;
   const now = new Date();
   const activated = new Date(record.activatedAt);
   record.cancelRequestedAt = now.toISOString();
   const elapsed = now.getTime() - activated.getTime();
   const within24Hours = elapsed >= 0 && elapsed <= 24 * 60 * 60 * 1000;
-  if (!within24Hours) {
+  if (record.status === "payment_required") {
+    record.status = "cancelled";
+    record.accessUntil = now.toISOString();
+    record.nextRenewalAt = undefined;
+  } else if (!within24Hours) {
     record.accessUntil = monthEnd(now).toISOString();
     record.nextRenewalAt = undefined;
   } else {
