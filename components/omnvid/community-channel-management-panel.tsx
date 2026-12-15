@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Camera, Crown, Save, Search, ShieldCheck, Users } from "lucide-react";
+import { Camera, Crown, Save, Search, ShieldCheck, Users, UserPlus } from "lucide-react";
 import { AvatarVisual } from "@/components/omnvid/avatar-picker";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,7 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { getCommunityChannel, listCommunityAssignableProfiles, setCommunityRole, updateCommunityChannel, type CommunityChannel, type CommunityRole } from "@/lib/community-channel";
 import { getChannelAccessRules, updateChannelAccessRules, type AccessTierRules } from "@/lib/channel-access";
 
-type ManagementView = "members" | "membership" | "identity";
+type ManagementView = "members" | "membership" | "identity" | "followers";
 
 export function CommunityChannelManagementPanel({ ownerProfileId, channelId }: { ownerProfileId: string; channelId: string }) {
   const [community, setCommunity] = useState<CommunityChannel | null>(null);
@@ -89,6 +89,7 @@ export function CommunityChannelManagementPanel({ ownerProfileId, channelId }: {
       <Button size="sm" variant={view === "members" ? "default" : "ghost"} onClick={() => setView("members")}><Users className="mr-1 size-3.5" />Members overview</Button>
       <Button size="sm" variant={view === "membership" ? "default" : "ghost"} onClick={() => setView("membership")}><ShieldCheck className="mr-1 size-3.5" />Membership settings</Button>
       <Button size="sm" variant={view === "identity" ? "default" : "ghost"} onClick={() => setView("identity")}><Crown className="mr-1 size-3.5" />Channel identity</Button>
+      <Button size="sm" variant={view === "followers" ? "default" : "ghost"} onClick={() => setView("followers")}><UserPlus className="mr-1 size-3.5" />Followers</Button>
     </div>
 
     {view === "members" && <div className="flex flex-col gap-3">
@@ -121,6 +122,11 @@ export function CommunityChannelManagementPanel({ ownerProfileId, channelId }: {
         <div className="flex flex-col gap-1 sm:col-span-2"><Label>Paid membership price (INR)</Label><Input type="number" min="0" step="1" value={rules.paidPrice} onChange={event => updateTier({ paidPrice: Number(event.target.value) })} disabled={!rules.paidEnabled} /></div>
       </div>
       <div className="flex justify-end"><Button size="sm" onClick={saveRules}><Save className="mr-1 size-3.5" />Save membership settings</Button></div>
+    </div>}
+
+    {view === "followers" && <div className="flex flex-col gap-3">
+      <div><h4 className="text-sm font-semibold">Community channel followers</h4><p className="text-xs text-muted-foreground">Followers can follow this Community channel without becoming paid or free members. Following does not grant member-only video access.</p></div>
+      <div className="rounded-lg border border-dashed border-border p-4"><div className="mb-1 flex items-center gap-2"><Users className="size-4 text-primary" /><h4 className="text-sm font-semibold">Followers overview</h4></div><p className="text-xs text-muted-foreground">The follower directory and count will appear here when account-backed follow records are implemented. This is separate from the Members overview. No follower identities or counts are fabricated.</p></div>
     </div>}
 
     {view === "identity" && <div className="flex flex-wrap items-center gap-3">
