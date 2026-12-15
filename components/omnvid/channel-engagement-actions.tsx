@@ -25,6 +25,12 @@ export function ChannelEngagementActions({
   const [refresh, setRefresh] = useState(0);
   const rules = getChannelAccessRules(channelId)[kind === "personal" ? "subscriptions" : "memberships"];
   useEffect(() => {
+    const accessRulesChanged = () => setRefresh(value => value + 1);
+    window.addEventListener("omnvid:channel-access-changed", accessRulesChanged);
+    return () => window.removeEventListener("omnvid:channel-access-changed", accessRulesChanged);
+  }, []);
+
+  useEffect(() => {
     reconcileChannelAccess(channelId, kind, rules.paidPrice, rules.freeEnabled, rules.paidEnabled);
     setFollowed(isChannelFollowed(profileId, channelId, kind));
     setAccess(listChannelAccessHolders(channelId, kind).find(record => record.profileId === profileId));
