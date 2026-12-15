@@ -46,9 +46,11 @@ export function ChannelEngagementActions({
   const cancel = () => {
     const result = requestChannelAccessCancellation(profileId, channelId, kind);
     if (!result) return;
-    setNotice(result.within24Hours
-      ? "Cancellation recorded within 24 hours of activation. Any refund must be processed and verified separately."
-      : "Cancellation recorded. Access remains governed by the current calendar-month policy.");
+    setNotice(access?.status === "payment_required"
+      ? "Pending payment cancelled. No charge was made and no access was activated."
+      : result.within24Hours
+        ? "Cancellation recorded within 24 hours of activation. Any refund must be processed and verified separately."
+        : "Cancellation recorded. Access remains governed by the current calendar-month policy.");
     setRefresh(value => value + 1);
   };
 
