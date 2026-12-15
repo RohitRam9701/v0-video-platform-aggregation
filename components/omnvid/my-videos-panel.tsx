@@ -58,7 +58,6 @@ export function MyVideosPanel() {
   const [communitySection, setCommunitySection] = useState<Section>("long");
   const [personalData, setPersonalData] = useState<OrganizerData>(EMPTY_ORGANIZER);
   const [communityData, setCommunityData] = useState<OrganizerData>(EMPTY_ORGANIZER);
-  const [membershipVersion, setMembershipVersion] = useState(0);
   const [videoVersion, setVideoVersion] = useState(0);
   const [communityIdentity, setCommunityIdentity] = useState<CommunityChannel | null>(null);
 
@@ -147,14 +146,14 @@ export function MyVideosPanel() {
               title="Personal Videos" description="Videos uploaded to your personal channel."
               scope="personal" videos={personalVideos} section={personalSection} onSectionChange={setPersonalSection}
               data={personalData} onDataChange={data => persist("personal", data)}
-              onPlay={handlePlay} onDelete={handleDelete} platformName={platformName} onUpload={target => { setPersonalUploadTarget(target ?? {}); setPersonalUploadOpen(true); }}
+              onPlay={handlePlay} onDelete={handleDelete} onUpload={target => { setPersonalUploadTarget(target ?? {}); setPersonalUploadOpen(true); }}
             />
             <div className="my-8 border-t border-border" />
             <VideoGroup
               title="Community Videos" description="Videos uploaded to your Community channel."
               scope="community" videos={communityVideos} section={communitySection} onSectionChange={setCommunitySection}
               data={communityData} onDataChange={data => persist("community", data)}
-              onPlay={handlePlay} onDelete={handleDelete} platformName={platformName} communityIdentity={communityIdentity} onUpload={target => { setCommunityUploadTarget(target ?? {}); setCommunityUploadOpen(true); }}
+              onPlay={handlePlay} onDelete={handleDelete} communityIdentity={communityIdentity} onUpload={target => { setCommunityUploadTarget(target ?? {}); setCommunityUploadOpen(true); }}
             />
             {activeChannel && <ChannelManagementPanel ownerProfileId={activeProfile.id} channelId={activeChannel.id} defaultChannelName={activeChannel.name} /> }
           </>
@@ -170,12 +169,12 @@ export function MyVideosPanel() {
 
 function VideoGroup({
   title, description, scope, videos, section, onSectionChange, data, onDataChange,
-  onPlay, onDelete, platformName, onUpload, communityIdentity,
+  onPlay, onDelete, onUpload, communityIdentity,
 }: {
   title: string; description: string; scope: Scope; videos: NativeVideo[]; section: Section;
   onSectionChange: (section: Section) => void; data: OrganizerData; onDataChange: (data: OrganizerData) => void;
   onPlay: (item: MediaItem) => void; onDelete: (video: NativeVideo) => void;
-  platformName: string; onUpload: (target?: UploadTarget) => void; communityIdentity?: CommunityChannel | null;
+  onUpload: (target?: UploadTarget) => void; communityIdentity?: CommunityChannel | null;
 }) {
   const longVideos = videos.filter(v => videoKind(v.durationSeconds) === "long");
   const shortVideos = videos.filter(v => videoKind(v.durationSeconds) === "short");
