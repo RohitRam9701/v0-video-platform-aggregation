@@ -151,6 +151,11 @@ export function setActiveCommunityChannel(ownerProfileId: string, channelId: str
 }
 
 export function createCommunityChannel(ownerProfileId: string, name: string, mode: ChannelMode = "normal"): CommunityChannel {
+  const normalCount = listCommunityChannels(ownerProfileId, "normal").length;
+  const adultCount = listCommunityChannels(ownerProfileId, "adult").length;
+  if (normalCount + adultCount >= 2) {
+    throw new Error("This profile has reached its 2 free Community channel limit. Upgrade the channel plan to add more.");
+  }
   const cleanName = name.trim();
   if (!cleanName) throw new Error("Enter a community channel name.");
   const channelId = `community_${Math.random().toString(36).slice(2, 10)}${Date.now().toString(36)}`;
