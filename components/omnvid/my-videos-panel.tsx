@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Cloud, FolderOpen, ListVideo, Loader2, Trash2, Upload, Video as VideoIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { UploadVideoDialog } from "@/components/omnvid/upload-video-dialog";
 import { ChannelManagementPanel } from "@/components/omnvid/channel-management-panel";
