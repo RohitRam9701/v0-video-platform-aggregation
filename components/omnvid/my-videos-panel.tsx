@@ -12,15 +12,15 @@ import { NativeVideoPlayer } from "@/components/native-video-player";
 import { VideoCard as SharedVideoCard } from "@/components/video-card";
 import type { MediaItem } from "@/lib/aggregator/types";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
-import { deleteNativeVideo, listNativeVideos, videoKind, type NativeVideo } from "@/lib/native-videos";
+import { deleteNativeVideo, listNativeVideos, updateNativeVideoVisibility, videoKind, type NativeVideo, type NativeVideoVisibility } from "@/lib/native-videos";
 import { getActiveMode } from "@/lib/adult-mode";
 import { getActiveChannel } from "@/lib/profile-store";
 import { getCommunityChannel, type CommunityChannel } from "@/lib/community-channel";
 
 type Section = "long" | "short" | "collection" | "playlist";
 type Scope = "personal" | "community";
-type VideoCollection = { id: string; name: string; videoIds: string[]; videoItems?: NativeVideo[]; createdAt: string };
-type VideoPlaylist = { id: string; name: string; collectionId: string; videoIds: string[]; videoItems?: NativeVideo[]; createdAt: string };
+type VideoCollection = { id: string; name: string; visibility?: NativeVideoVisibility; videoIds: string[]; videoItems?: NativeVideo[]; createdAt: string };
+type VideoPlaylist = { id: string; name: string; collectionId: string; visibility?: NativeVideoVisibility; videoIds: string[]; videoItems?: NativeVideo[]; createdAt: string };
 type OrganizerData = { collections: VideoCollection[]; playlists: VideoPlaylist[] };
 type UploadTarget = { collectionId?: string; playlistId?: string };
 const EMPTY_ORGANIZER: OrganizerData = { collections: [], playlists: [] };
@@ -187,13 +187,13 @@ function VideoGroup({
   const createCollection = () => {
     const name = collectionName.trim();
     if (!name) return;
-    onDataChange({ ...data, collections: [...data.collections, { id: crypto.randomUUID(), name, videoIds: [], createdAt: new Date().toISOString() }] });
+    onDataChange({ ...data, collections: [...data.collections, { id: crypto.randomUUID(), name, visibility: "private", videoIds: [], createdAt: new Date().toISOString() }] });
     setCollectionName("");
   };
   const createPlaylist = () => {
     const name = playlistName.trim();
     if (!name) return;
-    onDataChange({ ...data, playlists: [...data.playlists, { id: crypto.randomUUID(), name, collectionId: newPlaylistCollection, videoIds: [], createdAt: new Date().toISOString() }] });
+    onDataChange({ ...data, playlists: [...data.playlists, { id: crypto.randomUUID(), name, collectionId: newPlaylistCollection, visibility: "private", videoIds: [], createdAt: new Date().toISOString() }] });
     setPlaylistName("");
     setNewPlaylistCollection("");
   };
@@ -224,6 +224,7 @@ function VideoGroup({
   ) : (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
       {items.map(video => <div key={video.id} className="relative"><SharedVideoCard item={toMediaItem(video)} onPlay={onPlay} />
+        <div className="absolute bottom-2 left-2 flex items-center gap-1 rounded-md border border-border bg-background/90 px-1.5 py-1"><span className="text-[10px] text-muted-foreground">Video</span><select aria-label={`Visibility for ${video.title}`} value={video.visibility ?? "private"} onChange={event => updateNativeVideoVisibility(video.id, event.target.value as NativeVideoVisibility)} className="bg-transparent text-[10px] font-medium outline-none"><option value="private">Private</option><option value="public">Public</option></select></div>
         <Button variant="ghost" size="icon" className="absolute right-2 top-2 size-6 bg-background/80 text-destructive" onClick={e => { e.stopPropagation(); onDelete(video); }} aria-label="Delete video"><Trash2 className="size-3.5" /></Button>
       </div>)}
     </div>
@@ -255,6 +256,7 @@ function VideoGroup({
             return <div key={collection.id} className="overflow-hidden rounded-xl border border-border bg-card">
               <div className="flex items-center gap-2 px-3 py-2">
                 <button className="flex min-w-0 flex-1 items-center gap-2 text-left text-sm font-medium" onClick={() => setExpandedCollection(expanded ? null : collection.id)}><FolderOpen className="size-4" />{collection.name}<span className="text-xs text-muted-foreground">· {items.length} videos</span></button>
+                <select aria-label={`Visibility for collection ${collection.name}`} value={collection.visibility ?? "private"} onChange={e => onDataChange({ ...data, collections: data.collections.map(item => item.id === collection.id ? { ...item, visibility: e.target.value as NativeVideoVisibility } : item) })} className="h-8 rounded-md border border-border bg-background px-2 text-xs"><option value="private">Private</option><option value="public">Public</option></select>
                 <Button variant="ghost" size="icon" className="size-7 text-destructive" onClick={() => onDataChange({ ...data, collections: data.collections.filter(c => c.id !== collection.id), playlists: data.playlists.map(p => p.collectionId === collection.id ? { ...p, collectionId: "" } : p) })}><Trash2 className="size-3.5" /></Button>
               </div>
               {expanded && <div className="border-t border-border p-3">
@@ -279,6 +281,7 @@ function VideoGroup({
             return <div key={playlist.id} className="overflow-hidden rounded-xl border border-border bg-card">
               <div className="flex flex-wrap items-center gap-2 px-3 py-2">
                 <button className="flex min-w-0 flex-1 items-center gap-2 text-left text-sm font-medium" onClick={() => setExpandedPlaylist(expanded ? null : playlist.id)}><ListVideo className="size-4" />{playlist.name}<span className="text-xs text-muted-foreground">· {items.length} videos</span></button>
+                <select aria-label={`Visibility for playlist ${playlist.name}`} value={playlist.visibility ?? "private"} onChange={e => onDataChange({ ...data, playlists: data.playlists.map(item => item.id === playlist.id ? { ...item, visibility: e.target.value as NativeVideoVisibility } : item) })} className="h-8 rounded-md border border-border bg-background px-2 text-xs"><option value="private">Private</option><option value="public">Public</option></select>
                 <select value={playlist.collectionId} onChange={e => onDataChange({ ...data, playlists: data.playlists.map(p => p.id === playlist.id ? { ...p, collectionId: e.target.value } : p) })} aria-label="Optional parent collection" className="h-8 max-w-44 rounded-md border border-border bg-background px-2 text-xs"><option value="">Standalone</option>{data.collections.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
                 <Button variant="ghost" size="icon" className="size-7 text-destructive" onClick={() => onDataChange({ ...data, playlists: data.playlists.filter(p => p.id !== playlist.id) })}><Trash2 className="size-3.5" /></Button>
               </div>
