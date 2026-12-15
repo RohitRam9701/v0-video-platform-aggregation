@@ -99,6 +99,13 @@ export interface NativeVideo {
   assetId: string;
   /** Stable remote URL, if the provider exposes one (e.g. Telegram). */
   assetUrl?: string;
+  /** Separate public sample/preview asset for Public Paid publishing. */
+  previewAssetId?: string;
+  previewStorageProviderId?: string;
+  previewAssetUrl?: string;
+  previewFileName?: string;
+  previewFileSize?: number;
+  previewMimeType?: string;
 }
 
 const META_KEY = "omnvid.native-videos.v1";
@@ -345,6 +352,8 @@ export interface UploadDetails {
   accessPrice?: number;
   channelId?: string;
   visibility?: NativeVideoVisibility;
+  /** Optional separate sample clip. Required when publishing a paid video publicly. */
+  previewFile?: File;
 }
 
 /**
@@ -364,6 +373,16 @@ export async function saveNativeVideo(
 ): Promise<NativeVideo> {
   const { provider, config } = getActiveProvider(profileId);
   const asset = await provider.save(file, config);
+  let previewAsset: StoredAsset | undefined;
+  if (details.previewFile) {
+    try {
+      previewAsset = await provider.save(details.previewFile, config);
+    } catch (error) {
+      // Avoid leaving the original upload orphaned if its preview fails.
+      try { await provider.delete(asset, config); } catch { /* best effort cleanup */ }
+      throw error;
+    }
+  }
 
   const id = uid("up");
   const duration = await probeDuration(file);
@@ -395,6 +414,12 @@ export async function saveNativeVideo(
     storageProviderId: asset.providerId,
     assetId: asset.assetId,
     assetUrl: asset.url,
+    previewAssetId: previewAsset?.assetId,
+    previewStorageProviderId: previewAsset?.providerId,
+    previewAssetUrl: previewAsset?.url,
+    previewFileName: details.previewFile?.name,
+    previewFileSize: previewAsset?.size,
+    previewMimeType: details.previewFile?.type || (previewAsset ? "video/mp4" : undefined),
   };
 
   const videos = loadMeta();
@@ -403,15 +428,33 @@ export async function saveNativeVideo(
   return video;
 }
 
-/** Update visibility without changing the video's subscription or membership price. */
+/** Update visibility while preserving valid Personal/Community publishing rules. */
 export function updateNativeVideoVisibility(id: string, visibility: NativeVideoVisibility): NativeVideo | undefined {
   const videos = loadMeta();
   const video = videos.find(item => item.id === id);
   if (!video) return undefined;
   video.visibility = visibility;
+  // Personal private storage is owner-only and never paid. A public paid video
+  // must have a separate preview asset before it can be listed as paid.
+  if (!video.community && visibility === "private") video.pricing = "free";
+  if (visibility === "public" && video.pricing === "paid" && !video.previewAssetId) video.pricing = "free";
   saveMeta(videos);
   if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("omnvid:native-videos-changed"));
   return video;
+}
+
+export async function getNativeVideoPreviewUrl(id: string): Promise<string | null> {
+  const video = getNativeVideo(id);
+  if (!video?.previewAssetId || !video.previewStorageProviderId) return null;
+  const config = getProviderValues(video.ownerProfileId, video.previewStorageProviderId);
+  const { provider } = resolveProvider(video.previewStorageProviderId);
+  const asset: StoredAsset = {
+    assetId: video.previewAssetId,
+    url: video.previewAssetUrl,
+    size: video.previewFileSize ?? 0,
+    providerId: video.previewStorageProviderId,
+  };
+  try { return await provider.resolveUrl(asset, config); } catch { return null; }
 }
 
 export async function deleteNativeVideo(id: string): Promise<void> {
@@ -431,6 +474,18 @@ export async function deleteNativeVideo(id: string): Promise<void> {
   } catch {
     // Deletion on the backend may fail (e.g. no message id); still remove the
     // local metadata so the video disappears from the app.
+  }
+  if (video.previewAssetId && video.previewStorageProviderId) {
+    const previewConfig = getProviderValues(video.ownerProfileId, video.previewStorageProviderId);
+    const { provider: previewProvider } = resolveProvider(video.previewStorageProviderId);
+    try {
+      await previewProvider.delete({
+        assetId: video.previewAssetId,
+        url: video.previewAssetUrl,
+        size: video.previewFileSize ?? 0,
+        providerId: video.previewStorageProviderId,
+      }, previewConfig);
+    } catch { /* best effort cleanup */ }
   }
   saveMeta(loadMeta().filter((v) => v.id !== id));
 }
