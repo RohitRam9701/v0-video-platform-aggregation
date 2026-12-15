@@ -233,7 +233,7 @@ function VideoGroup({
   return (
     <section className="flex flex-col gap-4" data-video-scope={scope}>
       <div>
-        <div className="mb-1 flex flex-wrap items-center gap-2"><h2 className="text-lg font-semibold">{title}</h2>{scope === "community" && <><Badge variant="secondary">Community</Badge>{communityIdentity?.avatar && <img src={communityIdentity.avatar} alt="" className="size-7 rounded-full object-cover" />}{communityIdentity?.name && <span className="text-xs text-muted-foreground">{communityIdentity.name}</span>}</>}<span className="text-xs text-muted-foreground">· {videos.length} videos</span><Button size="sm" className="ml-auto gap-1.5" onClick={onUpload}><Upload className="size-3.5" />Upload to {scope === "personal" ? "Your Videos" : "Community Videos"}</Button></div>
+        <div className="mb-1 flex flex-wrap items-center gap-2"><h2 className="text-lg font-semibold">{title}</h2>{scope === "community" && <><Badge variant="secondary">Community</Badge>{communityIdentity?.avatar && <img src={communityIdentity.avatar} alt="" className="size-7 rounded-full object-cover" />}{communityIdentity?.name && <span className="text-xs text-muted-foreground">{communityIdentity.name}</span>}</>}<span className="text-xs text-muted-foreground">· {videos.length} videos</span></div>
         <p className="text-xs text-muted-foreground">{description}</p>
       </div>
       <div className="flex flex-wrap items-center gap-1 border-b border-border pb-2">
