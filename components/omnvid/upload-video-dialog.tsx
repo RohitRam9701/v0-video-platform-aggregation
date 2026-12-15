@@ -362,7 +362,7 @@ export function UploadVideoDialog({
           {/* Visibility is independent of free/paid access. */}
           <div className="flex flex-col gap-1.5">
             <Label>Video visibility</Label>
-            <p className="text-[11px] text-muted-foreground">Private videos are visible only in your own account. Public videos can be listed for other viewers. This does not change Free / Paid access.</p>
+            <p className="text-[11px] text-muted-foreground">Private keeps this video owner-only. Public marks it for public listing, but Free / Paid subscription or membership rules still apply. Cross-account publishing is not connected yet.</p>
             <div className="inline-flex gap-1 rounded-lg border border-border bg-card/40 p-1" role="group" aria-label="Video visibility">
               <Button type="button" size="sm" variant={visibility === "private" ? "default" : "ghost"} aria-pressed={visibility === "private"} onClick={() => setVisibility("private")}>Private</Button>
               <Button type="button" size="sm" variant={visibility === "public" ? "default" : "ghost"} aria-pressed={visibility === "public"} onClick={() => setVisibility("public")}>Public</Button>
