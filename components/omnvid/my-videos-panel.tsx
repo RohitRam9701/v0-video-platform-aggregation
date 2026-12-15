@@ -20,6 +20,7 @@ type Scope = "personal" | "community";
 type VideoCollection = { id: string; name: string; videoIds: string[]; videoItems?: NativeVideo[]; createdAt: string };
 type VideoPlaylist = { id: string; name: string; collectionId: string; videoIds: string[]; videoItems?: NativeVideo[]; createdAt: string };
 type OrganizerData = { collections: VideoCollection[]; playlists: VideoPlaylist[] };
+type UploadTarget = { collectionId?: string; playlistId?: string };
 const EMPTY_ORGANIZER: OrganizerData = { collections: [], playlists: [] };
 
 function organizerKey(profileId: string, mode: string, scope: Scope) {
@@ -46,6 +47,8 @@ export function MyVideosPanel() {
   const [loading, setLoading] = useState(true);
   const [personalUploadOpen, setPersonalUploadOpen] = useState(false);
   const [communityUploadOpen, setCommunityUploadOpen] = useState(false);
+  const [personalUploadTarget, setPersonalUploadTarget] = useState<UploadTarget>({});
+  const [communityUploadTarget, setCommunityUploadTarget] = useState<UploadTarget>({});
   const [storageOpen, setStorageOpen] = useState(false);
   const [playing, setPlaying] = useState<NativeVideo | null>(null);
   const [personalSection, setPersonalSection] = useState<Section>("long");
@@ -86,6 +89,19 @@ export function MyVideosPanel() {
     if (scope === "personal") setPersonalData(data);
     else setCommunityData(data);
   };
+  const handleUploaded = (scope: Scope, video: NativeVideo, target: UploadTarget) => {
+    const current = readOrganizer(activeProfile.id, mode, scope);
+    const next: OrganizerData = {
+      collections: current.collections.map(collection => collection.id === target.collectionId
+        ? { ...collection, videoIds: [...new Set([...collection.videoIds, video.id])], videoItems: [...(collection.videoItems ?? []).filter(item => item.id !== video.id), video] }
+        : collection),
+      playlists: current.playlists.map(playlist => playlist.id === target.playlistId
+        ? { ...playlist, videoIds: [...new Set([...playlist.videoIds, video.id])], videoItems: [...(playlist.videoItems ?? []).filter(item => item.id !== video.id), video] }
+        : playlist),
+    };
+    if (target.collectionId || target.playlistId) persist(scope, next);
+    setVideoVersion(version => version + 1);
+  };
   const handleDelete = async (video: NativeVideo) => {
     if (!confirm(`Delete "${video.title}"? This removes the stored file and cannot be undone.`)) return;
     await deleteNativeVideo(video.id);
@@ -125,17 +141,17 @@ export function MyVideosPanel() {
         {loading ? <div className="flex justify-center py-12"><Loader2 className="size-6 animate-spin text-muted-foreground" /></div> : (
           <>
             <VideoGroup
-              title="Your Videos" description="Videos uploaded to your personal channel."
+              title="Personal Videos" description="Videos uploaded to your personal channel."
               scope="personal" videos={personalVideos} section={personalSection} onSectionChange={setPersonalSection}
               data={personalData} onDataChange={data => persist("personal", data)}
-              onPlay={handlePlay} onDelete={handleDelete} platformName={platformName} onUpload={() => setPersonalUploadOpen(true)}
+              onPlay={handlePlay} onDelete={handleDelete} platformName={platformName} onUpload={target => { setPersonalUploadTarget(target ?? {}); setPersonalUploadOpen(true); }}
             />
             <div className="my-8 border-t border-border" />
             <VideoGroup
               title="Community Videos" description="Videos uploaded to your Community channel."
               scope="community" videos={communityVideos} section={communitySection} onSectionChange={setCommunitySection}
               data={communityData} onDataChange={data => persist("community", data)}
-              onPlay={handlePlay} onDelete={handleDelete} platformName={platformName} onUpload={() => setCommunityUploadOpen(true)}
+              onPlay={handlePlay} onDelete={handleDelete} platformName={platformName} onUpload={target => { setCommunityUploadTarget(target ?? {}); setCommunityUploadOpen(true); }}
             />
             <div className="mt-8 border-t border-border pt-6">
               <div className="mb-3 flex items-center gap-2">
@@ -158,8 +174,8 @@ export function MyVideosPanel() {
           </>
         )}
       </div>
-      <UploadVideoDialog open={personalUploadOpen} onOpenChange={setPersonalUploadOpen} community={false} />
-      <UploadVideoDialog open={communityUploadOpen} onOpenChange={setCommunityUploadOpen} community={true} />
+      <UploadVideoDialog open={personalUploadOpen} onOpenChange={setPersonalUploadOpen} community={false} onUploaded={video => handleUploaded("personal", video, personalUploadTarget)} />
+      <UploadVideoDialog open={communityUploadOpen} onOpenChange={setCommunityUploadOpen} community={true} onUploaded={video => handleUploaded("community", video, communityUploadTarget)} />
       <StorageDialog open={storageOpen} onOpenChange={setStorageOpen} />
       <NativeVideoPlayer video={playing} onOpenChange={open => !open && setPlaying(null)} />
     </div>
@@ -173,7 +189,7 @@ function VideoGroup({
   title: string; description: string; scope: Scope; videos: NativeVideo[]; section: Section;
   onSectionChange: (section: Section) => void; data: OrganizerData; onDataChange: (data: OrganizerData) => void;
   onPlay: (item: MediaItem) => void; onDelete: (video: NativeVideo) => void;
-  platformName: string; onUpload: () => void;
+  platformName: string; onUpload: (target?: UploadTarget) => void;
 }) {
   const longVideos = videos.filter(v => videoKind(v.durationSeconds) === "long");
   const shortVideos = videos.filter(v => videoKind(v.durationSeconds) === "short");
@@ -240,6 +256,7 @@ function VideoGroup({
         <SectionButton active={section === "collection"} onClick={() => onSectionChange("collection")} icon={<FolderOpen className="size-3.5" />} label="Collection" count={data.collections.length} />
         <SectionButton active={section === "playlist"} onClick={() => onSectionChange("playlist")} icon={<ListVideo className="size-3.5" />} label="Playlist" count={data.playlists.length} />
       </div>
+      <div className="flex justify-end"><Button size="sm" className="gap-1.5" onClick={() => onUpload()}><Upload className="size-3.5" />Upload {section === "long" ? "long video" : section === "short" ? "short video" : section === "collection" ? "to channel / collection" : "to channel / playlist"}</Button></div>
       {section === "long" ? renderVideos(longVideos) : section === "short" ? renderVideos(shortVideos) : section === "collection" ? (
         <div className="flex flex-col gap-3">
           <div className="flex flex-col gap-2 rounded-xl border border-border bg-card/40 p-3 sm:flex-row">
