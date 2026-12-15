@@ -1898,13 +1898,18 @@ test("Cancellation within 24 hours revokes access immediately", () => {
 });
 
 test("Free access renews on the first of the month at the current channel price", () => {
-  window.localStorage.removeItem("omnvid.channel-engagement.v1");
-  activateFreeChannelAccess("viewer", "price-change", "personal", true);
-  const key = "omnvid.channel-engagement.v1";
-  const stored = JSON.parse(window.localStorage.getItem(key));
-  stored.subscriptions[0].nextRenewalAt = new Date(Date.now() - 1000).toISOString();
-  stored.subscriptions[0].accessUntil = new Date(Date.now() - 1000).toISOString();
-  window.localStorage.setItem(key, JSON.stringify(stored));
+  const key = "omnivid.channel-engagement.v1";
+  const past = new Date(Date.now() - 1000).toISOString();
+  window.localStorage.setItem(key, JSON.stringify({
+    followers: [],
+    subscriptions: [{
+      id: "sub-price-change", profileId: "viewer", channelId: "price-change",
+      channelKind: "personal", tier: "free", status: "active",
+      activatedAt: new Date(Date.now() - 2 * 86400000).toISOString(),
+      monthlyPrice: 0, nextRenewalAt: past, accessUntil: past,
+    }],
+    memberships: [],
+  }));
   reconcileChannelAccess("price-change", "personal", 99, true, true);
   const renewed = JSON.parse(window.localStorage.getItem(key)).subscriptions[0];
   assert.equal(renewed.status, "payment_required");
@@ -1913,13 +1918,18 @@ test("Free access renews on the first of the month at the current channel price"
 });
 
 test("Free access renews for the next calendar month when the current price remains zero", () => {
-  window.localStorage.removeItem("omnvid.channel-engagement.v1");
-  activateFreeChannelAccess("viewer", "free-renew", "community", true);
-  const key = "omnvid.channel-engagement.v1";
-  const stored = JSON.parse(window.localStorage.getItem(key));
-  stored.memberships[0].nextRenewalAt = new Date(Date.now() - 1000).toISOString();
-  stored.memberships[0].accessUntil = new Date(Date.now() - 1000).toISOString();
-  window.localStorage.setItem(key, JSON.stringify(stored));
+  const key = "omnivid.channel-engagement.v1";
+  const past = new Date(Date.now() - 1000).toISOString();
+  window.localStorage.setItem(key, JSON.stringify({
+    followers: [],
+    subscriptions: [],
+    memberships: [{
+      id: "member-free-renew", profileId: "viewer", channelId: "free-renew",
+      channelKind: "community", tier: "free", status: "active",
+      activatedAt: new Date(Date.now() - 2 * 86400000).toISOString(),
+      monthlyPrice: 0, nextRenewalAt: past, accessUntil: past,
+    }],
+  }));
   reconcileChannelAccess("free-renew", "community", 0, true, false);
   const renewed = JSON.parse(window.localStorage.getItem(key)).memberships[0];
   assert.equal(renewed.status, "active");
@@ -1928,12 +1938,18 @@ test("Free access renews for the next calendar month when the current price rema
 });
 
 test("Cancellation after 24 hours preserves access until the calendar month ends", () => {
-  window.localStorage.removeItem("omnvid.channel-engagement.v1");
-  activateFreeChannelAccess("viewer", "cancel-later", "community", true);
-  const key = "omnvid.channel-engagement.v1";
-  const stored = JSON.parse(window.localStorage.getItem(key));
-  stored.memberships[0].activatedAt = new Date(Date.now() - 25 * 60 * 60 * 1000).toISOString();
-  window.localStorage.setItem(key, JSON.stringify(stored));
+  const key = "omnivid.channel-engagement.v1";
+  window.localStorage.setItem(key, JSON.stringify({
+    followers: [],
+    subscriptions: [],
+    memberships: [{
+      id: "member-cancel-later", profileId: "viewer", channelId: "cancel-later",
+      channelKind: "community", tier: "free", status: "active",
+      activatedAt: new Date(Date.now() - 25 * 60 * 60 * 1000).toISOString(),
+      monthlyPrice: 0, nextRenewalAt: new Date(Date.now() + 86400000).toISOString(),
+      accessUntil: new Date(Date.now() + 2 * 86400000).toISOString(),
+    }],
+  }));
   const result = requestChannelAccessCancellation("viewer", "cancel-later", "community");
   assert.equal(result.within24Hours, false);
   assert.ok(result.record.accessUntil);
