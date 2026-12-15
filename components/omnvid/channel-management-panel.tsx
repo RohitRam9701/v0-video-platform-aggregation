@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Crown, Save, Users, Settings2, Trash2 } from "lucide-react";
+import { Crown, Save, Users, Settings2, Trash2, UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -28,7 +28,7 @@ export function ChannelManagementPanel({
 }) {
   const [rules, setRules] = useState<AccessTierRules | null>(null);
   const [saved, setSaved] = useState(false);
-  const [view, setView] = useState<"channel" | "subscription" | "subscribers">("channel");
+  const [view, setView] = useState<"channel" | "subscription" | "subscribers" | "followers">("channel");
   const [channelName, setChannelName] = useState(defaultChannelName);
   const [channelAvatar, setChannelAvatar] = useState(defaultChannelAvatar ?? "");
   const [channelSaved, setChannelSaved] = useState(false);
@@ -88,6 +88,7 @@ export function ChannelManagementPanel({
       <Button size="sm" variant={view === "channel" ? "default" : "ghost"} onClick={() => setView("channel")}><Settings2 className="mr-1 size-3.5" />Channel Settings</Button>
       <Button size="sm" variant={view === "subscription" ? "default" : "ghost"} onClick={() => setView("subscription")}><Crown className="mr-1 size-3.5" />Subscription Settings</Button>
       <Button size="sm" variant={view === "subscribers" ? "default" : "ghost"} onClick={() => setView("subscribers")}><Users className="mr-1 size-3.5" />Subscribers</Button>
+      <Button size="sm" variant={view === "followers" ? "default" : "ghost"} onClick={() => setView("followers")}><UserPlus className="mr-1 size-3.5" />Followers</Button>
     </div>
 
     {view === "channel" ? <div className="flex flex-col gap-3">
@@ -101,6 +102,10 @@ export function ChannelManagementPanel({
         <Button size="sm" variant="destructive" onClick={removeChannel}><Trash2 className="mr-1 size-3.5" />Delete this channel</Button>
       </div>
       <p className="text-xs text-muted-foreground">A profile must keep at least one Personal channel. Deletion requires confirmation.</p>
+    </div> : view === "followers" ? <div className="rounded-lg border border-dashed border-border p-4">
+      <div className="mb-1 flex items-center gap-2"><UserPlus className="size-4 text-primary" /><h3 className="text-sm font-semibold">Personal channel followers</h3></div>
+      <p className="text-xs text-muted-foreground">Followers are people who follow this channel without purchasing or activating a subscription. The follower directory will appear here once account-backed follow records are implemented. No follower identities or counts are fabricated.</p>
+      <p className="mt-2 text-xs text-muted-foreground">Following is independent of subscriptions and Community membership.</p>
     </div> : view === "subscribers" ? <div className="rounded-lg border border-dashed border-border p-4">
       <div className="mb-1 flex items-center gap-2"><Users className="size-4 text-primary" /><h3 className="text-sm font-semibold">Personal channel subscribers</h3></div>
       <p className="text-xs text-muted-foreground">Subscriber records will appear here for this Personal channel only. Subscriber accounts, subscription status and payment history are not connected yet, so no subscriber list can be verified or displayed at this stage.</p>
