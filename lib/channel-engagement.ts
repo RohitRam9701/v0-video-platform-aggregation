@@ -48,6 +48,14 @@ function read(): EngagementData {
     const now = Date.now();
     let changed = false;
     for (const record of [...data.subscriptions, ...data.memberships]) {
+      if (record.status === "active" && !record.nextRenewalAt) {
+        const activatedAt = new Date(record.activatedAt);
+        if (!Number.isNaN(activatedAt.getTime())) {
+          record.nextRenewalAt = nextMonthStart(activatedAt).toISOString();
+          record.accessUntil = monthEnd(activatedAt).toISOString();
+          changed = true;
+        }
+      }
       if (record.status === "active" && !record.nextRenewalAt && record.accessUntil && Date.parse(record.accessUntil) < now) {
         record.status = "cancelled";
         changed = true;
