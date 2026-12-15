@@ -153,10 +153,11 @@ export function deleteCommunityChannel(ownerProfileId: string, channelId: string
   const scope = communityScope(ownerProfileId, mode);
   const ids = lists[scope] ?? [];
   if (ids.length <= 1) throw new Error("Keep at least one community channel.");
+  let activeId = "";
+  try { activeId = JSON.parse(localStorage.getItem(ACTIVE_CHANNEL_KEY) || "{}")[scope] ?? ""; } catch { /* empty */ }
   const current = readAll()[channelId];
   if (!current || current.ownerProfileId !== ownerProfileId) throw new Error("Community channel owner permission required.");
   lists[scope] = ids.filter(id => id !== channelId);
   writeChannelLists(lists);
-  const active = getActiveCommunityChannel(ownerProfileId, mode);
-  if (active?.channelId === channelId) setActiveCommunityChannel(ownerProfileId, lists[scope][0], mode);
+  if (activeId === channelId) setActiveCommunityChannel(ownerProfileId, lists[scope][0], mode);
 }
