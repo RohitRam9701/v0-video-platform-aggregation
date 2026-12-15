@@ -61,6 +61,7 @@ export function UploadVideoDialog({
   const communityChannel = community && activeChannel ? getCommunityChannel(activeProfile.id, activeChannel.id, `${activeChannel.name} Community`, activeChannel.avatar) : null;
   const accessRules = activeChannel ? getChannelAccessRules(activeChannel.id) : null;
   const [file, setFile] = useState<File | null>(null);
+  const [previewFile, setPreviewFile] = useState<File | null>(null);
   const [srtFile, setSrtFile] = useState<File | null>(null);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -82,6 +83,7 @@ export function UploadVideoDialog({
 
   const reset = useCallback(() => {
     setFile(null);
+    setPreviewFile(null);
     setSrtFile(null);
     setTitle("");
     setDescription("");
@@ -141,6 +143,14 @@ export function UploadVideoDialog({
       setError("This access tier is disabled in your channel access rules. Update Channel management or choose an enabled tier.");
       return;
     }
+    if (!community && visibility === "private" && pricing === "paid") {
+      setError("Private Personal Videos use free personal storage. Make the video public to publish it as paid.");
+      return;
+    }
+    if (visibility === "public" && pricing === "paid" && !previewFile) {
+      setError("Public Paid videos require a separate public preview clip. Choose a preview video before uploading.");
+      return;
+    }
     setSaving(true);
     try {
       const tags = tagsRaw
@@ -154,6 +164,7 @@ export function UploadVideoDialog({
         srt: srtText,
         pricing,
         visibility,
+        previewFile: visibility === "public" && pricing === "paid" ? previewFile ?? undefined : undefined,
         accessModel: community ? "membership" : "subscription",
         accessPrice: pricing === "paid" ? (community ? accessRules?.memberships.paidPrice : accessRules?.subscriptions.paidPrice) : 0,
         channelId: activeChannel?.id,
@@ -169,7 +180,7 @@ export function UploadVideoDialog({
     } finally {
       setSaving(false);
     }
-  }, [activeProfile.id, mode, activeChannel, communityChannel, description, file, onOpenChange, onUploaded, pricing, visibility, refresh, reset, selectedTierEnabled, srtText, title, tagsRaw, community]);
+  }, [activeProfile.id, mode, activeChannel, communityChannel, description, file, previewFile, onOpenChange, onUploaded, pricing, visibility, refresh, reset, selectedTierEnabled, srtText, title, tagsRaw, community]);
 
   const tags = normalizeTags(
     tagsRaw
@@ -348,7 +359,7 @@ export function UploadVideoDialog({
               <Button
                 type="button"
                 size="sm"
-                disabled={community ? !accessRules?.memberships.paidEnabled : !accessRules?.subscriptions.paidEnabled}
+                disabled={(community ? !accessRules?.memberships.paidEnabled : !accessRules?.subscriptions.paidEnabled) || (!community && visibility === "private")}
                 variant={pricing === "paid" ? "default" : "ghost"}
                 className="min-w-24 gap-1.5"
                 aria-pressed={pricing === "paid"}
@@ -359,15 +370,30 @@ export function UploadVideoDialog({
             </div>
           </div>
 
-          {/* Visibility is independent of free/paid access. */}
+          {/* Visibility and pricing form the publishing choice. */}
           <div className="flex flex-col gap-1.5">
-            <Label>Video visibility</Label>
-            <p className="text-[11px] text-muted-foreground">Private keeps this video owner-only. Public marks it for public listing, but Free / Paid subscription or membership rules still apply. Cross-account publishing is not connected yet.</p>
-            <div className="inline-flex gap-1 rounded-lg border border-border bg-card/40 p-1" role="group" aria-label="Video visibility">
-              <Button type="button" size="sm" variant={visibility === "private" ? "default" : "ghost"} aria-pressed={visibility === "private"} onClick={() => setVisibility("private")}>Private</Button>
-              <Button type="button" size="sm" variant={visibility === "public" ? "default" : "ghost"} aria-pressed={visibility === "public"} onClick={() => setVisibility("public")}>Public</Button>
+            <Label>Publishing</Label>
+            <p className="text-[11px] text-muted-foreground">
+              {visibility === "private"
+                ? (community ? "Private Community video. Access is limited by your community membership rules." : "Private Personal video. Stored for your own use and free to keep.")
+                : pricing === "paid"
+                  ? "Public Paid: everyone can discover the video and watch its preview. The full original is reserved for authorized subscribers or community members."
+                  : "Public Free: everyone can discover and watch the complete video."}
+            </p>
+            <div className="inline-flex flex-wrap gap-1 rounded-lg border border-border bg-card/40 p-1" role="group" aria-label="Video publishing">
+              <Button type="button" size="sm" variant={visibility === "private" ? "default" : "ghost"} aria-pressed={visibility === "private"} onClick={() => { setVisibility("private"); if (!community) setPricing("free"); }}>Private</Button>
+              <Button type="button" size="sm" variant={visibility === "public" && pricing === "free" ? "default" : "ghost"} aria-pressed={visibility === "public" && pricing === "free"} onClick={() => { setVisibility("public"); setPricing("free"); }}>Public Free</Button>
+              <Button type="button" size="sm" disabled={community ? !accessRules?.memberships.paidEnabled : !accessRules?.subscriptions.paidEnabled} variant={visibility === "public" && pricing === "paid" ? "default" : "ghost"} aria-pressed={visibility === "public" && pricing === "paid"} onClick={() => { setVisibility("public"); setPricing("paid"); }}>Public Paid</Button>
             </div>
           </div>
+          {visibility === "public" && pricing === "paid" && (
+            <div className="flex flex-col gap-1.5 rounded-lg border border-border bg-card/40 p-3">
+              <Label htmlFor="upload-preview">Public preview clip (required)</Label>
+              <p className="text-[11px] text-muted-foreground">Select a separate sample, trailer or highlight file. The original full video remains a separate asset.</p>
+              <Input id="upload-preview" type="file" accept="video/*,.mp4,.webm,.mov,.m4v" onChange={event => setPreviewFile(event.target.files?.[0] ?? null)} />
+              {previewFile && <p className="text-xs text-muted-foreground">Selected: {previewFile.name} · {(previewFile.size / (1024 * 1024)).toFixed(1)} MB</p>}
+            </div>
+          )}
 
           {/* Subtitles */}
           <div className="flex flex-col gap-1.5">
@@ -426,7 +452,7 @@ export function UploadVideoDialog({
           <Button variant="outline" onClick={close} disabled={saving}>
             Cancel
           </Button>
-          <Button onClick={handleSave} disabled={saving || !file || !title.trim() || !selectedTierEnabled || (community && !communityChannel?.avatar)}>
+          <Button onClick={handleSave} disabled={saving || !file || !title.trim() || !selectedTierEnabled || (community && !communityChannel?.avatar) || (visibility === "public" && pricing === "paid" && !previewFile) || (!community && visibility === "private" && pricing === "paid")}>
             {saving ? (
               <>
                 <Loader2 className="size-4 animate-spin" /> Uploading…
