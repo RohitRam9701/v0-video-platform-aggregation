@@ -101,11 +101,14 @@ export function listCommunityChannels(ownerProfileId: string, mode: ChannelMode 
   const scope = communityScope(ownerProfileId, mode);
   let ids = lists[scope] ?? [];
   if (!ids.length) {
-    // One-time compatibility bridge: retain the legacy community attached to
-    // the profile's current personal channel as the first community tab.
+    // Migrate only Community identities that already existed in the legacy
+    // store. Do not manufacture Community channels from Personal channels:
+    // the two channel systems have independent identities and allowances.
     const legacyPersonalChannels = listChannels(ownerProfileId, mode);
-    if (legacyPersonalChannels.length) {
-      ids = legacyPersonalChannels.map(personalChannel => {
+    const legacyRecords = readAll();
+    const existingLegacy = legacyPersonalChannels.filter(channel => Boolean(legacyRecords[channel.id]));
+    if (existingLegacy.length) {
+      ids = existingLegacy.map(personalChannel => {
         const legacy = getCommunityChannel(ownerProfileId, personalChannel.id, personalChannel.name + " Community", personalChannel.avatar);
         return legacy.channelId;
       });
