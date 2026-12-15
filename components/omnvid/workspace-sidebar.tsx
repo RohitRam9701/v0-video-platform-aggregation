@@ -29,14 +29,12 @@ import {
   Heart,
   LayoutGrid,
   ListVideo,
-  Radio,
   Satellite,
   ShieldAlert,
   ShieldCheck,
   Tv,
   Upload,
   Users,
-  Pencil,
 } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import {
@@ -47,9 +45,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
-import { AvatarVisual } from "@/components/omnvid/avatar-picker";
-import { getActiveChannel } from "@/lib/profile-store";
-import { getActiveMode } from "@/lib/adult-mode";
 import { useTranslation } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import type { Platform } from "@/lib/platforms";
