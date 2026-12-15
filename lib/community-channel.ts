@@ -114,6 +114,12 @@ export function listCommunityChannels(ownerProfileId: string, mode: ChannelMode 
   return ids.map(id => readAll()[id]).filter((item): item is CommunityChannel => Boolean(item));
 }
 
+export function getActiveCommunityChannelId(ownerProfileId: string, mode: ChannelMode = "normal"): string {
+  const scope = communityScope(ownerProfileId, mode);
+  if (typeof window === "undefined") return "";
+  try { return JSON.parse(localStorage.getItem(ACTIVE_CHANNEL_KEY) || "{}")[scope] ?? ""; } catch { return ""; }
+}
+
 export function getActiveCommunityChannel(ownerProfileId: string, mode: ChannelMode = "normal"): CommunityChannel | null {
   const scope = communityScope(ownerProfileId, mode);
   let activeId = "";
