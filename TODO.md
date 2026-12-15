@@ -62,6 +62,22 @@ This file tracks unfinished work so important product requirements are not lost 
 - [ ] Verify profile switching and normal/Adult mode separation for both channel systems.
 
 
+
+## Priority 1B: Channel plan limits and subscriber/member management
+
+- [x] Set a free allowance of 3 Personal channels per profile and 2 Community channels per profile.
+- [x] Enforce Personal channel creation limits in the profile channel store across Normal and Adult modes.
+- [x] Enforce Community channel creation limits across the profile's Normal and Adult Community channel registries.
+- [x] Add upgrade entry points in the Personal and Community channel managers. Checkout remains disabled until payment infrastructure is configured.
+- [x] Add a Personal channel-specific Subscribers section, with an explicit pending state until subscriber records are backed by authenticated accounts and verified subscription payments.
+- [x] Make Community channel management show its owner, admins and members for the selected Community channel only.
+- [x] Show the active profile display picture in the sidebar and visually distinguish Personal channel and Community channel tabs with separate fallback icons/styles.
+- [ ] Build the channel-plan checkout page and connect it to verified payment products, payment webhooks and entitlement updates.
+- [ ] Implement server-backed subscriber identities, subscription status, renewal/cancellation/refund state and channel-scoped subscriber queries.
+- [ ] Verify free-limit enforcement with multiple profiles, including profile switching and both Normal/Adult modes.
+- [ ] Add automated tests proving Personal subscribers never appear as Community members and vice versa.
+- [ ] Replace local profile-based Community member records with server-backed account membership before enabling cross-account communities.
+
 ## Priority 2: Payments and subscription verification
 
 - [ ] Select and configure the payment provider. Proposed for India: Razorpay. Confirm supported recurring-payment and marketplace requirements before production use.
