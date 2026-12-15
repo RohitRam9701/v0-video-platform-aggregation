@@ -168,6 +168,10 @@ Open http://localhost:3000 in your browser.
       library.ts            Personal video library
     test/                  Automated tests
 
+## Development roadmap
+
+Implementation requirements and outstanding work for secure Personal and Community video publishing, public previews, paid playback authorization, payments, cross-account sharing, and deployment verification are tracked in [TODO.md](./TODO.md). This checklist is the source of truth for pending implementation tasks.
+
 ## Development status
 
 Omni vid is under active development. The current implementation includes the application interface, country-wise platform directory, category navigation, profile management, video aggregation providers, personal library, native video uploads, configurable storage backends, and separate Adult Mode.
