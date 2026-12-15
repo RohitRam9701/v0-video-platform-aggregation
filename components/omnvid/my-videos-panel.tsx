@@ -60,7 +60,7 @@ export function MyVideosPanel() {
   const [personalData, setPersonalData] = useState<OrganizerData>(EMPTY_ORGANIZER);
   const [videoVersion, setVideoVersion] = useState(0);
 
-  const videos = useMemo(() => listNativeVideos(activeProfile.id, mode, false).filter(v => !activeChannel || v.channelId === activeChannel.id || (!v.channelId && activeChannel.id === channels[0]?.id)), [activeProfile.id, mode, activeChannel?.id, loading, videoVersion]);
+  const videos = useMemo(() => listNativeVideos(activeProfile.id, mode, false).filter(v => !activeChannel || v.channelId === activeChannel.id || (!v.channelId && activeChannel.id === channels[0]?.id)), [activeProfile.id, mode, activeChannel?.id, channels[0]?.id, loading, videoVersion]);
   const handlePlay = useCallback((item: MediaItem) => {
     const video = videos.find(v => v.id === item.id);
     if (video) setPlaying(video);
