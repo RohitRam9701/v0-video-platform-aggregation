@@ -69,6 +69,8 @@ export interface NativeVideo {
   pricing: NativeVideoPricing;
   /** Which channel access system governs this upload. */
   accessModel?: "subscription" | "membership";
+  /** Paid price captured at upload time, in INR. */
+  accessPrice?: number;
   /** Original file name on disk. */
   fileName: string;
   fileSize: number;
@@ -332,6 +334,7 @@ export interface UploadDetails {
   /** Free or paid. Defaults to "free". */
   pricing?: NativeVideoPricing;
   accessModel?: "subscription" | "membership";
+  accessPrice?: number;
 }
 
 /**
@@ -366,6 +369,7 @@ export async function saveNativeVideo(
     community,
     pricing: details.pricing ?? "free",
     accessModel: details.accessModel ?? (community ? "membership" : "subscription"),
+    accessPrice: details.accessPrice,
     fileName: file.name,
     fileSize: asset.size,
     mimeType: file.type || "video/mp4",
