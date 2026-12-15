@@ -8,7 +8,7 @@
  */
 
 import { useEffect, useState } from "react";
-import { Check, CircleDot, Pencil, Plus, Radio, Trash2 } from "lucide-react";
+import { Check, CircleDot, Pencil, Plus, Radio, Trash2, Crown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AvatarPicker, AvatarVisual } from "@/components/omnvid/avatar-picker";
 import {
@@ -126,9 +126,7 @@ export function ChannelNameDialog({
             Channels · {activeProfile.name}
           </DialogTitle>
           <DialogDescription>
-            Each profile owns its own channels. Create as many as you need and
-            switch between them — the active channel is shown under "Your channel"
-            and is the creator of your uploaded videos.
+            Each profile has its own Personal channels. The free plan includes up to 3 Personal channels per profile. Community channels have a separate limit and manager.
           </DialogDescription>
         </DialogHeader>
 
@@ -209,6 +207,10 @@ export function ChannelNameDialog({
 
         {error && <p className="text-sm text-destructive">{error}</p>}
 
+        <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-muted/30 p-3">
+          <div><p className="text-sm font-semibold">Free Personal channels: {channels.length}/3</p><p className="text-xs text-muted-foreground">Limit applies to this profile across Normal and Adult modes.</p></div>
+          {channels.length >= 3 && <Button size="sm" variant="outline" onClick={() => window.location.assign("/channel-plans?type=personal")}><Crown className="mr-1 size-3.5" />Get more channels</Button>}
+        </div>
         <div className="rounded-lg border border-dashed border-border p-3">
           <h3 className="mb-2 text-sm font-semibold">Add a new channel</h3>
           <div className="flex flex-col gap-3">
@@ -226,10 +228,11 @@ export function ChannelNameDialog({
               <Label>Display picture</Label>
               <AvatarPicker value={newAvatar} onChange={setNewAvatar} compact />
             </div>
-            <Button onClick={handleCreate} disabled={!newName.trim()}>
+            <Button onClick={handleCreate} disabled={!newName.trim() || channels.length >= 3}>
               <Plus className="size-4" />
               Add channel
             </Button>
+            {channels.length >= 3 && <p className="text-xs text-muted-foreground">You have reached this profile's free limit. Use Get more channels to view upgrade options.</p>}
           </div>
         </div>
 
