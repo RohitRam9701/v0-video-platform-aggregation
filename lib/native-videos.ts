@@ -50,6 +50,8 @@ export interface NativeVideo {
   ownerProfileId: string;
   /** Owning channel id, used to resolve its subscription and membership rules. */
   channelId?: string;
+  /** Independent community channel id for Community Videos. */
+  communityChannelId?: string;
   /** Which mode this upload belongs to. Keeps normal/adult data separate. */
   mode: NativeVideoMode;
   /** Platform id this upload appears under (prism / spectrum). */
@@ -351,6 +353,7 @@ export interface UploadDetails {
   accessModel?: "subscription" | "membership";
   accessPrice?: number;
   channelId?: string;
+  communityChannelId?: string;
   visibility?: NativeVideoVisibility;
   /** Optional separate sample clip. Required when publishing a paid video publicly. */
   previewFile?: File;
@@ -390,6 +393,7 @@ export async function saveNativeVideo(
     id,
     ownerProfileId: profileId,
     channelId: details.channelId,
+    communityChannelId: details.communityChannelId,
     mode,
     platformId: MODE_PLATFORM_ID[mode],
     title: details.title.trim() || file.name.replace(/\.[^.]+$/, ""),
