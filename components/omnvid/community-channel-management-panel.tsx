@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Camera, Crown, Save, Search, ShieldCheck, Users, UserPlus } from "lucide-react";
+import { Camera, Crown, Save, Search, ShieldCheck, Users, UserPlus, Eye } from "lucide-react";
 import { AvatarVisual } from "@/components/omnvid/avatar-picker";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { getCommunityChannel, listCommunityAssignableProfiles, setCommunityRole, updateCommunityChannel, type CommunityChannel, type CommunityRole } from "@/lib/community-channel";
+import { getCommunityChannel, setCommunityRole, updateCommunityChannel, type CommunityChannel, type CommunityRole } from "@/lib/community-channel";
+import { listProfiles } from "@/lib/profile-store";
 import { getChannelAccessRules, updateChannelAccessRules, type AccessTierRules } from "@/lib/channel-access";
 import { listChannelAccessHolders, listChannelFollowers, type ChannelAccessRecord, type ChannelFollowerRecord } from "@/lib/channel-engagement";
 
@@ -25,7 +26,7 @@ export function CommunityChannelManagementPanel({ ownerProfileId, channelId }: {
   const [memberSearch, setMemberSearch] = useState("");
   const [activeMembers, setActiveMembers] = useState<ChannelAccessRecord[]>([]);
   const [followers, setFollowers] = useState<ChannelFollowerRecord[]>([]);
-  const profiles = useMemo(() => listCommunityAssignableProfiles(ownerProfileId), [ownerProfileId]);
+  const profiles = useMemo(() => listProfiles(), [ownerProfileId]);
 
   useEffect(() => {
     const load = () => {
@@ -90,7 +91,7 @@ export function CommunityChannelManagementPanel({ ownerProfileId, channelId }: {
   return <section className="flex flex-col gap-4 rounded-xl border border-border bg-card/40 p-4">
     <div className="flex flex-wrap items-center justify-between gap-2">
       <div><div className="flex items-center gap-2"><Users className="size-4 text-primary" /><h3 className="text-sm font-semibold">Community channel management</h3><Badge variant="secondary">Community only</Badge></div><p className="mt-1 text-xs text-muted-foreground">{community.name} has its own member list and membership settings, separate from Personal channel subscribers.</p></div>
-      <Badge variant="outline">{members.length} {members.length === 1 ? "member" : "members"}</Badge>
+      <div className="flex items-center gap-2"><Badge variant="outline">{members.length} {members.length === 1 ? "member" : "members"}</Badge><Button size="sm" variant="outline" onClick={() => window.location.assign("/channel-preview?kind=community&ownerProfileId=" + encodeURIComponent(ownerProfileId) + "&channelId=" + encodeURIComponent(channelId) + "&mode=" + (community.mode ?? "normal"))}><Eye className="mr-1 size-3.5" />View channel</Button></div>
     </div>
     <div role="tablist" aria-label="Community channel management sections" className="flex flex-wrap gap-2 border-b border-border pb-2">
       <Button size="sm" variant={view === "channel" ? "default" : "ghost"} onClick={() => setView("channel")}><Crown className="mr-1 size-3.5" />Channel Settings</Button>
