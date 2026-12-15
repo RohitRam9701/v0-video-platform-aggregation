@@ -39,7 +39,7 @@ export function ChannelEngagementActions({
     const result = requestPaidChannelAccess(rules.paidPrice, rules.paidEnabled);
     setNotice(result.status === "payment_required"
       ? `Payment integration is not connected. No charge was made and no paid access was activated. Current price: ₹${result.amount}/month.`
-      : "Paid access is disabled by this channel.");
+      : "Paid access is disabled or its monthly price is ₹0. Enable a positive paid price.");
   };
   const cancel = () => {
     const result = requestChannelAccessCancellation(profileId, channelId, kind);
@@ -57,10 +57,10 @@ export function ChannelEngagementActions({
       </Button>
       {access?.status === "active" ? <>
         <Badge variant="secondary">{kind === "personal" ? "Subscriber" : "Member"} · {access.tier}</Badge>
-        <Button size="sm" variant="ghost" onClick={cancel}>{kind === "personal" ? "Cancel subscription" : "Leave membership"}</Button>
+        <Button size="sm" variant="ghost" onClick={cancel} disabled={Boolean(access.cancelRequestedAt)}>{access.cancelRequestedAt ? "Cancellation scheduled" : kind === "personal" ? "Cancel subscription" : "Leave membership"}</Button>
       </> : <>
         {rules.freeEnabled && <Button size="sm" onClick={activateFree}>{accessLabel} free</Button>}
-        {rules.paidEnabled && <Button size="sm" variant="outline" onClick={requestPaid}>{accessLabel} · ₹{rules.paidPrice}/month</Button>}
+        {rules.paidEnabled && rules.paidPrice > 0 && <Button size="sm" variant="outline" onClick={requestPaid}>{accessLabel} · ₹{rules.paidPrice}/month</Button>}
       </>}
     </div>
     <p className="text-xs text-muted-foreground">Following is separate from subscription or membership. Only an explicit free activation grants free-tier access. Paid access is never granted until a verified payment is received by the server.</p>
