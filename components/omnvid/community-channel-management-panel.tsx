@@ -26,9 +26,12 @@ export function CommunityChannelManagementPanel({ ownerProfileId, channelId }: {
   const [memberSearch, setMemberSearch] = useState("");
   const [activeMembers, setActiveMembers] = useState<ChannelAccessRecord[]>([]);
   const [followers, setFollowers] = useState<ChannelFollowerRecord[]>([]);
-  const profiles = useMemo(() => listProfiles(), [ownerProfileId]);
+  const [profiles, setProfiles] = useState(() => listProfiles());
 
   useEffect(() => {
+    const loadProfiles = () => setProfiles(listProfiles());
+    loadProfiles();
+    window.addEventListener("omnvid:profile-changed", loadProfiles);
     const load = () => {
       const current = getCommunityChannel(ownerProfileId, channelId);
       setCommunity(current);
@@ -48,6 +51,7 @@ export function CommunityChannelManagementPanel({ ownerProfileId, channelId }: {
       window.removeEventListener("omnvid:community-channel-changed", load);
       window.removeEventListener("omnvid:channel-access-changed", load);
       window.removeEventListener("omnvid:channel-engagement-changed", load);
+      window.removeEventListener("omnvid:profile-changed", loadProfiles);
     };
   }, [ownerProfileId, channelId]);
 
