@@ -1,6 +1,6 @@
 import { listProfiles } from "@/lib/profile-store";
 
-export type CommunityRole = "owner" | "admin" | "member";
+export type CommunityRole = "owner" | "admin" | "member" | "none";
 
 export interface CommunityChannel {
   channelId: string;
