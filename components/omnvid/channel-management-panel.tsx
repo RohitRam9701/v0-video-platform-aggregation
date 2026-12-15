@@ -8,7 +8,8 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { AvatarPicker } from "@/components/omnvid/avatar-picker";
 import { getChannelAccessRules, updateChannelAccessRules, type AccessTierRules } from "@/lib/channel-access";
-import { deleteChannel, updateChannel } from "@/lib/profile-store";
+import { deleteChannel, updateChannel, listProfiles } from "@/lib/profile-store";
+import { listChannelAccessHolders, listChannelFollowers, type ChannelAccessRecord, type ChannelFollowerRecord } from "@/lib/channel-engagement";
 import type { ChannelMode } from "@/lib/profile-store";
 
 export function ChannelManagementPanel({
@@ -33,12 +34,16 @@ export function ChannelManagementPanel({
   const [channelAvatar, setChannelAvatar] = useState(defaultChannelAvatar ?? "");
   const [channelSaved, setChannelSaved] = useState(false);
   const [error, setError] = useState("");
+  const [subscribers, setSubscribers] = useState<ChannelAccessRecord[]>([]);
+  const [followers, setFollowers] = useState<ChannelFollowerRecord[]>([]);
+  const profileNames = new Map(listProfiles().map(profile => [profile.id, profile.name]));
 
   useEffect(() => {
-    const load = () => setRules(getChannelAccessRules(channelId).subscriptions);
+    const load = () => { setRules(getChannelAccessRules(channelId).subscriptions); setSubscribers(listChannelAccessHolders(channelId, "personal")); setFollowers(listChannelFollowers(channelId, "personal")); };
     load();
     window.addEventListener("omnvid:channel-access-changed", load);
-    return () => window.removeEventListener("omnvid:channel-access-changed", load);
+    window.addEventListener("omnvid:channel-engagement-changed", load);
+    return () => { window.removeEventListener("omnvid:channel-access-changed", load); window.removeEventListener("omnvid:channel-engagement-changed", load); };
   }, [channelId]);
 
   useEffect(() => {
@@ -104,12 +109,10 @@ export function ChannelManagementPanel({
       <p className="text-xs text-muted-foreground">A profile must keep at least one Personal channel. Deletion requires confirmation.</p>
     </div> : view === "followers" ? <div className="rounded-lg border border-dashed border-border p-4">
       <div className="mb-1 flex items-center gap-2"><UserPlus className="size-4 text-primary" /><h3 className="text-sm font-semibold">Personal channel followers</h3></div>
-      <p className="text-xs text-muted-foreground">Followers are people who follow this channel without purchasing or activating a subscription. The follower directory will appear here once account-backed follow records are implemented. No follower identities or counts are fabricated.</p>
-      <p className="mt-2 text-xs text-muted-foreground">Following is independent of subscriptions and Community membership.</p>
+      <p className="text-xs text-muted-foreground">People following this Personal channel. Following does not activate a subscription.</p><Badge variant="secondary">{followers.length} followers</Badge><div className="divide-y divide-border rounded-lg border border-border">{followers.map(item => <div key={item.id} className="flex items-center justify-between gap-3 px-3 py-2"><span className="text-sm">{profileNames.get(item.profileId) ?? "Profile " + item.profileId}</span><span className="text-xs text-muted-foreground">Followed {new Date(item.followedAt).toLocaleDateString()}</span></div>)}{followers.length === 0 && <p className="p-4 text-center text-sm text-muted-foreground">No followers yet.</p>}</div>
     </div> : view === "subscribers" ? <div className="rounded-lg border border-dashed border-border p-4">
       <div className="mb-1 flex items-center gap-2"><Users className="size-4 text-primary" /><h3 className="text-sm font-semibold">Personal channel subscribers</h3></div>
-      <p className="text-xs text-muted-foreground">Subscriber records will appear here for this Personal channel only. Subscriber accounts, subscription status and payment history are not connected yet, so no subscriber list can be verified or displayed at this stage.</p>
-      <p className="mt-2 text-xs text-muted-foreground">This section is independent from every Community channel and its members.</p>
+      <p className="text-xs text-muted-foreground">All subscriptions for this Personal channel. This local prototype is not an account-backed subscriber register.</p><Badge variant="secondary">{subscribers.filter(item => item.status === "active").length} active subscribers</Badge><div className="divide-y divide-border rounded-lg border border-border">{subscribers.map(item => <div key={item.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2"><div><p className="text-sm font-medium">{profileNames.get(item.profileId) ?? "Profile " + item.profileId}</p><p className="text-xs text-muted-foreground">{item.tier === "free" ? "Free" : "Paid"} · Activated {new Date(item.activatedAt).toLocaleString()}</p></div><Badge variant={item.status === "active" ? "secondary" : "outline"}>{item.status}</Badge></div>)}{subscribers.length === 0 && <p className="p-4 text-center text-sm text-muted-foreground">No subscribers yet.</p>}</div><p className="text-xs text-muted-foreground">Paid subscriber activation and verified payment history remain unavailable until server payment integration is connected.</p>
     </div> : <>
       <div className="mb-2 flex items-center gap-2"><Crown className="size-4 text-primary" /><h3 className="text-sm font-semibold">Personal channel subscriptions</h3><Badge variant="secondary">Personal only</Badge></div>
       <p className="mb-3 text-xs text-muted-foreground">These subscription settings apply only to this Personal channel. They do not affect any Community channel or membership.</p>
