@@ -19,6 +19,7 @@
  */
 
 import { useState } from "react";
+import { AvatarVisual } from "@/components/omnvid/avatar-picker";
 import {
   Bot,
   Bookmark,
@@ -138,7 +139,7 @@ export function WorkspaceSidebar({
         <div className="flex flex-col gap-1 px-3 py-3">
           <button type="button" title="Profiles" onClick={() => handleNav("manage:profiles")}
             className={cn("flex h-10 items-center gap-2.5 rounded-lg border border-border bg-card/50 text-left transition-colors hover:bg-primary/15", isOpen ? "px-2.5 text-sm font-semibold" : "w-full justify-center", activeTab === "manage:profiles" ? "text-foreground" : "text-muted-foreground")}>
-            <Users className="size-4 shrink-0" aria-hidden="true" />
+            <span className="flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-primary/10"><AvatarVisual value={activeProfile.avatar} className="size-full" /></span>
             {isOpen && <span>Profiles</span>}
           </button>
 
@@ -264,7 +265,7 @@ function AdultNavRail({
         <div className="flex flex-col gap-1 px-3 py-3">
           <button type="button" title="Profiles" onClick={() => onSelectTab("manage:profiles")}
             className={cn("flex h-10 items-center gap-2.5 rounded-lg border border-border bg-card/50 text-left transition-colors hover:bg-primary/15", isOpen ? "px-2.5 text-sm font-semibold" : "w-full justify-center", activeTab === "manage:profiles" ? "text-foreground" : "text-muted-foreground")}>
-            <Users className="size-4 shrink-0" aria-hidden="true" />
+            <span className="flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-primary/10"><AvatarVisual value={activeProfile.avatar} className="size-full" /></span>
             {isOpen && <span>Profiles</span>}
           </button>
 
