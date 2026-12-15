@@ -18,7 +18,7 @@ import { getActiveMode } from "@/lib/adult-mode";
 import { getActiveChannel, listChannels, setActiveChannel, type Channel } from "@/lib/profile-store";
 
 type Section = "long" | "short" | "collection" | "playlist";
-type Scope = "personal" | "community";
+export type Scope = "personal" | "community";
 export type VideoCollection = { id: string; name: string; visibility?: NativeVideoVisibility; videoIds: string[]; videoItems?: NativeVideo[]; createdAt: string };
 export type VideoPlaylist = { id: string; name: string; collectionId: string; visibility?: NativeVideoVisibility; videoIds: string[]; videoItems?: NativeVideo[]; createdAt: string };
 export type OrganizerData = { collections: VideoCollection[]; playlists: VideoPlaylist[] };
@@ -156,12 +156,12 @@ export function MyVideosPanel() {
 
 export function VideoGroup({
   title, description, scope, videos, section, onSectionChange, data, onDataChange,
-  onPlay, onDelete, onUpload, communityIdentity,
+  onPlay, onDelete, onUpload,
 }: {
   title: string; description: string; scope: Scope; videos: NativeVideo[]; section: Section;
   onSectionChange: (section: Section) => void; data: OrganizerData; onDataChange: (data: OrganizerData) => void;
   onPlay: (item: MediaItem) => void; onDelete: (video: NativeVideo) => void;
-  onUpload: (target?: UploadTarget) => void; communityIdentity?: CommunityChannel | null;
+  onUpload: (target?: UploadTarget) => void;
 }) {
   const longVideos = videos.filter(v => videoKind(v.durationSeconds) === "long");
   const shortVideos = videos.filter(v => videoKind(v.durationSeconds) === "short");
@@ -220,7 +220,7 @@ export function VideoGroup({
   return (
     <section className="flex flex-col gap-4" data-video-scope={scope}>
       <div>
-        <div className="mb-1 flex flex-wrap items-center gap-2"><h2 className="text-lg font-semibold">{title}</h2>{scope === "community" && <><Badge variant="secondary">Community</Badge>{communityIdentity?.avatar && <img src={communityIdentity.avatar} alt="" className="size-7 rounded-full object-cover" />}{communityIdentity?.name && <span className="text-xs text-muted-foreground">{communityIdentity.name}</span>}</>}<span className="text-xs text-muted-foreground">· {videos.length} videos</span></div>
+        <div className="mb-1 flex flex-wrap items-center gap-2"><h2 className="text-lg font-semibold">{title}</h2>{scope === "community" && <Badge variant="secondary">Community</Badge>}<span className="text-xs text-muted-foreground">· {videos.length} videos</span></div>
         <p className="text-xs text-muted-foreground">{description}</p>
       <p className="text-[11px] text-muted-foreground">Private items stay owner-only. Making a collection or playlist public does not make its private videos public. Public cross-account publishing requires a server sharing layer, which is not connected yet.</p>
       </div>
