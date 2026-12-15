@@ -1850,6 +1850,7 @@ const {
   activateFreeChannelAccess,
   requestPaidChannelAccess,
   requestChannelAccessCancellation,
+  reconcileChannelAccess,
 } = await import("@/lib/channel-engagement");
 
 test("Personal and Community follows are independent and channel-scoped", () => {
@@ -1884,6 +1885,36 @@ test("Cancellation within 24 hours revokes access immediately", () => {
   const result = requestChannelAccessCancellation("viewer", "cancel-now", "personal");
   assert.equal(result.within24Hours, true);
   assert.equal(getChannelAccessHolder("viewer", "cancel-now", "personal"), undefined);
+});
+
+test("Free access renews on the first of the month at the current channel price", () => {
+  window.localStorage.removeItem("omnvid.channel-engagement.v1");
+  activateFreeChannelAccess("viewer", "price-change", "personal", true);
+  const key = "omnvid.channel-engagement.v1";
+  const stored = JSON.parse(window.localStorage.getItem(key));
+  stored.subscriptions[0].nextRenewalAt = new Date(Date.now() - 1000).toISOString();
+  stored.subscriptions[0].accessUntil = new Date(Date.now() - 1000).toISOString();
+  window.localStorage.setItem(key, JSON.stringify(stored));
+  reconcileChannelAccess("price-change", "personal", 99, true, true);
+  const renewed = JSON.parse(window.localStorage.getItem(key)).subscriptions[0];
+  assert.equal(renewed.status, "payment_required");
+  assert.equal(renewed.monthlyPrice, 99);
+  assert.equal(getChannelAccessHolder("viewer", "price-change", "personal"), undefined);
+});
+
+test("Free access renews for the next calendar month when the current price remains zero", () => {
+  window.localStorage.removeItem("omnvid.channel-engagement.v1");
+  activateFreeChannelAccess("viewer", "free-renew", "community", true);
+  const key = "omnvid.channel-engagement.v1";
+  const stored = JSON.parse(window.localStorage.getItem(key));
+  stored.memberships[0].nextRenewalAt = new Date(Date.now() - 1000).toISOString();
+  stored.memberships[0].accessUntil = new Date(Date.now() - 1000).toISOString();
+  window.localStorage.setItem(key, JSON.stringify(stored));
+  reconcileChannelAccess("free-renew", "community", 0, true, false);
+  const renewed = JSON.parse(window.localStorage.getItem(key)).memberships[0];
+  assert.equal(renewed.status, "active");
+  assert.ok(Date.parse(renewed.nextRenewalAt) > Date.now());
+  assert.ok(getChannelAccessHolder("viewer", "free-renew", "community"));
 });
 
 test("Cancellation after 24 hours preserves access until the calendar month ends", () => {
