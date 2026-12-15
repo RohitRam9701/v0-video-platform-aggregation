@@ -67,6 +67,8 @@ export interface NativeVideo {
   /** Whether the video is free or paid. Free by default; the user can mark
    *  an upload as paid. Drives the Free / Paid filter in search. */
   pricing: NativeVideoPricing;
+  /** Which channel access system governs this upload. */
+  accessModel?: "subscription" | "membership";
   /** Original file name on disk. */
   fileName: string;
   fileSize: number;
@@ -329,6 +331,7 @@ export interface UploadDetails {
   srt?: string;
   /** Free or paid. Defaults to "free". */
   pricing?: NativeVideoPricing;
+  accessModel?: "subscription" | "membership";
 }
 
 /**
@@ -362,6 +365,7 @@ export async function saveNativeVideo(
     channel: channel.trim() || "My Channel",
     community,
     pricing: details.pricing ?? "free",
+    accessModel: details.accessModel ?? (community ? "membership" : "subscription"),
     fileName: file.name,
     fileSize: asset.size,
     mimeType: file.type || "video/mp4",
