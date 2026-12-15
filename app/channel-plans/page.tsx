@@ -1,12 +1,15 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
 import { ArrowLeft, Crown, LockKeyhole, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export default function ChannelPlansPage() {
-  const searchParams = useSearchParams();
-  const type = searchParams.get("type") === "community" ? "community" : "personal";
+  const [type, setType] = useState<"personal" | "community">("personal");
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    setType(params.get("type") === "community" ? "community" : "personal");
+  }, []);
   const isCommunity = type === "community";
 
   return (
