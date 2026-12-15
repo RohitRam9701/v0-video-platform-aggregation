@@ -33,7 +33,8 @@ function readOrganizer(profileId: string, mode: string, scope: Scope, channelId:
   try {
     const currentKey = organizerKey(profileId, mode, scope, channelId);
     const legacyKey = `omnvid.channel-organizer.v1.${profileId}.${mode}.${scope}`;
-    const parsed = JSON.parse(localStorage.getItem(currentKey) || localStorage.getItem(legacyKey) || "{}");
+    const legacyData = listChannels(profileId, mode)[0]?.id === channelId ? localStorage.getItem(legacyKey) : null;
+    const parsed = JSON.parse(localStorage.getItem(currentKey) || legacyData || "{}");
     return {
       collections: Array.isArray(parsed.collections) ? parsed.collections : [],
       playlists: Array.isArray(parsed.playlists) ? parsed.playlists : [],
