@@ -1,11 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
-import { Badge as BadgeIcon, Cloud, FolderOpen, ListVideo, Loader2, Trash2, Upload, Users, Crown, Video as VideoIcon } from "lucide-react";
+import { Cloud, FolderOpen, ListVideo, Loader2, Trash2, Upload, Video as VideoIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { UploadVideoDialog } from "@/components/omnvid/upload-video-dialog";
+import { ChannelManagementPanel } from "@/components/omnvid/channel-management-panel";
 import { StorageDialog } from "@/components/omnvid/storage-dialog";
 import { NativeVideoPlayer } from "@/components/native-video-player";
 import { VideoCard as SharedVideoCard } from "@/components/video-card";
@@ -13,7 +13,7 @@ import type { MediaItem } from "@/lib/aggregator/types";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
 import { deleteNativeVideo, listNativeVideos, videoKind, type NativeVideo } from "@/lib/native-videos";
 import { getActiveMode } from "@/lib/adult-mode";
-import { joinMembership, leaveMembership, listChannelMemberships, getMembership, type MembershipTier } from "@/lib/library";
+import { getActiveChannel } from "@/lib/profile-store";
 
 type Section = "long" | "short" | "collection" | "playlist";
 type Scope = "personal" | "community";
@@ -44,6 +44,7 @@ export function MyVideosPanel() {
   const { activeProfile, refresh } = useOmnvid();
   const mode = getActiveMode(activeProfile.id);
   const platformName = mode === "adult" ? "Spectrum" : "Prism";
+  const activeChannel = getActiveChannel(activeProfile.id, mode);
   const [loading, setLoading] = useState(true);
   const [personalUploadOpen, setPersonalUploadOpen] = useState(false);
   const [communityUploadOpen, setCommunityUploadOpen] = useState(false);
@@ -109,16 +110,7 @@ export function MyVideosPanel() {
     setVideoVersion(v => v + 1);
   };
 
-  const handleJoin = (tier: MembershipTier) => {
-    joinMembership(activeProfile.id, platformName, tier);
-    setMembershipVersion(v => v + 1);
-  };
-  const handleLeave = () => {
-    leaveMembership(activeProfile.id, platformName);
-    setMembershipVersion(v => v + 1);
-  };
-  const myMembership = useMemo(() => typeof window === "undefined" ? undefined : getMembership(activeProfile.id, platformName), [activeProfile.id, platformName, membershipVersion]);
-  const memberships = useMemo(() => typeof window === "undefined" ? 0 : listChannelMemberships(platformName).length, [platformName, membershipVersion]);
+
 
   return (
     <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden">
@@ -153,24 +145,7 @@ export function MyVideosPanel() {
               data={communityData} onDataChange={data => persist("community", data)}
               onPlay={handlePlay} onDelete={handleDelete} platformName={platformName} onUpload={target => { setCommunityUploadTarget(target ?? {}); setCommunityUploadOpen(true); }}
             />
-            <div className="mt-8 border-t border-border pt-6">
-              <div className="mb-3 flex items-center gap-2">
-                <Crown className="size-5 text-primary" /><h3 className="text-sm font-semibold text-foreground">Membership</h3>
-                <Badge variant="secondary" className="text-[11px]">{memberships} members</Badge>
-              </div>
-              <p className="mb-4 text-xs text-muted-foreground">Any user can join this channel's membership, free or paid.</p>
-              <div className="flex flex-wrap items-center gap-3">
-                {myMembership ? <>
-                  <BadgeIcon className="size-4" style={{ color: myMembership.tier === "paid" ? "#7C3AED" : "#0EA5E9" }} />
-                  <span className="text-sm">You are a <span className="font-medium">{myMembership.tier}</span> member.</span>
-                  <Button variant="outline" size="sm" onClick={handleLeave}>Leave membership</Button>
-                  {myMembership.tier === "free" && <Button size="sm" onClick={() => handleJoin("paid")}><Crown className="mr-1 size-3.5" />Upgrade to paid</Button>}
-                </> : <>
-                  <Button variant="outline" size="sm" onClick={() => handleJoin("free")}><Users className="mr-1 size-3.5" />Join free</Button>
-                  <Button size="sm" onClick={() => handleJoin("paid")}><Crown className="mr-1 size-3.5" />Join paid</Button>
-                </>}
-              </div>
-            </div>
+            {activeChannel && <ChannelManagementPanel ownerProfileId={activeProfile.id} channelId={activeChannel.id} defaultChannelName={activeChannel.name} /> }
           </>
         )}
       </div>
