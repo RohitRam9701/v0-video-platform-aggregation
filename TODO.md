@@ -50,14 +50,17 @@ This file tracks unfinished work so important product requirements are not lost 
 
 ## Priority 1A: Independent channel management
 
-- [x] Keep the left sidebar focused on navigation. Remove the separate top-level "Your Channel" control; place channel creation, switching, identity and management inside Your Videos.
-- [x] Move the existing Personal Channels manager into Your Videos, above Personal Videos. Existing multi-channel-per-profile creation, switching, identity and deletion controls remain available. Video filtering by active channel still needs verification.
-- [ ] Add a separate Community Channels manager above Community Videos. A profile must be able to create and manage multiple community channels independently of its personal channels.
-- [ ] Give every community channel its own stable ID, name, avatar, owner, admins, members, access tiers and settings. Do not model a community channel as merely the community attached to a personal channel.
-- [ ] Let Community Video uploads select the intended community channel and persist that community-channel ID on the video. Filter community videos, collections and playlists by the selected community channel.
-- [ ] Preserve backward compatibility for existing community videos and community identities currently keyed to personal channel IDs. Migrate them without changing ownership, memberships, pricing or visibility.
-- [ ] Keep personal subscriptions and community memberships separate. A personal channel subscription must never grant access to a community channel, or vice versa.
-- [x] Move Profiles and family management out of Manage to the very top of the sidebar, and label it "Profiles". Keep profile switching and family controls working in normal and Adult modes. UI wiring updated; runtime verification remains pending.
+- [x] Keep the left sidebar focused on navigation. Remove the separate top-level "Your Channel" control. Personal and Community Videos are separate top-level workspaces.
+- [x] Personal Videos has its own browser-style channel tabs. Each personal tab scopes its videos, collections, playlists and subscription rules. The existing manager handles personal channel creation, rename, avatar and deletion.
+- [x] Community Videos has its own browser-style channel tabs and an independent Community channel registry, active selection, create and delete controls.
+- [x] Each Community channel has its own identity, avatar, owner, admins, members and membership access settings.
+- [x] Community uploads store a separate communityChannelId. Community videos and their collections/playlists are filtered and stored per selected Community channel.
+- [x] Personal subscription settings and Community membership settings are displayed and managed separately. Changing the active Personal channel does not change the active Community channel selection.
+- [ ] Verify legacy community identity, roles, access tiers and existing community uploads are migrated to independent community IDs without changing access or losing content.
+- [ ] Verify existing organizer data migration and per-channel isolation with multiple personal and community channels.
+- [ ] Add automated tests proving personal/community channel switching, uploads, collections, playlists, subscription and membership settings never cross-contaminate.
+- [ ] Verify profile switching and normal/Adult mode separation for both channel systems.
+
 
 ## Priority 2: Payments and subscription verification
 
