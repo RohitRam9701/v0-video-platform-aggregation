@@ -119,7 +119,7 @@ export function ChannelManagementPanel({ ownerProfileId, channelId, defaultChann
         </div>
         <div className="mt-3 flex flex-col gap-2 text-xs">
           {community.adminProfileIds.map(id => <RoleRow key={id} id={id} role="admin" profiles={profiles} onRemove={() => setCommunity(setCommunityRole(ownerProfileId, channelId, id, "none"))} />)}
-          {community.memberProfileIds.map(id => <RoleRow key={id} id={id} role="member" profiles={profiles} onRemove={() => setCommunityRole(ownerProfileId, channelId, id, "member")} />)}
+          {community.memberProfileIds.map(id => <RoleRow key={id} id={id} role="member" profiles={profiles} onRemove={() => setCommunity(setCommunityRole(ownerProfileId, channelId, id, "none"))} />)}
           {community.adminProfileIds.length + community.memberProfileIds.length === 0 && <span className="text-muted-foreground">No additional admins or members assigned.</span>}
         </div>
       </div>
