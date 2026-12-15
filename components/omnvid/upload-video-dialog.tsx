@@ -47,19 +47,21 @@ export function UploadVideoDialog({
   open,
   onOpenChange,
   community,
+  communityChannelId,
   onUploaded,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   community: boolean;
+  communityChannelId?: string;
   onUploaded?: (video: NativeVideo) => void;
 }) {
   const { activeProfile, refresh } = useOmnvid();
   const mode = getActiveMode(activeProfile.id);
   const platformName = mode === "adult" ? "Spectrum" : "Prism";
   const activeChannel = getActiveChannel(activeProfile.id, mode);
-  const communityChannel = community && activeChannel ? getCommunityChannel(activeProfile.id, activeChannel.id, `${activeChannel.name} Community`, activeChannel.avatar) : null;
-  const accessRules = activeChannel ? getChannelAccessRules(activeChannel.id) : null;
+  const communityChannel = community && communityChannelId ? getCommunityChannel(activeProfile.id, communityChannelId, "Community") : null;
+  const accessRules = community ? (communityChannelId ? getChannelAccessRules(communityChannelId) : null) : (activeChannel ? getChannelAccessRules(activeChannel.id) : null);
   const [file, setFile] = useState<File | null>(null);
   const [previewFile, setPreviewFile] = useState<File | null>(null);
   const [srtFile, setSrtFile] = useState<File | null>(null);
@@ -135,8 +137,8 @@ export function UploadVideoDialog({
       setError("Enter a video heading (title).");
       return;
     }
-    if (community && (!communityChannel?.name.trim() || !communityChannel.avatar)) {
-      setError("Set a community channel name and display picture in Channel management before uploading community videos.");
+    if (community && (!communityChannel?.name.trim() || !communityChannelId)) {
+      setError("Select and configure a community channel before uploading community videos.");
       return;
     }
     if (!selectedTierEnabled) {
@@ -167,7 +169,8 @@ export function UploadVideoDialog({
         previewFile: visibility === "public" && pricing === "paid" ? previewFile ?? undefined : undefined,
         accessModel: community ? "membership" : "subscription",
         accessPrice: pricing === "paid" ? (community ? accessRules?.memberships.paidPrice : accessRules?.subscriptions.paidPrice) : 0,
-        channelId: activeChannel?.id,
+        channelId: community ? undefined : activeChannel?.id,
+        communityChannelId: community ? communityChannelId : undefined,
       }, mode, community);
       onUploaded?.(uploadedVideo);
       reset();
@@ -180,7 +183,7 @@ export function UploadVideoDialog({
     } finally {
       setSaving(false);
     }
-  }, [activeProfile.id, mode, activeChannel, communityChannel, description, file, previewFile, onOpenChange, onUploaded, pricing, visibility, refresh, reset, selectedTierEnabled, srtText, title, tagsRaw, community]);
+  }, [activeProfile.id, mode, activeChannel, communityChannel, communityChannelId, description, file, previewFile, onOpenChange, onUploaded, pricing, visibility, refresh, reset, selectedTierEnabled, srtText, title, tagsRaw, community]);
 
   const tags = normalizeTags(
     tagsRaw
@@ -338,7 +341,7 @@ export function UploadVideoDialog({
               <Coins className="size-3.5" /> Access
             </Label>
             <p className="text-[11px] text-muted-foreground">
-              {community ? "Choose the Community membership tier for this video." : "Choose the subscription tier for this personal video."} Free / Paid availability follows your Channel management rules.
+              {community ? "Choose the membership tier for this community channel." : "Choose the subscription tier for this personal channel."} Free / Paid availability follows this section’s channel management rules.
             </p>
             <div
               className="inline-flex gap-1 rounded-lg border border-border bg-card/40 p-1"
