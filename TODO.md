@@ -70,7 +70,7 @@ This file tracks unfinished work so important product requirements are not lost 
 - [x] Enforce Community channel creation limits across the profile's Normal and Adult Community channel registries.
 - [x] Add upgrade entry points in the Personal and Community channel managers. Checkout remains disabled until payment infrastructure is configured.
 - [x] Add a Personal channel-specific Subscribers section, with an explicit pending state until subscriber records are backed by authenticated accounts and verified subscription payments.
-- [x] Make Community channel management show its owner, admins and members for the selected Community channel only.
+- [x] Add a dedicated, searchable Members overview for the selected Community channel, showing owner, admins and members together with role labels and removal controls. Keep membership access/pricing settings in a separate tab.
 - [x] Show the active profile display picture in the sidebar and visually distinguish Personal channel and Community channel tabs with separate fallback icons/styles.
 - [ ] Build the channel-plan checkout page and connect it to verified payment products, payment webhooks and entitlement updates.
 - [ ] Implement server-backed subscriber identities, subscription status, renewal/cancellation/refund state and channel-scoped subscriber queries.
