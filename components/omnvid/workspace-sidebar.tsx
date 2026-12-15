@@ -7,10 +7,10 @@
  * app's navigation — modelled on the YouTube left menu. It is always visible
  * (not just on the Browse tab) and holds:
  *
- *   • Your channel   — profile identity + editable channel name
+ *   • Profiles       — profile and family management
  *   • Navigation     — Browse, History, Library, Liked videos,
  *                      Your videos, Platforms, Discover
- *   • Manage         — Profiles & family, Sections, AI customization,
+ *   • Manage         — Sections, AI customization,
  *                      Adult Mode
  *
  * The top bar is deliberately minimal (OmniVid name + search + upload); all
@@ -86,7 +86,6 @@ const NAV_ITEMS: NavItem[] = [
 ];
 
 const MANAGE_ITEMS: NavItem[] = [
-  { value: "manage:profiles", tKey: "manage.profiles", icon: Users, group: "manage" },
   { value: "manage:sections", tKey: "manage.sections", icon: Bookmark, group: "manage" },
   { value: "manage:ai", tKey: "manage.ai", icon: Bot, group: "manage" },
   { value: "manage:adult", tKey: "manage.adult", icon: ShieldAlert, group: "manage" },
@@ -144,38 +143,12 @@ export function WorkspaceSidebar({
     >
       <ScrollArea className="min-h-0 flex-1">
         <div className="flex flex-col gap-1 px-3 py-3">
-          {/* Your channel — collapsed rail shows just the avatar so the user
-              can still see whose profile is active. */}
-          <button
-            type="button"
-            onClick={onOpenChannelName}
-            className={cn(
-              "flex items-center gap-2.5 rounded-lg border border-border bg-card/50 text-left transition-colors hover:bg-primary/15",
-              isOpen ? "p-2.5" : "justify-center",
-            )}
-          >
-            <span className={cn("flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary/15 text-lg", isOpen ? "size-9" : "size-8")}>
-              <AvatarVisual
-                value={getActiveChannel(activeProfile.id, "normal")?.avatar ?? activeProfile.avatar}
-                className="size-full"
-              />
-            </span>
-            {isOpen && (
-              <>
-                <div className="flex min-w-0 flex-col">
-                  <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                    Your channel
-                  </span>
-                  <span className="truncate text-sm font-semibold text-foreground">
-                    {getActiveChannel(activeProfile.id, "normal")?.name ?? activeProfile.name}
-                  </span>
-                </div>
-                <span className="ml-auto text-muted-foreground">
-                  <Pencil className="size-3.5" />
-                </span>
-              </>
-            )}
+          <button type="button" title="Profiles" onClick={() => handleNav("manage:profiles")}
+            className={cn("flex h-10 items-center gap-2.5 rounded-lg border border-border bg-card/50 text-left transition-colors hover:bg-primary/15", isOpen ? "px-2.5 text-sm font-semibold" : "w-full justify-center", activeTab === "manage:profiles" ? "text-foreground" : "text-muted-foreground")}>
+            <Users className="size-4 shrink-0" aria-hidden="true" />
+            {isOpen && <span>Profiles</span>}
           </button>
+
 
           {/* Navigation */}
           <nav aria-label="Sections" className="flex flex-col gap-0.5 pt-2">
@@ -298,38 +271,12 @@ function AdultNavRail({
     >
       <ScrollArea className="min-h-0 flex-1">
         <div className="flex flex-col gap-1 px-3 py-3">
-          {/* Your channel (adult) — collapsed rail shows just the avatar so the
-              active profile is still visible. */}
-          <button
-            type="button"
-            onClick={onOpenChannelName}
-            className={cn(
-              "flex items-center gap-2.5 rounded-lg border border-border bg-card/50 text-left transition-colors hover:bg-primary/15",
-              isOpen ? "p-2.5" : "justify-center",
-            )}
-          >
-            <span className={cn("flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary/15 text-lg", isOpen ? "size-9" : "size-8")}>
-              <AvatarVisual
-                value={getActiveChannel(activeProfile.id, "adult")?.avatar ?? activeProfile.avatar}
-                className="size-full"
-              />
-            </span>
-            {isOpen && (
-              <>
-                <div className="flex min-w-0 flex-col">
-                  <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                    Your channel
-                  </span>
-                  <span className="truncate text-sm font-semibold text-foreground">
-                    {getActiveChannel(activeProfile.id, "adult")?.name ?? activeProfile.name}
-                  </span>
-                </div>
-                <span className="ml-auto flex size-5 items-center justify-center rounded-md" style={{ backgroundColor: "#E11D4826", color: "#E11D48" }}>
-                  <ShieldCheck className="size-3" />
-                </span>
-              </>
-            )}
+          <button type="button" title="Profiles" onClick={() => onSelectTab("manage:profiles")}
+            className={cn("flex h-10 items-center gap-2.5 rounded-lg border border-border bg-card/50 text-left transition-colors hover:bg-primary/15", isOpen ? "px-2.5 text-sm font-semibold" : "w-full justify-center", activeTab === "manage:profiles" ? "text-foreground" : "text-muted-foreground")}>
+            <Users className="size-4 shrink-0" aria-hidden="true" />
+            {isOpen && <span>Profiles</span>}
           </button>
+
 
           {/* Navigation */}
           <nav aria-label="Sections" className="flex flex-col gap-0.5 pt-2">
