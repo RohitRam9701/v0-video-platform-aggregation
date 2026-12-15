@@ -8,6 +8,7 @@ import { getCommunityChannel } from "@/lib/community-channel";
 import { listNativeVideos, type NativeVideo } from "@/lib/native-videos";
 import { getChannelAccessHolder } from "@/lib/channel-engagement";
 import { ChannelEngagementActions } from "@/components/omnvid/channel-engagement-actions";
+import { ProfileSwitcher } from "@/components/omnvid/profile-switcher";
 import { NativeVideoPlayer } from "@/components/native-video-player";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -65,7 +66,7 @@ export function ChannelPreviewPage() {
   if (!target || !channel) return <main className="p-6 text-sm text-muted-foreground">Loading channel…</main>;
 
   return <main className="mx-auto flex h-full max-w-5xl flex-col gap-5 overflow-y-auto p-4 md:p-6">
-    <div><Button variant="ghost" size="sm" onClick={() => window.history.back()}><ArrowLeft className="mr-2 size-4" />Back</Button></div>
+    <div className="flex items-center justify-between gap-3"><Button variant="ghost" size="sm" onClick={() => window.history.back()}><ArrowLeft className="mr-2 size-4" />Back</Button><ProfileSwitcher /></div>
     <section className="flex flex-wrap items-center gap-4 rounded-xl border border-border bg-card p-5">
       <div className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-muted">{channel.avatar ? <AvatarVisual value={channel.avatar} className="size-full" /> : <Users className="size-7 text-muted-foreground" />}</div>
       <div className="min-w-0 flex-1"><div className="mb-1 flex flex-wrap items-center gap-2"><h1 className="text-xl font-semibold">{channel.name}</h1><Badge variant="outline">{title}</Badge></div><p className="text-sm text-muted-foreground">By {ownerName} · {visibleVideos.length} videos</p></div>
