@@ -1839,5 +1839,96 @@ test("malformed stored subcategory (missing topics) is normalized", () => {
   deleteProfile(fresh.id);
 });
 
+
+console.log("\nChannel engagement prototype");
+const {
+  listChannelFollowers,
+  isChannelFollowed,
+  toggleChannelFollow,
+  listChannelAccessHolders,
+  getChannelAccessHolder,
+  activateFreeChannelAccess,
+  requestPaidChannelAccess,
+  requestChannelAccessCancellation,
+  reconcileChannelAccess,
+} = await import("@/lib/channel-engagement");
+
+test("Personal and Community follows are independent and channel-scoped", () => {
+  window.localStorage.removeItem("omnvid.channel-engagement.v1");
+  assert.equal(toggleChannelFollow("viewer-a", "same-channel", "personal"), true);
+  assert.equal(isChannelFollowed("viewer-a", "same-channel", "personal"), true);
+  assert.equal(isChannelFollowed("viewer-a", "same-channel", "community"), false);
+  assert.equal(toggleChannelFollow("viewer-b", "same-channel", "community"), true);
+  assert.equal(listChannelFollowers("same-channel", "personal").length, 1);
+  assert.equal(listChannelFollowers("same-channel", "community").length, 1);
+  assert.equal(toggleChannelFollow("viewer-a", "same-channel", "personal"), false);
+  assert.equal(listChannelFollowers("same-channel", "personal").length, 0);
+});
+
+test("Free access requires an explicit activation and paid access never activates locally", () => {
+  window.localStorage.removeItem("omnvid.channel-engagement.v1");
+  assert.equal(activateFreeChannelAccess("viewer", "personal-1", "personal", false).status, "disabled");
+  const free = activateFreeChannelAccess("viewer", "personal-1", "personal", true);
+  assert.equal(free.status, "activated");
+  assert.equal(free.record.tier, "free");
+  const paid = requestPaidChannelAccess(99, true);
+  assert.deepEqual(paid, { status: "payment_required", amount: 99 });
+  assert.equal(listChannelAccessHolders("personal-1", "personal").length, 1);
+  assert.equal(listChannelAccessHolders("personal-1", "personal")[0].tier, "free");
+  assert.equal(activateFreeChannelAccess("viewer", "community-1", "community", true).status, "activated");
+  assert.equal(getChannelAccessHolder("viewer", "community-1", "community").tier, "free");
+});
+
+test("Cancellation within 24 hours revokes access immediately", () => {
+  window.localStorage.removeItem("omnvid.channel-engagement.v1");
+  activateFreeChannelAccess("viewer", "cancel-now", "personal", true);
+  const result = requestChannelAccessCancellation("viewer", "cancel-now", "personal");
+  assert.equal(result.within24Hours, true);
+  assert.equal(getChannelAccessHolder("viewer", "cancel-now", "personal"), undefined);
+});
+
+test("Free access renews on the first of the month at the current channel price", () => {
+  window.localStorage.removeItem("omnvid.channel-engagement.v1");
+  activateFreeChannelAccess("viewer", "price-change", "personal", true);
+  const key = "omnvid.channel-engagement.v1";
+  const stored = JSON.parse(window.localStorage.getItem(key));
+  stored.subscriptions[0].nextRenewalAt = new Date(Date.now() - 1000).toISOString();
+  stored.subscriptions[0].accessUntil = new Date(Date.now() - 1000).toISOString();
+  window.localStorage.setItem(key, JSON.stringify(stored));
+  reconcileChannelAccess("price-change", "personal", 99, true, true);
+  const renewed = JSON.parse(window.localStorage.getItem(key)).subscriptions[0];
+  assert.equal(renewed.status, "payment_required");
+  assert.equal(renewed.monthlyPrice, 99);
+  assert.equal(getChannelAccessHolder("viewer", "price-change", "personal"), undefined);
+});
+
+test("Free access renews for the next calendar month when the current price remains zero", () => {
+  window.localStorage.removeItem("omnvid.channel-engagement.v1");
+  activateFreeChannelAccess("viewer", "free-renew", "community", true);
+  const key = "omnvid.channel-engagement.v1";
+  const stored = JSON.parse(window.localStorage.getItem(key));
+  stored.memberships[0].nextRenewalAt = new Date(Date.now() - 1000).toISOString();
+  stored.memberships[0].accessUntil = new Date(Date.now() - 1000).toISOString();
+  window.localStorage.setItem(key, JSON.stringify(stored));
+  reconcileChannelAccess("free-renew", "community", 0, true, false);
+  const renewed = JSON.parse(window.localStorage.getItem(key)).memberships[0];
+  assert.equal(renewed.status, "active");
+  assert.ok(Date.parse(renewed.nextRenewalAt) > Date.now());
+  assert.ok(getChannelAccessHolder("viewer", "free-renew", "community"));
+});
+
+test("Cancellation after 24 hours preserves access until the calendar month ends", () => {
+  window.localStorage.removeItem("omnvid.channel-engagement.v1");
+  activateFreeChannelAccess("viewer", "cancel-later", "community", true);
+  const key = "omnvid.channel-engagement.v1";
+  const stored = JSON.parse(window.localStorage.getItem(key));
+  stored.memberships[0].activatedAt = new Date(Date.now() - 25 * 60 * 60 * 1000).toISOString();
+  window.localStorage.setItem(key, JSON.stringify(stored));
+  const result = requestChannelAccessCancellation("viewer", "cancel-later", "community");
+  assert.equal(result.within24Hours, false);
+  assert.ok(result.record.accessUntil);
+  assert.ok(getChannelAccessHolder("viewer", "cancel-later", "community"));
+});
+
 console.log(`\n${passed} passed, ${failed} failed`);
 if (failed > 0) process.exit(1);
