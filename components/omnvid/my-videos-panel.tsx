@@ -273,6 +273,7 @@ function VideoGroup({
                 <Button variant="ghost" size="icon" className="size-7 text-destructive" onClick={() => onDataChange({ ...data, collections: data.collections.filter(c => c.id !== collection.id), playlists: data.playlists.map(p => p.collectionId === collection.id ? { ...p, collectionId: "" } : p) })}><Trash2 className="size-3.5" /></Button>
               </div>
               {expanded && <div className="border-t border-border p-3">
+                <div className="mb-3 flex justify-end"><Button size="sm" variant="outline" onClick={() => onUpload({ collectionId: collection.id })}><Upload className="mr-1 size-3.5" />Upload into this collection</Button></div>
                 <select defaultValue="" onChange={e => { if (e.target.value) updateCollectionVideos(collection.id, e.target.value, true); e.target.value = ""; }} className="mb-3 h-9 w-full rounded-md border border-border bg-background px-2 text-sm"><option value="">Add a video to this collection…</option>{videos.filter(v => !collection.videoIds.includes(v.id)).map(v => <option key={v.id} value={v.id}>{v.title}</option>)}</select>
                 {renderVideos(items)}
               </div>}
@@ -297,6 +298,7 @@ function VideoGroup({
                 <Button variant="ghost" size="icon" className="size-7 text-destructive" onClick={() => onDataChange({ ...data, playlists: data.playlists.filter(p => p.id !== playlist.id) })}><Trash2 className="size-3.5" /></Button>
               </div>
               {expanded && <div className="border-t border-border p-3">
+                <div className="mb-3 flex justify-end"><Button size="sm" variant="outline" onClick={() => onUpload({ playlistId: playlist.id })}><Upload className="mr-1 size-3.5" />Upload into this playlist</Button></div>
                 <select defaultValue="" onChange={e => { if (e.target.value) updatePlaylistVideos(playlist.id, e.target.value, true); e.target.value = ""; }} className="mb-3 h-9 w-full rounded-md border border-border bg-background px-2 text-sm"><option value="">Add a video to this playlist…</option>{videos.filter(v => !playlist.videoIds.includes(v.id)).map(v => <option key={v.id} value={v.id}>{v.title}</option>)}</select>
                 {renderVideos(items)}
               </div>}
