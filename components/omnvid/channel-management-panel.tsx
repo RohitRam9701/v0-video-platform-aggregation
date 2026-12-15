@@ -9,7 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { AvatarPicker } from "@/components/omnvid/avatar-picker";
 import { getChannelAccessRules, updateChannelAccessRules, type AccessTierRules } from "@/lib/channel-access";
 import { deleteChannel, updateChannel, listProfiles } from "@/lib/profile-store";
-import { listChannelAccessHolders, listChannelFollowers, type ChannelAccessRecord, type ChannelFollowerRecord } from "@/lib/channel-engagement";
+import { listChannelAccessHolders, listChannelFollowers, reconcileChannelAccess, type ChannelAccessRecord, type ChannelFollowerRecord } from "@/lib/channel-engagement";
 import type { ChannelMode } from "@/lib/profile-store";
 
 export function ChannelManagementPanel({
@@ -39,7 +39,7 @@ export function ChannelManagementPanel({
   const profileNames = new Map(listProfiles().map(profile => [profile.id, profile.name]));
 
   useEffect(() => {
-    const load = () => { setRules(getChannelAccessRules(channelId).subscriptions); setSubscribers(listChannelAccessHolders(channelId, "personal")); setFollowers(listChannelFollowers(channelId, "personal")); };
+    const load = () => { const accessRules = getChannelAccessRules(channelId).subscriptions; reconcileChannelAccess(channelId, "personal", accessRules.paidPrice, accessRules.freeEnabled, accessRules.paidEnabled); setRules(accessRules); setSubscribers(listChannelAccessHolders(channelId, "personal")); setFollowers(listChannelFollowers(channelId, "personal")); };
     load();
     window.addEventListener("omnvid:channel-access-changed", load);
     window.addEventListener("omnvid:channel-engagement-changed", load);
