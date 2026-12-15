@@ -66,6 +66,7 @@ export function ChannelNameDialog({
     }
   }, [editing]);
 
+  const totalPersonalChannels = listChannels(activeProfile.id, "normal").length + listChannels(activeProfile.id, "adult").length;
   const activeId =
     channels.find((c) => c.id === getActiveChannel(activeProfile.id, mode)?.id)?.id ??
     channels[0]?.id;
@@ -208,8 +209,8 @@ export function ChannelNameDialog({
         {error && <p className="text-sm text-destructive">{error}</p>}
 
         <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-muted/30 p-3">
-          <div><p className="text-sm font-semibold">Free Personal channels: {channels.length}/3</p><p className="text-xs text-muted-foreground">Limit applies to this profile across Normal and Adult modes.</p></div>
-          {channels.length >= 3 && <Button size="sm" variant="outline" onClick={() => window.location.assign("/channel-plans?type=personal")}><Crown className="mr-1 size-3.5" />Get more channels</Button>}
+          <div><p className="text-sm font-semibold">Free Personal channels: {totalPersonalChannels}/3</p><p className="text-xs text-muted-foreground">Limit applies to this profile across Normal and Adult modes.</p></div>
+          {totalPersonalChannels >= 3 && <Button size="sm" variant="outline" onClick={() => window.location.assign("/channel-plans?type=personal")}><Crown className="mr-1 size-3.5" />Get more channels</Button>}
         </div>
         <div className="rounded-lg border border-dashed border-border p-3">
           <h3 className="mb-2 text-sm font-semibold">Add a new channel</h3>
@@ -228,11 +229,11 @@ export function ChannelNameDialog({
               <Label>Display picture</Label>
               <AvatarPicker value={newAvatar} onChange={setNewAvatar} compact />
             </div>
-            <Button onClick={handleCreate} disabled={!newName.trim() || channels.length >= 3}>
+            <Button onClick={handleCreate} disabled={!newName.trim() || totalPersonalChannels >= 3}>
               <Plus className="size-4" />
               Add channel
             </Button>
-            {channels.length >= 3 && <p className="text-xs text-muted-foreground">You have reached this profile's free limit. Use Get more channels to view upgrade options.</p>}
+            {totalPersonalChannels >= 3 && <p className="text-xs text-muted-foreground">You have reached this profile's free limit. Use Get more channels to view upgrade options.</p>}
           </div>
         </div>
 
