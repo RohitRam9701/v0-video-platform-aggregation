@@ -1,13 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
-import { Cloud, FolderOpen, ListVideo, Loader2, Trash2, Upload, Video as VideoIcon, Plus } from "lucide-react";
+import { Cloud, FolderOpen, ListVideo, Loader2, Trash2, Upload, Video as VideoIcon, Plus, Radio } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { UploadVideoDialog } from "@/components/omnvid/upload-video-dialog";
 import { ChannelManagementPanel } from "@/components/omnvid/channel-management-panel";
 import { ChannelNameDialog } from "@/components/omnvid/channel-name-dialog";
+import { AvatarVisual } from "@/components/omnvid/avatar-picker";
 import { StorageDialog } from "@/components/omnvid/storage-dialog";
 import { NativeVideoPlayer } from "@/components/native-video-player";
 import { VideoCard as SharedVideoCard } from "@/components/video-card";
@@ -140,7 +141,7 @@ export function MyVideosPanel() {
                 <Button size="sm" variant="outline" onClick={() => setChannelsOpen(true)}><Plus className="mr-1 size-3.5" />Manage channels</Button>
               </div>
               <div role="tablist" aria-label="Personal channels" className="flex items-end gap-1 overflow-x-auto border-b border-border">
-                {channels.map(channel => <button key={channel.id} role="tab" aria-selected={activeChannel?.id === channel.id} onClick={() => { setActiveChannel(activeProfile.id, channel.id, mode); setChannels(listChannels(activeProfile.id, mode)); refresh(); }} className={activeChannel?.id === channel.id ? "max-w-48 shrink-0 rounded-t-lg border border-b-0 border-primary/40 bg-card px-4 py-2 text-sm font-semibold" : "max-w-48 shrink-0 rounded-t-lg border border-transparent px-4 py-2 text-sm text-muted-foreground hover:bg-muted"}>{channel.name}</button>)}
+                {channels.map(channel => <button key={channel.id} role="tab" aria-selected={activeChannel?.id === channel.id} onClick={() => { setActiveChannel(activeProfile.id, channel.id, mode); setChannels(listChannels(activeProfile.id, mode)); refresh(); }} className={activeChannel?.id === channel.id ? "flex max-w-48 shrink-0 items-center gap-2 rounded-t-lg border border-b-0 border-primary/40 bg-card px-3 py-2 text-sm font-semibold" : "flex max-w-48 shrink-0 items-center gap-2 rounded-t-lg border border-transparent px-3 py-2 text-sm text-muted-foreground hover:bg-muted"}><span className="flex size-6 shrink-0 items-center justify-center overflow-hidden rounded-full bg-sky-500/10 text-sky-700 dark:text-sky-300">{channel.avatar ? <span className="size-full"><AvatarVisual value={channel.avatar} className="size-full" /></span> : <Radio className="size-3.5" />}</span>{channel.name}</button>)}
                 <button type="button" onClick={() => setChannelsOpen(true)} className="mb-1 flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted" aria-label="Add personal channel"><Plus className="size-4" /></button>
               </div>
               {activeChannel && <ChannelManagementPanel ownerProfileId={activeProfile.id} channelId={activeChannel.id} defaultChannelName={activeChannel.name} />}
