@@ -80,6 +80,17 @@ This file tracks unfinished work so important product requirements are not lost 
 - [ ] Add automated tests proving Personal subscribers never appear as Community members and vice versa.
 - [ ] Replace local profile-based Community member records with server-backed account membership before enabling cross-account communities.
 
+## Monthly subscription and membership billing policy
+
+- [ ] Use one fixed calendar-month billing cycle for both Personal channel subscriptions and Community channel memberships. The renewal date is the first day of each month.
+- [ ] A user may join at any time during the month. Grant access from the verified activation timestamp through the end of that calendar month; do not prorate the initial month.
+- [ ] Apply the channel's current monthly price at each renewal date to all active subscribers/members, including users who originally joined at ₹0. A price change takes effect on the next first-of-month renewal; do not grandfather an earlier price.
+- [ ] Start the cancellation window from the exact server-recorded activation timestamp. The window is exactly 24 hours, not a calendar-day window. Store timestamps in UTC and display them in the user's local time zone.
+- [ ] A cancellation received within the first 24 hours is within the cancellation window. Define and implement the corresponding payment/refund handling before launch; never imply a refund unless it has been processed and verified.
+- [ ] A cancellation received after the first 24 hours prevents the next renewal, while access continues through the end of the already-paid/current calendar month. Do not charge again on the next first-of-month renewal.
+- [ ] Enforce the same timing, price-change, cancellation, and entitlement rules independently for Personal subscriptions and Community memberships.
+- [ ] Use server-side timestamps and verified payment events as the source of truth. Client clocks, browser storage, and UI timers must not determine cancellation eligibility or billing status.
+
 ## Priority 2: Payments and subscription verification
 
 - [ ] Select and configure the payment provider. Proposed for India: Razorpay. Confirm supported recurring-payment and marketplace requirements before production use.
