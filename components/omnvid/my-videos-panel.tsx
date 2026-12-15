@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
-import { Cloud, FolderOpen, ListVideo, Loader2, Trash2, Upload, Video as VideoIcon, Radio } from "lucide-react";
+import { Cloud, FolderOpen, ListVideo, Loader2, Trash2, Upload, Video as VideoIcon, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
@@ -15,32 +15,31 @@ import type { MediaItem } from "@/lib/aggregator/types";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
 import { deleteNativeVideo, listNativeVideos, updateNativeVideoVisibility, videoKind, type NativeVideo, type NativeVideoVisibility } from "@/lib/native-videos";
 import { getActiveMode } from "@/lib/adult-mode";
-import { getActiveChannel } from "@/lib/profile-store";
-import { getCommunityChannel, type CommunityChannel } from "@/lib/community-channel";
+import { getActiveChannel, listChannels, setActiveChannel, type Channel } from "@/lib/profile-store";
 
 type Section = "long" | "short" | "collection" | "playlist";
 type Scope = "personal" | "community";
-type VideoCollection = { id: string; name: string; visibility?: NativeVideoVisibility; videoIds: string[]; videoItems?: NativeVideo[]; createdAt: string };
-type VideoPlaylist = { id: string; name: string; collectionId: string; visibility?: NativeVideoVisibility; videoIds: string[]; videoItems?: NativeVideo[]; createdAt: string };
-type OrganizerData = { collections: VideoCollection[]; playlists: VideoPlaylist[] };
-type UploadTarget = { collectionId?: string; playlistId?: string };
+export type VideoCollection = { id: string; name: string; visibility?: NativeVideoVisibility; videoIds: string[]; videoItems?: NativeVideo[]; createdAt: string };
+export type VideoPlaylist = { id: string; name: string; collectionId: string; visibility?: NativeVideoVisibility; videoIds: string[]; videoItems?: NativeVideo[]; createdAt: string };
+export type OrganizerData = { collections: VideoCollection[]; playlists: VideoPlaylist[] };
+export type UploadTarget = { collectionId?: string; playlistId?: string };
 const EMPTY_ORGANIZER: OrganizerData = { collections: [], playlists: [] };
 
-function organizerKey(profileId: string, mode: string, scope: Scope) {
-  return `omnvid.channel-organizer.v1.${profileId}.${mode}.${scope}`;
+function organizerKey(profileId: string, mode: string, scope: Scope, channelId: string) {
+  return `omnvid.channel-organizer.v1.${profileId}.${mode}.${scope}.${channelId}`;
 }
-function readOrganizer(profileId: string, mode: string, scope: Scope): OrganizerData {
+function readOrganizer(profileId: string, mode: string, scope: Scope, channelId: string): OrganizerData {
   if (typeof window === "undefined") return EMPTY_ORGANIZER;
   try {
-    const parsed = JSON.parse(localStorage.getItem(organizerKey(profileId, mode, scope)) || "{}");
+    const parsed = JSON.parse(localStorage.getItem(organizerKey(profileId, mode, scope, channelId)) || "{}");
     return {
       collections: Array.isArray(parsed.collections) ? parsed.collections : [],
       playlists: Array.isArray(parsed.playlists) ? parsed.playlists : [],
     };
   } catch { return EMPTY_ORGANIZER; }
 }
-function writeOrganizer(profileId: string, mode: string, scope: Scope, data: OrganizerData) {
-  localStorage.setItem(organizerKey(profileId, mode, scope), JSON.stringify(data));
+function writeOrganizer(profileId: string, mode: string, scope: Scope, channelId: string, data: OrganizerData) {
+  localStorage.setItem(organizerKey(profileId, mode, scope, channelId), JSON.stringify(data));
 }
 
 export function MyVideosPanel() {
@@ -50,42 +49,29 @@ export function MyVideosPanel() {
   const activeChannel = getActiveChannel(activeProfile.id, mode);
   const [loading, setLoading] = useState(true);
   const [personalUploadOpen, setPersonalUploadOpen] = useState(false);
-  const [communityUploadOpen, setCommunityUploadOpen] = useState(false);
   const [personalUploadTarget, setPersonalUploadTarget] = useState<UploadTarget>({});
-  const [communityUploadTarget, setCommunityUploadTarget] = useState<UploadTarget>({});
   const [storageOpen, setStorageOpen] = useState(false);
   const [channelsOpen, setChannelsOpen] = useState(false);
+  const [channels, setChannels] = useState<Channel[]>([]);
   const [playing, setPlaying] = useState<NativeVideo | null>(null);
   const [personalSection, setPersonalSection] = useState<Section>("long");
-  const [communitySection, setCommunitySection] = useState<Section>("long");
   const [personalData, setPersonalData] = useState<OrganizerData>(EMPTY_ORGANIZER);
-  const [communityData, setCommunityData] = useState<OrganizerData>(EMPTY_ORGANIZER);
   const [videoVersion, setVideoVersion] = useState(0);
-  const [communityIdentity, setCommunityIdentity] = useState<CommunityChannel | null>(null);
 
-  useEffect(() => {
-    if (!activeChannel) return;
-    const loadCommunityIdentity = () => setCommunityIdentity(getCommunityChannel(activeProfile.id, activeChannel.id, `${activeChannel.name} Community`, activeChannel.avatar));
-    loadCommunityIdentity();
-    window.addEventListener("omnvid:community-channel-changed", loadCommunityIdentity);
-    return () => window.removeEventListener("omnvid:community-channel-changed", loadCommunityIdentity);
-  }, [activeProfile.id, activeChannel?.id, activeChannel?.name, activeChannel?.avatar]);
-
-  const videos = useMemo(() => listNativeVideos(activeProfile.id, mode), [activeProfile.id, mode, loading, videoVersion]);
-  const personalVideos = useMemo(() => videos.filter(v => !v.community), [videos]);
-  const communityVideos = useMemo(() => videos.filter(v => v.community), [videos]);
+  const videos = useMemo(() => listNativeVideos(activeProfile.id, mode, false).filter(v => !activeChannel || !v.channelId || v.channelId === activeChannel.id), [activeProfile.id, mode, activeChannel?.id, loading, videoVersion]);
   const handlePlay = useCallback((item: MediaItem) => {
     const video = videos.find(v => v.id === item.id);
     if (video) setPlaying(video);
   }, [videos]);
 
   const reloadOrganizers = useCallback(() => {
-    setPersonalData(readOrganizer(activeProfile.id, mode, "personal"));
-    setCommunityData(readOrganizer(activeProfile.id, mode, "community"));
-  }, [activeProfile.id, mode]);
+    if (!activeChannel) { setPersonalData(EMPTY_ORGANIZER); return; }
+    setPersonalData(readOrganizer(activeProfile.id, mode, "personal", activeChannel.id));
+  }, [activeProfile.id, mode, activeChannel?.id]);
 
   useEffect(() => {
     setLoading(true);
+    setChannels(listChannels(activeProfile.id, mode));
     reloadOrganizers();
     const handler = () => { refresh(); reloadOrganizers(); setLoading(false); };
     window.addEventListener("omnvid:native-videos-changed", handler);
@@ -98,12 +84,13 @@ export function MyVideosPanel() {
   }, [reloadOrganizers, refresh]);
 
   const persist = (scope: Scope, data: OrganizerData) => {
-    writeOrganizer(activeProfile.id, mode, scope, data);
-    if (scope === "personal") setPersonalData(data);
-    else setCommunityData(data);
+    if (!activeChannel) return;
+    writeOrganizer(activeProfile.id, mode, scope, activeChannel.id, data);
+    setPersonalData(data);
   };
   const handleUploaded = (scope: Scope, video: NativeVideo, target: UploadTarget) => {
-    const current = readOrganizer(activeProfile.id, mode, scope);
+    if (!activeChannel) return;
+    const current = readOrganizer(activeProfile.id, mode, scope, activeChannel.id);
     const next: OrganizerData = {
       collections: current.collections.map(collection => collection.id === target.collectionId
         ? { ...collection, videoIds: [...new Set([...collection.videoIds, video.id])], videoItems: [...(collection.videoItems ?? []).filter(item => item.id !== video.id), video] }
@@ -144,42 +131,30 @@ export function MyVideosPanel() {
       <div className="omnvid-video-scroll h-0 min-h-0 flex-1 overflow-y-scroll overscroll-y-contain p-4">
         {loading ? <div className="flex justify-center py-12"><Loader2 className="size-6 animate-spin text-muted-foreground" /></div> : (
           <>
-            <section className="mb-6 flex flex-col gap-3 rounded-xl border border-border bg-card/40 p-4">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <h2 className="text-base font-semibold">Channel management</h2>
-                  <p className="text-xs text-muted-foreground">Create and switch between personal channels, and manage channel identity, subscriptions, community access and roles.</p>
-                </div>
-                <Button size="sm" variant="outline" onClick={() => setChannelsOpen(true)}><Radio className="mr-1 size-3.5" />Manage personal channels</Button>
+            <section className="mb-5 flex flex-col gap-3">
+              <div className="flex items-center justify-between gap-3">
+                <div><h2 className="text-lg font-semibold">Personal channels</h2><p className="text-xs text-muted-foreground">Each tab has its own videos, collections, playlists and subscription settings.</p></div>
+                <Button size="sm" variant="outline" onClick={() => setChannelsOpen(true)}><Plus className="mr-1 size-3.5" />Manage channels</Button>
+              </div>
+              <div role="tablist" aria-label="Personal channels" className="flex items-end gap-1 overflow-x-auto border-b border-border">
+                {channels.map(channel => <button key={channel.id} role="tab" aria-selected={activeChannel?.id === channel.id} onClick={() => { setActiveChannel(activeProfile.id, channel.id, mode); setChannels(listChannels(activeProfile.id, mode)); refresh(); }} className={activeChannel?.id === channel.id ? "max-w-48 shrink-0 rounded-t-lg border border-b-0 border-primary/40 bg-card px-4 py-2 text-sm font-semibold" : "max-w-48 shrink-0 rounded-t-lg border border-transparent px-4 py-2 text-sm text-muted-foreground hover:bg-muted"}>{channel.name}</button>)}
+                <button type="button" onClick={() => setChannelsOpen(true)} className="mb-1 flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted" aria-label="Add personal channel"><Plus className="size-4" /></button>
               </div>
               {activeChannel && <ChannelManagementPanel ownerProfileId={activeProfile.id} channelId={activeChannel.id} defaultChannelName={activeChannel.name} />}
             </section>
-            <VideoGroup
-              title="Personal Videos" description="Videos uploaded to your personal channel."
-              scope="personal" videos={personalVideos} section={personalSection} onSectionChange={setPersonalSection}
-              data={personalData} onDataChange={data => persist("personal", data)}
-              onPlay={handlePlay} onDelete={handleDelete} onUpload={target => { setPersonalUploadTarget(target ?? {}); setPersonalUploadOpen(true); }}
-            />
-            <div className="my-8 border-t border-border" />
-            <VideoGroup
-              title="Community Videos" description="Videos uploaded to your Community channel."
-              scope="community" videos={communityVideos} section={communitySection} onSectionChange={setCommunitySection}
-              data={communityData} onDataChange={data => persist("community", data)}
-              onPlay={handlePlay} onDelete={handleDelete} communityIdentity={communityIdentity} onUpload={target => { setCommunityUploadTarget(target ?? {}); setCommunityUploadOpen(true); }}
-            />
+            {activeChannel ? <VideoGroup title={activeChannel.name + " · Personal Videos"} description="Videos belonging to this personal channel." scope="personal" videos={videos} section={personalSection} onSectionChange={setPersonalSection} data={personalData} onDataChange={data => persist("personal", data)} onPlay={handlePlay} onDelete={handleDelete} onUpload={target => { setPersonalUploadTarget(target ?? {}); setPersonalUploadOpen(true); }} /> : <p className="py-8 text-center text-sm text-muted-foreground">Create a personal channel to start uploading videos.</p>}
           </>
         )}
       </div>
       <ChannelNameDialog open={channelsOpen} onOpenChange={setChannelsOpen} />
       <UploadVideoDialog open={personalUploadOpen} onOpenChange={setPersonalUploadOpen} community={false} onUploaded={video => handleUploaded("personal", video, personalUploadTarget)} />
-      <UploadVideoDialog open={communityUploadOpen} onOpenChange={setCommunityUploadOpen} community={true} onUploaded={video => handleUploaded("community", video, communityUploadTarget)} />
       <StorageDialog open={storageOpen} onOpenChange={setStorageOpen} />
       <NativeVideoPlayer video={playing} onOpenChange={open => !open && setPlaying(null)} />
     </div>
   );
 }
 
-function VideoGroup({
+export function VideoGroup({
   title, description, scope, videos, section, onSectionChange, data, onDataChange,
   onPlay, onDelete, onUpload, communityIdentity,
 }: {
