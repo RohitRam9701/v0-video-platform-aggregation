@@ -85,9 +85,9 @@ This file tracks unfinished work so important product requirements are not lost 
 - [x] Add channel-ID-scoped Personal and Community follower records in a separate local prototype store.
 - [x] Keep Personal subscriptions and Community memberships in separate collections and channel kinds.
 - [x] Add explicit free-tier activation helpers. Following never activates subscription or membership.
-- [x] Refuse to activate paid access from client-side actions. Paid requests remain pending until verified server payment integration exists.
+- [x] Refuse to activate paid access from client-side actions. Paid requests show a payment-required state and create no entitlement until verified server payment integration exists.
 - [x] Add local Personal Subscribers and Followers overviews and Community Members access-activation and Followers overviews.
-- [x] Record cancellation against the exact activation timestamp; within 24 hours access is revoked locally, while later cancellation preserves access through the current calendar-month end.
+- [x] Local prototype: calculate cancellation against the exact stored activation timestamp; within 24 hours access is revoked locally, while later cancellation preserves access through the current calendar-month end. Production must use server timestamps.
 - [x] Add a Personal and Community channel preview route with explicit Follow, free Subscribe / Join, and paid access request controls. Add a profile switcher so local profiles can exercise the viewer flow.
 - [ ] Replace the local prototype store with authenticated server records, account identities, server timestamps, database constraints and authorization policies.
 - [ ] Implement verified paid checkout, payment webhooks, monthly renewals, price changes, cancellation and refund processing. Do not treat the local prototype as production billing.
