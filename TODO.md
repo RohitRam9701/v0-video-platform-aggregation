@@ -48,6 +48,17 @@ This file tracks unfinished work so important product requirements are not lost 
 - [ ] Add rate limits, abuse protection, authorization audit logs, and safe error responses.
 - [ ] Test direct URL access, copied URLs, expired tokens, unauthenticated requests, cross-account access, and privilege escalation.
 
+## Priority 1A: Independent channel management
+
+- [ ] Keep the left sidebar focused on navigation. Remove the separate top-level "Your Channel" control; place channel creation, switching, identity and management inside Your Videos.
+- [ ] Add a Personal Channels manager above Personal Videos. Preserve the existing multi-channel-per-profile behavior and keep each personal channel's videos, subscription rules, identity and settings scoped to that channel.
+- [ ] Add a separate Community Channels manager above Community Videos. A profile must be able to create and manage multiple community channels independently of its personal channels.
+- [ ] Give every community channel its own stable ID, name, avatar, owner, admins, members, access tiers and settings. Do not model a community channel as merely the community attached to a personal channel.
+- [ ] Let Community Video uploads select the intended community channel and persist that community-channel ID on the video. Filter community videos, collections and playlists by the selected community channel.
+- [ ] Preserve backward compatibility for existing community videos and community identities currently keyed to personal channel IDs. Migrate them without changing ownership, memberships, pricing or visibility.
+- [ ] Keep personal subscriptions and community memberships separate. A personal channel subscription must never grant access to a community channel, or vice versa.
+- [ ] Move Profiles and family management out of Manage to the very top of the sidebar, and label it "Profiles". Keep profile switching and family controls working in normal and Adult modes.
+
 ## Priority 2: Payments and subscription verification
 
 - [ ] Select and configure the payment provider. Proposed for India: Razorpay. Confirm supported recurring-payment and marketplace requirements before production use.
