@@ -10,7 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { getCommunityChannel, setCommunityRole, updateCommunityChannel, type CommunityChannel, type CommunityRole } from "@/lib/community-channel";
 import { listProfiles } from "@/lib/profile-store";
 import { getChannelAccessRules, updateChannelAccessRules, type AccessTierRules } from "@/lib/channel-access";
-import { listChannelAccessHolders, listChannelFollowers, type ChannelAccessRecord, type ChannelFollowerRecord } from "@/lib/channel-engagement";
+import { listChannelAccessHolders, listChannelFollowers, reconcileChannelAccess, type ChannelAccessRecord, type ChannelFollowerRecord } from "@/lib/channel-engagement";
 
 type ManagementView = "channel" | "membership" | "members" | "followers";
 
@@ -34,7 +34,9 @@ export function CommunityChannelManagementPanel({ ownerProfileId, channelId }: {
       setCommunity(current);
       setName(current.name);
       setAvatar(current.avatar ?? "");
-      setRules(getChannelAccessRules(channelId).memberships);
+      const accessRules = getChannelAccessRules(channelId).memberships;
+      reconcileChannelAccess(channelId, "community", accessRules.paidPrice, accessRules.freeEnabled, accessRules.paidEnabled);
+      setRules(accessRules);
       setActiveMembers(listChannelAccessHolders(channelId, "community"));
       setFollowers(listChannelFollowers(channelId, "community"));
     };
