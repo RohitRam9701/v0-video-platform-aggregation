@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { getCommunityChannel, listCommunityAssignableProfiles, setCommunityRole, updateCommunityChannel, type CommunityChannel, type CommunityRole } from "@/lib/community-channel";
 import { getChannelAccessRules, updateChannelAccessRules, type AccessTierRules } from "@/lib/channel-access";
+import { listChannelAccessHolders, listChannelFollowers, type ChannelAccessRecord, type ChannelFollowerRecord } from "@/lib/channel-engagement";
 
 type ManagementView = "channel" | "membership" | "members" | "followers";
 
@@ -22,6 +23,8 @@ export function CommunityChannelManagementPanel({ ownerProfileId, channelId }: {
   const [saved, setSaved] = useState(false);
   const [view, setView] = useState<ManagementView>("channel");
   const [memberSearch, setMemberSearch] = useState("");
+  const [activeMembers, setActiveMembers] = useState<ChannelAccessRecord[]>([]);
+  const [followers, setFollowers] = useState<ChannelFollowerRecord[]>([]);
   const profiles = useMemo(() => listCommunityAssignableProfiles(ownerProfileId), [ownerProfileId]);
 
   useEffect(() => {
@@ -31,13 +34,17 @@ export function CommunityChannelManagementPanel({ ownerProfileId, channelId }: {
       setName(current.name);
       setAvatar(current.avatar ?? "");
       setRules(getChannelAccessRules(channelId).memberships);
+      setActiveMembers(listChannelAccessHolders(channelId, "community"));
+      setFollowers(listChannelFollowers(channelId, "community"));
     };
     load();
     window.addEventListener("omnvid:community-channel-changed", load);
     window.addEventListener("omnvid:channel-access-changed", load);
+    window.addEventListener("omnvid:channel-engagement-changed", load);
     return () => {
       window.removeEventListener("omnvid:community-channel-changed", load);
       window.removeEventListener("omnvid:channel-access-changed", load);
+      window.removeEventListener("omnvid:channel-engagement-changed", load);
     };
   }, [ownerProfileId, channelId]);
 
@@ -112,6 +119,12 @@ export function CommunityChannelManagementPanel({ ownerProfileId, channelId }: {
           <Button size="sm" variant="outline" onClick={assignRole} disabled={!roleTarget}>Add / update</Button>
         </div>
       </div>
+      <div className="flex flex-col gap-2 rounded-lg border border-border p-3">
+        <div className="flex items-center justify-between gap-2"><h4 className="text-sm font-semibold">Active channel memberships</h4><Badge variant="secondary">{activeMembers.filter(item => item.status === "active").length} active</Badge></div>
+        <p className="text-xs text-muted-foreground">Free and paid access activations are listed separately from owner/admin role assignments.</p>
+        {activeMembers.map(item => <div key={item.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2"><div><p className="text-sm">{profiles.find(profile => profile.id === item.profileId)?.name ?? "Profile " + item.profileId}</p><p className="text-xs text-muted-foreground">{item.tier === "free" ? "Free member" : "Paid member"} · {new Date(item.activatedAt).toLocaleString()}</p></div><Badge variant={item.status === "active" ? "secondary" : "outline"}>{item.status}</Badge></div>)}
+        {activeMembers.length === 0 && <p className="text-sm text-muted-foreground">No activated memberships yet.</p>}
+      </div>
     </div>}
 
     {view === "membership" && <div className="flex flex-col gap-3">
@@ -126,7 +139,7 @@ export function CommunityChannelManagementPanel({ ownerProfileId, channelId }: {
 
     {view === "followers" && <div className="flex flex-col gap-3">
       <div><h4 className="text-sm font-semibold">Community channel followers</h4><p className="text-xs text-muted-foreground">People can follow this Community channel without becoming members. Followers can access its public free videos, but following does not grant access to private, paid or members-only videos.</p></div>
-      <div className="rounded-lg border border-dashed border-border p-4"><div className="mb-1 flex items-center gap-2"><Users className="size-4 text-primary" /><h4 className="text-sm font-semibold">Followers overview</h4></div><p className="text-xs text-muted-foreground">The follower directory and count will appear here when account-backed follow records are implemented. Followers are separate from Members and can view public free videos without joining. No follower identities or counts are fabricated.</p></div>
+      <div className="rounded-lg border border-border p-3"><div className="mb-2 flex items-center justify-between gap-2"><div className="flex items-center gap-2"><Users className="size-4 text-primary" /><h4 className="text-sm font-semibold">Followers overview</h4></div><Badge variant="secondary">{followers.length} followers</Badge></div><div className="divide-y divide-border">{followers.map(item => <div key={item.id} className="flex items-center justify-between gap-3 py-2"><span className="text-sm">{profiles.find(profile => profile.id === item.profileId)?.name ?? "Profile " + item.profileId}</span><span className="text-xs text-muted-foreground">Followed {new Date(item.followedAt).toLocaleDateString()}</span></div>)}{followers.length === 0 && <p className="py-4 text-center text-sm text-muted-foreground">No followers yet.</p>}</div></div>
     </div>}
 
     {view === "channel" && <div className="flex flex-col gap-3">
