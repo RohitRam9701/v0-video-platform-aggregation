@@ -25,7 +25,6 @@ import { MyVideosPanel } from "@/components/omnvid/my-videos-panel";
 import { UploadVideoDialog } from "@/components/omnvid/upload-video-dialog";
 import { DiscoveryAgentPanel } from "@/components/discovery-agent-panel";
 import { AdultModePanel } from "@/components/omnvid/adult-mode-panel";
-import { ChannelNameDialog } from "@/components/omnvid/channel-name-dialog";
 import {
   AdultPlatformsTab,
   AdultUnlockScreen,
@@ -116,7 +115,6 @@ export function AppShell() {
   const [searchMode, setSearchMode] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [uploadOpen, setUploadOpen] = useState(false);
-  const [channelsOpen, setChannelsOpen] = useState(false);
 
   // Track the separate Adult Mode state for this profile.
   const [adultStatus, setAdultStatus] = useState<AdultStatus>(() =>
@@ -256,7 +254,6 @@ export function AppShell() {
         adult={adultActive && adultUnlocked}
         onBrowsePlatform={handleSelectPlatform}
         onOpenClips={handleOpenClips}
-        onOpenChannelName={() => setChannelsOpen(true)}
       />
 
       <div className={`flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden transition-[max-width] duration-200 ${sidebarOpen ? "max-w-none" : "max-w-[100vw]"}`}>
@@ -389,7 +386,6 @@ export function AppShell() {
       </div>
 
       <UploadVideoDialog open={uploadOpen} onOpenChange={setUploadOpen} community={false} />
-      <ChannelNameDialog open={channelsOpen} onOpenChange={setChannelsOpen} />
     </div>
   );
 }
