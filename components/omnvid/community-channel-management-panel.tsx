@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Camera, Save, ShieldCheck, Users } from "lucide-react";
+import { AvatarVisual } from "@/components/omnvid/avatar-picker";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -68,7 +69,7 @@ export function CommunityChannelManagementPanel({ ownerProfileId, channelId }: {
       <div className="mb-2 flex items-center gap-2"><Users className="size-4 text-primary" /><h3 className="text-sm font-semibold">Community channel identity</h3><Badge variant="secondary">Community only</Badge></div>
       <p className="mb-3 text-xs text-muted-foreground">This identity, its members and its settings belong only to this Community channel. Personal channel settings are separate.</p>
       <div className="flex flex-wrap items-center gap-3">
-        <div className="flex size-14 items-center justify-center overflow-hidden rounded-full border border-border bg-muted">{avatar ? <img src={avatar} alt="" className="size-full object-cover" /> : <Users className="size-6 text-muted-foreground" />}</div>
+        <div className="flex size-14 items-center justify-center overflow-hidden rounded-full border border-border bg-muted">{avatar ? <AvatarVisual value={avatar} className="size-full" /> : <Users className="size-6 text-muted-foreground" />}</div>
         <div className="min-w-0 flex-1">
           <Label htmlFor="community-name">Community channel name</Label>
           <Input id="community-name" value={name} onChange={event => setName(event.target.value)} />
