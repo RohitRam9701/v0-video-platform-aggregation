@@ -74,6 +74,7 @@ const NAV_ITEMS: NavItem[] = [
   { value: "watch-later", tKey: "nav.library", icon: BookOpen, group: "nav" },
   { value: "liked", tKey: "nav.liked", icon: Heart, group: "nav" },
   { value: "my-videos", tKey: "nav.myVideos", icon: Upload, group: "nav" },
+  { value: "community-videos", tKey: "Community Videos", icon: Users, group: "nav" },
   { value: "clips", tKey: "nav.clips", icon: Clapperboard, group: "nav" },
   { value: "platforms", tKey: "nav.platforms", icon: Tv, group: "nav" },
   { value: "discover", tKey: "nav.discover", icon: Satellite, group: "nav" },
