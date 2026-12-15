@@ -31,7 +31,9 @@ function organizerKey(profileId: string, mode: string, scope: Scope, channelId: 
 function readOrganizer(profileId: string, mode: string, scope: Scope, channelId: string): OrganizerData {
   if (typeof window === "undefined") return EMPTY_ORGANIZER;
   try {
-    const parsed = JSON.parse(localStorage.getItem(organizerKey(profileId, mode, scope, channelId)) || "{}");
+    const currentKey = organizerKey(profileId, mode, scope, channelId);
+    const legacyKey = `omnvid.channel-organizer.v1.${profileId}.${mode}.${scope}`;
+    const parsed = JSON.parse(localStorage.getItem(currentKey) || localStorage.getItem(legacyKey) || "{}");
     return {
       collections: Array.isArray(parsed.collections) ? parsed.collections : [],
       playlists: Array.isArray(parsed.playlists) ? parsed.playlists : [],
@@ -58,7 +60,7 @@ export function MyVideosPanel() {
   const [personalData, setPersonalData] = useState<OrganizerData>(EMPTY_ORGANIZER);
   const [videoVersion, setVideoVersion] = useState(0);
 
-  const videos = useMemo(() => listNativeVideos(activeProfile.id, mode, false).filter(v => !activeChannel || !v.channelId || v.channelId === activeChannel.id), [activeProfile.id, mode, activeChannel?.id, loading, videoVersion]);
+  const videos = useMemo(() => listNativeVideos(activeProfile.id, mode, false).filter(v => !activeChannel || v.channelId === activeChannel.id || (!v.channelId && activeChannel.id === channels[0]?.id)), [activeProfile.id, mode, activeChannel?.id, loading, videoVersion]);
   const handlePlay = useCallback((item: MediaItem) => {
     const video = videos.find(v => v.id === item.id);
     if (video) setPlaying(video);
