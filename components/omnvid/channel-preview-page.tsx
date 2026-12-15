@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, Lock, Users, Video } from "lucide-react";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
 import { listProfiles, listChannels, type ChannelMode } from "@/lib/profile-store";
-import { getCommunityChannel } from "@/lib/community-channel";
+import { listCommunityChannels } from "@/lib/community-channel";
 import { listNativeVideos, type NativeVideo } from "@/lib/native-videos";
 import { getChannelAccessHolder } from "@/lib/channel-engagement";
 import { ChannelEngagementActions } from "@/components/omnvid/channel-engagement-actions";
@@ -47,8 +47,8 @@ export function ChannelPreviewPage() {
       setChannel({ name: found.name, avatar: found.avatar });
       setVideos(listNativeVideos(ownerProfileId, mode, false).filter(video => video.channelId === channelId));
     } else {
-      const found = getCommunityChannel(ownerProfileId, channelId);
-      if (found.ownerProfileId !== ownerProfileId) { setError("This Community channel is not available to this owner."); return; }
+      const found = listCommunityChannels(ownerProfileId, mode).find(item => item.channelId === channelId);
+      if (!found || found.ownerProfileId !== ownerProfileId) { setError("This Community channel is not available to this owner."); return; }
       setChannel({ name: found.name, avatar: found.avatar });
       setVideos(listNativeVideos(ownerProfileId, mode, true).filter(video => (video.communityChannelId ?? video.channelId) === channelId));
     }
