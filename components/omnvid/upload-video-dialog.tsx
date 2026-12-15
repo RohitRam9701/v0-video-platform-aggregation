@@ -182,10 +182,10 @@ export function UploadVideoDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Plus className="size-5 text-primary" />
-            Upload to {community ? "Community Videos" : "Your Videos"}
+            Upload to {community ? "Community Videos" : "Personal Videos"}
           </DialogTitle>
           <DialogDescription>
-            {community ? "Add a video to the Community Videos area." : "Add a personal video to Your Videos."} The upload is stored using your selected {platformName} storage provider. Title, description, hashtags, upload time and channel are recorded with the video.
+            {community ? "Add a video to the Community Videos area." : "Add a personal video to Personal Videos."} The upload is stored using your selected {platformName} storage provider. Title, description, hashtags, upload time and channel are recorded with the video.
           </DialogDescription>
         </DialogHeader>
 
@@ -420,7 +420,7 @@ export function UploadVideoDialog({
               </>
             ) : (
               <>
-                <Plus className="size-4" /> Upload to {community ? "Community Videos" : "Your Videos"}
+                <Plus className="size-4" /> Upload to {community ? "Community Videos" : "Personal Videos"}
               </>
             )}
           </Button>
