@@ -152,6 +152,7 @@ export function UploadVideoDialog({
         tags,
         srt: srtText,
         pricing,
+        accessModel: community ? "membership" : "subscription",
       }, mode, community);
       onUploaded?.(uploadedVideo);
       reset();
