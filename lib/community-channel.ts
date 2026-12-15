@@ -1,4 +1,4 @@
-import { listProfiles, getActiveChannel, type ChannelMode } from "@/lib/profile-store";
+import { listProfiles, getActiveChannel, listChannels, type ChannelMode } from "@/lib/profile-store";
 
 export type CommunityRole = "owner" | "admin" | "member" | "none";
 
@@ -103,12 +103,21 @@ export function listCommunityChannels(ownerProfileId: string, mode: ChannelMode 
   if (!ids.length) {
     // One-time compatibility bridge: retain the legacy community attached to
     // the profile's current personal channel as the first community tab.
-    const legacyPersonalChannel = getActiveChannel(ownerProfileId, mode);
-    if (legacyPersonalChannel) {
-      const legacy = getCommunityChannel(ownerProfileId, legacyPersonalChannel.id, legacyPersonalChannel.name + " Community", legacyPersonalChannel.avatar);
-      ids = [legacy.channelId];
+    const legacyPersonalChannels = listChannels(ownerProfileId, mode);
+    if (legacyPersonalChannels.length) {
+      ids = legacyPersonalChannels.map(personalChannel => {
+        const legacy = getCommunityChannel(ownerProfileId, personalChannel.id, personalChannel.name + " Community", personalChannel.avatar);
+        return legacy.channelId;
+      });
       lists[scope] = ids;
       writeChannelLists(lists);
+      const oldActive = getActiveChannel(ownerProfileId, mode)?.id ?? ids[0];
+      let active: Record<string, string> = {};
+      try { active = JSON.parse(localStorage.getItem(ACTIVE_CHANNEL_KEY) || "{}"); } catch { /* empty */ }
+      if (!active[scope]) {
+        active[scope] = ids.includes(oldActive) ? oldActive : ids[0];
+        localStorage.setItem(ACTIVE_CHANNEL_KEY, JSON.stringify(active));
+      }
     }
   }
   return ids.map(id => readAll()[id]).filter((item): item is CommunityChannel => Boolean(item));
