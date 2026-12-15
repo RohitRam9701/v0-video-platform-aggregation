@@ -6,7 +6,6 @@ import { Badge } from "@/components/ui/badge";
 import { getChannelAccessRules } from "@/lib/channel-access";
 import {
   activateFreeChannelAccess,
-  getChannelAccessHolder,
   listChannelAccessHolders,
   isChannelFollowed,
   requestChannelAccessCancellation,
