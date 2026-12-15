@@ -14,7 +14,7 @@ const localStorageMock = {
   setItem: (key, value) => store.set(key, String(value)),
   removeItem: (key) => store.delete(key),
 };
-globalThis.window = { localStorage: localStorageMock };
+globalThis.window = { localStorage: localStorageMock, dispatchEvent: () => true };
 
 // Store reads are gated until the app hydrates (to avoid hydration
 // mismatches in the browser). The tests exercise the post-hydration data
@@ -52,6 +52,7 @@ const {
   updateChannel,
   setActiveChannel,
 } = await import("@/lib/profile-store");
+const { createCommunityChannel, listCommunityChannels, setActiveCommunityChannel, getActiveCommunityChannelId } = await import("@/lib/community-channel");
 const {
   CATEGORIES,
   getCategories,
@@ -379,21 +380,43 @@ test("Normal and adult channels are separate — no name overlap", () => {
     "renamed normal channel must still not appear in adult",
   );
 });
-test("Channel CRUD in each mode is fully independent", () => {
+test("Channel switching remains independent between Normal and Adult modes", () => {
   const owner = getAccount().ownerProfileId;
-  const n1 = createChannel(owner, "Normal One", "normal");
-  const n2 = createChannel(owner, "Normal Two", "normal");
-  setActiveChannel(owner, n1.id, "normal");
-  assert.equal(getActiveChannel(owner, "normal")?.id, n1.id);
+  const normalChannels = listChannels(owner, "normal");
+  const adultChannels = listChannels(owner, "adult");
+  assert.ok(normalChannels.length > 0 && adultChannels.length > 0);
+  const normalId = normalChannels[0].id;
+  const adultId = adultChannels[0].id;
+  setActiveChannel(owner, normalId, "normal");
+  setActiveChannel(owner, adultId, "adult");
+  setActiveChannel(owner, normalChannels[normalChannels.length - 1].id, "normal");
+  assert.equal(getActiveChannel(owner, "adult")?.id, adultId, "adult active unchanged");
+});
 
-  const a1 = createChannel(owner, "Adult One", "adult");
-  setActiveChannel(owner, a1.id, "adult");
-  assert.equal(getActiveChannel(owner, "adult")?.id, a1.id);
+await testAsync("Personal channel free limit is three per profile across modes", async () => {
+  const owner = getAccount().ownerProfileId;
+  const profile = await createProfile(owner, { name: "Personal Limit Test", avatar: "🦊", isChild: false });
+  const initial = listChannels(profile.id, "normal").length + listChannels(profile.id, "adult").length;
+  assert.equal(initial, 2, "new profile starts with two mode-specific Personal channels");
+  createChannel(profile.id, "Third Personal", "normal");
+  assert.equal(listChannels(profile.id, "normal").length + listChannels(profile.id, "adult").length, 3);
+  assert.throws(() => createChannel(profile.id, "Fourth Personal", "adult"), /3 free Personal channel limit/i);
+  assert.equal(listChannels(owner, "normal").length + listChannels(owner, "adult").length, 3, "another profile's allowance is unchanged");
+});
 
-  // Switching normal active does not affect adult active.
-  setActiveChannel(owner, n2.id, "normal");
-  assert.equal(getActiveChannel(owner, "normal")?.id, n2.id);
-  assert.equal(getActiveChannel(owner, "adult")?.id, a1.id, "adult active unchanged");
+await testAsync("Community channels have a separate two-channel allowance per profile", async () => {
+  const owner = getAccount().ownerProfileId;
+  const profile = await createProfile(owner, { name: "Community Limit Test", avatar: "🐼", isChild: false });
+  assert.equal(listCommunityChannels(profile.id, "normal").length + listCommunityChannels(profile.id, "adult").length, 0);
+  const first = createCommunityChannel(profile.id, "Community One", "normal");
+  const second = createCommunityChannel(profile.id, "Community Two", "adult");
+  assert.equal(listCommunityChannels(profile.id, "normal").length + listCommunityChannels(profile.id, "adult").length, 2);
+  assert.throws(() => createCommunityChannel(profile.id, "Community Three", "normal"), /2 free Community channel limit/i);
+  setActiveCommunityChannel(profile.id, first.channelId, "normal");
+  setActiveCommunityChannel(profile.id, second.channelId, "adult");
+  assert.equal(getActiveCommunityChannelId(profile.id, "normal"), first.channelId);
+  assert.equal(getActiveCommunityChannelId(profile.id, "adult"), second.channelId);
+  assert.equal(listChannels(profile.id, "normal").length + listChannels(profile.id, "adult").length, 2, "Community creation does not create Personal channels");
 });
 
 console.log("\nCustom sections & video URLs (profile-level)");
