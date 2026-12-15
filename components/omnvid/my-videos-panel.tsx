@@ -14,6 +14,7 @@ import { useOmnvid } from "@/hooks/use-omnvid-state";
 import { deleteNativeVideo, listNativeVideos, videoKind, type NativeVideo } from "@/lib/native-videos";
 import { getActiveMode } from "@/lib/adult-mode";
 import { getActiveChannel } from "@/lib/profile-store";
+import { getCommunityChannel, type CommunityChannel } from "@/lib/community-channel";
 
 type Section = "long" | "short" | "collection" | "playlist";
 type Scope = "personal" | "community";
@@ -58,6 +59,15 @@ export function MyVideosPanel() {
   const [communityData, setCommunityData] = useState<OrganizerData>(EMPTY_ORGANIZER);
   const [membershipVersion, setMembershipVersion] = useState(0);
   const [videoVersion, setVideoVersion] = useState(0);
+  const [communityIdentity, setCommunityIdentity] = useState<CommunityChannel | null>(null);
+
+  useEffect(() => {
+    if (!activeChannel) return;
+    const loadCommunityIdentity = () => setCommunityIdentity(getCommunityChannel(activeProfile.id, activeChannel.id, `${activeChannel.name} Community`, activeChannel.avatar));
+    loadCommunityIdentity();
+    window.addEventListener("omnvid:community-channel-changed", loadCommunityIdentity);
+    return () => window.removeEventListener("omnvid:community-channel-changed", loadCommunityIdentity);
+  }, [activeProfile.id, activeChannel?.id, activeChannel?.name, activeChannel?.avatar]);
 
   const videos = useMemo(() => listNativeVideos(activeProfile.id, mode), [activeProfile.id, mode, loading, videoVersion]);
   const personalVideos = useMemo(() => videos.filter(v => !v.community), [videos]);
@@ -143,7 +153,7 @@ export function MyVideosPanel() {
               title="Community Videos" description="Videos uploaded to your Community channel."
               scope="community" videos={communityVideos} section={communitySection} onSectionChange={setCommunitySection}
               data={communityData} onDataChange={data => persist("community", data)}
-              onPlay={handlePlay} onDelete={handleDelete} platformName={platformName} onUpload={target => { setCommunityUploadTarget(target ?? {}); setCommunityUploadOpen(true); }}
+              onPlay={handlePlay} onDelete={handleDelete} platformName={platformName} communityIdentity={communityIdentity} onUpload={target => { setCommunityUploadTarget(target ?? {}); setCommunityUploadOpen(true); }}
             />
             {activeChannel && <ChannelManagementPanel ownerProfileId={activeProfile.id} channelId={activeChannel.id} defaultChannelName={activeChannel.name} /> }
           </>
@@ -159,12 +169,12 @@ export function MyVideosPanel() {
 
 function VideoGroup({
   title, description, scope, videos, section, onSectionChange, data, onDataChange,
-  onPlay, onDelete, platformName, onUpload,
+  onPlay, onDelete, platformName, onUpload, communityIdentity,
 }: {
   title: string; description: string; scope: Scope; videos: NativeVideo[]; section: Section;
   onSectionChange: (section: Section) => void; data: OrganizerData; onDataChange: (data: OrganizerData) => void;
   onPlay: (item: MediaItem) => void; onDelete: (video: NativeVideo) => void;
-  platformName: string; onUpload: (target?: UploadTarget) => void;
+  platformName: string; onUpload: (target?: UploadTarget) => void; communityIdentity?: CommunityChannel | null;
 }) {
   const longVideos = videos.filter(v => videoKind(v.durationSeconds) === "long");
   const shortVideos = videos.filter(v => videoKind(v.durationSeconds) === "short");
@@ -222,7 +232,7 @@ function VideoGroup({
   return (
     <section className="flex flex-col gap-4" data-video-scope={scope}>
       <div>
-        <div className="mb-1 flex flex-wrap items-center gap-2"><h2 className="text-lg font-semibold">{title}</h2>{scope === "community" && <Badge variant="secondary">Community</Badge>}<span className="text-xs text-muted-foreground">· {videos.length} videos</span><Button size="sm" className="ml-auto gap-1.5" onClick={onUpload}><Upload className="size-3.5" />Upload to {scope === "personal" ? "Your Videos" : "Community Videos"}</Button></div>
+        <div className="mb-1 flex flex-wrap items-center gap-2"><h2 className="text-lg font-semibold">{title}</h2>{scope === "community" && <><Badge variant="secondary">Community</Badge>{communityIdentity?.avatar && <img src={communityIdentity.avatar} alt="" className="size-7 rounded-full object-cover" />}{communityIdentity?.name && <span className="text-xs text-muted-foreground">{communityIdentity.name}</span>}</>}<span className="text-xs text-muted-foreground">· {videos.length} videos</span><Button size="sm" className="ml-auto gap-1.5" onClick={onUpload}><Upload className="size-3.5" />Upload to {scope === "personal" ? "Your Videos" : "Community Videos"}</Button></div>
         <p className="text-xs text-muted-foreground">{description}</p>
       </div>
       <div className="flex flex-wrap items-center gap-1 border-b border-border pb-2">
@@ -231,7 +241,7 @@ function VideoGroup({
         <SectionButton active={section === "collection"} onClick={() => onSectionChange("collection")} icon={<FolderOpen className="size-3.5" />} label="Collection" count={data.collections.length} />
         <SectionButton active={section === "playlist"} onClick={() => onSectionChange("playlist")} icon={<ListVideo className="size-3.5" />} label="Playlist" count={data.playlists.length} />
       </div>
-      <div className="flex justify-end"><Button size="sm" className="gap-1.5" onClick={() => onUpload()}><Upload className="size-3.5" />Upload {section === "long" ? "long video" : section === "short" ? "short video" : section === "collection" ? "to channel / collection" : "to channel / playlist"}</Button></div>
+      <div className="flex justify-end"><Button size="sm" className="gap-1.5" onClick={() => onUpload()}><Upload className="size-3.5" />Upload video</Button></div>
       {section === "long" ? renderVideos(longVideos) : section === "short" ? renderVideos(shortVideos) : section === "collection" ? (
         <div className="flex flex-col gap-3">
           <div className="flex flex-col gap-2 rounded-xl border border-border bg-card/40 p-3 sm:flex-row">
