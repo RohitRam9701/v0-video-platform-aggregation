@@ -60,9 +60,6 @@ export function UploadVideoDialog({
   const activeChannel = getActiveChannel(activeProfile.id, mode);
   const communityChannel = community && activeChannel ? getCommunityChannel(activeProfile.id, activeChannel.id, `${activeChannel.name} Community`, activeChannel.avatar) : null;
   const accessRules = activeChannel ? getChannelAccessRules(activeChannel.id) : null;
-  const selectedTierEnabled = community
-    ? (pricing === "free" ? accessRules?.memberships.freeEnabled : accessRules?.memberships.paidEnabled)
-    : (pricing === "free" ? accessRules?.subscriptions.freeEnabled : accessRules?.subscriptions.paidEnabled);
   const [file, setFile] = useState<File | null>(null);
   const [srtFile, setSrtFile] = useState<File | null>(null);
   const [title, setTitle] = useState("");
@@ -75,6 +72,9 @@ export function UploadVideoDialog({
   const [dragOver, setDragOver] = useState(false);
   const [storageOpen, setStorageOpen] = useState(false);
   const [pricing, setPricing] = useState<"free" | "paid">("free");
+  const selectedTierEnabled = community
+    ? (pricing === "free" ? accessRules?.memberships.freeEnabled : accessRules?.memberships.paidEnabled)
+    : (pricing === "free" ? accessRules?.subscriptions.freeEnabled : accessRules?.subscriptions.paidEnabled);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const folderInputRef = useRef<HTMLInputElement>(null);
   const srtInputRef = useRef<HTMLInputElement>(null);
@@ -165,7 +165,7 @@ export function UploadVideoDialog({
     } finally {
       setSaving(false);
     }
-  }, [activeProfile.id, mode, description, file, onOpenChange, onUploaded, pricing, refresh, reset, srtText, title, tagsRaw, community]);
+  }, [activeProfile.id, mode, activeChannel, communityChannel, description, file, onOpenChange, onUploaded, pricing, refresh, reset, selectedTierEnabled, srtText, title, tagsRaw, community]);
 
   const tags = normalizeTags(
     tagsRaw
