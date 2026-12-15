@@ -38,6 +38,8 @@ import {
 import { getActiveMode } from "@/lib/adult-mode";
 import type { NativeVideo } from "@/lib/native-videos";
 import { getActiveChannel } from "@/lib/profile-store";
+import { getCommunityChannel } from "@/lib/community-channel";
+import { getChannelAccessRules } from "@/lib/channel-access";
 
 const VIDEO_ACCEPT = "video/*";
 
@@ -55,6 +57,12 @@ export function UploadVideoDialog({
   const { activeProfile, refresh } = useOmnvid();
   const mode = getActiveMode(activeProfile.id);
   const platformName = mode === "adult" ? "Spectrum" : "Prism";
+  const activeChannel = getActiveChannel(activeProfile.id, mode);
+  const communityChannel = community && activeChannel ? getCommunityChannel(activeProfile.id, activeChannel.id, `${activeChannel.name} Community`, activeChannel.avatar) : null;
+  const accessRules = activeChannel ? getChannelAccessRules(activeChannel.id) : null;
+  const selectedTierEnabled = community
+    ? (pricing === "free" ? accessRules?.memberships.freeEnabled : accessRules?.memberships.paidEnabled)
+    : (pricing === "free" ? accessRules?.subscriptions.freeEnabled : accessRules?.subscriptions.paidEnabled);
   const [file, setFile] = useState<File | null>(null);
   const [srtFile, setSrtFile] = useState<File | null>(null);
   const [title, setTitle] = useState("");
@@ -124,13 +132,21 @@ export function UploadVideoDialog({
       setError("Enter a video heading (title).");
       return;
     }
+    if (community && (!communityChannel?.name.trim() || !communityChannel.avatar)) {
+      setError("Set a community channel name and display picture in Channel management before uploading community videos.");
+      return;
+    }
+    if (!selectedTierEnabled) {
+      setError("This access tier is disabled in your channel access rules. Update Channel management or choose an enabled tier.");
+      return;
+    }
     setSaving(true);
     try {
       const tags = tagsRaw
         .split(/[,\s]+/)
         .map((tag) => tag.trim())
         .filter(Boolean);
-      const uploadedVideo = await saveNativeVideo(activeProfile.id, getActiveChannel(activeProfile.id, mode)?.name ?? activeProfile.name, file, {
+      const uploadedVideo = await saveNativeVideo(activeProfile.id, community ? (communityChannel?.name ?? "Community") : (activeChannel?.name ?? activeProfile.name), file, {
         title: title.trim(),
         description,
         tags,
@@ -306,7 +322,7 @@ export function UploadVideoDialog({
               <Coins className="size-3.5" /> Access
             </Label>
             <p className="text-[11px] text-muted-foreground">
-              Mark this video as free or paid. It drives the Free / Paid filter in search.
+              {community ? "Choose the Community membership tier for this video." : "Choose the subscription tier for this personal video."} Free / Paid availability follows your Channel management rules.
             </p>
             <div
               className="inline-flex gap-1 rounded-lg border border-border bg-card/40 p-1"
@@ -316,6 +332,7 @@ export function UploadVideoDialog({
               <Button
                 type="button"
                 size="sm"
+                disabled={community ? !accessRules?.memberships.freeEnabled : !accessRules?.subscriptions.freeEnabled}
                 variant={pricing === "free" ? "default" : "ghost"}
                 className="min-w-24 gap-1.5"
                 aria-pressed={pricing === "free"}
@@ -326,6 +343,7 @@ export function UploadVideoDialog({
               <Button
                 type="button"
                 size="sm"
+                disabled={community ? !accessRules?.memberships.paidEnabled : !accessRules?.subscriptions.paidEnabled}
                 variant={pricing === "paid" ? "default" : "ghost"}
                 className="min-w-24 gap-1.5"
                 aria-pressed={pricing === "paid"}
@@ -363,7 +381,7 @@ export function UploadVideoDialog({
             <div className="flex items-center gap-2">
               <Cloud className="size-4 shrink-0 text-primary" />
               <span>
-                Channel: <span className="font-medium text-foreground">{getActiveChannel(activeProfile.id, mode)?.name ?? activeProfile.name}</span>
+                Channel: <span className="font-medium text-foreground">{community ? communityChannel?.name ?? "Community not configured" : activeChannel?.name ?? activeProfile.name}</span>
                 — auto-stored, not editable. Upload time is recorded automatically.
               </span>
             </div>
@@ -393,7 +411,7 @@ export function UploadVideoDialog({
           <Button variant="outline" onClick={close} disabled={saving}>
             Cancel
           </Button>
-          <Button onClick={handleSave} disabled={saving || !file || !title.trim()}>
+          <Button onClick={handleSave} disabled={saving || !file || !title.trim() || !selectedTierEnabled || (community && !communityChannel?.avatar)}>
             {saving ? (
               <>
                 <Loader2 className="size-4 animate-spin" /> Uploading…
