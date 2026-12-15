@@ -53,15 +53,22 @@ export function CommunityChannelManagementPanel({ ownerProfileId, channelId }: {
 
   const members = useMemo(() => {
     if (!community) return [];
-    const assigned = [
-      { id: ownerProfileId, role: "owner" as const },
-      ...community.adminProfileIds.filter(id => id !== ownerProfileId).map(id => ({ id, role: "admin" as const })),
-      ...community.memberProfileIds.filter(id => id !== ownerProfileId && !community.adminProfileIds.includes(id)).map(id => ({ id, role: "member" as const })),
-    ];
+    const directory = new Map<string, { id: string; role: CommunityRole; profile?: (typeof profiles)[number]; access?: ChannelAccessRecord }>();
+    directory.set(ownerProfileId, { id: ownerProfileId, role: "owner", profile: profiles.find(profile => profile.id === ownerProfileId) });
+    for (const id of community.adminProfileIds) {
+      if (id !== ownerProfileId) directory.set(id, { id, role: "admin", profile: profiles.find(profile => profile.id === id) });
+    }
+    for (const id of community.memberProfileIds) {
+      if (!directory.has(id)) directory.set(id, { id, role: "member", profile: profiles.find(profile => profile.id === id) });
+    }
+    for (const access of activeMembers) {
+      const entry = directory.get(access.profileId) ?? { id: access.profileId, role: "member" as const, profile: profiles.find(profile => profile.id === access.profileId) };
+      entry.access = access;
+      directory.set(access.profileId, entry);
+    }
     const query = memberSearch.trim().toLocaleLowerCase();
-    return assigned.map(entry => ({ ...entry, profile: profiles.find(profile => profile.id === entry.id) }))
-      .filter(entry => !query || (entry.profile?.name ?? "Unknown profile").toLocaleLowerCase().includes(query));
-  }, [community, ownerProfileId, profiles, memberSearch]);
+    return [...directory.values()].filter(entry => !query || (entry.profile?.name ?? "Unknown profile").toLocaleLowerCase().includes(query));
+  }, [community, ownerProfileId, profiles, memberSearch, activeMembers]);
 
   const handleAvatar = (file?: File) => {
     if (!file || !file.type.startsWith("image/")) return;
@@ -103,13 +110,14 @@ export function CommunityChannelManagementPanel({ ownerProfileId, channelId }: {
     </div>
 
     {view === "members" && <div className="flex flex-col gap-3">
-      <div><h4 className="text-sm font-semibold">All members</h4><p className="text-xs text-muted-foreground">One overview of everyone assigned to this Community channel, including the owner, admins and members.</p></div>
+      <div><h4 className="text-sm font-semibold">All members</h4><p className="text-xs text-muted-foreground">One overview of everyone with a Community role or an activated membership. The Membership column shows free, paid, pending-payment and cancelled access separately from administrative roles.</p></div>
       <div className="relative"><Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><Input value={memberSearch} onChange={event => setMemberSearch(event.target.value)} placeholder="Search members by profile name" className="pl-9" /></div>
       <div className="overflow-hidden rounded-lg border border-border">
-        <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-3 bg-muted/50 px-3 py-2 text-xs font-medium text-muted-foreground"><span>Profile</span><span>Role</span><span>Action</span></div>
-        {members.map(entry => <div key={entry.id} className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-3 border-t border-border px-3 py-2.5">
+        <div className="grid grid-cols-[minmax(0,1fr)_auto_auto_auto] items-center gap-3 bg-muted/50 px-3 py-2 text-xs font-medium text-muted-foreground"><span>Profile</span><span>Role</span><span>Membership</span><span>Action</span></div>
+        {members.map(entry => <div key={entry.id} className="grid grid-cols-[minmax(0,1fr)_auto_auto_auto] items-center gap-3 border-t border-border px-3 py-2.5">
           <div className="flex min-w-0 items-center gap-2.5"><div className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-muted">{entry.profile?.avatar ? <AvatarVisual value={entry.profile.avatar} className="size-full" /> : <Users className="size-4 text-muted-foreground" />}</div><div className="min-w-0"><p className="truncate text-sm font-medium">{entry.profile?.name ?? "Unknown profile"}</p><p className="truncate text-[11px] text-muted-foreground">{entry.role === "owner" ? "Channel owner" : "Profile member"}</p></div></div>
           <Badge variant={entry.role === "owner" ? "default" : "secondary"}>{entry.role === "owner" ? "Owner" : entry.role === "admin" ? "Admin" : "Member"}</Badge>
+          {entry.access ? <div className="flex flex-col"><Badge variant={entry.access.status === "active" ? "secondary" : "outline"}>{entry.access.status === "payment_required" ? "Payment required" : entry.access.status === "active" ? (entry.access.tier === "free" ? "Free member" : "Paid member") : "Cancelled"}</Badge>{entry.access.status === "active" && entry.access.nextRenewalAt && <span className="text-[10px] text-muted-foreground">Renews {new Date(entry.access.nextRenewalAt).toLocaleDateString()}</span>}</div> : <span className="text-xs text-muted-foreground">Role only</span>}
           {entry.role === "owner" ? <span className="px-2 text-xs text-muted-foreground">Primary</span> : <Button size="sm" variant="ghost" onClick={() => setCommunity(setCommunityRole(ownerProfileId, channelId, entry.id, "none"))}>Remove</Button>}
         </div>)}
         {members.length === 0 && <p className="px-3 py-8 text-center text-sm text-muted-foreground">{memberSearch ? "No members match your search." : "No members are assigned to this Community channel yet."}</p>}
@@ -121,12 +129,6 @@ export function CommunityChannelManagementPanel({ ownerProfileId, channelId }: {
           <select value={role} onChange={event => setRole(event.target.value as CommunityRole)} className="h-9 rounded-md border border-border bg-background px-2 text-sm"><option value="admin">Admin</option><option value="member">Member</option></select>
           <Button size="sm" variant="outline" onClick={assignRole} disabled={!roleTarget}>Add / update</Button>
         </div>
-      </div>
-      <div className="flex flex-col gap-2 rounded-lg border border-border p-3">
-        <div className="flex items-center justify-between gap-2"><h4 className="text-sm font-semibold">Active channel memberships</h4><Badge variant="secondary">{activeMembers.filter(item => item.status === "active").length} active</Badge></div>
-        <p className="text-xs text-muted-foreground">Free and paid access activations are listed separately from owner/admin role assignments.</p>
-        {activeMembers.map(item => <div key={item.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2"><div><p className="text-sm">{profiles.find(profile => profile.id === item.profileId)?.name ?? "Profile " + item.profileId}</p><p className="text-xs text-muted-foreground">{item.tier === "free" ? "Free member" : "Paid member"} · {new Date(item.activatedAt).toLocaleString()}</p></div><Badge variant={item.status === "active" ? "secondary" : "outline"}>{item.status}</Badge></div>)}
-        {activeMembers.length === 0 && <p className="text-sm text-muted-foreground">No activated memberships yet.</p>}
       </div>
     </div>}
 
