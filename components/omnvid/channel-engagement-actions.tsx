@@ -33,7 +33,7 @@ export function ChannelEngagementActions({
   const followLabel = kind === "personal" ? "Follow channel" : "Follow community";
   const accessLabel = kind === "personal" ? "Subscribe" : "Join community";
   const activateFree = () => {
-    const result = activateFreeChannelAccess(profileId, channelId, kind, rules.freeEnabled);
+    const result = activateFreeChannelAccess(profileId, channelId, kind, rules.freeEnabled && (!rules.paidEnabled || rules.paidPrice <= 0));
     setNotice(result.status === "activated" ? (kind === "personal" ? "Free subscription activated." : "Free membership activated.") : "Free access is disabled by this channel.");
     setRefresh(value => value + 1);
   };
@@ -57,11 +57,11 @@ export function ChannelEngagementActions({
       <Button size="sm" variant={followed ? "secondary" : "outline"} onClick={() => { toggleChannelFollow(profileId, channelId, kind); setRefresh(value => value + 1); }}>
         {followed ? "Following" : followLabel}
       </Button>
-      {access?.status === "payment_required" ? <Badge variant="destructive">Payment required · ₹{access.monthlyPrice}/month</Badge> : access?.status === "active" ? <>
+      {access?.status === "payment_required" ? <><Badge variant="destructive">Payment required · ₹{access.monthlyPrice}/month</Badge><Button size="sm" variant="ghost" onClick={cancel}>{kind === "personal" ? "Cancel subscription" : "Leave membership"}</Button></> : access?.status === "active" ? <>
         <Badge variant="secondary">{kind === "personal" ? "Subscriber" : "Member"} · {access.tier}</Badge>
         <Button size="sm" variant="ghost" onClick={cancel} disabled={Boolean(access.cancelRequestedAt)}>{access.cancelRequestedAt ? "Cancellation scheduled" : kind === "personal" ? "Cancel subscription" : "Leave membership"}</Button>
       </> : <>
-        {rules.freeEnabled && <Button size="sm" onClick={activateFree}>{accessLabel} free</Button>}
+        {rules.freeEnabled && (!rules.paidEnabled || rules.paidPrice <= 0) && <Button size="sm" onClick={activateFree}>{accessLabel} free</Button>}
         {rules.paidEnabled && rules.paidPrice > 0 && <Button size="sm" variant="outline" onClick={requestPaid}>{accessLabel} · ₹{rules.paidPrice}/month</Button>}
       </>}
     </div>
