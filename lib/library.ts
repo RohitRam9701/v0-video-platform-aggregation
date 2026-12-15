@@ -94,6 +94,15 @@ export interface Playlist {
 /** Membership tier a viewer holds on a channel. */
 export type MembershipTier = "free" | "paid";
 
+/** A viewer's subscription to a creator's personal videos. Separate from community membership and following. */
+export interface ChannelSubscription {
+  id: string;
+  profileId: string;
+  channel: string;
+  tier: MembershipTier;
+  subscribedAt: string;
+}
+
 /** A viewer's membership on a channel. A channel can have both a free and a
  *  paid membership; joining either records the tier. */
 export interface ChannelMembership {
@@ -192,6 +201,7 @@ interface LibraryData {
   followed: FollowedPlatform[];
   followedChannels: FollowedChannel[];
   memberships: ChannelMembership[];
+  subscriptions: ChannelSubscription[];
 }
 
 function emptyLibrary(): LibraryData {
@@ -207,6 +217,7 @@ function emptyLibrary(): LibraryData {
     followed: [],
     followedChannels: [],
     memberships: [],
+    subscriptions: [],
   };
 }
 
@@ -238,6 +249,7 @@ function load(mode: LibraryMode = "normal"): LibraryData {
       if (!p.visibility) p.visibility = "private";
     }
     if (!parsed.followedChannels) parsed.followedChannels = [];
+    if (!parsed.subscriptions) parsed.subscriptions = [];
     for (const l of parsed.liked) {
       if (l.tags === undefined) l.tags = [];
       if (l.isLive === undefined) l.isLive = false;
@@ -1083,6 +1095,43 @@ export function exportLibrary(profileId: string) {
 }
 
 /** All memberships for a channel (by channel name), across viewers. */
+/** List personal-video subscriptions independently of followed channels and community memberships. */
+export function listChannelSubscriptions(channel: string): ChannelSubscription[] {
+  return load().subscriptions
+    .filter(subscription => subscription.channel === channel)
+    .sort((a, b) => a.subscribedAt.localeCompare(b.subscribedAt));
+}
+
+export function getChannelSubscription(profileId: string, channel: string): ChannelSubscription | undefined {
+  return load().subscriptions.find(subscription => subscription.profileId === profileId && subscription.channel === channel);
+}
+
+export function subscribeToChannel(profileId: string, channel: string, tier: MembershipTier): ChannelSubscription {
+  const data = load();
+  const existing = data.subscriptions.find(subscription => subscription.profileId === profileId && subscription.channel === channel);
+  if (existing) {
+    if (tier === "paid") existing.tier = "paid";
+    save(data);
+    return existing;
+  }
+  const subscription: ChannelSubscription = {
+    id: uid("sub"),
+    profileId,
+    channel,
+    tier,
+    subscribedAt: new Date().toISOString(),
+  };
+  data.subscriptions.push(subscription);
+  save(data);
+  return subscription;
+}
+
+export function unsubscribeFromChannel(profileId: string, channel: string): void {
+  const data = load();
+  data.subscriptions = data.subscriptions.filter(subscription => !(subscription.profileId === profileId && subscription.channel === channel));
+  save(data);
+}
+
 export function listChannelMemberships(channel: string): ChannelMembership[] {
   return load()
     .memberships.filter((m) => m.channel === channel)
