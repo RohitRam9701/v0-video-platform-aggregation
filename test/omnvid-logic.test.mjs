@@ -14,7 +14,17 @@ const localStorageMock = {
   setItem: (key, value) => store.set(key, String(value)),
   removeItem: (key) => store.delete(key),
 };
+// App modules use both window.localStorage and the browser's global localStorage.
+globalThis.localStorage = localStorageMock;
 globalThis.window = { localStorage: localStorageMock, dispatchEvent: () => true };
+// Node's test runner does not provide every browser event constructor on all
+// supported versions. The store only needs the event type for dispatch.
+globalThis.CustomEvent ??= class CustomEvent extends Event {
+  constructor(type, options = {}) {
+    super(type);
+    this.detail = options.detail;
+  }
+};
 
 // Store reads are gated until the app hydrates (to avoid hydration
 // mismatches in the browser). The tests exercise the post-hydration data
