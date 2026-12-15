@@ -98,8 +98,8 @@ export function activateFreeChannelAccess(profileId: string, channelId: string, 
 }
 /** Paid tiers never activate from a client action or redirect. */
 export function requestPaidChannelAccess(amount: number, enabled: boolean): ActivationResult {
-  if (!enabled) return { status: "disabled" };
-  return { status: "payment_required", amount: Math.max(0, amount) };
+  if (!enabled || !Number.isFinite(amount) || amount <= 0) return { status: "disabled" };
+  return { status: "payment_required", amount };
 }
 /** Cancellation uses the exact activation timestamp. This local prototype records intent only. */
 export function requestChannelAccessCancellation(profileId: string, channelId: string, kind: ChannelKind) {
@@ -110,12 +110,13 @@ export function requestChannelAccessCancellation(profileId: string, channelId: s
   const now = new Date();
   const activated = new Date(record.activatedAt);
   record.cancelRequestedAt = now.toISOString();
-  const within24Hours = now.getTime() - activated.getTime() <= 24 * 60 * 60 * 1000;
-  record.status = "cancelled";
+  const elapsed = now.getTime() - activated.getTime();
+  const within24Hours = elapsed >= 0 && elapsed <= 24 * 60 * 60 * 1000;
   if (!within24Hours) {
     const end = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999);
     record.accessUntil = end.toISOString();
   } else {
+    record.status = "cancelled";
     record.accessUntil = now.toISOString();
   }
   write(data);
