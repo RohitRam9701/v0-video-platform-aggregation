@@ -27,6 +27,8 @@ export type NativeVideoMode = "normal" | "adult";
 
 /** Whether an uploaded video is free or paid. */
 export type NativeVideoPricing = "free" | "paid";
+/** Visibility is independent of pricing and channel access. */
+export type NativeVideoVisibility = "private" | "public";
 
 /** The platform identity each mode's uploads appear under. */
 export const MODE_PLATFORM_ID: Record<NativeVideoMode, string> = {
@@ -69,6 +71,8 @@ export interface NativeVideo {
   /** Whether the video is free or paid. Free by default; the user can mark
    *  an upload as paid. Drives the Free / Paid filter in search. */
   pricing: NativeVideoPricing;
+  /** Private uploads are owner-only; public uploads may be listed to viewers. */
+  visibility: NativeVideoVisibility;
   /** Which channel access system governs this upload. */
   accessModel?: "subscription" | "membership";
   /** Paid price captured at upload time, in INR. */
@@ -144,7 +148,7 @@ function migrateMeta(videos: NativeVideo[]): NativeVideo[] {
       video.platformId = MODE_PLATFORM_ID.normal;
       changed = true;
     }
-    // Old uploads predate the free/paid field; default them to free.
+    // Older uploads default to private so adding visibility never exposes existing files.\n    if (video.visibility !== "private" && video.visibility !== "public") { video.visibility = "private"; changed = true; }\n    // Old uploads predate the free/paid field; default them to free.
     if (!video.pricing) {
       video.pricing = "free";
       changed = true;
@@ -371,7 +375,7 @@ export async function saveNativeVideo(
     tags: normalizeTags(details.tags),
     channel: channel.trim() || "My Channel",
     community,
-    pricing: details.pricing ?? "free",
+    pricing: details.pricing ?? "free",\n    visibility: details.visibility ?? "private",
     accessModel: details.accessModel ?? (community ? "membership" : "subscription"),
     accessPrice: details.accessPrice,
     fileName: file.name,
@@ -392,6 +396,17 @@ export async function saveNativeVideo(
   const videos = loadMeta();
   videos.push(video);
   saveMeta(videos);
+  return video;
+}
+
+/** Update visibility without changing the video's subscription or membership price. */
+export function updateNativeVideoVisibility(id: string, visibility: NativeVideoVisibility): NativeVideo | undefined {
+  const videos = loadMeta();
+  const video = videos.find(item => item.id === id);
+  if (!video) return undefined;
+  video.visibility = visibility;
+  saveMeta(videos);
+  if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("omnvid:native-videos-changed"));
   return video;
 }
 
