@@ -152,6 +152,7 @@ export function CommunityChannelManagementPanel({ ownerProfileId, channelId }: {
       <div className="flex flex-wrap items-center gap-3"><div className="flex size-14 items-center justify-center overflow-hidden rounded-full border border-border bg-muted">{avatar ? <AvatarVisual value={avatar} className="size-full" /> : <Users className="size-6 text-muted-foreground" />}</div>
       <div className="min-w-0 flex-1"><div className="mb-2"><h4 className="text-sm font-semibold">Community channel settings</h4><p className="text-xs text-muted-foreground">Manage the name and display picture for this Community channel only.</p></div><Label htmlFor="community-name">Community channel name</Label><Input id="community-name" value={name} onChange={event => setName(event.target.value)} /><label className="mt-2 inline-flex w-fit cursor-pointer items-center gap-2 rounded-md border border-border px-3 py-2 text-xs hover:bg-accent"><Camera className="size-3.5" />Choose display picture<input type="file" accept="image/*" className="hidden" onChange={event => handleAvatar(event.target.files?.[0])} /></label></div>
       <Button size="sm" onClick={saveIdentity} disabled={!name.trim()}><Save className="mr-1 size-3.5" />Save identity</Button>
+      </div>
     </div>}
     {saved && <span className="text-right text-xs text-muted-foreground">Saved</span>}
   </section>;
