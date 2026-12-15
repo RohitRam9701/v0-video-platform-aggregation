@@ -235,6 +235,7 @@ function VideoGroup({
       <div>
         <div className="mb-1 flex flex-wrap items-center gap-2"><h2 className="text-lg font-semibold">{title}</h2>{scope === "community" && <><Badge variant="secondary">Community</Badge>{communityIdentity?.avatar && <img src={communityIdentity.avatar} alt="" className="size-7 rounded-full object-cover" />}{communityIdentity?.name && <span className="text-xs text-muted-foreground">{communityIdentity.name}</span>}</>}<span className="text-xs text-muted-foreground">· {videos.length} videos</span></div>
         <p className="text-xs text-muted-foreground">{description}</p>
+      <p className="text-[11px] text-muted-foreground">Private items stay owner-only. Making a collection or playlist public does not make its private videos public. Public cross-account publishing requires a server sharing layer, which is not connected yet.</p>
       </div>
       <div className="flex flex-wrap items-center gap-1 border-b border-border pb-2">
         <SectionButton active={section === "long"} onClick={() => onSectionChange("long")} icon={<VideoIcon className="size-3.5" />} label="Long videos" count={longVideos.length} />
