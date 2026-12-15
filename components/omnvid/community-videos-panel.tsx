@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
 import { getActiveMode } from "@/lib/adult-mode";
-import { createCommunityChannel, deleteCommunityChannel, getActiveCommunityChannel, listCommunityChannels, setActiveCommunityChannel, type CommunityChannel } from "@/lib/community-channel";
+import { createCommunityChannel, deleteCommunityChannel, getActiveCommunityChannelId, listCommunityChannels, setActiveCommunityChannel, type CommunityChannel } from "@/lib/community-channel";
 import { listNativeVideos, deleteNativeVideo, type NativeVideo } from "@/lib/native-videos";
 import { NativeVideoPlayer } from "@/components/native-video-player";
 import { UploadVideoDialog } from "@/components/omnvid/upload-video-dialog";
@@ -31,7 +31,8 @@ export function CommunityVideosPanel() {
   const mode = getActiveMode(activeProfile.id);
   const [channels, setChannels] = useState<CommunityChannel[]>([]);
   const [channelVersion, setChannelVersion] = useState(0);
-  const activeChannel = getActiveCommunityChannel(activeProfile.id, mode);
+  const activeCommunityChannelId = getActiveCommunityChannelId(activeProfile.id, mode);
+  const activeChannel = channels.find(channel => channel.channelId === activeCommunityChannelId) ?? channels[0] ?? null;
   const [newChannelName, setNewChannelName] = useState("");
   const [section, setSection] = useState<Section>("long");
   const [data, setData] = useState<OrganizerData>(EMPTY_DATA);
