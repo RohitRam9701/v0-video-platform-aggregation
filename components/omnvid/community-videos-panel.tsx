@@ -34,6 +34,7 @@ export function CommunityVideosPanel() {
   const mode = getActiveMode(activeProfile.id);
   const [channels, setChannels] = useState<CommunityChannel[]>([]);
   const [channelVersion, setChannelVersion] = useState(0);
+  const totalCommunityChannels = listCommunityChannels(activeProfile.id, "normal").length + listCommunityChannels(activeProfile.id, "adult").length;
   const activeCommunityChannelId = getActiveCommunityChannelId(activeProfile.id, mode);
   const activeChannel = channels.find(channel => channel.channelId === activeCommunityChannelId) ?? channels[0] ?? null;
   const [newChannelName, setNewChannelName] = useState("");
@@ -137,7 +138,7 @@ export function CommunityVideosPanel() {
             <button type="button" aria-label={`Delete ${channel.name}`} title="Delete community channel" disabled={channels.length <= 1} onClick={() => handleDeleteChannel(channel)} className="mr-1 rounded p-1 text-muted-foreground hover:bg-muted hover:text-destructive disabled:opacity-30"><X className="size-3.5" /></button>
           </div>)}
         </div>
-        <div className="flex flex-wrap items-center gap-2"><span className="text-xs text-muted-foreground">Free channels: {channels.length}/2 per profile</span>{channels.length >= 2 && <Button size="sm" variant="outline" onClick={() => window.location.assign("/channel-plans?type=community")}>Get more Community channels</Button>}<Input value={newChannelName} onChange={event => setNewChannelName(event.target.value)} placeholder="New community channel name" className="max-w-sm" onKeyDown={event => event.key === "Enter" && handleCreate()} /><Button size="sm" onClick={handleCreate} disabled={!newChannelName.trim() || channels.length >= 2}><Plus className="mr-1 size-3.5" />Create community channel</Button></div>
+        <div className="flex flex-wrap items-center gap-2"><span className="text-xs text-muted-foreground">Free channels: {totalCommunityChannels}/2 per profile</span>{totalCommunityChannels >= 2 && <Button size="sm" variant="outline" onClick={() => window.location.assign("/channel-plans?type=community")}>Get more Community channels</Button>}<Input value={newChannelName} onChange={event => setNewChannelName(event.target.value)} placeholder="New community channel name" className="max-w-sm" onKeyDown={event => event.key === "Enter" && handleCreate()} /><Button size="sm" onClick={handleCreate} disabled={!newChannelName.trim() || totalCommunityChannels >= 2}><Plus className="mr-1 size-3.5" />Create community channel</Button></div>
         {activeChannel && <CommunityChannelManagementPanel ownerProfileId={activeProfile.id} channelId={activeChannel.channelId} />}
       </section>
       {activeChannel ? <VideoGroup title={activeChannel.name + " · Community Videos"} description="Videos belonging only to this Community channel." scope="community" videos={videos} section={section} onSectionChange={setSection} data={data} onDataChange={handleDataChange} onPlay={handlePlay} onDelete={handleDelete} onUpload={handleUpload} /> : <p className="py-8 text-center text-sm text-muted-foreground">Create a Community channel to start uploading videos.</p>}
