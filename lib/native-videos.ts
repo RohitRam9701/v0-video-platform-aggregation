@@ -46,6 +46,8 @@ export interface NativeVideo {
   id: string;
   /** Profile that owns the upload. */
   ownerProfileId: string;
+  /** Owning channel id, used to resolve its subscription and membership rules. */
+  channelId?: string;
   /** Which mode this upload belongs to. Keeps normal/adult data separate. */
   mode: NativeVideoMode;
   /** Platform id this upload appears under (prism / spectrum). */
@@ -335,6 +337,7 @@ export interface UploadDetails {
   pricing?: NativeVideoPricing;
   accessModel?: "subscription" | "membership";
   accessPrice?: number;
+  channelId?: string;
 }
 
 /**
@@ -360,6 +363,7 @@ export async function saveNativeVideo(
   const video: NativeVideo = {
     id,
     ownerProfileId: profileId,
+    channelId: details.channelId,
     mode,
     platformId: MODE_PLATFORM_ID[mode],
     title: details.title.trim() || file.name.replace(/\.[^.]+$/, ""),
