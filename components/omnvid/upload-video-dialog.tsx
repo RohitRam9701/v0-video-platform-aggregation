@@ -154,6 +154,7 @@ export function UploadVideoDialog({
         pricing,
         accessModel: community ? "membership" : "subscription",
         accessPrice: pricing === "paid" ? (community ? accessRules?.memberships.paidPrice : accessRules?.subscriptions.paidPrice) : 0,
+        channelId: activeChannel?.id,
       }, mode, community);
       onUploaded?.(uploadedVideo);
       reset();
