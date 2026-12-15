@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Plus, Users, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { AvatarVisual } from "@/components/omnvid/avatar-picker";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
 import { getActiveMode } from "@/lib/adult-mode";
 import { createCommunityChannel, deleteCommunityChannel, getActiveCommunityChannelId, listCommunityChannels, setActiveCommunityChannel, type CommunityChannel } from "@/lib/community-channel";
@@ -134,7 +135,7 @@ export function CommunityVideosPanel() {
         <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-lg font-semibold">Community channels</h2><p className="text-xs text-muted-foreground">These tabs and their settings are separate from Personal channels.</p></div></div>
         <div role="tablist" aria-label="Community channels" className="flex items-end gap-1 overflow-x-auto border-b border-border">
           {channels.map(channel => <div key={channel.channelId} className="flex shrink-0 items-center gap-1 rounded-t-lg border border-b-0 border-border">
-            <button role="tab" aria-selected={activeChannel?.channelId === channel.channelId} onClick={() => { setActiveCommunityChannel(activeProfile.id, channel.channelId, mode); syncChannels(); }} className={activeChannel?.channelId === channel.channelId ? "rounded-tl-lg bg-card px-4 py-2 text-sm font-semibold text-foreground" : "rounded-tl-lg px-4 py-2 text-sm text-muted-foreground hover:bg-muted"}><span className="flex size-6 shrink-0 items-center justify-center overflow-hidden rounded-full bg-violet-500/10 text-violet-700 dark:text-violet-300">{channel.avatar ? <img src={channel.avatar} alt="" className="size-full object-cover" /> : <Users className="size-3.5" />}</span>{channel.name}</button>
+            <button role="tab" aria-selected={activeChannel?.channelId === channel.channelId} onClick={() => { setActiveCommunityChannel(activeProfile.id, channel.channelId, mode); syncChannels(); }} className={activeChannel?.channelId === channel.channelId ? "rounded-tl-lg bg-card px-4 py-2 text-sm font-semibold text-foreground" : "rounded-tl-lg px-4 py-2 text-sm text-muted-foreground hover:bg-muted"}><span className="flex size-6 shrink-0 items-center justify-center overflow-hidden rounded-full bg-violet-500/10 text-violet-700 dark:text-violet-300">{channel.avatar ? <AvatarVisual value={channel.avatar} className="size-full" /> : <Users className="size-3.5" />}</span>{channel.name}</button>
             <button type="button" aria-label={`Delete ${channel.name}`} title="Delete community channel" disabled={channels.length <= 1} onClick={() => handleDeleteChannel(channel)} className="mr-1 rounded p-1 text-muted-foreground hover:bg-muted hover:text-destructive disabled:opacity-30"><X className="size-3.5" /></button>
           </div>)}
         </div>
