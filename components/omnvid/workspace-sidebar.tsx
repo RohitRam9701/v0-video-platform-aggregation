@@ -62,7 +62,6 @@ interface WorkspaceSidebarProps {
   adult: boolean;
   onBrowsePlatform: (platform: Platform) => void;
   onOpenClips: () => void;
-  onOpenChannelName: () => void;
 }
 
 /** Nav item definition for the rail. */
@@ -97,7 +96,6 @@ export function WorkspaceSidebar({
   onSelectTab,
   adult,
   onBrowsePlatform,
-  onOpenChannelName,
   onOpenClips,
 }: WorkspaceSidebarProps) {
   const { activeProfile } = useOmnvid();
@@ -110,7 +108,6 @@ export function WorkspaceSidebar({
         activeTab={activeTab}
         onSelectTab={onSelectTab}
         onOpenClips={onOpenClips}
-        onOpenChannelName={onOpenChannelName}
       />
     );
   }
@@ -229,7 +226,6 @@ function AdultNavRail({
   activeTab: string;
   onSelectTab: (value: string) => void;
   onOpenClips: () => void;
-  onOpenChannelName: () => void;
 }) {
   const { activeProfile, adultCategory, setAdultCategory } = useOmnvid();
   const { t } = useTranslation(activeProfile.language);
