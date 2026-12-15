@@ -20,7 +20,8 @@ function readOrganizer(profileId: string, mode: string, channelId: string): Orga
   try {
     const currentKey = organizerKey(profileId, mode, channelId);
     const legacyKey = `omnvid.channel-organizer.v1.${profileId}.${mode}.community`;
-    const parsed = JSON.parse(localStorage.getItem(currentKey) || localStorage.getItem(legacyKey) || "{}");
+    const legacyData = listCommunityChannels(profileId, mode)[0]?.channelId === channelId ? localStorage.getItem(legacyKey) : null;
+    const parsed = JSON.parse(localStorage.getItem(currentKey) || legacyData || "{}");
     return { collections: Array.isArray(parsed.collections) ? parsed.collections : [], playlists: Array.isArray(parsed.playlists) ? parsed.playlists : [] };
   } catch { return EMPTY_DATA; }
 }
