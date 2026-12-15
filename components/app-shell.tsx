@@ -9,6 +9,7 @@ import {
   Satellite,
   Tv,
   Upload,
+  Users,
   type LucideProps,
 } from "lucide-react";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
@@ -22,6 +23,7 @@ import { AiCustomizeDialog } from "@/components/omnvid/ai-customize-dialog";
 import { ProfileManagerDialog } from "@/components/omnvid/profile-manager-dialog";
 import { SearchView } from "@/components/omnvid/search-view";
 import { MyVideosPanel } from "@/components/omnvid/my-videos-panel";
+import { CommunityVideosPanel } from "@/components/omnvid/community-videos-panel";
 import { UploadVideoDialog } from "@/components/omnvid/upload-video-dialog";
 import { DiscoveryAgentPanel } from "@/components/discovery-agent-panel";
 import { AdultModePanel } from "@/components/omnvid/adult-mode-panel";
@@ -54,6 +56,7 @@ const ADULT_TABS: TabDef[] = [
   { value: "watch-later", label: "Library", icon: BookOpen },
   { value: "liked", label: "Liked videos", icon: Heart },
   { value: "my-videos", label: "My Videos", icon: Upload },
+  { value: "community-videos", label: "Community Videos", icon: Users },
   { value: "platforms", label: "Platforms", icon: Tv },
   { value: "discover", label: "Discover", icon: Satellite },
 ];
@@ -327,6 +330,9 @@ export function AppShell() {
                 <TabsContent value="my-videos" className="h-full min-h-0 flex-1 overflow-hidden">
                   <MyVideosPanel />
                 </TabsContent>
+                <TabsContent value="community-videos" className="h-full min-h-0 flex-1 overflow-hidden">
+                  <CommunityVideosPanel />
+                </TabsContent>
                 <TabsContent value="platforms" className="flex-1 overflow-hidden">
                   <AdultPlatformsTab />
                 </TabsContent>
@@ -361,6 +367,9 @@ export function AppShell() {
                 </TabsContent>
                 <TabsContent value="my-videos" className="h-full min-h-0 flex-1 overflow-hidden">
                   <MyVideosPanel />
+                </TabsContent>
+                <TabsContent value="community-videos" className="h-full min-h-0 flex-1 overflow-hidden">
+                  <CommunityVideosPanel />
                 </TabsContent>
                 <TabsContent value="platforms" className="flex-1 overflow-hidden">
                   <PlatformsTab
