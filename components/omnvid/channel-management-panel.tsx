@@ -8,7 +8,8 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { AvatarPicker } from "@/components/omnvid/avatar-picker";
 import { getChannelAccessRules, updateChannelAccessRules, type AccessTierRules } from "@/lib/channel-access";
-import { deleteChannel, updateChannel } from "@/lib/profile-store";
+import { deleteChannel, updateChannel, listProfiles } from "@/lib/profile-store";
+import { listChannelAccessHolders, listChannelFollowers, type ChannelAccessRecord, type ChannelFollowerRecord } from "@/lib/channel-engagement";
 import type { ChannelMode } from "@/lib/profile-store";
 
 export function ChannelManagementPanel({
@@ -33,6 +34,9 @@ export function ChannelManagementPanel({
   const [channelAvatar, setChannelAvatar] = useState(defaultChannelAvatar ?? "");
   const [channelSaved, setChannelSaved] = useState(false);
   const [error, setError] = useState("");
+  const [subscribers, setSubscribers] = useState<ChannelAccessRecord[]>([]);
+  const [followers, setFollowers] = useState<ChannelFollowerRecord[]>([]);
+  const profileNames = new Map(listProfiles().map(profile => [profile.id, profile.name]));
 
   useEffect(() => {
     const load = () => setRules(getChannelAccessRules(channelId).subscriptions);
