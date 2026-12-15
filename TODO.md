@@ -56,6 +56,7 @@ This file tracks unfinished work so important product requirements are not lost 
 - [x] Each Community channel has its own identity, avatar, owner, admins, members and membership access settings.
 - [x] Community uploads store a separate communityChannelId. Community videos and their collections/playlists are filtered and stored per selected Community channel.
 - [x] Personal subscription settings and Community membership settings are displayed and managed separately. Changing the active Personal channel does not change the active Community channel selection.
+- [x] Personal channel management is consolidated into the selected channel's Channel Settings, Subscription Settings and Subscribers tabs. Channel Settings includes channel-specific rename, display picture and confirmed deletion; the separate Manage channels button is removed.
 - [ ] Verify legacy community identity, roles, access tiers and existing community uploads are migrated to independent community IDs without changing access or losing content.
 - [ ] Verify existing organizer data migration and per-channel isolation with multiple personal and community channels.
 - [ ] Add automated tests proving personal/community channel switching, uploads, collections, playlists, subscription and membership settings never cross-contaminate.
