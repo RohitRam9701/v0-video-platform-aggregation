@@ -88,14 +88,15 @@ export function CommunityChannelManagementPanel({ ownerProfileId, channelId }: {
       <div className="mt-3 flex justify-end"><Button size="sm" onClick={saveRules}><Save className="mr-1 size-3.5" />Save membership settings</Button></div>
     </div>
     <div className="border-t border-border pt-4">
-      <div className="mb-2 flex items-center gap-2"><ShieldCheck className="size-4 text-primary" /><h3 className="text-sm font-semibold">Community roles</h3><Badge variant="secondary">Owner: you</Badge></div>
-      <p className="mb-3 text-xs text-muted-foreground">Assign admins and members for this Community channel only.</p>
+      <div className="mb-2 flex items-center gap-2"><ShieldCheck className="size-4 text-primary" /><h3 className="text-sm font-semibold">Community members and roles</h3><Badge variant="secondary">Owner: you</Badge></div>
+      <p className="mb-3 text-xs text-muted-foreground">View and manage every profile assigned to this Community channel. This member list is separate from Personal channel subscribers.</p>
       <div className="flex flex-wrap gap-2">
         <select value={roleTarget} onChange={event => setRoleTarget(event.target.value)} className="h-9 min-w-48 rounded-md border border-border bg-background px-2 text-sm"><option value="">Select a profile</option>{profiles.map(profile => <option key={profile.id} value={profile.id}>{profile.name}</option>)}</select>
         <select value={role} onChange={event => setRole(event.target.value as CommunityRole)} className="h-9 rounded-md border border-border bg-background px-2 text-sm"><option value="admin">Admin</option><option value="member">Member</option></select>
         <Button size="sm" variant="outline" onClick={assignRole} disabled={!roleTarget}>Assign role</Button>
       </div>
       <div className="mt-3 flex flex-col gap-2 text-xs">
+        <div className="flex items-center gap-2 rounded-md bg-muted/50 px-2 py-2"><span className="flex-1 font-medium">{profiles.find(profile => profile.id === ownerProfileId)?.name ?? "Channel owner"}</span><Badge>Owner</Badge></div>
         {community.adminProfileIds.map(id => <RoleRow key={id} id={id} role="admin" profiles={profiles} onRemove={() => setCommunity(setCommunityRole(ownerProfileId, channelId, id, "none"))} />)}
         {community.memberProfileIds.map(id => <RoleRow key={id} id={id} role="member" profiles={profiles} onRemove={() => setCommunity(setCommunityRole(ownerProfileId, channelId, id, "none"))} />)}
         {community.adminProfileIds.length + community.memberProfileIds.length === 0 && <span className="text-muted-foreground">No additional admins or members assigned.</span>}
