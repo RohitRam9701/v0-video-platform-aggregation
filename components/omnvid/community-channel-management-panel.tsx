@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Camera, Save, ShieldCheck, Users } from "lucide-react";
+import { Camera, Crown, Save, Search, ShieldCheck, Users } from "lucide-react";
 import { AvatarVisual } from "@/components/omnvid/avatar-picker";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,6 +9,8 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { getCommunityChannel, listCommunityAssignableProfiles, setCommunityRole, updateCommunityChannel, type CommunityChannel, type CommunityRole } from "@/lib/community-channel";
 import { getChannelAccessRules, updateChannelAccessRules, type AccessTierRules } from "@/lib/channel-access";
+
+type ManagementView = "members" | "membership" | "identity";
 
 export function CommunityChannelManagementPanel({ ownerProfileId, channelId }: { ownerProfileId: string; channelId: string }) {
   const [community, setCommunity] = useState<CommunityChannel | null>(null);
@@ -18,6 +20,8 @@ export function CommunityChannelManagementPanel({ ownerProfileId, channelId }: {
   const [roleTarget, setRoleTarget] = useState("");
   const [role, setRole] = useState<CommunityRole>("member");
   const [saved, setSaved] = useState(false);
+  const [view, setView] = useState<ManagementView>("members");
+  const [memberSearch, setMemberSearch] = useState("");
   const profiles = useMemo(() => listCommunityAssignableProfiles(ownerProfileId), [ownerProfileId]);
 
   useEffect(() => {
@@ -36,6 +40,18 @@ export function CommunityChannelManagementPanel({ ownerProfileId, channelId }: {
       window.removeEventListener("omnvid:channel-access-changed", load);
     };
   }, [ownerProfileId, channelId]);
+
+  const members = useMemo(() => {
+    if (!community) return [];
+    const assigned = [
+      { id: ownerProfileId, role: "owner" as const },
+      ...community.adminProfileIds.filter(id => id !== ownerProfileId).map(id => ({ id, role: "admin" as const })),
+      ...community.memberProfileIds.filter(id => id !== ownerProfileId && !community.adminProfileIds.includes(id)).map(id => ({ id, role: "member" as const })),
+    ];
+    const query = memberSearch.trim().toLocaleLowerCase();
+    return assigned.map(entry => ({ ...entry, profile: profiles.find(profile => profile.id === entry.id) }))
+      .filter(entry => !query || (entry.profile?.name ?? "Unknown profile").toLocaleLowerCase().includes(query));
+  }, [community, ownerProfileId, profiles, memberSearch]);
 
   const handleAvatar = (file?: File) => {
     if (!file || !file.type.startsWith("image/")) return;
@@ -64,50 +80,54 @@ export function CommunityChannelManagementPanel({ ownerProfileId, channelId }: {
   const updateTier = (patch: Partial<AccessTierRules>) => setRules(current => current ? ({ ...current, ...patch }) : current);
 
   if (!community || !rules) return null;
-  return <section className="flex flex-col gap-5 rounded-xl border border-border bg-card/40 p-4">
-    <div>
-      <div className="mb-2 flex items-center gap-2"><Users className="size-4 text-primary" /><h3 className="text-sm font-semibold">Community channel identity</h3><Badge variant="secondary">Community only</Badge></div>
-      <p className="mb-3 text-xs text-muted-foreground">This identity, its members and its settings belong only to this Community channel. Personal channel settings are separate.</p>
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="flex size-14 items-center justify-center overflow-hidden rounded-full border border-border bg-muted">{avatar ? <AvatarVisual value={avatar} className="size-full" /> : <Users className="size-6 text-muted-foreground" />}</div>
-        <div className="min-w-0 flex-1">
-          <Label htmlFor="community-name">Community channel name</Label>
-          <Input id="community-name" value={name} onChange={event => setName(event.target.value)} />
-          <label className="mt-2 inline-flex w-fit cursor-pointer items-center gap-2 rounded-md border border-border px-3 py-2 text-xs hover:bg-accent"><Camera className="size-3.5" />Choose display picture<input type="file" accept="image/*" className="hidden" onChange={event => handleAvatar(event.target.files?.[0])} /></label>
-        </div>
-        <Button size="sm" onClick={saveIdentity} disabled={!name.trim()}><Save className="mr-1 size-3.5" />Save identity</Button>
-      </div>
+  return <section className="flex flex-col gap-4 rounded-xl border border-border bg-card/40 p-4">
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <div><div className="flex items-center gap-2"><Users className="size-4 text-primary" /><h3 className="text-sm font-semibold">Community channel management</h3><Badge variant="secondary">Community only</Badge></div><p className="mt-1 text-xs text-muted-foreground">{community.name} has its own member list and membership settings, separate from Personal channel subscribers.</p></div>
+      <Badge variant="outline">{members.length} {members.length === 1 ? "member" : "members"}</Badge>
     </div>
-    <div className="border-t border-border pt-4">
-      <div className="mb-2 flex items-center gap-2"><Users className="size-4 text-primary" /><h3 className="text-sm font-semibold">Community memberships</h3></div>
-      <p className="mb-3 text-xs text-muted-foreground">These tiers apply only to videos uploaded to this Community channel.</p>
+    <div role="tablist" aria-label="Community channel management sections" className="flex flex-wrap gap-2 border-b border-border pb-2">
+      <Button size="sm" variant={view === "members" ? "default" : "ghost"} onClick={() => setView("members")}><Users className="mr-1 size-3.5" />Members overview</Button>
+      <Button size="sm" variant={view === "membership" ? "default" : "ghost"} onClick={() => setView("membership")}><ShieldCheck className="mr-1 size-3.5" />Membership settings</Button>
+      <Button size="sm" variant={view === "identity" ? "default" : "ghost"} onClick={() => setView("identity")}><Crown className="mr-1 size-3.5" />Channel identity</Button>
+    </div>
+
+    {view === "members" && <div className="flex flex-col gap-3">
+      <div><h4 className="text-sm font-semibold">All members</h4><p className="text-xs text-muted-foreground">One overview of everyone assigned to this Community channel, including the owner, admins and members.</p></div>
+      <div className="relative"><Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><Input value={memberSearch} onChange={event => setMemberSearch(event.target.value)} placeholder="Search members by profile name" className="pl-9" /></div>
+      <div className="overflow-hidden rounded-lg border border-border">
+        <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-3 bg-muted/50 px-3 py-2 text-xs font-medium text-muted-foreground"><span>Profile</span><span>Role</span><span>Action</span></div>
+        {members.map(entry => <div key={entry.id} className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-3 border-t border-border px-3 py-2.5">
+          <div className="flex min-w-0 items-center gap-2.5"><div className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-muted">{entry.profile?.avatar ? <AvatarVisual value={entry.profile.avatar} className="size-full" /> : <Users className="size-4 text-muted-foreground" />}</div><div className="min-w-0"><p className="truncate text-sm font-medium">{entry.profile?.name ?? "Unknown profile"}</p><p className="truncate text-[11px] text-muted-foreground">{entry.role === "owner" ? "Channel owner" : "Profile member"}</p></div></div>
+          <Badge variant={entry.role === "owner" ? "default" : "secondary"}>{entry.role === "owner" ? "Owner" : entry.role === "admin" ? "Admin" : "Member"}</Badge>
+          {entry.role === "owner" ? <span className="px-2 text-xs text-muted-foreground">Primary</span> : <Button size="sm" variant="ghost" onClick={() => setCommunity(setCommunityRole(ownerProfileId, channelId, entry.id, "none"))}>Remove</Button>}
+        </div>)}
+        {members.length === 0 && <p className="px-3 py-8 text-center text-sm text-muted-foreground">{memberSearch ? "No members match your search." : "No members are assigned to this Community channel yet."}</p>}
+      </div>
+      <div className="rounded-lg border border-border p-3">
+        <h4 className="mb-2 text-sm font-semibold">Add or change a member's role</h4>
+        <div className="flex flex-wrap gap-2">
+          <select value={roleTarget} onChange={event => setRoleTarget(event.target.value)} className="h-9 min-w-48 rounded-md border border-border bg-background px-2 text-sm"><option value="">Select a profile</option>{profiles.filter(profile => profile.id !== ownerProfileId).map(profile => <option key={profile.id} value={profile.id}>{profile.name}</option>)}</select>
+          <select value={role} onChange={event => setRole(event.target.value as CommunityRole)} className="h-9 rounded-md border border-border bg-background px-2 text-sm"><option value="admin">Admin</option><option value="member">Member</option></select>
+          <Button size="sm" variant="outline" onClick={assignRole} disabled={!roleTarget}>Add / update</Button>
+        </div>
+      </div>
+    </div>}
+
+    {view === "membership" && <div className="flex flex-col gap-3">
+      <div><h4 className="text-sm font-semibold">Membership access settings</h4><p className="text-xs text-muted-foreground">These options govern free and paid membership access for this Community channel's videos. They are not the member directory.</p></div>
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={rules.freeEnabled} onChange={event => updateTier({ freeEnabled: event.target.checked })} />Free membership enabled</label>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={rules.paidEnabled} onChange={event => updateTier({ paidEnabled: event.target.checked })} />Paid membership enabled</label>
         <div className="flex flex-col gap-1 sm:col-span-2"><Label>Paid membership price (INR)</Label><Input type="number" min="0" step="1" value={rules.paidPrice} onChange={event => updateTier({ paidPrice: Number(event.target.value) })} disabled={!rules.paidEnabled} /></div>
       </div>
-      <div className="mt-3 flex justify-end"><Button size="sm" onClick={saveRules}><Save className="mr-1 size-3.5" />Save membership settings</Button></div>
-    </div>
-    <div className="border-t border-border pt-4">
-      <div className="mb-2 flex items-center gap-2"><ShieldCheck className="size-4 text-primary" /><h3 className="text-sm font-semibold">Community members and roles</h3><Badge variant="secondary">Owner: you</Badge></div>
-      <p className="mb-3 text-xs text-muted-foreground">View and manage every profile assigned to this Community channel. This member list is separate from Personal channel subscribers.</p>
-      <div className="flex flex-wrap gap-2">
-        <select value={roleTarget} onChange={event => setRoleTarget(event.target.value)} className="h-9 min-w-48 rounded-md border border-border bg-background px-2 text-sm"><option value="">Select a profile</option>{profiles.map(profile => <option key={profile.id} value={profile.id}>{profile.name}</option>)}</select>
-        <select value={role} onChange={event => setRole(event.target.value as CommunityRole)} className="h-9 rounded-md border border-border bg-background px-2 text-sm"><option value="admin">Admin</option><option value="member">Member</option></select>
-        <Button size="sm" variant="outline" onClick={assignRole} disabled={!roleTarget}>Assign role</Button>
-      </div>
-      <div className="mt-3 flex flex-col gap-2 text-xs">
-        <div className="flex items-center gap-2 rounded-md bg-muted/50 px-2 py-2"><span className="flex-1 font-medium">{profiles.find(profile => profile.id === ownerProfileId)?.name ?? "Channel owner"}</span><Badge>Owner</Badge></div>
-        {community.adminProfileIds.map(id => <RoleRow key={id} id={id} role="admin" profiles={profiles} onRemove={() => setCommunity(setCommunityRole(ownerProfileId, channelId, id, "none"))} />)}
-        {community.memberProfileIds.map(id => <RoleRow key={id} id={id} role="member" profiles={profiles} onRemove={() => setCommunity(setCommunityRole(ownerProfileId, channelId, id, "none"))} />)}
-        {community.adminProfileIds.length + community.memberProfileIds.length === 0 && <span className="text-muted-foreground">No additional admins or members assigned.</span>}
-      </div>
-    </div>
+      <div className="flex justify-end"><Button size="sm" onClick={saveRules}><Save className="mr-1 size-3.5" />Save membership settings</Button></div>
+    </div>}
+
+    {view === "identity" && <div className="flex flex-wrap items-center gap-3">
+      <div className="flex size-14 items-center justify-center overflow-hidden rounded-full border border-border bg-muted">{avatar ? <AvatarVisual value={avatar} className="size-full" /> : <Users className="size-6 text-muted-foreground" />}</div>
+      <div className="min-w-0 flex-1"><Label htmlFor="community-name">Community channel name</Label><Input id="community-name" value={name} onChange={event => setName(event.target.value)} /><label className="mt-2 inline-flex w-fit cursor-pointer items-center gap-2 rounded-md border border-border px-3 py-2 text-xs hover:bg-accent"><Camera className="size-3.5" />Choose display picture<input type="file" accept="image/*" className="hidden" onChange={event => handleAvatar(event.target.files?.[0])} /></label></div>
+      <Button size="sm" onClick={saveIdentity} disabled={!name.trim()}><Save className="mr-1 size-3.5" />Save identity</Button>
+    </div>}
     {saved && <span className="text-right text-xs text-muted-foreground">Saved</span>}
   </section>;
-}
-
-function RoleRow({ id, role, profiles, onRemove }: { id: string; role: "admin" | "member"; profiles: ReturnType<typeof listCommunityAssignableProfiles>; onRemove: () => void }) {
-  const profile = profiles.find(item => item.id === id);
-  return <div className="flex items-center gap-2"><span className="flex-1">{profile?.name ?? "Unknown profile"}</span><Badge variant="secondary">{role}</Badge><Button size="sm" variant="ghost" onClick={onRemove}>Remove</Button></div>;
 }
