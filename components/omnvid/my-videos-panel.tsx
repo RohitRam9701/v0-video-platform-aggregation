@@ -1,12 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
-import { Cloud, FolderOpen, ListVideo, Loader2, Trash2, Upload, Video as VideoIcon } from "lucide-react";
+import { Cloud, FolderOpen, ListVideo, Loader2, Trash2, Upload, Video as VideoIcon, Radio } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { UploadVideoDialog } from "@/components/omnvid/upload-video-dialog";
 import { ChannelManagementPanel } from "@/components/omnvid/channel-management-panel";
+import { ChannelNameDialog } from "@/components/omnvid/channel-name-dialog";
 import { StorageDialog } from "@/components/omnvid/storage-dialog";
 import { NativeVideoPlayer } from "@/components/native-video-player";
 import { VideoCard as SharedVideoCard } from "@/components/video-card";
@@ -53,6 +54,7 @@ export function MyVideosPanel() {
   const [personalUploadTarget, setPersonalUploadTarget] = useState<UploadTarget>({});
   const [communityUploadTarget, setCommunityUploadTarget] = useState<UploadTarget>({});
   const [storageOpen, setStorageOpen] = useState(false);
+  const [channelsOpen, setChannelsOpen] = useState(false);
   const [playing, setPlaying] = useState<NativeVideo | null>(null);
   const [personalSection, setPersonalSection] = useState<Section>("long");
   const [communitySection, setCommunitySection] = useState<Section>("long");
@@ -142,6 +144,16 @@ export function MyVideosPanel() {
       <div className="omnvid-video-scroll h-0 min-h-0 flex-1 overflow-y-scroll overscroll-y-contain p-4">
         {loading ? <div className="flex justify-center py-12"><Loader2 className="size-6 animate-spin text-muted-foreground" /></div> : (
           <>
+            <section className="mb-6 flex flex-col gap-3 rounded-xl border border-border bg-card/40 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-base font-semibold">Channel management</h2>
+                  <p className="text-xs text-muted-foreground">Create and switch between personal channels, and manage channel identity, subscriptions, community access and roles.</p>
+                </div>
+                <Button size="sm" variant="outline" onClick={() => setChannelsOpen(true)}><Radio className="mr-1 size-3.5" />Manage personal channels</Button>
+              </div>
+              {activeChannel && <ChannelManagementPanel ownerProfileId={activeProfile.id} channelId={activeChannel.id} defaultChannelName={activeChannel.name} />}
+            </section>
             <VideoGroup
               title="Personal Videos" description="Videos uploaded to your personal channel."
               scope="personal" videos={personalVideos} section={personalSection} onSectionChange={setPersonalSection}
@@ -155,10 +167,10 @@ export function MyVideosPanel() {
               data={communityData} onDataChange={data => persist("community", data)}
               onPlay={handlePlay} onDelete={handleDelete} communityIdentity={communityIdentity} onUpload={target => { setCommunityUploadTarget(target ?? {}); setCommunityUploadOpen(true); }}
             />
-            {activeChannel && <ChannelManagementPanel ownerProfileId={activeProfile.id} channelId={activeChannel.id} defaultChannelName={activeChannel.name} /> }
           </>
         )}
       </div>
+      <ChannelNameDialog open={channelsOpen} onOpenChange={setChannelsOpen} />
       <UploadVideoDialog open={personalUploadOpen} onOpenChange={setPersonalUploadOpen} community={false} onUploaded={video => handleUploaded("personal", video, personalUploadTarget)} />
       <UploadVideoDialog open={communityUploadOpen} onOpenChange={setCommunityUploadOpen} community={true} onUploaded={video => handleUploaded("community", video, communityUploadTarget)} />
       <StorageDialog open={storageOpen} onOpenChange={setStorageOpen} />
