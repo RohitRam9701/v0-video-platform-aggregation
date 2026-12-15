@@ -9,6 +9,7 @@ import {
   getChannelAccessHolder,
   isChannelFollowed,
   requestChannelAccessCancellation,
+  reconcileChannelAccess,
   requestPaidChannelAccess,
   toggleChannelFollow,
   type ChannelKind,
@@ -24,9 +25,10 @@ export function ChannelEngagementActions({
   const [refresh, setRefresh] = useState(0);
   const rules = getChannelAccessRules(channelId)[kind === "personal" ? "subscriptions" : "memberships"];
   useEffect(() => {
+    reconcileChannelAccess(channelId, kind, rules.paidPrice, rules.freeEnabled, rules.paidEnabled);
     setFollowed(isChannelFollowed(profileId, channelId, kind));
     setAccess(getChannelAccessHolder(profileId, channelId, kind));
-  }, [profileId, channelId, kind, refresh]);
+  }, [profileId, channelId, kind, refresh, rules.paidPrice, rules.freeEnabled, rules.paidEnabled]);
 
   const followLabel = kind === "personal" ? "Follow channel" : "Follow community";
   const accessLabel = kind === "personal" ? "Subscribe" : "Join community";
@@ -55,7 +57,7 @@ export function ChannelEngagementActions({
       <Button size="sm" variant={followed ? "secondary" : "outline"} onClick={() => { toggleChannelFollow(profileId, channelId, kind); setRefresh(value => value + 1); }}>
         {followed ? "Following" : followLabel}
       </Button>
-      {access?.status === "active" ? <>
+      {access?.status === "payment_required" ? <Badge variant="destructive">Payment required · ₹{access.monthlyPrice}/month</Badge> : access?.status === "active" ? <>
         <Badge variant="secondary">{kind === "personal" ? "Subscriber" : "Member"} · {access.tier}</Badge>
         <Button size="sm" variant="ghost" onClick={cancel} disabled={Boolean(access.cancelRequestedAt)}>{access.cancelRequestedAt ? "Cancellation scheduled" : kind === "personal" ? "Cancel subscription" : "Leave membership"}</Button>
       </> : <>
