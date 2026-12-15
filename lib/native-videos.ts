@@ -148,7 +148,8 @@ function migrateMeta(videos: NativeVideo[]): NativeVideo[] {
       video.platformId = MODE_PLATFORM_ID.normal;
       changed = true;
     }
-    // Older uploads default to private so adding visibility never exposes existing files.\n    if (video.visibility !== "private" && video.visibility !== "public") { video.visibility = "private"; changed = true; }\n    // Old uploads predate the free/paid field; default them to free.
+    // Older uploads default to private so adding visibility never exposes existing files.
+    if (video.visibility !== "private" && video.visibility !== "public") { video.visibility = "private"; changed = true; }\n    // Old uploads predate the free/paid field; default them to free.
     if (!video.pricing) {
       video.pricing = "free";
       changed = true;
