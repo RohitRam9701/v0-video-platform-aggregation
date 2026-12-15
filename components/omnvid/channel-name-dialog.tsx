@@ -28,7 +28,6 @@ import {
   deleteChannel,
   getActiveChannel,
   listChannels,
-  setActiveChannel,
   updateChannel,
   type Channel,
 } from "@/lib/profile-store";
@@ -84,12 +83,6 @@ export function ChannelNameDialog({
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to create channel.");
     }
-  };
-
-  const handleSwitch = (channel: Channel) => {
-    setActiveChannel(activeProfile.id, channel.id, mode);
-    sync();
-    refresh();
   };
 
   const handleSaveEdit = () => {
@@ -182,20 +175,7 @@ export function ChannelNameDialog({
                         )}
                       </span>
                     </div>
-                    {isActive ? (
-                      <span className="flex items-center gap-1 text-xs text-muted-foreground">
-                        <Check className="size-3.5" /> In use
-                      </span>
-                    ) : (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="gap-1 px-2 text-xs font-medium text-primary hover:bg-primary/10"
-                        onClick={() => handleSwitch(channel)}
-                      >
-                        Switch
-                      </Button>
-                    )}
+                    {isActive && <span className="flex items-center gap-1 text-xs text-muted-foreground"><Check className="size-3.5" /> Open in tabs</span>}
                     <Button
                       variant="ghost"
                       size="icon"
