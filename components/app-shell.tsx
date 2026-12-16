@@ -181,6 +181,25 @@ export function AppShell() {
     return () => window.removeEventListener("omnvid:open-search", handler);
   }, []);
 
+  // The wordmark is a Home action: restore the default Browse feed and
+  // clear search state in both the main view and the top-bar input.
+  const handleGoHome = useCallback(() => {
+    setActiveTab("browse");
+    setBrowsePlatform(null);
+    setSearchMode(false);
+    setSearchQuery("");
+    closeMainframe();
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("omnvid:clear-search"));
+    }
+  }, [closeMainframe]);
+
+  useEffect(() => {
+    const handler = () => handleGoHome();
+    window.addEventListener("omnvid:go-home", handler);
+    return () => window.removeEventListener("omnvid:go-home", handler);
+  }, [handleGoHome]);
+
   // Selecting a tab leaves search mode.
   const handleTabSelect = useCallback((value: string) => {
     setSearchMode(false);
