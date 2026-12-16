@@ -181,8 +181,8 @@ export function AppShell() {
     return () => window.removeEventListener("omnvid:open-search", handler);
   }, []);
 
-  // The OmniVid wordmark restores the default Browse feed and clears
-  // search state in the main view and top-bar input.
+  // The wordmark is a Home action: restore the default Browse feed and
+  // clear search state in both the main view and the top-bar input.
   const handleGoHome = useCallback(() => {
     setActiveTab("browse");
     setBrowsePlatform(null);

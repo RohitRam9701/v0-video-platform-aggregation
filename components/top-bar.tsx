@@ -188,16 +188,24 @@ export function TopBar({
   return (
     <header className="sticky top-0 z-50 flex h-14 w-full shrink-0 items-center justify-between gap-3 border-b border-border bg-card/85 px-3 backdrop-blur-xl md:px-5">
       <div className="flex shrink-0 items-center gap-1 -ml-1.5 md:-ml-3.5">
-        <button type="button" onClick={onToggleSidebar} aria-expanded={sidebarOpen}
+        <button
+          type="button"
+          onClick={onToggleSidebar}
+          aria-expanded={sidebarOpen}
           aria-controls="omnivid-navigation-sidebar"
           aria-label={sidebarOpen ? "Collapse navigation rail" : "Expand navigation"}
           title={sidebarOpen ? "Collapse navigation" : "Expand navigation"}
-          className="group flex size-11 shrink-0 items-center justify-center rounded-xl transition-colors hover:bg-accent/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          className="group flex size-11 shrink-0 items-center justify-center rounded-xl transition-colors hover:bg-accent/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
           <OmnividMark expanded={sidebarOpen} />
         </button>
-        <button type="button" onClick={() => window.dispatchEvent(new Event("omnvid:go-home"))}
-          aria-label="OmniVid home, return to Browse feed" title="OmniVid home"
-          className="rounded-lg px-1.5 py-2 text-left transition-colors hover:bg-accent/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <button
+          type="button"
+          onClick={() => window.dispatchEvent(new Event("omnvid:go-home"))}
+          aria-label="OmniVid home, return to Browse feed"
+          title="OmniVid home"
+          className="rounded-lg px-1.5 py-2 text-left transition-colors hover:bg-accent/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
           <span className="whitespace-nowrap text-[19px] font-extrabold tracking-[-0.055em] text-foreground">
             Omni<span className="text-primary">Vid</span>
           </span>
