@@ -33,7 +33,7 @@ const layouts: KeyboardLayout[] = [
   { id: "bn", label: "Bengali", script: "Bengali", rows: ["ৌ ৈ া ী ূ ব হ গ দ জ ড", "ো ে ্ ি ু প র ক ত চ ট", "ং ম ন ল স য শ ষ"].map((row) => row.split(" ")) },
   { id: "pa", label: "Punjabi (Gurmukhi)", script: "Gurmukhi", rows: ["ੌ ੈ ਾ ੀ ੂ ਬ ਹ ਗ ਦ ਜ ਡ", "ੋ ੇ ੍ ਿ ੁ ਪ ਰ ਕ ਤ ਚ ਟ", "ੰ ਮ ਨ ਵ ਲ ਸ ਯ ਸ਼ ਖ"].map((row) => row.split(" ")) },
   { id: "gu", label: "Gujarati", script: "Gujarati", rows: ["ૌ ૈ ા ી ૂ બ હ ગ દ જ ડ", "ો ે ્ િ ુ પ ર ક ત ચ ટ", "ં મ ન વ લ સ ય શ ષ"].map((row) => row.split(" ")) },
-  { id: "ta", label: "Tamil", script: "Tamil", rows: ["ொ ே ி ு ப ர க த ச ட", "ோ ை ா ீ ூ ய ல வ ன ம", "ங ஞ ண ந ழ ள ற".split(" ") },
+  { id: "ta", label: "Tamil", script: "Tamil", rows: ["ொ ே ி ு ப ர க த ச ட", "ோ ை ா ீ ூ ய ல வ ன ம", "ங ஞ ண ந ழ ள ற"].map((row) => row.split(" ")) },
   { id: "te", label: "Telugu", script: "Telugu", rows: ["ౌ ై ా ీ ూ బ హ గ ద జ డ", "ో ే ్ ి ు ప ర క త చ ట", "ం మ న వ ల స య శ ష"].map((row) => row.split(" ")) },
   { id: "kn", label: "Kannada", script: "Kannada", rows: ["ೌ ೈ ಾ ೀ ೂ ಬ ಹ ಗ ದ ಜ ಡ", "ೋ ೇ ್ ಿ ು ಪ ರ ಕ ತ ಚ ಟ", "ಂ ಮ ನ ವ ಲ ಸ ಯ ಶ ಷ"].map((row) => row.split(" ")) },
   { id: "ml", label: "Malayalam", script: "Malayalam", rows: ["ൌ ൈ ാ ീ ൂ ബ ഹ ഗ ദ ജ ഡ", "ോ േ ് ി ു പ ര ക ത ച ട", "ം മ ന വ ല സ യ ശ ഷ"].map((row) => row.split(" ")) },
