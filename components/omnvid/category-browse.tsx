@@ -435,7 +435,7 @@ export function CategoryBrowseView({
     const creators = new Set(followedChannels.map(name => name.toLowerCase()));
     const unique = new Map<string, MediaItem>();
     for (const item of [...nativeItems, ...longRawItems, ...shortRawItems, ...liveRawItems]) {
-      if (creators.has(item.creator.toLowerCase())) unique.set(item.id, item);
+      if (!isChannelBlocked(item.creator) && creators.has(item.creator.toLowerCase())) unique.set(item.id, item);
     }
     return sortByOption([...unique.values()].filter(byPricing), sort);
   }, [followedChannels, nativeItems, longRawItems, shortRawItems, liveRawItems, sort, pricing, moderationVersion]);
