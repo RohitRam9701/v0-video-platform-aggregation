@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useState, type ComponentType } from "react";
 import {
   BookOpen,
-  Heart,
   LayoutGrid,
   Satellite,
   Tv,
