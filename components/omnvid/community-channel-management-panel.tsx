@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { getCommunityChannel, setCommunityRole, updateCommunityChannel, type CommunityChannel, type CommunityRole } from "@/lib/community-channel";
-import { useOmnvid } from "@/hooks/use-omnvid-state";
+import { listProfiles } from "@/lib/profile-store";
 import { getChannelAccessRules, updateChannelAccessRules, type AccessTierRules } from "@/lib/channel-access";
 import { listChannelAccessHolders, listChannelFollowers, reconcileChannelAccess, type ChannelAccessRecord, type ChannelFollowerRecord } from "@/lib/channel-engagement";
 
@@ -26,10 +26,12 @@ export function CommunityChannelManagementPanel({ ownerProfileId, channelId }: {
   const [memberSearch, setMemberSearch] = useState("");
   const [activeMembers, setActiveMembers] = useState<ChannelAccessRecord[]>([]);
   const [followers, setFollowers] = useState<ChannelFollowerRecord[]>([]);
-  const { account } = useOmnvid();
-  const profiles = account.profiles;
+  const [profiles, setProfiles] = useState(() => listProfiles());
 
   useEffect(() => {
+    const loadProfiles = () => setProfiles(listProfiles());
+    loadProfiles();
+    window.addEventListener("omnvid:profile-changed", loadProfiles);
     const load = () => {
       const current = getCommunityChannel(ownerProfileId, channelId);
       setCommunity(current);
@@ -49,6 +51,7 @@ export function CommunityChannelManagementPanel({ ownerProfileId, channelId }: {
       window.removeEventListener("omnvid:community-channel-changed", load);
       window.removeEventListener("omnvid:channel-access-changed", load);
       window.removeEventListener("omnvid:channel-engagement-changed", load);
+      window.removeEventListener("omnvid:profile-changed", loadProfiles);
     };
   }, [ownerProfileId, channelId]);
 
