@@ -232,20 +232,30 @@ function SavedLibrarySection({
       {kind === "all" || kind === "videos" ? (
         <SavedSection pid={pid} mode={mode} items={items} onChange={onChange} accessFilter={access} />
       ) : null}
-      {kind === "all" || kind === "playlists" ? (
-        kind === "all" ? null : <PlaylistsSection pid={pid} mode={mode} playlists={playlists} onChange={onChange} tick={tick} onPlay={onPlay} />
+      {access === "all" && kind === "playlists" ? (
+        <PlaylistsSection pid={pid} mode={mode} playlists={playlists} onChange={onChange} tick={tick} onPlay={onPlay} />
       ) : null}
-      {kind === "all" || kind === "collections" ? (
-        kind === "all" ? null : <CollectionsSection pid={pid} mode={mode} collections={collections} onChange={onChange} tick={tick} onPlay={onPlay} />
+      {access === "all" && kind === "collections" ? (
+        <CollectionsSection pid={pid} mode={mode} collections={collections} onChange={onChange} tick={tick} onPlay={onPlay} />
+      ) : null}
+      {access !== "all" && kind !== "videos" && kind !== "courses" ? (
+        <p className="rounded-md border border-border bg-muted/30 p-3 text-xs text-muted-foreground">
+          Access status for playlists and collections will appear when verified product entitlements are connected.
+        </p>
       ) : null}
       {kind === "courses" ? (
         <EmptyState icon={<BookOpen className="size-6" />} message="Saved courses will appear here." />
       ) : null}
-      {kind === "all" ? (
+      {kind === "all" && access === "all" ? (
         <div className="flex flex-col gap-2">
           {collections.length > 0 && <CollectionsSection pid={pid} mode={mode} collections={collections} onChange={onChange} tick={tick} onPlay={onPlay} />}
           {playlists.length > 0 && <PlaylistsSection pid={pid} mode={mode} playlists={playlists} onChange={onChange} tick={tick} onPlay={onPlay} />}
         </div>
+      ) : null}
+      {kind === "all" && access !== "all" ? (
+        <p className="rounded-md border border-border bg-muted/30 p-3 text-xs text-muted-foreground">
+          Access filtering for playlists and collections requires verified product entitlements. Video filtering is currently based on the saved item's free/paid metadata.
+        </p>
       ) : null}
     </div>
   );
