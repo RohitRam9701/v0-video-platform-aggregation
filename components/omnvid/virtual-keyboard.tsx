@@ -1,7 +1,7 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
-import { Check, ChevronDown, Grip, Keyboard, Minus, Plus, Search, Star, X } from "lucide-react";
+import { useMemo, useRef, useState, type RefObject } from "react";
+import { Grip, Keyboard, Search, X } from "lucide-react";
 
 type KeyboardLayout = {
   id: string;
@@ -43,7 +43,7 @@ const layouts: KeyboardLayout[] = [
   { id: "zh", label: "Chinese (Pinyin)", script: "Latin", rows: ["q w e r t y u i o p", "a s d f g h j k l", "z x c v b n m"].map((row) => row.split(" ")), note: "Pinyin letters are entered here. Chinese character conversion and candidate selection require a system IME." },
 ];
 
-const symbolRows = ["1 2 3 4 5 6 7 8 9 0", "@ # $ % & - + ( ) /", "* \" ' : ; ! ?".replace(/\\/g, "").split(" ")];
+const symbolRows = ["1 2 3 4 5 6 7 8 9 0", "@ # $ % & - + ( ) /", "* \" ' : ; ! ?"].map((row) => row.split(" "));
 
 type Size = "compact" | "standard" | "large";
 const widths: Record<Size, number> = { compact: 330, standard: 470, large: 650 };
@@ -51,7 +51,7 @@ const widths: Record<Size, number> = { compact: 330, standard: 470, large: 650 }
 export function VirtualKeyboard({ value, onChange, inputRef, onSubmit }: {
   value: string;
   onChange: (value: string) => void;
-  inputRef: React.RefObject<HTMLInputElement | null>;
+  inputRef: RefObject<HTMLInputElement | null>;
   onSubmit: () => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -97,7 +97,7 @@ export function VirtualKeyboard({ value, onChange, inputRef, onSubmit }: {
   const keyLabel = (key: string) => shift ? key.toLocaleUpperCase(active.id) : key;
 
   return (
-    <div className="relative">
+    <div className="contents">
       <button
         type="button"
         onClick={() => setOpen((current) => !current)}
