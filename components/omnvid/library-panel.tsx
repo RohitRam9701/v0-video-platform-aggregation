@@ -213,7 +213,7 @@ function SavedLibrarySection({
         <div className="flex flex-wrap gap-1">
           {[
             ["all", "All types"], ["videos", "Videos"], ["playlists", "Playlists"],
-            ["collections", "Collections"], ["courses", "Courses"],
+            ["collections", "Collections"],
           ].map(([value, label]) => (
             <Button key={value} size="sm" variant={kind === value ? "default" : "outline"} onClick={() => setKind(value)}>{label}</Button>
           ))}
