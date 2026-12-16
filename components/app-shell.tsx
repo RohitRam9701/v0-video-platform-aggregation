@@ -317,6 +317,9 @@ export function AppShell() {
                 <TabsContent value="browse" className="flex-1 overflow-auto">
                   <AdultWorkspaceTab />
                 </TabsContent>
+                <TabsContent value="liked" className="flex-1 overflow-hidden">
+                  <LikedView />
+                </TabsContent>
                 <TabsContent value="watch-later" className="flex-1 overflow-hidden">
                   <LibraryPanel />
                 </TabsContent>
@@ -351,6 +354,9 @@ export function AppShell() {
                     searchQuery={searchQuery}
                     onClearSearch={handleClearSearch}
                   />
+                </TabsContent>
+                <TabsContent value="liked" className="flex-1 overflow-hidden">
+                  <LikedView />
                 </TabsContent>
                 <TabsContent value="watch-later" className="flex-1 overflow-hidden">
                   <LibraryPanel />

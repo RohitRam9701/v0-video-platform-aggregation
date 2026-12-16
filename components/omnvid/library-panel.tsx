@@ -21,15 +21,16 @@ import {
   X,
   Pencil,
   FolderOpen,
-  Layers,
-  Video,
-  ListFilter,
+  LayoutGrid,
   Music,
   Disc3,
-  Mic,
+  Podcast,
+  GraduationCap,
   Film,
   Newspaper,
-  GraduationCap,
+  SlidersHorizontal,
+  Video,
+  ListFilter,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -215,15 +216,40 @@ function SavedLibrarySection({
 }) {
   const [kind, setKind] = useState("all");
   const [access, setAccess] = useState("all");
-  const [mediaFilter, setMediaFilter] = useState("all");
-  const [customFilter, setCustomFilter] = useState("");
+  const [mediaCategory, setMediaCategory] = useState("all");
+  const [customCategory, setCustomCategory] = useState("");
+  const addCustomCategory = () => {
+    const value = window.prompt("Name your custom filter. Enter a keyword to match video titles, creators, or tags.");
+    if (value?.trim()) { setCustomCategory(value.trim()); setMediaCategory("custom"); }
+  };
   return (
     <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-2">
+        <span className="text-xs font-semibold text-muted-foreground">Media category</span>
+        <div className="flex flex-wrap gap-1">
+          {[
+            ["all", "All", <LayoutGrid className="mr-1 size-3.5" />],
+            ["music", "Music", <Music className="mr-1 size-3.5" />],
+            ["albums", "Albums", <Disc3 className="mr-1 size-3.5" />],
+            ["podcasts", "Podcasts", <Podcast className="mr-1 size-3.5" />],
+            ["courses", "Courses", <GraduationCap className="mr-1 size-3.5" />],
+            ["movies", "Movies", <Film className="mr-1 size-3.5" />],
+            ["news", "News", <Newspaper className="mr-1 size-3.5" />],
+          ].map(([value, label, icon]) => (
+            <Button key={value as string} size="sm" variant={mediaCategory === value ? "default" : "outline"} onClick={() => setMediaCategory(value as string)}>
+              {icon}{label as string}
+            </Button>
+          ))}
+          <Button size="sm" variant={mediaCategory === "custom" ? "default" : "outline"} onClick={addCustomCategory}>
+            <SlidersHorizontal className="mr-1 size-3.5" />{customCategory ? "Custom: " + customCategory : "+ Custom filter"}
+          </Button>
+        </div>
+      </div>
       <div className="flex flex-col gap-2">
         <span className="text-xs font-semibold text-muted-foreground">Content type</span>
         <div className="flex flex-wrap gap-1">
           {[
-            ["all", "All types", Layers], ["videos", "Videos", Video], ["playlists", "Playlists", ListVideo],
+            ["all", "All types", ListFilter], ["videos", "Videos", Video], ["playlists", "Playlists", ListVideo],
             ["collections", "Collections", FolderOpen],
           ].map(([value, label, Icon]) => {
             const FilterIcon = Icon as React.ElementType;
@@ -232,35 +258,22 @@ function SavedLibrarySection({
         </div>
       </div>
       <div className="flex flex-col gap-2">
-        <span className="text-xs font-semibold text-muted-foreground">Media category</span>
-        <div className="flex flex-wrap gap-1">
-          {[
-            ["all", "All", Layers], ["music", "Music", Music], ["albums", "Albums", Disc3],
-            ["podcasts", "Podcasts", Mic], ["courses", "Courses", GraduationCap],
-            ["movies", "Movies", Film], ["news", "News", Newspaper],
-          ].map(([value, label, Icon]) => {
-            const CategoryIcon = Icon as React.ElementType;
-            return <Button key={value as string} size="sm" variant={mediaFilter === value ? "default" : "outline"} onClick={() => setMediaFilter(value as string)}><CategoryIcon className="mr-1 size-3.5" />{label as string}</Button>;
-          })}
-          <Button size="sm" variant={mediaFilter === "custom" ? "default" : "outline"} onClick={() => {
-            const value = window.prompt("Enter keywords for your custom saved-content filter");
-            if (value?.trim()) { setCustomFilter(value.trim()); setMediaFilter("custom"); }
-          }}><Plus className="mr-1 size-3.5" />{customFilter ? "Custom: " + customFilter : "Custom filter"}</Button>
-        </div>
-      </div>
-      <div className="flex flex-col gap-2">
         <span className="text-xs font-semibold text-muted-foreground">Access</span>
         <div className="flex flex-wrap gap-1">
           {[
-            ["all", "All", Layers], ["free", "Free", Globe], ["rented", "Rented", Clock], ["purchased", "Purchased", Save],
-          ].map(([value, label, Icon]) => {
-            const AccessIcon = Icon as React.ElementType;
-            return <Button key={value as string} size="sm" variant={access === value ? "default" : "outline"} onClick={() => setAccess(value as string)}><AccessIcon className="mr-1 size-3.5" />{label as string}</Button>;
-          })}
+            ["all", "All", <LayoutGrid className="mr-1 size-3.5" />],
+            ["free", "Free", <Globe className="mr-1 size-3.5" />],
+            ["rented", "Rented", <Clock className="mr-1 size-3.5" />],
+            ["purchased", "Purchased", <BookOpen className="mr-1 size-3.5" />],
+          ].map(([value, label, icon]) => (
+            <Button key={value as string} size="sm" variant={access === value ? "default" : "outline"} onClick={() => setAccess(value as string)}>
+              {icon}{label as string}
+            </Button>
+          ))}
         </div>
       </div>
       {kind === "all" || kind === "videos" ? (
-        <SavedSection pid={pid} mode={mode} items={items.filter((item) => { const text = `${item.title} ${item.creator} ${(item.tags ?? []).join(" ")}`.toLowerCase(); const keywords: Record<string, string[]> = { music: ["music", "song", "soundtrack"], albums: ["album"], podcasts: ["podcast", "talk show", "interview"], courses: ["course", "lesson", "tutorial", "learn", "masterclass"], movies: ["movie", "film", "cinema"], news: ["news", "breaking", "report"] }; return mediaFilter === "all" || (mediaFilter === "custom" ? customFilter.toLowerCase().split(/\s+/).some((word) => text.includes(word)) : (keywords[mediaFilter] ?? []).some((word) => text.includes(word))); })} onChange={onChange} accessFilter={access} />
+        <SavedSection pid={pid} mode={mode} items={items} onChange={onChange} accessFilter={access} categoryFilter={mediaCategory} customCategory={customCategory} />
       ) : null}
       {access === "all" && kind === "playlists" ? (
         <PlaylistsSection pid={pid} mode={mode} playlists={playlists} onChange={onChange} tick={tick} onPlay={onPlay} />
@@ -369,19 +382,34 @@ function SavedSection({
   items,
   onChange,
   accessFilter = "all",
+  categoryFilter = "all",
+  customCategory = "",
 }: {
   pid: string;
   mode: ReturnType<typeof getActiveMode>;
   items: ReturnType<typeof listSaved>;
   onChange: () => void;
   accessFilter?: string;
+  categoryFilter?: string;
+  customCategory?: string;
 }) {
   const [search, setSearch] = useState("");
   const [playing, setPlaying] = useState<MediaItem | null>(null);
 
+  const categoryKeywords: Record<string, string[]> = {
+    music: ["music", "song", "audio", "track", "singer"],
+    albums: ["album", "discography", "music collection"],
+    podcasts: ["podcast", "talk show", "interview show"],
+    courses: ["course", "tutorial", "lesson", "learn", "masterclass", "guide"],
+    movies: ["movie", "film", "cinema", "feature film"],
+    news: ["news", "breaking", "headline", "report"],
+  };
   const filtered = items.filter((item) => {
     if (accessFilter === "free" && item.pricing !== "free") return false;
     if (accessFilter === "rented" || accessFilter === "purchased") return false; // Requires verified entitlement data.
+    const haystack = (item.title + " " + item.creator + " " + (item.tags ?? []).join(" ")).toLowerCase();
+    const keywords = categoryFilter === "custom" ? [customCategory.toLowerCase()] : categoryKeywords[categoryFilter];
+    if (categoryFilter !== "all" && keywords && !keywords.some((keyword) => haystack.includes(keyword))) return false;
     return true;
   }).filter((v) => search.trim()
     ? v.title.toLowerCase().includes(search.toLowerCase()) ||
