@@ -85,23 +85,23 @@ This file tracks unfinished work so important product requirements are not lost 
 - [x] Add channel-ID-scoped Personal and Community follower records in a separate local prototype store.
 - [x] Keep Personal subscriptions and Community memberships in separate collections and channel kinds.
 - [x] Add explicit free-tier activation helpers. Following never activates subscription or membership.
-- [x] Refuse to activate paid access from client-side actions. Paid requests remain pending until verified server payment integration exists.
+- [x] Refuse to activate paid access from client-side actions. Paid requests show a payment-required state and create no entitlement until verified server payment integration exists.
 - [x] Add local Personal Subscribers and Followers overviews and Community Members access-activation and Followers overviews.
-- [x] Record cancellation against the exact activation timestamp; within 24 hours access is revoked locally, while later cancellation preserves access through the current calendar-month end.
-- [ ] Mount the reusable Follow / Subscribe / Join action component on actual public Personal and Community channel detail pages. The current app has no verified public channel detail route to attach it to.
+- [x] Local prototype: calculate cancellation against the exact stored activation timestamp; within 24 hours access is revoked locally, while later cancellation preserves access through the current calendar-month end. Production must use server timestamps.
+- [x] Add a Personal and Community channel preview route with explicit Follow, free Subscribe / Join, and paid access request controls. Add a profile switcher so local profiles can exercise the viewer flow.
 - [ ] Replace the local prototype store with authenticated server records, account identities, server timestamps, database constraints and authorization policies.
 - [ ] Implement verified paid checkout, payment webhooks, monthly renewals, price changes, cancellation and refund processing. Do not treat the local prototype as production billing.
-- [ ] Add automated tests for Personal/Community separation, explicit free activation, paid-access denial without payment, follower independence and exact 24-hour cancellation boundaries.
+- [x] Add automated tests for Personal/Community separation, explicit free activation, paid-access denial without payment, follower independence, exact 24-hour cancellation boundaries, monthly renewals and current-price changes. (Execution/build verification still required.)
 
 ## Monthly subscription and membership billing policy
 
-- [ ] Use one fixed calendar-month billing cycle for both Personal channel subscriptions and Community channel memberships. The renewal date is the first day of each month.
-- [ ] A user may join at any time during the month. Grant access from the verified activation timestamp through the end of that calendar month; do not prorate the initial month.
-- [ ] Apply the channel's current monthly price at each renewal date to all active subscribers/members, including users who originally joined at ₹0. A price change takes effect on the next first-of-month renewal; do not grandfather an earlier price.
-- [ ] Start the cancellation window from the exact server-recorded activation timestamp. The window is exactly 24 hours, not a calendar-day window. Store timestamps in UTC and display them in the user's local time zone.
+- [x] Local prototype: use one fixed calendar-month billing cycle for Personal subscriptions and Community memberships. Renewal is scheduled for the first day of each month.
+- [x] Local prototype: a user may join at any time and receives access through the end of that calendar month. No initial-month proration.
+- [x] Local prototype: apply the channel's current monthly price at the next renewal to existing free members too. If the new price is positive, change the record to payment_required and revoke access until payment is integrated. No grandfather pricing.
+- [ ] Production requirement: start the exact 24-hour cancellation window from the server-recorded activation timestamp, stored in UTC. The local prototype uses the browser activation timestamp only and is not authoritative.
 - [ ] A cancellation received within the first 24 hours is within the cancellation window. Define and implement the corresponding payment/refund handling before launch; never imply a refund unless it has been processed and verified.
-- [ ] A cancellation received after the first 24 hours prevents the next renewal, while access continues through the end of the already-paid/current calendar month. Do not charge again on the next first-of-month renewal.
-- [ ] Enforce the same timing, price-change, cancellation, and entitlement rules independently for Personal subscriptions and Community memberships.
+- [x] Local prototype: cancellation after 24 hours prevents the next renewal and preserves access through the end of the current calendar month.
+- [x] Local prototype: apply the same renewal, price-change and cancellation logic to separate Personal subscription and Community membership collections.
 - [ ] Use server-side timestamps and verified payment events as the source of truth. Client clocks, browser storage, and UI timers must not determine cancellation eligibility or billing status.
 
 ## Priority 2: Payments and subscription verification

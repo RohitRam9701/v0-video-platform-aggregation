@@ -6,9 +6,10 @@ import { Badge } from "@/components/ui/badge";
 import { getChannelAccessRules } from "@/lib/channel-access";
 import {
   activateFreeChannelAccess,
-  getChannelAccessHolder,
+  listChannelAccessHolders,
   isChannelFollowed,
   requestChannelAccessCancellation,
+  reconcileChannelAccess,
   requestPaidChannelAccess,
   toggleChannelFollow,
   type ChannelKind,
@@ -24,14 +25,21 @@ export function ChannelEngagementActions({
   const [refresh, setRefresh] = useState(0);
   const rules = getChannelAccessRules(channelId)[kind === "personal" ? "subscriptions" : "memberships"];
   useEffect(() => {
+    const accessRulesChanged = () => setRefresh(value => value + 1);
+    window.addEventListener("omnvid:channel-access-changed", accessRulesChanged);
+    return () => window.removeEventListener("omnvid:channel-access-changed", accessRulesChanged);
+  }, []);
+
+  useEffect(() => {
+    reconcileChannelAccess(channelId, kind, rules.paidPrice, rules.freeEnabled, rules.paidEnabled);
     setFollowed(isChannelFollowed(profileId, channelId, kind));
-    setAccess(getChannelAccessHolder(profileId, channelId, kind));
-  }, [profileId, channelId, kind, refresh]);
+    setAccess(listChannelAccessHolders(channelId, kind).find(record => record.profileId === profileId));
+  }, [profileId, channelId, kind, refresh, rules.paidPrice, rules.freeEnabled, rules.paidEnabled]);
 
   const followLabel = kind === "personal" ? "Follow channel" : "Follow community";
   const accessLabel = kind === "personal" ? "Subscribe" : "Join community";
   const activateFree = () => {
-    const result = activateFreeChannelAccess(profileId, channelId, kind, rules.freeEnabled);
+    const result = activateFreeChannelAccess(profileId, channelId, kind, rules.freeEnabled && (!rules.paidEnabled || rules.paidPrice <= 0));
     setNotice(result.status === "activated" ? (kind === "personal" ? "Free subscription activated." : "Free membership activated.") : "Free access is disabled by this channel.");
     setRefresh(value => value + 1);
   };
@@ -44,9 +52,11 @@ export function ChannelEngagementActions({
   const cancel = () => {
     const result = requestChannelAccessCancellation(profileId, channelId, kind);
     if (!result) return;
-    setNotice(result.within24Hours
-      ? "Cancellation recorded within 24 hours of activation. Any refund must be processed and verified separately."
-      : "Cancellation recorded. Access remains governed by the current calendar-month policy.");
+    setNotice(access?.status === "payment_required"
+      ? "Pending payment cancelled. No charge was made and no access was activated."
+      : result.within24Hours
+        ? "Cancellation recorded within 24 hours of activation. Any refund must be processed and verified separately."
+        : "Cancellation recorded. Access remains governed by the current calendar-month policy.");
     setRefresh(value => value + 1);
   };
 
@@ -55,11 +65,11 @@ export function ChannelEngagementActions({
       <Button size="sm" variant={followed ? "secondary" : "outline"} onClick={() => { toggleChannelFollow(profileId, channelId, kind); setRefresh(value => value + 1); }}>
         {followed ? "Following" : followLabel}
       </Button>
-      {access?.status === "active" ? <>
+      {access?.status === "payment_required" ? <><Badge variant="destructive">Payment required · ₹{access.monthlyPrice}/month</Badge><Button size="sm" variant="ghost" onClick={cancel}>{kind === "personal" ? "Cancel subscription" : "Leave membership"}</Button></> : access?.status === "active" ? <>
         <Badge variant="secondary">{kind === "personal" ? "Subscriber" : "Member"} · {access.tier}</Badge>
         <Button size="sm" variant="ghost" onClick={cancel} disabled={Boolean(access.cancelRequestedAt)}>{access.cancelRequestedAt ? "Cancellation scheduled" : kind === "personal" ? "Cancel subscription" : "Leave membership"}</Button>
       </> : <>
-        {rules.freeEnabled && <Button size="sm" onClick={activateFree}>{accessLabel} free</Button>}
+        {rules.freeEnabled && (!rules.paidEnabled || rules.paidPrice <= 0) && <Button size="sm" onClick={activateFree}>{accessLabel} free</Button>}
         {rules.paidEnabled && rules.paidPrice > 0 && <Button size="sm" variant="outline" onClick={requestPaid}>{accessLabel} · ₹{rules.paidPrice}/month</Button>}
       </>}
     </div>

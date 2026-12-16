@@ -7,7 +7,7 @@
  */
 export type ChannelKind = "personal" | "community";
 export type ChannelTier = "free" | "paid";
-export type EngagementStatus = "active" | "cancelled";
+export type EngagementStatus = "active" | "cancelled" | "payment_required";
 
 export interface ChannelFollowerRecord {
   id: string;
@@ -25,6 +25,7 @@ export interface ChannelAccessRecord {
   status: EngagementStatus;
   activatedAt: string;
   cancelRequestedAt?: string;
+  nextRenewalAt?: string;
   accessUntil?: string;
   monthlyPrice: number;
   paymentReference?: string;
@@ -39,13 +40,34 @@ const empty = (): EngagementData => ({ followers: [], subscriptions: [], members
 function read(): EngagementData {
   if (typeof window === "undefined") return empty();
   try {
-    const value = JSON.parse(localStorage.getItem(KEY) || "{}");
-    return { ...empty(), ...value };
+    const value = JSON.parse(window.localStorage.getItem(KEY) || "{}");
+    const data = { ...empty(), ...value } as EngagementData;
+    data.followers = Array.isArray(data.followers) ? data.followers : [];
+    data.subscriptions = Array.isArray(data.subscriptions) ? data.subscriptions : [];
+    data.memberships = Array.isArray(data.memberships) ? data.memberships : [];
+    const now = Date.now();
+    let changed = false;
+    for (const record of [...data.subscriptions, ...data.memberships]) {
+      if (record.status === "active" && !record.nextRenewalAt) {
+        const activatedAt = new Date(record.activatedAt);
+        if (!Number.isNaN(activatedAt.getTime())) {
+          record.nextRenewalAt = nextMonthStart(activatedAt).toISOString();
+          record.accessUntil = monthEnd(activatedAt).toISOString();
+          changed = true;
+        }
+      }
+      if (record.status === "active" && !record.nextRenewalAt && record.accessUntil && Date.parse(record.accessUntil) < now) {
+        record.status = "cancelled";
+        changed = true;
+      }
+    }
+    if (changed) window.localStorage.setItem(KEY, JSON.stringify(data));
+    return data;
   } catch { return empty(); }
 }
 function write(data: EngagementData) {
   if (typeof window === "undefined") return;
-  localStorage.setItem(KEY, JSON.stringify(data));
+  window.localStorage.setItem(KEY, JSON.stringify(data));
   window.dispatchEvent(new CustomEvent("omnivid:channel-engagement-changed"));
 }
 function id(prefix: string) {
@@ -74,12 +96,57 @@ export function listChannelAccessHolders(channelId: string, kind: ChannelKind) {
   return data[collection(kind)].filter(x => x.channelId === channelId && x.channelKind === kind);
 }
 export function getChannelAccessHolder(profileId: string, channelId: string, kind: ChannelKind) {
-  return read()[collection(kind)].find(x => x.profileId === profileId && x.channelId === channelId && x.channelKind === kind && x.status === "active");
+  return read()[collection(kind)].find(x =>
+    x.profileId === profileId &&
+    x.channelId === channelId &&
+    x.channelKind === kind &&
+    x.status === "active" &&
+    (!x.accessUntil || Date.parse(x.accessUntil) >= Date.now())
+  );
 }
 export type ActivationResult =
   | { status: "activated"; record: ChannelAccessRecord }
   | { status: "payment_required"; amount: number }
   | { status: "disabled" };
+/** Explicitly activate only a free tier. Paid activation must come from a verified server payment event. */
+function monthEnd(date: Date) {
+  return new Date(date.getFullYear(), date.getMonth() + 1, 0, 23, 59, 59, 999);
+}
+function nextMonthStart(date: Date) {
+  return new Date(date.getFullYear(), date.getMonth() + 1, 1, 0, 0, 0, 0);
+}
+
+/** Renew free access on the first of the month using the channel's current price, never a grandfathered price. */
+export function reconcileChannelAccess(channelId: string, kind: ChannelKind, currentMonthlyPrice: number, freeEnabled: boolean, paidEnabled: boolean) {
+  const data = read();
+  const key = collection(kind);
+  const now = new Date();
+  let changed = false;
+  for (const record of data[key]) {
+    if (record.channelId !== channelId || record.channelKind !== kind || record.status !== "active" || !record.nextRenewalAt || Date.parse(record.nextRenewalAt) > now.getTime()) continue;
+    if (record.cancelRequestedAt) {
+      record.status = "cancelled";
+      record.accessUntil = record.accessUntil ?? new Date(now.getTime() - 1).toISOString();
+    } else if (paidEnabled && Number.isFinite(currentMonthlyPrice) && currentMonthlyPrice > 0) {
+      record.status = "payment_required";
+      record.monthlyPrice = currentMonthlyPrice;
+      record.accessUntil = new Date(now.getTime() - 1).toISOString();
+      record.nextRenewalAt = undefined;
+    } else if (freeEnabled) {
+      record.monthlyPrice = 0;
+      record.nextRenewalAt = nextMonthStart(now).toISOString();
+      record.accessUntil = monthEnd(now).toISOString();
+    } else {
+      record.status = "cancelled";
+      record.accessUntil = new Date(now.getTime() - 1).toISOString();
+      record.nextRenewalAt = undefined;
+    }
+    changed = true;
+  }
+  if (changed) write(data);
+  return changed;
+}
+
 /** Explicitly activate only a free tier. Paid activation must come from a verified server payment event. */
 export function activateFreeChannelAccess(profileId: string, channelId: string, kind: ChannelKind, enabled: boolean): ActivationResult {
   if (!enabled) return { status: "disabled" };
@@ -87,9 +154,12 @@ export function activateFreeChannelAccess(profileId: string, channelId: string, 
   const key = collection(kind);
   const existing = data[key].find(x => x.profileId === profileId && x.channelId === channelId && x.channelKind === kind);
   if (existing?.status === "active") return { status: "activated", record: existing };
+  const now = new Date();
+  const renewal = nextMonthStart(now);
   const record: ChannelAccessRecord = {
     id: id(kind === "personal" ? "sub" : "member"), profileId, channelId, channelKind: kind,
-    tier: "free", status: "active", activatedAt: new Date().toISOString(), monthlyPrice: 0,
+    tier: "free", status: "active", activatedAt: now.toISOString(), monthlyPrice: 0,
+    nextRenewalAt: renewal.toISOString(), accessUntil: monthEnd(now).toISOString(),
   };
   if (existing) Object.assign(existing, record);
   else data[key].push(record);
@@ -105,16 +175,20 @@ export function requestPaidChannelAccess(amount: number, enabled: boolean): Acti
 export function requestChannelAccessCancellation(profileId: string, channelId: string, kind: ChannelKind) {
   const data = read();
   const key = collection(kind);
-  const record = data[key].find(x => x.profileId === profileId && x.channelId === channelId && x.channelKind === kind && x.status === "active");
+  const record = data[key].find(x => x.profileId === profileId && x.channelId === channelId && x.channelKind === kind && (x.status === "active" || x.status === "payment_required"));
   if (!record) return null;
   const now = new Date();
   const activated = new Date(record.activatedAt);
   record.cancelRequestedAt = now.toISOString();
   const elapsed = now.getTime() - activated.getTime();
   const within24Hours = elapsed >= 0 && elapsed <= 24 * 60 * 60 * 1000;
-  if (!within24Hours) {
-    const end = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999);
-    record.accessUntil = end.toISOString();
+  if (record.status === "payment_required") {
+    record.status = "cancelled";
+    record.accessUntil = now.toISOString();
+    record.nextRenewalAt = undefined;
+  } else if (!within24Hours) {
+    record.accessUntil = monthEnd(now).toISOString();
+    record.nextRenewalAt = undefined;
   } else {
     record.status = "cancelled";
     record.accessUntil = now.toISOString();
