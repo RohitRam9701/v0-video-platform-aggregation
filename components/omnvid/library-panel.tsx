@@ -21,6 +21,15 @@ import {
   X,
   Pencil,
   FolderOpen,
+  Layers,
+  Video,
+  ListFilter,
+  Music,
+  Disc3,
+  Mic,
+  Film,
+  Newspaper,
+  GraduationCap,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -148,11 +157,11 @@ export function LibraryPanel() {
       <Tabs value={section} onValueChange={setSection} className="flex-1 flex-col overflow-hidden">
         <div className="border-b border-border px-3 py-2">
           <TabsList className="h-auto flex-wrap justify-start">
+            <TabsTrigger value="history"><Clock className="size-3.5" /> History ({history.length})</TabsTrigger>
             <TabsTrigger value="saved"><Save className="size-3.5" /> Saved ({saved.length})</TabsTrigger>
             <TabsTrigger value="downloads"><Download className="size-3.5" /> Downloaded</TabsTrigger>
             <TabsTrigger value="clips"><Clapperboard className="size-3.5" /> My Clips</TabsTrigger>
             <TabsTrigger value="notes"><NotebookPen className="size-3.5" /> Notes ({notes.length})</TabsTrigger>
-            <TabsTrigger value="history"><Clock className="size-3.5" /> History ({history.length})</TabsTrigger>
           </TabsList>
         </div>
         <div className="flex-1 min-h-0 overflow-y-auto">
@@ -206,31 +215,52 @@ function SavedLibrarySection({
 }) {
   const [kind, setKind] = useState("all");
   const [access, setAccess] = useState("all");
+  const [mediaFilter, setMediaFilter] = useState("all");
+  const [customFilter, setCustomFilter] = useState("");
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-2">
         <span className="text-xs font-semibold text-muted-foreground">Content type</span>
         <div className="flex flex-wrap gap-1">
           {[
-            ["all", "All types"], ["videos", "Videos"], ["playlists", "Playlists"],
-            ["collections", "Collections"], ["courses", "Courses"],
-          ].map(([value, label]) => (
-            <Button key={value} size="sm" variant={kind === value ? "default" : "outline"} onClick={() => setKind(value)}>{label}</Button>
-          ))}
+            ["all", "All types", Layers], ["videos", "Videos", Video], ["playlists", "Playlists", ListVideo],
+            ["collections", "Collections", FolderOpen],
+          ].map(([value, label, Icon]) => {
+            const FilterIcon = Icon as React.ElementType;
+            return <Button key={value as string} size="sm" variant={kind === value ? "default" : "outline"} onClick={() => setKind(value as string)}><FilterIcon className="mr-1 size-3.5" />{label as string}</Button>;
+          })}
+        </div>
+      </div>
+      <div className="flex flex-col gap-2">
+        <span className="text-xs font-semibold text-muted-foreground">Media category</span>
+        <div className="flex flex-wrap gap-1">
+          {[
+            ["all", "All", Layers], ["music", "Music", Music], ["albums", "Albums", Disc3],
+            ["podcasts", "Podcasts", Mic], ["courses", "Courses", GraduationCap],
+            ["movies", "Movies", Film], ["news", "News", Newspaper],
+          ].map(([value, label, Icon]) => {
+            const CategoryIcon = Icon as React.ElementType;
+            return <Button key={value as string} size="sm" variant={mediaFilter === value ? "default" : "outline"} onClick={() => setMediaFilter(value as string)}><CategoryIcon className="mr-1 size-3.5" />{label as string}</Button>;
+          })}
+          <Button size="sm" variant={mediaFilter === "custom" ? "default" : "outline"} onClick={() => {
+            const value = window.prompt("Enter keywords for your custom saved-content filter");
+            if (value?.trim()) { setCustomFilter(value.trim()); setMediaFilter("custom"); }
+          }}><Plus className="mr-1 size-3.5" />{customFilter ? "Custom: " + customFilter : "Custom filter"}</Button>
         </div>
       </div>
       <div className="flex flex-col gap-2">
         <span className="text-xs font-semibold text-muted-foreground">Access</span>
         <div className="flex flex-wrap gap-1">
           {[
-            ["all", "All"], ["free", "Free"], ["rented", "Rented"], ["purchased", "Purchased"],
-          ].map(([value, label]) => (
-            <Button key={value} size="sm" variant={access === value ? "default" : "outline"} onClick={() => setAccess(value)}>{label}</Button>
-          ))}
+            ["all", "All", Layers], ["free", "Free", Globe], ["rented", "Rented", Clock], ["purchased", "Purchased", Save],
+          ].map(([value, label, Icon]) => {
+            const AccessIcon = Icon as React.ElementType;
+            return <Button key={value as string} size="sm" variant={access === value ? "default" : "outline"} onClick={() => setAccess(value as string)}><AccessIcon className="mr-1 size-3.5" />{label as string}</Button>;
+          })}
         </div>
       </div>
       {kind === "all" || kind === "videos" ? (
-        <SavedSection pid={pid} mode={mode} items={items} onChange={onChange} accessFilter={access} />
+        <SavedSection pid={pid} mode={mode} items={items.filter((item) => { const text = `${item.title} ${item.creator} ${(item.tags ?? []).join(" ")}`.toLowerCase(); const keywords: Record<string, string[]> = { music: ["music", "song", "soundtrack"], albums: ["album"], podcasts: ["podcast", "talk show", "interview"], courses: ["course", "lesson", "tutorial", "learn", "masterclass"], movies: ["movie", "film", "cinema"], news: ["news", "breaking", "report"] }; return mediaFilter === "all" || (mediaFilter === "custom" ? customFilter.toLowerCase().split(/\s+/).some((word) => text.includes(word)) : (keywords[mediaFilter] ?? []).some((word) => text.includes(word))); })} onChange={onChange} accessFilter={access} />
       ) : null}
       {access === "all" && kind === "playlists" ? (
         <PlaylistsSection pid={pid} mode={mode} playlists={playlists} onChange={onChange} tick={tick} onPlay={onPlay} />
@@ -238,13 +268,10 @@ function SavedLibrarySection({
       {access === "all" && kind === "collections" ? (
         <CollectionsSection pid={pid} mode={mode} collections={collections} onChange={onChange} tick={tick} onPlay={onPlay} />
       ) : null}
-      {access !== "all" && kind !== "videos" && kind !== "courses" ? (
+      {access !== "all" && kind !== "videos" ? (
         <p className="rounded-md border border-border bg-muted/30 p-3 text-xs text-muted-foreground">
           Access status for playlists and collections will appear when verified product entitlements are connected.
         </p>
-      ) : null}
-      {kind === "courses" ? (
-        <EmptyState icon={<BookOpen className="size-6" />} message="Saved courses will appear here." />
       ) : null}
       {kind === "all" && access === "all" ? (
         <div className="flex flex-col gap-2">
