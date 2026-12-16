@@ -13,6 +13,7 @@ import { StorageDialog } from "@/components/omnvid/storage-dialog";
 import { NativeVideoPlayer } from "@/components/native-video-player";
 import { VideoCard as SharedVideoCard } from "@/components/video-card";
 import type { MediaItem } from "@/lib/aggregator/types";
+import type { CommerceOffer } from "@/lib/commerce";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
 import { deleteNativeVideo, listNativeVideos, updateNativeVideoVisibility, videoKind, type NativeVideo, type NativeVideoVisibility } from "@/lib/native-videos";
 import { getActiveMode } from "@/lib/adult-mode";
@@ -20,8 +21,8 @@ import { getActiveChannel, listChannels, setActiveChannel, type Channel } from "
 
 export type Section = "long" | "short" | "collection" | "playlist";
 export type Scope = "personal" | "community";
-export type VideoCollection = { id: string; name: string; visibility?: NativeVideoVisibility; videoIds: string[]; videoItems?: NativeVideo[]; createdAt: string };
-export type VideoPlaylist = { id: string; name: string; collectionId: string; visibility?: NativeVideoVisibility; videoIds: string[]; videoItems?: NativeVideo[]; createdAt: string };
+export type VideoCollection = { id: string; name: string; visibility?: NativeVideoVisibility; videoIds: string[]; videoItems?: NativeVideo[]; offer?: CommerceOffer; createdAt: string };
+export type VideoPlaylist = { id: string; name: string; collectionId: string; visibility?: NativeVideoVisibility; videoIds: string[]; videoItems?: NativeVideo[]; offer?: CommerceOffer; createdAt: string };
 export type OrganizerData = { collections: VideoCollection[]; playlists: VideoPlaylist[] };
 export type UploadTarget = { collectionId?: string; playlistId?: string };
 const EMPTY_ORGANIZER: OrganizerData = { collections: [], playlists: [] };
