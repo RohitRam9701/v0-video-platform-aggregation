@@ -148,11 +148,11 @@ export function LibraryPanel() {
       <Tabs value={section} onValueChange={setSection} className="flex-1 flex-col overflow-hidden">
         <div className="border-b border-border px-3 py-2">
           <TabsList className="h-auto flex-wrap justify-start">
+            <TabsTrigger value="history"><Clock className="size-3.5" /> History ({history.length})</TabsTrigger>
             <TabsTrigger value="saved"><Save className="size-3.5" /> Saved ({saved.length})</TabsTrigger>
             <TabsTrigger value="downloads"><Download className="size-3.5" /> Downloaded</TabsTrigger>
             <TabsTrigger value="clips"><Clapperboard className="size-3.5" /> My Clips</TabsTrigger>
             <TabsTrigger value="notes"><NotebookPen className="size-3.5" /> Notes ({notes.length})</TabsTrigger>
-            <TabsTrigger value="history"><Clock className="size-3.5" /> History ({history.length})</TabsTrigger>
           </TabsList>
         </div>
         <div className="flex-1 min-h-0 overflow-y-auto">
