@@ -123,7 +123,7 @@ export function DiscoveryAgentPanel({ country, setCountry }: DiscoveryAgentPanel
 
           {query.trim().length > 1 && !showSettings && <section className="mx-auto w-full max-w-3xl">
             <div className="mb-2 flex items-center gap-2 text-xs font-semibold"><Globe2 className="size-4" />Search the wider web</div>
-            <div className="flex flex-wrap gap-2">{searchLinks.slice(0, 10).map(engine => <a key={engine.id} href={engine.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-full border border-border px-3 py-1.5 text-xs hover:bg-accent">{engine.name}<ExternalLink className="size-3" /></a>)}</div>
+            <div className="flex flex-wrap gap-2">{searchLinks.map(engine => <a key={engine.id} href={engine.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-full border border-border px-3 py-1.5 text-xs hover:bg-accent">{engine.name}<ExternalLink className="size-3" /></a>)}</div>
             <p className="mt-2 text-[11px] text-muted-foreground">{selectedEngines.length} selected search engines · open a search link to inspect their live web results.</p>
           </section>}
 
