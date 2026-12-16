@@ -15,6 +15,7 @@ import {
   Languages,
   MapPin,
   Mic,
+  Monitor,
   Search,
   Sun,
   Moon,
@@ -273,7 +274,7 @@ export function TopBar({
               {theme === "dark" && <Check className="ml-auto size-4" />}
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => setTheme("system")}>
-              <PanelLeftOpen className="size-4 mr-2" />
+              <Monitor className="size-4 mr-2" />
               System
               {theme === "system" && <Check className="ml-auto size-4" />}
             </DropdownMenuItem>
