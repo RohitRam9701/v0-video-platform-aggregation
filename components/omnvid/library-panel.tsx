@@ -15,7 +15,6 @@ import {
   NotebookPen,
   Plus,
   Save,
-  ShoppingBag,
   Search,
   Trash2,
   Globe,
@@ -277,39 +276,6 @@ function HistoryLibrarySection({
 }
 
 /* ── Shared sub-components ── */
-
-function PurchasesSection() {
-  const [kind, setKind] = useState("videos");
-  const sections = [
-    { value: "videos", label: "Videos" },
-    { value: "playlists", label: "Playlists" },
-    { value: "collections", label: "Collections" },
-    { value: "courses", label: "Courses" },
-  ];
-  return (
-    <div className="flex flex-col gap-4">
-      <div className="rounded-lg border border-border bg-card/40 p-4">
-        <div className="flex items-center gap-2 text-sm font-semibold">
-          <ShoppingBag className="size-4 text-primary" />
-          Your purchased content
-        </div>
-        <p className="mt-1 text-sm text-muted-foreground">
-          One-time purchases and rentals are organized by product type. Active channel subscriptions and memberships remain separate.
-        </p>
-      </div>
-      <div className="flex flex-wrap gap-1 border-b border-border pb-2">
-        {sections.map(section => (
-          <Button key={section.value} size="sm" variant={kind === section.value ? "default" : "ghost"} onClick={() => setKind(section.value)}>{section.label}</Button>
-        ))}
-      </div>
-      <EmptyState
-        icon={<ShoppingBag className="size-6" />}
-        message={kind === "videos" ? "No verified video purchases or rentals yet." : kind === "playlists" ? "No purchased playlists yet." : kind === "collections" ? "No purchased collections yet." : "No purchased courses yet."}
-      />
-      <p className="text-[11px] text-muted-foreground">This Library view will populate from server-verified orders and access entitlements. Local offer settings and paid video labels do not grant purchase access.</p>
-    </div>
-  );
-}
 
 function EmptyState({ icon, message }: { icon: React.ReactNode; message: string }) {
   return (
