@@ -131,16 +131,15 @@ export function WorkspaceSidebar({
     <aside
       id="omnivid-navigation-sidebar"
       aria-label="Main navigation"
-      aria-hidden={!isOpen}
       className={cn(
         "flex shrink-0 flex-col overflow-hidden border-r border-border bg-card/30 transition-[width] duration-200",
-        isOpen ? "visible w-60 lg:w-64 xl:w-72" : "invisible w-0 border-r-0",
+        isOpen ? "w-60 lg:w-64 xl:w-72" : "w-14",
       )}
     >
       <ScrollArea className="min-h-0 flex-1">
-        <div className="flex flex-col gap-1 px-3 py-3">
+        <div className={cn("flex flex-col gap-1 py-3", isOpen ? "px-3" : "px-1.5")}>
           <button type="button" title="Profiles" onClick={() => handleNav("manage:profiles")}
-            className={cn("flex h-10 items-center gap-2.5 rounded-lg border border-border bg-card/50 text-left transition-colors hover:bg-primary/15", isOpen ? "px-2.5 text-sm font-semibold" : "w-full justify-center", activeTab === "manage:profiles" ? "text-foreground" : "text-muted-foreground")}>
+            className={cn("flex h-10 items-center gap-2.5 rounded-lg border border-border bg-card/50 text-left transition-colors hover:bg-primary/15", isOpen ? "px-2.5 text-sm font-semibold" : "w-full justify-center px-0", activeTab === "manage:profiles" ? "text-foreground" : "text-muted-foreground")}>
             <span className="flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-primary/10"><AvatarVisual value={activeProfile.avatar} className="size-full" /></span>
             {isOpen && <span>Profiles</span>}
           </button>
@@ -160,7 +159,7 @@ export function WorkspaceSidebar({
                   onClick={() => handleNav(item.value)}
                   className={cn(
                     "flex h-10 items-center gap-2.5 rounded-lg transition-colors",
-                    isOpen ? "px-2.5 text-sm font-medium" : "justify-center w-full",
+                    isOpen ? "px-2.5 text-sm font-medium" : "justify-center w-full px-0",
                     active
                       ? "bg-primary/15 text-foreground"
                       : "text-muted-foreground hover:text-foreground hover:bg-primary/15",
@@ -190,7 +189,7 @@ export function WorkspaceSidebar({
                   onClick={() => handleNav(item.value)}
                   className={cn(
                     "flex h-10 items-center gap-2.5 rounded-lg transition-colors",
-                    isOpen ? "px-2.5 text-sm font-medium" : "justify-center w-full",
+                    isOpen ? "px-2.5 text-sm font-medium" : "justify-center w-full px-0",
                     "text-muted-foreground hover:text-foreground hover:bg-primary/15",
                   )}
                 >
@@ -266,9 +265,9 @@ function AdultNavRail({
       )}
     >
       <ScrollArea className="min-h-0 flex-1">
-        <div className="flex flex-col gap-1 px-3 py-3">
+        <div className={cn("flex flex-col gap-1 py-3", isOpen ? "px-3" : "px-1.5")}>
           <button type="button" title="Profiles" onClick={() => onSelectTab("manage:profiles")}
-            className={cn("flex h-10 items-center gap-2.5 rounded-lg border border-border bg-card/50 text-left transition-colors hover:bg-primary/15", isOpen ? "px-2.5 text-sm font-semibold" : "w-full justify-center", activeTab === "manage:profiles" ? "text-foreground" : "text-muted-foreground")}>
+            className={cn("flex h-10 items-center gap-2.5 rounded-lg border border-border bg-card/50 text-left transition-colors hover:bg-primary/15", isOpen ? "px-2.5 text-sm font-semibold" : "w-full justify-center px-0", activeTab === "manage:profiles" ? "text-foreground" : "text-muted-foreground")}>
             <span className="flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-primary/10"><AvatarVisual value={activeProfile.avatar} className="size-full" /></span>
             {isOpen && <span>Profiles</span>}
           </button>
@@ -288,7 +287,7 @@ function AdultNavRail({
                   onClick={() => handleNav(item.value)}
                   className={cn(
                     "flex h-10 items-center gap-2.5 rounded-lg transition-colors",
-                    isOpen ? "px-2.5 text-sm font-medium" : "justify-center w-full",
+                    isOpen ? "px-2.5 text-sm font-medium" : "justify-center w-full px-0",
                     activeTabMatch
                       ? "bg-primary/15 text-foreground"
                       : "text-muted-foreground hover:text-foreground hover:bg-primary/15",
@@ -436,7 +435,7 @@ function AdultNavRail({
                   onClick={() => handleNav(item.value)}
                   className={cn(
                     "flex h-10 items-center gap-2.5 rounded-lg transition-colors",
-                    isOpen ? "px-2.5 text-sm font-medium" : "justify-center w-full",
+                    isOpen ? "px-2.5 text-sm font-medium" : "justify-center w-full px-0",
                     "text-muted-foreground hover:text-foreground hover:bg-primary/15",
                   )}
                 >
