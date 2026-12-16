@@ -32,7 +32,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { COUNTRIES, GLOBAL_CODE } from "@/lib/countries";
 import { useTranslation } from "@/lib/i18n";
-import { OmnividMark } from "@/components/omnivid/omnivid-mark";
+import { OmnividMark } from "@/components/omnvid/omnivid-mark";
 
 /** Minimal shape of the Web Speech API's SpeechRecognition (not in TS DOM lib). */
 interface SpeechRecognitionInstance {
