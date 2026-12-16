@@ -23,7 +23,8 @@ import {
   Clock,
   Flame,
   LayoutGrid,
-  ListVideo,\n  Music,
+  ListVideo,
+  Music,
   Disc3,
   Mic,
   GraduationCap,
@@ -119,9 +120,6 @@ const LONG_SUB_FILTERS: { value: LongSubFilter; label: string }[] = [
   { value: "movies", label: "Movies" },
 ];
 
-/** Keyword sets used to categorize long-form videos into Podcast / Courses. */
-const PODCAST_KEYWORDS = ["podcast", "audio", "talk show", "interview show"];
-const COURSE_KEYWORDS = ["course", "tutorial", "lesson", "learn", "masterclass", "guide"];
 const MOVIE_KEYWORDS = ["movie", "film", "full movie", "cinema", "feature film", "watch movie"];
 const REEL_KEYWORDS = ["reel", "reels"];
 
@@ -655,7 +653,7 @@ export function CategoryBrowseView({
                   </Button>
                 );
               })}
-              </div>}
+            </div>
             {/* Section 2 (middle): Free / Paid — a clean segmented toggle,
                 enclosed by thick highlighted vertical bars that span the full
                 height so they sit flush against the nav-bar separator lines,
