@@ -227,12 +227,16 @@ function SavedLibrarySection({
         <span className="text-xs font-semibold text-muted-foreground">Media category</span>
         <div className="flex flex-wrap gap-1">
           {[
-            ["all", "All", LayoutGrid], ["music", "Music", Music], ["albums", "Albums", Disc3],
-            ["podcasts", "Podcasts", Podcast], ["courses", "Courses", GraduationCap],
-            ["movies", "Movies", Film], ["news", "News", Newspaper],
-          ].map(([value, label, Icon]) => (
+            ["all", "All", <LayoutGrid className="mr-1 size-3.5" />],
+            ["music", "Music", <Music className="mr-1 size-3.5" />],
+            ["albums", "Albums", <Disc3 className="mr-1 size-3.5" />],
+            ["podcasts", "Podcasts", <Podcast className="mr-1 size-3.5" />],
+            ["courses", "Courses", <GraduationCap className="mr-1 size-3.5" />],
+            ["movies", "Movies", <Film className="mr-1 size-3.5" />],
+            ["news", "News", <Newspaper className="mr-1 size-3.5" />],
+          ].map(([value, label, icon]) => (
             <Button key={value as string} size="sm" variant={mediaCategory === value ? "default" : "outline"} onClick={() => setMediaCategory(value as string)}>
-              <Icon className="mr-1 size-3.5" />{label as string}
+              {icon}{label as string}
             </Button>
           ))}
           <Button size="sm" variant={mediaCategory === "custom" ? "default" : "outline"} onClick={addCustomCategory}>
@@ -257,10 +261,13 @@ function SavedLibrarySection({
         <span className="text-xs font-semibold text-muted-foreground">Access</span>
         <div className="flex flex-wrap gap-1">
           {[
-            ["all", "All", LayoutGrid], ["free", "Free", Globe], ["rented", "Rented", Clock], ["purchased", "Purchased", BookOpen],
-          ].map(([value, label, Icon]) => (
+            ["all", "All", <LayoutGrid className="mr-1 size-3.5" />],
+            ["free", "Free", <Globe className="mr-1 size-3.5" />],
+            ["rented", "Rented", <Clock className="mr-1 size-3.5" />],
+            ["purchased", "Purchased", <BookOpen className="mr-1 size-3.5" />],
+          ].map(([value, label, icon]) => (
             <Button key={value as string} size="sm" variant={access === value ? "default" : "outline"} onClick={() => setAccess(value as string)}>
-              <Icon className="mr-1 size-3.5" />{label as string}
+              {icon}{label as string}
             </Button>
           ))}
         </div>
