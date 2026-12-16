@@ -258,7 +258,6 @@ function AdultNavRail({
     <aside
       id="omnivid-navigation-sidebar"
       aria-label="Adult mode navigation"
-      aria-hidden={!isOpen}
       className={cn(
         "flex shrink-0 flex-col overflow-hidden border-r border-border bg-card/30 transition-[width] duration-200",
         isOpen ? "w-60 lg:w-64 xl:w-72" : "w-14",
