@@ -67,6 +67,7 @@ import type { MediaItem } from "@/lib/aggregator/types";
 import { listNativeVideos, nativeVideosToMediaItems } from "@/lib/native-videos";
 import { getActiveMode } from "@/lib/adult-mode";
 import { cn } from "@/lib/utils";
+import { isChannelBlocked } from "@/lib/channel-moderation";
 
 const SORT_OPTIONS: { value: SortOption; label: string; icon: LucideIcon }[] = [
   { value: "trending", label: "Top Picks", icon: TrendingUp },
@@ -186,7 +187,7 @@ export function CategoryBrowseView({
   const [longSub, setLongSub] = useState<LongSubFilter>("general");
   // Free / Paid filter (lives in the second navigation bar, middle section).
   const [pricing, setPricing] = useState<PricingFilter>("free");
-  const [shortTab, setShortTab] = useState<"my-clips" | "reels" | "shorts">("shorts");
+  const [shortTab, setShortTab] = useState<"reels" | "shorts">("shorts");
   const [addOpen, setAddOpen] = useState(false);
   // Platforms shown inline before the "View all" expands the full list.
   const [platformsExpanded, setPlatformsExpanded] = useState(false);
@@ -205,17 +206,6 @@ export function CategoryBrowseView({
     setActiveTopic(null);
     setActiveSubTopic(null);
   }, [activeCategory]);
-
-  // Open the Short-videos > My-clips view when the sidebar's "Clips" item is
-  // clicked (the shell dispatches this event).
-  useEffect(() => {
-    const handler = () => {
-      setVideoType("short");
-      setShortTab("my-clips");
-    };
-    window.addEventListener("omnvid:open-clips", handler);
-    return () => window.removeEventListener("omnvid:open-clips", handler);
-  }, []);
 
   const category = activeCategory !== "all" ? resolveCategory(activeProfile.id, activeCategory) : undefined;
 
@@ -303,7 +293,7 @@ export function CategoryBrowseView({
     const seen = new Set<string>();
     const list: MediaItem[] = [];
     const push = (item?: MediaItem) => {
-      if (item && !seen.has(item.id)) {
+      if (item && !isChannelBlocked(item.creator) && !seen.has(item.id)) {
         seen.add(item.id);
         list.push(item);
       }
@@ -366,14 +356,10 @@ export function CategoryBrowseView({
     return source.filter((item) => matchesKeywords(item, keywords)).filter(byPricing);
   }, [isCategorySearch, categoryItems, longItems, longSub, pricing]);
 
-  // Short list for the active sub-tab: reels or shorts.
-  // "My clips" is intentionally empty: uploaded videos are not clips (the user
-  // has not clipped anything). Uploads live on the channel page (My Videos),
-  // not under clips.
+  // Short list for the active sub-tab: reels or shorts. My Clips lives in Library.
   const shortItems = useMemo(() => {
-    if (isCategorySearch) return sortByOption(categoryItems, sort).filter(byPricing);
-    if (showRecs) return shortRecs.filter(byPricing);
-    if (shortTab === "my-clips") return [];
+    if (isCategorySearch) return sortByOption(categoryItems, sort).filter((item) => !isChannelBlocked(item.creator)).filter(byPricing);
+    if (showRecs) return shortRecs.filter((item) => !isChannelBlocked(item.creator)).filter(byPricing);
     const reels = shortRawItems.filter((item) => matchesKeywords(item, REEL_KEYWORDS));
     if (shortTab === "reels") return sortByOption(reels, sort).filter(byPricing);
     return sortByOption(
@@ -816,7 +802,6 @@ export function CategoryBrowseView({
               {/* Sub-tabs: My clips (your clipped videos) / Reels / Shorts */}
               <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Short video category">
                 {([
-                  { value: "my-clips", label: "My clips" },
                   { value: "reels", label: "Reels" },
                   { value: "shorts", label: "Shorts" },
                 ] as const).map((tab) => {
@@ -841,11 +826,7 @@ export function CategoryBrowseView({
 
               {shortItems.length === 0 ? (
                 <p className="py-6 text-center text-xs text-muted-foreground">
-                  {sort === "recommended"
-                    ? "No recommended shorts right now."
-                    : shortTab === "my-clips"
-                      ? "You haven't clipped any videos yet. Videos you upload appear on your channel page (My Videos), not under clips."
-                      : "No shorts available right now."}
+{sort === "recommended" ? "No recommended shorts right now." : "No shorts available right now."}
                 </p>
               ) : (
                 <ScrollArea className="w-full">
