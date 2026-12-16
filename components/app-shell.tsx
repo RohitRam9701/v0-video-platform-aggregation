@@ -3,8 +3,6 @@
 import { useCallback, useEffect, useState, type ComponentType } from "react";
 import {
   BookOpen,
-  Clock,
-  Heart,
   LayoutGrid,
   Satellite,
   Tv,
@@ -32,7 +30,6 @@ import {
   AdultUnlockScreen,
   AdultWorkspaceTab,
 } from "@/components/omnvid/adult-shell-views";
-import { HistoryView, LikedView } from "@/components/omnvid/library-views";
 import { platformById, type Platform } from "@/lib/platforms";
 import { type SelectablePlatform } from "@/lib/country-platforms";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
@@ -52,9 +49,7 @@ interface TabDef {
 
 const ADULT_TABS: TabDef[] = [
   { value: "browse", label: "Browse", icon: LayoutGrid },
-  { value: "history", label: "History", icon: Clock },
   { value: "watch-later", label: "Library", icon: BookOpen },
-  { value: "liked", label: "Liked videos", icon: Heart },
   { value: "my-videos", label: "My Videos", icon: Upload },
   { value: "community-videos", label: "Community Videos", icon: Users },
   { value: "platforms", label: "Platforms", icon: Tv },
@@ -320,14 +315,8 @@ export function AppShell() {
                 <TabsContent value="browse" className="flex-1 overflow-auto">
                   <AdultWorkspaceTab />
                 </TabsContent>
-                <TabsContent value="history" className="flex-1 overflow-hidden">
-                  <HistoryView />
-                </TabsContent>
                 <TabsContent value="watch-later" className="flex-1 overflow-hidden">
                   <LibraryPanel />
-                </TabsContent>
-                <TabsContent value="liked" className="flex-1 overflow-hidden">
-                  <LikedView />
                 </TabsContent>
                 <TabsContent value="my-videos" className="h-full min-h-0 flex-1 overflow-hidden">
                   <MyVideosPanel />
@@ -358,14 +347,8 @@ export function AppShell() {
                     onClearSearch={handleClearSearch}
                   />
                 </TabsContent>
-                <TabsContent value="history" className="flex-1 overflow-hidden">
-                  <HistoryView />
-                </TabsContent>
                 <TabsContent value="watch-later" className="flex-1 overflow-hidden">
                   <LibraryPanel />
-                </TabsContent>
-                <TabsContent value="liked" className="flex-1 overflow-hidden">
-                  <LikedView />
                 </TabsContent>
                 <TabsContent value="my-videos" className="h-full min-h-0 flex-1 overflow-hidden">
                   <MyVideosPanel />
