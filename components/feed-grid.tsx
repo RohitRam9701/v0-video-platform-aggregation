@@ -11,8 +11,19 @@ import { useFeed } from "@/hooks/use-feed";
 import { Pagination } from "@/components/omnvid/search-view";
 import type { FeedFilter, MediaItem } from "@/lib/aggregator/types";
 import { cn } from "@/lib/utils";
+import { isChannelBlocked } from "@/lib/channel-moderation";
 
 const PAGE_SIZE = 48;
+
+function useBlockedChannelVersion() {
+  const [version, setVersion] = useState(0);
+  useEffect(() => {
+    const sync = () => setVersion((current) => current + 1);
+    window.addEventListener("omnivid:channel-moderation-changed", sync);
+    return () => window.removeEventListener("omnivid:channel-moderation-changed", sync);
+  }, []);
+  return version;
+}
 
 interface FeedGridProps {
   countryCode: string;
@@ -55,6 +66,8 @@ export function StaticFeedGrid({
   error?: Error | null;
 }) {
   const [selected, setSelected] = useState<MediaItem | null>(null);
+  useBlockedChannelVersion();
+  const visibleItems = items.filter((item) => !isChannelBlocked(item.creator));
 
   if (error && items.length === 0) {
     return (
@@ -68,13 +81,13 @@ export function StaticFeedGrid({
 
   if ((loading ?? false) && items.length === 0) return <FeedSkeleton />;
 
-  if (items.length === 0) {
-    return <p className="py-10 text-center text-sm text-muted-foreground">No videos in this view.</p>;
+  if (visibleItems.length === 0) {
+    return <p className="py-10 text-center text-sm text-muted-foreground">{items.length ? "Videos from blocked channels are hidden. No other videos are available in this view." : "No videos in this view."}</p>;
   }
 
   return (
     <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-      {items.map((item) => (
+      {visibleItems.map((item) => (
         <li key={item.id}>
           <VideoCard item={item} onPlay={setSelected} />
         </li>
@@ -95,6 +108,7 @@ export function FeedGrid({
   const [sourceId, setSourceId] = useState<string | null>(null);
   const [selected, setSelected] = useState<MediaItem | null>(null);
   const [page, setPage] = useState(1);
+  useBlockedChannelVersion();
 
   const { data, error, isLoading, isValidating, refresh } = useFeed({
     filter,
@@ -104,7 +118,8 @@ export function FeedGrid({
 
   const sources = data?.sources ?? [];
   const items = data?.items ?? [];
-  const visible = sourceId ? items.filter((item) => item.platformId === sourceId) : items;
+  const visible = (sourceId ? items.filter((item) => item.platformId === sourceId) : items)
+    .filter((item) => !isChannelBlocked(item.creator));
 
   // Pagination — same pattern as search results: numbered pages at the bottom.
   const total = externalItems !== undefined ? externalItems.length : visible.length;
