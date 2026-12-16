@@ -129,10 +129,12 @@ export function WorkspaceSidebar({
 
   return (
     <aside
+      id="omnivid-navigation-sidebar"
       aria-label="Main navigation"
+      aria-hidden={!isOpen}
       className={cn(
         "flex shrink-0 flex-col overflow-hidden border-r border-border bg-card/30 transition-[width] duration-200",
-        isOpen ? "w-60 lg:w-64 xl:w-72" : "w-14",
+        isOpen ? "visible w-60 lg:w-64 xl:w-72" : "invisible w-0 border-r-0",
       )}
     >
       <ScrollArea className="min-h-0 flex-1">
@@ -255,7 +257,9 @@ function AdultNavRail({
 
   return (
     <aside
+      id="omnivid-navigation-sidebar"
       aria-label="Adult mode navigation"
+      aria-hidden={!isOpen}
       className={cn(
         "flex shrink-0 flex-col overflow-hidden border-r border-border bg-card/30 transition-[width] duration-200",
         isOpen ? "w-60 lg:w-64 xl:w-72" : "w-14",
