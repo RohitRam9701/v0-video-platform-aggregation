@@ -184,7 +184,7 @@ export function TopBar({
 
   return (
     <header className="sticky top-0 z-50 flex h-14 w-full shrink-0 items-center justify-between gap-3 border-b border-border bg-card/85 px-3 backdrop-blur-xl md:px-5">
-      <div className="flex shrink-0 items-center gap-1">
+      <div className="flex shrink-0 items-center gap-1 -ml-1.5 md:-ml-3.5">
         <button type="button" onClick={onToggleSidebar} aria-expanded={sidebarOpen}
           aria-controls="omnivid-navigation-sidebar"
           aria-label={sidebarOpen ? "Collapse navigation rail" : "Expand navigation"}
