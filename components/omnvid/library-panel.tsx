@@ -15,6 +15,7 @@ import {
   NotebookPen,
   Plus,
   Save,
+  ShoppingBag,
   Search,
   Trash2,
   Globe,
@@ -380,11 +381,8 @@ function SavedSection({
     if (accessFilter === "rented" || accessFilter === "purchased") return false; // Requires verified entitlement data.
     return true;
   }).filter((v) => search.trim()
-    ? (
-        (v) =>
-          v.title.toLowerCase().includes(search.toLowerCase()) ||
-          v.creator.toLowerCase().includes(search.toLowerCase()),
-      )
+    ? v.title.toLowerCase().includes(search.toLowerCase()) ||
+      v.creator.toLowerCase().includes(search.toLowerCase())
     : true);
 
   return (
