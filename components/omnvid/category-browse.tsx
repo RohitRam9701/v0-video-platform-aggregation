@@ -23,7 +23,6 @@ import {
   Clock,
   Flame,
   LayoutGrid,
-  ListVideo,
   Music,
   Disc3,
   Mic,
@@ -97,8 +96,8 @@ function sortByOption(items: MediaItem[], sort: SortOption): MediaItem[] {
 }
 
 /** The video types shown under the Browse tab's own navigation bar.
- *  Long / Short / Live / Subscriptions drive the feed; All / Channels /
- *  Playlist filter search results (and All also shows every search result). */
+ *  Long / Short drive video feeds; Music / Albums / Podcasts / Courses
+ *  filter search results within the Playlists group. */
 const VIDEO_TYPES: { value: SearchVideoType; label: string; icon: LucideIcon }[] = [
   { value: "all", label: "All", icon: LayoutGrid },
   { value: "long", label: "Long videos", icon: Clapperboard },
@@ -962,8 +961,7 @@ export function CategoryBrowseView({
           {!["long", "short", "live", "subscriptions", "following"].includes(videoType) && (
             <div className="py-16 text-center">
               <p className="text-sm text-muted-foreground">
-                All, Channels and Playlist tabs filter search results. Type a
-                search to use them here.
+                Enter a search to filter results by the selected category.
               </p>
             </div>
           )}
