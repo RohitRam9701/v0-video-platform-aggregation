@@ -1,11 +1,10 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import { ArrowUp, FilePlus2, Globe2, Loader2, Search, SlidersHorizontal, ExternalLink, Sparkles, Video, X } from "lucide-react";
+import { ArrowUp, FilePlus2, Globe2, Loader2, SlidersHorizontal, ExternalLink, Sparkles, Video, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
-import { getSearchEnginesForCountry, SEARCH_ENGINES } from "@/lib/discovery-agent";
+import { getSearchEnginesForCountry } from "@/lib/discovery-agent";
 import type { MediaItem } from "@/lib/aggregator/types";
 
 interface DiscoveryAgentPanelProps {
