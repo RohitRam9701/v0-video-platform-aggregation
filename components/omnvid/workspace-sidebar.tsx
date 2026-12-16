@@ -84,7 +84,6 @@ const NAV_ITEMS: NavItem[] = [
 ];
 
 const MANAGE_ITEMS: NavItem[] = [
-  { value: "manage:profiles", tKey: "Profiles & account", icon: Users, group: "manage" },
   { value: "manage:sections", tKey: "manage.sections", icon: Bookmark, group: "manage" },
   { value: "manage:ai", tKey: "manage.ai", icon: Bot, group: "manage" },
   { value: "manage:adult", tKey: "manage.adult", icon: ShieldAlert, group: "manage" },
