@@ -399,28 +399,33 @@ export function CategoryBrowseView({
   // de-duplicated by id and pricing-filtered, shown under the "All" tab.
   // When a category is selected, use the background search results instead.
   const allItems = useMemo(() => {
+    let list: MediaItem[];
     if (isCategorySearch) {
       const seen = new Set<string>();
-      const list: MediaItem[] = [];
+      list = [];
       for (const item of categoryItems) {
         if (!seen.has(item.id)) {
           seen.add(item.id);
           list.push(item);
         }
       }
-      return list;
+    } else {
+      const seen = new Set<string>();
+      list = [];
+      const push = (item?: MediaItem) => {
+        if (item && !seen.has(item.id)) {
+          seen.add(item.id);
+          list.push(item);
+        }
+      };
+      [...longItems, ...shortItems, ...liveItems].forEach(push);
     }
-    const seen = new Set<string>();
-    const list: MediaItem[] = [];
-    const push = (item?: MediaItem) => {
-      if (item && !seen.has(item.id)) {
-        seen.add(item.id);
-        list.push(item);
-      }
-    };
-    [...longItems, ...shortItems, ...liveItems].forEach(push);
-    return list;
-  }, [isCategorySearch, categoryItems, longItems, shortItems, liveItems]);
+    if (longSub === "all") return list;
+    const keywords = longSub === "custom"
+      ? (customMediaKeyword ? [customMediaKeyword.toLowerCase()] : [])
+      : MEDIA_CATEGORY_KEYWORDS[longSub];
+    return list.filter((item) => matchesKeywords(item, keywords));
+  }, [isCategorySearch, categoryItems, longItems, shortItems, liveItems, longSub, customMediaKeyword]);
 
   // Subscriptions: content from the platforms this profile follows. Built from
   // the long-form feed (uploads + trending) filtered to followed platform IDs.

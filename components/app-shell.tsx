@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState, type ComponentType } from "react";
 import {
   BookOpen,
+  Heart,
   LayoutGrid,
   Satellite,
   Tv,
@@ -321,6 +322,9 @@ export function AppShell() {
                 </TabsContent>
                 <TabsContent value="watch-later" className="flex-1 overflow-hidden">
                   <LibraryPanel />
+                </TabsContent>
+                <TabsContent value="liked" className="flex-1 overflow-auto">
+                  <LikedView />
                 </TabsContent>
                 <TabsContent value="my-videos" className="h-full min-h-0 flex-1 overflow-hidden">
                   <MyVideosPanel />

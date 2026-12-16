@@ -21,6 +21,7 @@ import {
   X,
   Pencil,
   FolderOpen,
+  LayoutGrid,
   Music,
   Disc3,
   Podcast,
@@ -250,11 +251,10 @@ function SavedLibrarySection({
           {[
             ["all", "All types", ListFilter], ["videos", "Videos", Video], ["playlists", "Playlists", ListVideo],
             ["collections", "Collections", FolderOpen],
-          ].map(([value, label, Icon]) => (
-            <Button key={value as string} size="sm" variant={kind === value ? "default" : "outline"} onClick={() => setKind(value as string)}>
-              <Icon className="mr-1 size-3.5" />{label as string}
-            </Button>
-          ))}
+          ].map(([value, label, Icon]) => {
+            const FilterIcon = Icon as React.ElementType;
+            return <Button key={value as string} size="sm" variant={kind === value ? "default" : "outline"} onClick={() => setKind(value as string)}><FilterIcon className="mr-1 size-3.5" />{label as string}</Button>;
+          })}
         </div>
       </div>
       <div className="flex flex-col gap-2">
@@ -281,7 +281,7 @@ function SavedLibrarySection({
       {access === "all" && kind === "collections" ? (
         <CollectionsSection pid={pid} mode={mode} collections={collections} onChange={onChange} tick={tick} onPlay={onPlay} />
       ) : null}
-      {access !== "all" && kind !== "videos" && kind !== "courses" ? (
+      {access !== "all" && kind !== "videos" ? (
         <p className="rounded-md border border-border bg-muted/30 p-3 text-xs text-muted-foreground">
           Access status for playlists and collections will appear when verified product entitlements are connected.
         </p>
