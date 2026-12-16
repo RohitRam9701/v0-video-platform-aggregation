@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Plus, Users, X } from "lucide-react";
+import { FolderOpen, Plus, Users, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { AvatarVisual } from "@/components/omnvid/avatar-picker";
@@ -128,18 +128,18 @@ export function CommunityVideosPanel() {
 
   return <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden">
     <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
-      <div className="flex items-center gap-2"><Users className="size-5 text-primary" /><div><h2 className="text-base font-semibold">Community Videos</h2><p className="text-xs text-muted-foreground">Independent community channels, videos and membership settings.</p></div></div>
+      <div className="flex items-center gap-2"><FolderOpen className="size-5 text-primary" /><div><h2 className="text-base font-semibold">Community Videos</h2><p className="text-xs text-muted-foreground">{videos.length} videos · community uploads · {mode} mode</p></div></div>
     </div>
     <div className="omnvid-video-scroll h-0 min-h-0 flex-1 overflow-y-auto overscroll-y-contain p-4">
       <section className="mb-5 flex flex-col gap-3">
-        <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-lg font-semibold">Community channels</h2><p className="text-xs text-muted-foreground">These tabs and their settings are separate from Personal channels.</p></div></div>
+        <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-lg font-semibold">Community channels</h2><p className="text-xs text-muted-foreground">Each tab has its own videos, collections, playlists and membership settings.</p></div><span className="text-xs text-muted-foreground">Free channels: {totalCommunityChannels}/2 per profile</span></div>
         <div role="tablist" aria-label="Community channels" className="flex items-end gap-1 overflow-x-auto border-b border-border">
           {channels.map(channel => <div key={channel.channelId} className="flex shrink-0 items-center gap-1 rounded-t-lg border border-b-0 border-border">
-            <button role="tab" aria-selected={activeChannel?.channelId === channel.channelId} onClick={() => { setActiveCommunityChannel(activeProfile.id, channel.channelId, mode); syncChannels(); }} className={activeChannel?.channelId === channel.channelId ? "rounded-tl-lg bg-card px-4 py-2 text-sm font-semibold text-foreground" : "rounded-tl-lg px-4 py-2 text-sm text-muted-foreground hover:bg-muted"}><span className="flex size-6 shrink-0 items-center justify-center overflow-hidden rounded-full bg-violet-500/10 text-violet-700 dark:text-violet-300">{channel.avatar ? <AvatarVisual value={channel.avatar} className="size-full" /> : <Users className="size-3.5" />}</span>{channel.name}</button>
+            <button role="tab" aria-selected={activeChannel?.channelId === channel.channelId} onClick={() => { setActiveCommunityChannel(activeProfile.id, channel.channelId, mode); syncChannels(); }} className={activeChannel?.channelId === channel.channelId ? "flex items-center gap-2 rounded-tl-lg bg-card px-3 py-2 text-sm font-semibold text-foreground" : "flex items-center gap-2 rounded-tl-lg px-3 py-2 text-sm text-muted-foreground hover:bg-muted"}><span className="flex size-6 shrink-0 items-center justify-center overflow-hidden rounded-full bg-violet-500/10 text-violet-700 dark:text-violet-300">{channel.avatar ? <AvatarVisual value={channel.avatar} className="size-full" /> : <Users className="size-3.5" />}</span><span className="max-w-40 truncate">{channel.name}</span></button>
             <button type="button" aria-label={`Delete ${channel.name}`} title="Delete community channel" disabled={channels.length <= 1} onClick={() => handleDeleteChannel(channel)} className="mr-1 rounded p-1 text-muted-foreground hover:bg-muted hover:text-destructive disabled:opacity-30"><X className="size-3.5" /></button>
           </div>)}
         </div>
-        <div className="flex flex-wrap items-center gap-2"><span className="text-xs text-muted-foreground">Free channels: {totalCommunityChannels}/2 per profile</span>{totalCommunityChannels >= 2 && <Button size="sm" variant="outline" onClick={() => window.location.assign("/channel-plans?type=community")}>Get more Community channels</Button>}<Input value={newChannelName} onChange={event => setNewChannelName(event.target.value)} placeholder="New community channel name" className="max-w-sm" onKeyDown={event => event.key === "Enter" && handleCreate()} /><Button size="sm" onClick={handleCreate} disabled={!newChannelName.trim() || totalCommunityChannels >= 2}><Plus className="mr-1 size-3.5" />Create community channel</Button></div>
+        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-card/40 p-2"><Input value={newChannelName} onChange={event => setNewChannelName(event.target.value)} placeholder="New Community channel name" className="h-9 min-w-0 max-w-sm flex-1" onKeyDown={event => event.key === "Enter" && handleCreate()} /><Button size="sm" onClick={handleCreate} disabled={!newChannelName.trim() || totalCommunityChannels >= 2}><Plus className="mr-1 size-3.5" />Create channel</Button>{totalCommunityChannels >= 2 && <Button size="sm" variant="outline" onClick={() => window.location.assign("/channel-plans?type=community")}>Get more channels</Button>}</div>
         {activeChannel && <CommunityChannelManagementPanel ownerProfileId={activeProfile.id} channelId={activeChannel.channelId} />}
       </section>
       {activeChannel ? <VideoGroup title={activeChannel.name + " · Community Videos"} description="Videos belonging only to this Community channel." scope="community" videos={videos} section={section} onSectionChange={setSection} data={data} onDataChange={handleDataChange} onPlay={handlePlay} onDelete={handleDelete} onUpload={handleUpload} /> : <p className="py-8 text-center text-sm text-muted-foreground">Create a Community channel to start uploading videos.</p>}
