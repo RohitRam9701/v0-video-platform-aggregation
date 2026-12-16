@@ -12,6 +12,7 @@ import {
   Lock,
   NotebookPen,
   Plus,
+  ShoppingBag,
   Save,
   Search,
   Trash2,
@@ -149,6 +150,9 @@ export function LibraryPanel() {
             <TabsTrigger value="saved">
               <Save className="size-3.5" /> Saved ({saved.length})
             </TabsTrigger>
+            <TabsTrigger value="purchases">
+              <ShoppingBag className="size-3.5" /> Purchases
+            </TabsTrigger>
             <TabsTrigger value="collections">
               <FolderOpen className="size-3.5" /> Collections ({collections.length})
             </TabsTrigger>
@@ -185,6 +189,9 @@ export function LibraryPanel() {
               <TabsContent value="saved" className="mt-0 p-4">
                 <SavedSection pid={pid} mode={mode} items={saved} onChange={sync} />
               </TabsContent>
+              <TabsContent value="purchases" className="mt-0 p-4">
+                <PurchasesSection />
+              </TabsContent>
               <TabsContent value="collections" className="mt-0 p-4">
                 <CollectionsSection
                   pid={pid}
@@ -211,6 +218,26 @@ export function LibraryPanel() {
 }
 
 /* ── Shared sub-components ── */
+
+function PurchasesSection() {
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="rounded-lg border border-border bg-card/40 p-4">
+        <div className="flex items-center gap-2 text-sm font-semibold">
+          <ShoppingBag className="size-4 text-primary" />
+          Your purchased content
+        </div>
+        <p className="mt-1 text-sm text-muted-foreground">
+          One-time video purchases, rentals and paid bundles will appear here when a verified checkout and purchase-entitlement system is connected.
+        </p>
+      </div>
+      <EmptyState
+        icon={<ShoppingBag className="size-6" />}
+        message="You have no recorded purchases yet. A video marked as paid is an offer, not proof that you own access to it."
+      />
+    </div>
+  );
+}
 
 function EmptyState({ icon, message }: { icon: React.ReactNode; message: string }) {
   return (
