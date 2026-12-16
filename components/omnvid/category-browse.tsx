@@ -18,6 +18,7 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   Bell,
+  UserCheck,
   Clapperboard,
   Clock,
   Flame,
@@ -41,6 +42,7 @@ import { useFeed, useSearchFeed } from "@/hooks/use-feed";
 import {
   recommendations,
   listFollowed,
+  listFollowedChannels,
   toggleFollowPlatform,
 } from "@/lib/library";
 import { platformById } from "@/lib/platforms";
@@ -98,6 +100,7 @@ const VIDEO_TYPES: { value: SearchVideoType; label: string; icon: LucideIcon }[]
   { value: "short", label: "Short videos", icon: Play },
   { value: "live", label: "Live videos", icon: Radio },
   { value: "subscriptions", label: "Subscriptions", icon: Bell },
+  { value: "following", label: "Following", icon: UserCheck },
   { value: "channels", label: "Channels", icon: Users },
   { value: "playlist", label: "Playlist", icon: ListVideo },
 ];
@@ -281,6 +284,7 @@ export function CategoryBrowseView({
     [activeProfile.id, mode, longFeed.data?.fetchedAt],
   );
   const followed = listFollowed(activeProfile.id);
+  const followedChannels = listFollowedChannels(activeProfile.id);
 
   // Raw long-form items (uploads + trending feed), filtered to long-form.
   const longRawItems = useMemo(
@@ -431,6 +435,15 @@ export function CategoryBrowseView({
     [isCategorySearch, categoryItems, nativeItems, longFeed.data, followedSet, sort, pricing],
   );
   const [subsPlayer, setSubsPlayer] = useState<MediaItem | null>(null);
+  const followingItems = useMemo(() => {
+    const creators = new Set(followedChannels.map(name => name.toLowerCase()));
+    const unique = new Map<string, MediaItem>();
+    for (const item of [...nativeItems, ...longRawItems, ...shortRawItems, ...liveRawItems]) {
+      if (creators.has(item.creator.toLowerCase())) unique.set(item.id, item);
+    }
+    return sortByOption([...unique.values()].filter(byPricing), sort);
+  }, [followedChannels, nativeItems, longRawItems, shortRawItems, liveRawItems, sort, pricing]);
+  const [followingPlayer, setFollowingPlayer] = useState<MediaItem | null>(null);
 
   const [shortPlayer, setShortPlayer] = useState<MediaItem | null>(null);
   const [livePlayer, setLivePlayer] = useState<MediaItem | null>(null);
@@ -879,6 +892,20 @@ export function CategoryBrowseView({
             </section>
           )}
 
+          {/* ---------- Following channels ---------- */}
+          {videoType === "following" && (
+            <section className="flex flex-col gap-3">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Following channels · {followedChannels.length}</span>
+                {followedChannels.map(creator => <span key={creator} className="rounded-md border border-border px-2 py-1 text-xs">{creator}</span>)}
+              </div>
+              {followingItems.length === 0 ? (
+                <p className="py-8 text-center text-xs text-muted-foreground">{followedChannels.length ? "No videos from followed channels are available in the current feeds." : "Follow channels from a video card to see their videos here."}</p>
+              ) : <FeedGrid countryCode={country} filter={sort === "recommended" ? "trending" : sort} items={followingItems} />}
+              <VideoPlayer item={followingPlayer} onOpenChange={open => !open && setFollowingPlayer(null)} />
+            </section>
+          )}
+
           {/* ---------- Subscriptions ---------- */}
           {videoType === "subscriptions" && (
             <section className="flex flex-col gap-2">
@@ -938,7 +965,7 @@ export function CategoryBrowseView({
           )}
           {/* All / Channels / Playlist have no feed of their own — they filter
               search results. Show a friendly hint when picked outside search. */}
-          {!["long", "short", "live", "subscriptions"].includes(videoType) && (
+          {!["long", "short", "live", "subscriptions", "following"].includes(videoType) && (
             <div className="py-16 text-center">
               <p className="text-sm text-muted-foreground">
                 All, Channels and Playlist tabs filter search results. Type a
