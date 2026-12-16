@@ -148,11 +148,11 @@ export function LibraryPanel() {
       <Tabs value={section} onValueChange={setSection} className="flex-1 flex-col overflow-hidden">
         <div className="border-b border-border px-3 py-2">
           <TabsList className="h-auto flex-wrap justify-start">
-            <TabsTrigger value="history"><Clock className="size-3.5" /> History ({history.length})</TabsTrigger>
             <TabsTrigger value="saved"><Save className="size-3.5" /> Saved ({saved.length})</TabsTrigger>
             <TabsTrigger value="downloads"><Download className="size-3.5" /> Downloaded</TabsTrigger>
             <TabsTrigger value="clips"><Clapperboard className="size-3.5" /> My Clips</TabsTrigger>
             <TabsTrigger value="notes"><NotebookPen className="size-3.5" /> Notes ({notes.length})</TabsTrigger>
+            <TabsTrigger value="history"><Clock className="size-3.5" /> History ({history.length})</TabsTrigger>
           </TabsList>
         </div>
         <div className="flex-1 min-h-0 overflow-y-auto">
@@ -213,7 +213,7 @@ function SavedLibrarySection({
         <div className="flex flex-wrap gap-1">
           {[
             ["all", "All types"], ["videos", "Videos"], ["playlists", "Playlists"],
-            ["collections", "Collections"],
+            ["collections", "Collections"], ["courses", "Courses"],
           ].map(([value, label]) => (
             <Button key={value} size="sm" variant={kind === value ? "default" : "outline"} onClick={() => setKind(value)}>{label}</Button>
           ))}
@@ -238,10 +238,13 @@ function SavedLibrarySection({
       {access === "all" && kind === "collections" ? (
         <CollectionsSection pid={pid} mode={mode} collections={collections} onChange={onChange} tick={tick} onPlay={onPlay} />
       ) : null}
-      {access !== "all" && kind !== "videos" ? (
+      {access !== "all" && kind !== "videos" && kind !== "courses" ? (
         <p className="rounded-md border border-border bg-muted/30 p-3 text-xs text-muted-foreground">
           Access status for playlists and collections will appear when verified product entitlements are connected.
         </p>
+      ) : null}
+      {kind === "courses" ? (
+        <EmptyState icon={<BookOpen className="size-6" />} message="Saved courses will appear here." />
       ) : null}
       {kind === "all" && access === "all" ? (
         <div className="flex flex-col gap-2">

@@ -26,7 +26,6 @@ import {
   BookOpen,
   ChevronDown,
   ExternalLink,
-  Heart,
   LayoutGrid,
   ListVideo,
   Satellite,
@@ -74,7 +73,6 @@ const NAV_ITEMS: NavItem[] = [
   { value: "platforms", tKey: "Explore platforms", icon: Tv, group: "nav" },
   { value: "discover", tKey: "Atlas Discovery Agent", icon: Satellite, group: "nav" },
   { value: "watch-later", tKey: "Library", icon: BookOpen, group: "nav" },
-  { value: "liked", tKey: "Liked videos", icon: Heart, group: "nav" },
   { value: "my-videos", tKey: "Your videos", icon: Upload, group: "nav" },
   { value: "community-videos", tKey: "Community videos", icon: Users, group: "nav" },
 ];
