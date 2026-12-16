@@ -80,7 +80,6 @@ const NAV_ITEMS: NavItem[] = [
   { value: "liked", tKey: "Liked videos", icon: Heart, group: "nav" },
   { value: "my-videos", tKey: "Your videos", icon: Upload, group: "nav" },
   { value: "community-videos", tKey: "Community videos", icon: Users, group: "nav" },
-  { value: "clips", tKey: "Clips", icon: Clapperboard, group: "nav" },
 ];
 
 const MANAGE_ITEMS: NavItem[] = [
@@ -132,11 +131,6 @@ export function WorkspaceSidebar({
       // Manage items render in the main frame (as full-page panels), not as
       // popup dialogs — switch the main-frame tab to the matching panel.
       onSelectTab(value);
-      return;
-    }
-    // "Clips" opens the Browse tab's Short-videos > My-clips view.
-    if (value === "clips") {
-      onOpenClips();
       return;
     }
     // Nav items switch the main-frame tab. "platforms" just opens the
