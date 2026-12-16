@@ -37,7 +37,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
-import { getProfileApiConfig } from "@/lib/profile-store";
+import { getProfileApiConfig, getActiveChannel } from "@/lib/profile-store";
 import { useFeed, useSearchFeed } from "@/hooks/use-feed";
 import {
   recommendations,
@@ -279,9 +279,10 @@ export function CategoryBrowseView({
   // Merge this mode's uploaded videos (Prism in normal mode) into the long
   // feed so they appear as an independent provider alongside the platforms.
   const mode = getActiveMode(activeProfile.id);
+  const activeChannel = getActiveChannel(activeProfile.id, mode);
   const nativeItems = useMemo(
-    () => nativeVideosToMediaItems(activeProfile.id, mode),
-    [activeProfile.id, mode, longFeed.data?.fetchedAt],
+    () => nativeVideosToMediaItems(activeProfile.id, mode).filter(item => item.channelId === activeChannel?.id),
+    [activeProfile.id, mode, activeChannel?.id, longFeed.data?.fetchedAt],
   );
   const followed = listFollowed(activeProfile.id);
   const followedChannels = listFollowedChannels(activeProfile.id);
