@@ -13,6 +13,7 @@ import { StorageDialog } from "@/components/omnvid/storage-dialog";
 import { NativeVideoPlayer } from "@/components/native-video-player";
 import { VideoCard as SharedVideoCard } from "@/components/video-card";
 import type { MediaItem } from "@/lib/aggregator/types";
+import type { CommerceOffer } from "@/lib/commerce";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
 import { deleteNativeVideo, listNativeVideos, updateNativeVideoVisibility, videoKind, type NativeVideo, type NativeVideoVisibility } from "@/lib/native-videos";
 import { getActiveMode } from "@/lib/adult-mode";
@@ -20,8 +21,8 @@ import { getActiveChannel, listChannels, setActiveChannel, type Channel } from "
 
 export type Section = "long" | "short" | "collection" | "playlist";
 export type Scope = "personal" | "community";
-export type VideoCollection = { id: string; name: string; visibility?: NativeVideoVisibility; videoIds: string[]; videoItems?: NativeVideo[]; createdAt: string };
-export type VideoPlaylist = { id: string; name: string; collectionId: string; visibility?: NativeVideoVisibility; videoIds: string[]; videoItems?: NativeVideo[]; createdAt: string };
+export type VideoCollection = { id: string; name: string; visibility?: NativeVideoVisibility; videoIds: string[]; videoItems?: NativeVideo[]; offer?: CommerceOffer; createdAt: string };
+export type VideoPlaylist = { id: string; name: string; collectionId: string; visibility?: NativeVideoVisibility; videoIds: string[]; videoItems?: NativeVideo[]; offer?: CommerceOffer; createdAt: string };
 export type OrganizerData = { collections: VideoCollection[]; playlists: VideoPlaylist[] };
 export type UploadTarget = { collectionId?: string; playlistId?: string };
 const EMPTY_ORGANIZER: OrganizerData = { collections: [], playlists: [] };
@@ -253,6 +254,19 @@ export function VideoGroup({
                 <Button variant="ghost" size="icon" className="size-7 text-destructive" onClick={() => onDataChange({ ...data, collections: data.collections.filter(c => c.id !== collection.id), playlists: data.playlists.map(p => p.collectionId === collection.id ? { ...p, collectionId: "" } : p) })}><Trash2 className="size-3.5" /></Button>
               </div>
               {expanded && <div className="border-t border-border p-3">
+                <div className="mb-3 rounded-lg border border-border bg-card/50 p-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div><p className="text-sm font-medium">Sell this collection</p><p className="text-[11px] text-muted-foreground">Create a one-time purchase or rental offer.</p></div>
+                    <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={Boolean(collection.offer?.enabled)} disabled={collection.visibility !== "public" || items.length === 0 || !items.every(video => video.visibility === "public")} onChange={event => onDataChange({ ...data, collections: data.collections.map(item => item.id === collection.id ? { ...item, offer: { productId: item.offer?.productId ?? "collection-" + item.id, productType: "collection", enabled: event.target.checked, accessType: item.offer?.accessType ?? "one_time", price: item.offer?.price ?? 1, currency: "INR", rentalDays: item.offer?.rentalDays ?? 7, updatedAt: new Date().toISOString() } } : item) })} />Offer enabled</label>
+                  </div>
+                  {collection.visibility !== "public" || items.length === 0 || !items.every(video => video.visibility === "public") ? <p className="mt-2 text-[11px] text-muted-foreground">Make this collection public and ensure it contains only public videos before enabling a sale offer.</p> : null}
+                  {collection.offer?.enabled && <div className="mt-3 grid gap-2 sm:grid-cols-3">
+                    <label className="flex flex-col gap-1 text-xs text-muted-foreground">Access type<select value={collection.offer.accessType} onChange={event => onDataChange({ ...data, collections: data.collections.map(item => item.id === collection.id && item.offer ? { ...item, offer: { ...item.offer, accessType: event.target.value as "one_time" | "rental", updatedAt: new Date().toISOString() } } : item) })} className="h-9 rounded-md border border-border bg-background px-2 text-sm text-foreground"><option value="one_time">One-time purchase</option><option value="rental">Rental</option></select></label>
+                    <label className="flex flex-col gap-1 text-xs text-muted-foreground">Price (INR)<input type="number" min="1" value={collection.offer.price} onChange={event => onDataChange({ ...data, collections: data.collections.map(item => item.id === collection.id && item.offer ? { ...item, offer: { ...item.offer, price: Math.max(1, Number(event.target.value) || 1), updatedAt: new Date().toISOString() } } : item) })} className="h-9 rounded-md border border-border bg-background px-2 text-sm text-foreground" /></label>
+                    {collection.offer.accessType === "rental" && <label className="flex flex-col gap-1 text-xs text-muted-foreground">Rental days<input type="number" min="1" max="365" value={collection.offer.rentalDays ?? 7} onChange={event => onDataChange({ ...data, collections: data.collections.map(item => item.id === collection.id && item.offer ? { ...item, offer: { ...item.offer, rentalDays: Math.min(365, Math.max(1, Number(event.target.value) || 1)), updatedAt: new Date().toISOString() } } : item) })} className="h-9 rounded-md border border-border bg-background px-2 text-sm text-foreground" /></label>}
+                  </div>}
+                  <p className="mt-2 text-[11px] text-muted-foreground">Offer configuration only. Checkout and verified buyer access are not connected yet.</p>
+                </div>
                 <div className="mb-3 flex justify-end"><Button size="sm" variant="outline" onClick={() => onUpload({ collectionId: collection.id })}><Upload className="mr-1 size-3.5" />Upload into this collection</Button></div>
                 <select defaultValue="" onChange={e => { if (e.target.value) updateCollectionVideos(collection.id, e.target.value, true); e.target.value = ""; }} className="mb-3 h-9 w-full rounded-md border border-border bg-background px-2 text-sm"><option value="">Add a video to this collection…</option>{videos.filter(v => !collection.videoIds.includes(v.id)).map(v => <option key={v.id} value={v.id}>{v.title}</option>)}</select>
                 {renderVideos(items)}
@@ -279,6 +293,19 @@ export function VideoGroup({
                 <Button variant="ghost" size="icon" className="size-7 text-destructive" onClick={() => onDataChange({ ...data, playlists: data.playlists.filter(p => p.id !== playlist.id) })}><Trash2 className="size-3.5" /></Button>
               </div>
               {expanded && <div className="border-t border-border p-3">
+                <div className="mb-3 rounded-lg border border-border bg-card/50 p-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div><p className="text-sm font-medium">Sell this playlist</p><p className="text-[11px] text-muted-foreground">Create a one-time purchase or rental offer.</p></div>
+                    <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={Boolean(playlist.offer?.enabled)} disabled={playlist.visibility !== "public" || items.length === 0 || !items.every(video => video.visibility === "public")} onChange={event => onDataChange({ ...data, playlists: data.playlists.map(item => item.id === playlist.id ? { ...item, offer: { productId: item.offer?.productId ?? "playlist-" + item.id, productType: "playlist", enabled: event.target.checked, accessType: item.offer?.accessType ?? "one_time", price: item.offer?.price ?? 1, currency: "INR", rentalDays: item.offer?.rentalDays ?? 7, updatedAt: new Date().toISOString() } } : item) })} />Offer enabled</label>
+                  </div>
+                  {playlist.visibility !== "public" || items.length === 0 || !items.every(video => video.visibility === "public") ? <p className="mt-2 text-[11px] text-muted-foreground">Make this playlist public and ensure every included video is public before enabling a sale offer.</p> : null}
+                  {playlist.offer?.enabled && <div className="mt-3 grid gap-2 sm:grid-cols-3">
+                    <label className="flex flex-col gap-1 text-xs text-muted-foreground">Access type<select value={playlist.offer.accessType} onChange={event => onDataChange({ ...data, playlists: data.playlists.map(item => item.id === playlist.id && item.offer ? { ...item, offer: { ...item.offer, accessType: event.target.value as "one_time" | "rental", updatedAt: new Date().toISOString() } } : item) })} className="h-9 rounded-md border border-border bg-background px-2 text-sm text-foreground"><option value="one_time">One-time purchase</option><option value="rental">Rental</option></select></label>
+                    <label className="flex flex-col gap-1 text-xs text-muted-foreground">Price (INR)<input type="number" min="1" value={playlist.offer.price} onChange={event => onDataChange({ ...data, playlists: data.playlists.map(item => item.id === playlist.id && item.offer ? { ...item, offer: { ...item.offer, price: Math.max(1, Number(event.target.value) || 1), updatedAt: new Date().toISOString() } } : item) })} className="h-9 rounded-md border border-border bg-background px-2 text-sm text-foreground" /></label>
+                    {playlist.offer.accessType === "rental" && <label className="flex flex-col gap-1 text-xs text-muted-foreground">Rental days<input type="number" min="1" max="365" value={playlist.offer.rentalDays ?? 7} onChange={event => onDataChange({ ...data, playlists: data.playlists.map(item => item.id === playlist.id && item.offer ? { ...item, offer: { ...item.offer, rentalDays: Math.min(365, Math.max(1, Number(event.target.value) || 1)), updatedAt: new Date().toISOString() } } : item) })} className="h-9 rounded-md border border-border bg-background px-2 text-sm text-foreground" /></label>}
+                  </div>}
+                  <p className="mt-2 text-[11px] text-muted-foreground">Offer configuration only. Checkout and verified buyer access are not connected yet.</p>
+                </div>
                 <div className="mb-3 flex justify-end"><Button size="sm" variant="outline" onClick={() => onUpload({ playlistId: playlist.id })}><Upload className="mr-1 size-3.5" />Upload into this playlist</Button></div>
                 <select defaultValue="" onChange={e => { if (e.target.value) updatePlaylistVideos(playlist.id, e.target.value, true); e.target.value = ""; }} className="mb-3 h-9 w-full rounded-md border border-border bg-background px-2 text-sm"><option value="">Add a video to this playlist…</option>{videos.filter(v => !playlist.videoIds.includes(v.id)).map(v => <option key={v.id} value={v.id}>{v.title}</option>)}</select>
                 {renderVideos(items)}
