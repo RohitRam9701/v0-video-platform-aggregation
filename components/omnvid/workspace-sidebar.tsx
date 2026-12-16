@@ -25,7 +25,6 @@ import {
   Bookmark,
   BookOpen,
   ChevronDown,
-  Clapperboard,
   Clock,
   ExternalLink,
   Heart,
