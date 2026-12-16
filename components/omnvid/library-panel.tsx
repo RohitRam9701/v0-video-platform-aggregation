@@ -238,13 +238,10 @@ function SavedLibrarySection({
       {access === "all" && kind === "collections" ? (
         <CollectionsSection pid={pid} mode={mode} collections={collections} onChange={onChange} tick={tick} onPlay={onPlay} />
       ) : null}
-      {access !== "all" && kind !== "videos" && kind !== "courses" ? (
+      {access !== "all" && kind !== "videos" ? (
         <p className="rounded-md border border-border bg-muted/30 p-3 text-xs text-muted-foreground">
           Access status for playlists and collections will appear when verified product entitlements are connected.
         </p>
-      ) : null}
-      {kind === "courses" ? (
-        <EmptyState icon={<BookOpen className="size-6" />} message="Saved courses will appear here." />
       ) : null}
       {kind === "all" && access === "all" ? (
         <div className="flex flex-col gap-2">
