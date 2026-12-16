@@ -6,13 +6,14 @@ import {
   ArrowDown,
   BookOpen,
   Clapperboard,
+  Download,
+  Clock,
   Eye,
   EyeOff,
   ListVideo,
   Lock,
   NotebookPen,
   Plus,
-  ShoppingBag,
   Save,
   Search,
   Trash2,
@@ -52,6 +53,8 @@ import {
   listNotes,
   listPlaylists,
   listSaved,
+  listHistory,
+  historyEntryToMediaItem,
   movePlaylistItem,
   removeFromCollection,
   removeFromPlaylist,
@@ -109,6 +112,7 @@ export function LibraryPanel() {
   const collections = useMemo(() => listCollections(pid, mode), [pid, mode, syncTick]);
   const notes = useMemo(() => listNotes(pid, mode), [pid, mode, syncTick]);
   const playlists = useMemo(() => listPlaylists(pid, mode), [pid, mode, syncTick]);
+  const history = useMemo(() => listHistory(pid, mode), [pid, mode, syncTick]);
 
   const searchResults = useMemo(() => {
     if (!globalSearch.trim()) return null;
@@ -123,7 +127,7 @@ export function LibraryPanel() {
           Library · {activeProfile.name}
         </h2>
         <p className="text-muted-foreground text-sm">
-          Saved content, purchases, collections, playlists and notes.
+          Your saved content, offline downloads, clips, notes and watch history.
         </p>
       </DialogHeader>
 
@@ -140,79 +144,133 @@ export function LibraryPanel() {
         </div>
       </div>
 
-      {/* Primary sections — Saved / Collections / Notes */}
+      {/* Library sections */}
       <Tabs value={section} onValueChange={setSection} className="flex-1 flex-col overflow-hidden">
-        <div className="flex items-center justify-between border-b border-border px-4 py-2">
-          <TabsList>
-            <TabsTrigger value="clips">
-              <Clapperboard className="size-3.5" /> My clips
-            </TabsTrigger>
-            <TabsTrigger value="saved">
-              <Save className="size-3.5" /> Saved ({saved.length})
-            </TabsTrigger>
-            <TabsTrigger value="purchases">
-              <ShoppingBag className="size-3.5" /> Purchases
-            </TabsTrigger>
-            <TabsTrigger value="collections">
-              <FolderOpen className="size-3.5" /> Collections ({collections.length})
-            </TabsTrigger>
-            <TabsTrigger value="playlists">
-              <ListVideo className="size-3.5" /> Playlists ({playlists.length})
-            </TabsTrigger>
-            <TabsTrigger value="notes">
-              <NotebookPen className="size-3.5" /> Notes ({notes.length})
-            </TabsTrigger>
+        <div className="border-b border-border px-3 py-2">
+          <TabsList className="h-auto flex-wrap justify-start">
+            <TabsTrigger value="saved"><Save className="size-3.5" /> Saved ({saved.length})</TabsTrigger>
+            <TabsTrigger value="downloads"><Download className="size-3.5" /> Downloaded</TabsTrigger>
+            <TabsTrigger value="clips"><Clapperboard className="size-3.5" /> My Clips</TabsTrigger>
+            <TabsTrigger value="notes"><NotebookPen className="size-3.5" /> Notes ({notes.length})</TabsTrigger>
+            <TabsTrigger value="history"><Clock className="size-3.5" /> History ({history.length})</TabsTrigger>
           </TabsList>
         </div>
-
         <div className="flex-1 min-h-0 overflow-y-auto">
-          {/* GLOBAL SEARCH RESULTS OVERLAY */}
-          {searchResults && (
+          {searchResults ? (
             <div className="p-4">
-              <h3 className="mb-3 text-sm font-semibold text-muted-foreground">
-                Global search: "{globalSearch}"
-              </h3>
-              <GlobalSearchResults
-                pid={pid}
-                mode={mode}
-                results={searchResults}
-                onChange={sync}
-              />
+              <h3 className="mb-3 text-sm font-semibold text-muted-foreground">Global search: "{globalSearch}"</h3>
+              <GlobalSearchResults pid={pid} mode={mode} results={searchResults} onChange={sync} />
             </div>
-          )}
-
-          {!searchResults && (
+          ) : (
             <>
-              <TabsContent value="clips" className="mt-0 p-4">
-                <EmptyState icon={<Clapperboard className="size-6" />} message="Your clipped videos will appear here. My Clips is separate from uploaded videos and Browse Feed shorts." />
-              </TabsContent>
               <TabsContent value="saved" className="mt-0 p-4">
-                <SavedSection pid={pid} mode={mode} items={saved} onChange={sync} />
-              </TabsContent>
-              <TabsContent value="purchases" className="mt-0 p-4">
-                <PurchasesSection />
-              </TabsContent>
-              <TabsContent value="collections" className="mt-0 p-4">
-                <CollectionsSection
-                  pid={pid}
-                  mode={mode}
-                  collections={collections}
-                  onChange={sync}
-                  tick={syncTick}
-                  onPlay={onPlay}
+                <SavedLibrarySection
+                  pid={pid} mode={mode} items={saved} collections={collections}
+                  playlists={playlists} onChange={sync} tick={syncTick} onPlay={onPlay}
                 />
               </TabsContent>
-              <TabsContent value="playlists" className="mt-0 p-4">
-                <PlaylistsSection pid={pid} mode={mode} playlists={playlists} onChange={sync} tick={syncTick} onPlay={onPlay} />
+              <TabsContent value="downloads" className="mt-0 p-4">
+                <EmptyState icon={<Download className="size-6" />} message="Your offline downloads will appear here. Download availability depends on the source platform and its permissions. Offline download and playback integration is not connected yet." />
+              </TabsContent>
+              <TabsContent value="clips" className="mt-0 p-4">
+                <EmptyState icon={<Clapperboard className="size-6" />} message="Your created or extracted clips will appear here. My Clips stays separate from uploaded videos and Browse Feed shorts." />
               </TabsContent>
               <TabsContent value="notes" className="mt-0 p-4">
                 <NotesSection pid={pid} mode={mode} notes={notes} onChange={sync} onPlay={onPlay} />
+              </TabsContent>
+              <TabsContent value="history" className="mt-0 p-4">
+                <HistoryLibrarySection entries={history} onPlay={onPlay} />
               </TabsContent>
             </>
           )}
         </div>
       </Tabs>
       <VideoPlayer item={playing} onOpenChange={(open) => !open && setPlaying(null)} />
+    </div>
+  );
+}
+
+/* ── Saved library: content type and access filters ── */
+
+function SavedLibrarySection({
+  pid, mode, items, collections, playlists, onChange, tick, onPlay,
+}: {
+  pid: string;
+  mode: ReturnType<typeof getActiveMode>;
+  items: ReturnType<typeof listSaved>;
+  collections: ReturnType<typeof listCollections>;
+  playlists: ReturnType<typeof listPlaylists>;
+  onChange: () => void;
+  tick: number;
+  onPlay: (item: MediaItem) => void;
+}) {
+  const [kind, setKind] = useState("all");
+  const [access, setAccess] = useState("all");
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-2">
+        <span className="text-xs font-semibold text-muted-foreground">Content type</span>
+        <div className="flex flex-wrap gap-1">
+          {[
+            ["all", "All types"], ["videos", "Videos"], ["playlists", "Playlists"],
+            ["collections", "Collections"], ["courses", "Courses"],
+          ].map(([value, label]) => (
+            <Button key={value} size="sm" variant={kind === value ? "default" : "outline"} onClick={() => setKind(value)}>{label}</Button>
+          ))}
+        </div>
+      </div>
+      <div className="flex flex-col gap-2">
+        <span className="text-xs font-semibold text-muted-foreground">Access</span>
+        <div className="flex flex-wrap gap-1">
+          {[
+            ["all", "All"], ["free", "Free"], ["rented", "Rented"], ["purchased", "Purchased"],
+          ].map(([value, label]) => (
+            <Button key={value} size="sm" variant={access === value ? "default" : "outline"} onClick={() => setAccess(value)}>{label}</Button>
+          ))}
+        </div>
+      </div>
+      {kind === "all" || kind === "videos" ? (
+        <SavedSection pid={pid} mode={mode} items={items} onChange={onChange} accessFilter={access} />
+      ) : null}
+      {kind === "all" || kind === "playlists" ? (
+        kind === "all" ? null : <PlaylistsSection pid={pid} mode={mode} playlists={playlists} onChange={onChange} tick={tick} onPlay={onPlay} />
+      ) : null}
+      {kind === "all" || kind === "collections" ? (
+        kind === "all" ? null : <CollectionsSection pid={pid} mode={mode} collections={collections} onChange={onChange} tick={tick} onPlay={onPlay} />
+      ) : null}
+      {kind === "courses" ? (
+        <EmptyState icon={<BookOpen className="size-6" />} message="Saved courses will appear here." />
+      ) : null}
+      {kind === "all" ? (
+        <div className="flex flex-col gap-2">
+          {collections.length > 0 && <CollectionsSection pid={pid} mode={mode} collections={collections} onChange={onChange} tick={tick} onPlay={onPlay} />}
+          {playlists.length > 0 && <PlaylistsSection pid={pid} mode={mode} playlists={playlists} onChange={onChange} tick={tick} onPlay={onPlay} />}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function HistoryLibrarySection({
+  entries, onPlay,
+}: {
+  entries: ReturnType<typeof listHistory>;
+  onPlay: (item: MediaItem) => void;
+}) {
+  if (entries.length === 0) {
+    return <EmptyState icon={<Clock className="size-6" />} message="Videos you watch will appear here." />;
+  }
+  return (
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      {entries.map((entry) => {
+        const item = historyEntryToMediaItem(entry);
+        return (
+          <div key={entry.id} className="flex flex-col gap-1">
+            <VideoCard item={item} onPlay={onPlay} />
+            <p className="text-xs text-muted-foreground">Watched {new Date(entry.watchedAt).toLocaleString()}</p>
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -306,22 +364,28 @@ function SavedSection({
   mode,
   items,
   onChange,
+  accessFilter = "all",
 }: {
   pid: string;
   mode: ReturnType<typeof getActiveMode>;
   items: ReturnType<typeof listSaved>;
   onChange: () => void;
+  accessFilter?: string;
 }) {
   const [search, setSearch] = useState("");
   const [playing, setPlaying] = useState<MediaItem | null>(null);
 
-  const filtered = search.trim()
-    ? items.filter(
+  const filtered = items.filter((item) => {
+    if (accessFilter === "free" && item.pricing !== "free") return false;
+    if (accessFilter === "rented" || accessFilter === "purchased") return false; // Requires verified entitlement data.
+    return true;
+  }).filter((v) => search.trim()
+    ? (
         (v) =>
           v.title.toLowerCase().includes(search.toLowerCase()) ||
           v.creator.toLowerCase().includes(search.toLowerCase()),
       )
-    : items;
+    : true);
 
   return (
     <div className="flex flex-col gap-3">
@@ -336,7 +400,7 @@ function SavedSection({
       </div>
 
       {filtered.length === 0 ? (
-        <EmptyState icon={<Save className="size-6" />} message="No saved videos yet. Use the video actions menu to save." />
+        <EmptyState icon={<Save className="size-6" />} message="No saved videos match these filters. Use the video actions menu to save content." />
       ) : (
         <>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
