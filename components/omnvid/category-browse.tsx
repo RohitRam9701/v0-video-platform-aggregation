@@ -64,7 +64,7 @@ import {
   type SortOption,
 } from "@/components/omnvid/search-view";
 import type { MediaItem } from "@/lib/aggregator/types";
-import { nativeVideosToMediaItems } from "@/lib/native-videos";
+import { listNativeVideos, nativeVideosToMediaItems } from "@/lib/native-videos";
 import { getActiveMode } from "@/lib/adult-mode";
 import { cn } from "@/lib/utils";
 
@@ -280,10 +280,12 @@ export function CategoryBrowseView({
   // feed so they appear as an independent provider alongside the platforms.
   const mode = getActiveMode(activeProfile.id);
   const activeChannel = getActiveChannel(activeProfile.id, mode);
-  const nativeItems = useMemo(
-    () => nativeVideosToMediaItems(activeProfile.id, mode).filter(item => item.channelId === activeChannel?.id),
-    [activeProfile.id, mode, activeChannel?.id, longFeed.data?.fetchedAt],
-  );
+  const nativeItems = useMemo(() => {
+    const ownedVideos = listNativeVideos(activeProfile.id, mode);
+    const firstChannelId = getActiveChannel(activeProfile.id, mode)?.id;
+    const channelVideoIds = new Set(ownedVideos.filter(video => video.channelId === activeChannel?.id || (!video.channelId && activeChannel?.id === firstChannelId)).map(video => video.id));
+    return nativeVideosToMediaItems(activeProfile.id, mode).filter(item => channelVideoIds.has(item.id));
+  }, [activeProfile.id, mode, activeChannel?.id, longFeed.data?.fetchedAt]);
   const followed = listFollowed(activeProfile.id);
   const followedChannels = listFollowedChannels(activeProfile.id);
 
