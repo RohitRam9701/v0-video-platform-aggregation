@@ -175,12 +175,14 @@ export function WorkspaceSidebar({
 
           {/* Navigation */}
           <nav aria-label="Sections" className="flex flex-col gap-0.5 pt-2">
-            {NAV_ITEMS.map((item) => {
+            {NAV_ITEMS.map((item, index) => {
               const Icon = item.icon;
               const active = activeTab === item.value;
               return (
-                <button
-                  key={item.value}
+                <div key={item.value} className="contents">
+                  {isOpen && index === 0 && <span className="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Discover</span>}
+                  {isOpen && index === 3 && <span className="mt-3 px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Your space</span>}
+                  <button
                   type="button"
                   aria-current={active ? "page" : undefined}
                   title={t(item.tKey)}
@@ -195,7 +197,8 @@ export function WorkspaceSidebar({
                 >
                   <Icon className="size-4 shrink-0" aria-hidden="true" />
                   {isOpen && <span className="truncate">{t(item.tKey)}</span>}
-                </button>
+                  </button>
+                </div>
               );
             })}
           </nav>
@@ -299,10 +302,10 @@ function AdultNavRail({
       )}
     >
       <ScrollArea className="min-h-0 flex-1">
-        <div className={cn("flex flex-col gap-1 py-3", isOpen ? "px-3" : "px-1.5")}>
+        <div className={cn("flex min-h-full flex-col gap-1 py-3", isOpen ? "px-3" : "px-1.5")}>
           <div className={cn("flex h-11 items-center gap-2 rounded-lg border border-border bg-card/50", isOpen ? "px-2" : "justify-center px-0")}>
-            <span className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-primary/10">{activeProfile.avatar ? <AvatarVisual value={activeProfile.avatar} className="size-full" /> : <Users className="size-4" />}</span>
-            {isOpen && <span className="truncate text-xs font-semibold">{activeProfile.name}</span>}
+            <span className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-primary/10">{activeAdultChannel?.avatar ? <AvatarVisual value={activeAdultChannel.avatar} className="size-full" /> : <Tv className="size-4" />}</span>
+            {isOpen && <span className="truncate text-xs font-semibold">{activeAdultChannel?.name ?? "No channel selected"}</span>}
           </div>
           {/* Navigation */}
           <nav aria-label="Sections" className="flex flex-col gap-0.5 pt-2">
