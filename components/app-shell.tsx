@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState, type ComponentType } from "react";
 import {
   BookOpen,
+  Heart,
   LayoutGrid,
   Satellite,
   Tv,
@@ -16,6 +17,7 @@ import { PlatformsTab } from "@/components/platforms-tab";
 import { TopBar } from "@/components/top-bar";
 import { CategoryBrowseView } from "@/components/omnvid/category-browse";
 import { LibraryPanel } from "@/components/omnvid/library-panel";
+import { LikedView } from "@/components/omnvid/library-views";
 import { SectionsDialog } from "@/components/omnvid/sections-dialog";
 import { AiCustomizeDialog } from "@/components/omnvid/ai-customize-dialog";
 import { ProfileManagerDialog } from "@/components/omnvid/profile-manager-dialog";
@@ -317,6 +319,9 @@ export function AppShell() {
                 </TabsContent>
                 <TabsContent value="watch-later" className="flex-1 overflow-hidden">
                   <LibraryPanel />
+                </TabsContent>
+                <TabsContent value="liked" className="flex-1 overflow-auto">
+                  <LikedView />
                 </TabsContent>
                 <TabsContent value="my-videos" className="h-full min-h-0 flex-1 overflow-hidden">
                   <MyVideosPanel />

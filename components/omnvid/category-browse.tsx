@@ -32,6 +32,12 @@ import {
   TrendingUp,
   Users,
   Globe,
+  Music,
+  Disc3,
+  Mic,
+  GraduationCap,
+  Film,
+  Newspaper,
   type LucideIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -106,13 +112,15 @@ const VIDEO_TYPES: { value: SearchVideoType; label: string; icon: LucideIcon }[]
   { value: "playlist", label: "Playlist", icon: ListVideo },
 ];
 
-/** Categorization under Long videos: General, Podcast, Courses and Movies. */
-type LongSubFilter = "general" | "podcast" | "courses" | "movies";
-const LONG_SUB_FILTERS: { value: LongSubFilter; label: string }[] = [
-  { value: "general", label: "General" },
-  { value: "podcast", label: "Podcast" },
-  { value: "courses", label: "Courses" },
-  { value: "movies", label: "Movies" },
+/** Shared media category filters shown in Browse Feed. */
+const MEDIA_FILTERS = [
+  { value: "all", label: "All", icon: LayoutGrid },
+  { value: "music", label: "Music", icon: Music },
+  { value: "albums", label: "Albums", icon: Disc3 },
+  { value: "podcasts", label: "Podcasts", icon: Mic },
+  { value: "courses", label: "Courses", icon: GraduationCap },
+  { value: "movies", label: "Movies", icon: Film },
+  { value: "news", label: "News", icon: Newspaper },
 ];
 
 /** Keyword sets used to categorize long-form videos into Podcast / Courses. */
@@ -185,6 +193,8 @@ export function CategoryBrowseView({
   const [sort, setSort] = useState<SortOption>("trending");
   const [videoType, setVideoType] = useState<SearchVideoType>("all");
   const [longSub, setLongSub] = useState<LongSubFilter>("general");
+  const [mediaFilter, setMediaFilter] = useState("all");
+  const [customMediaFilter, setCustomMediaFilter] = useState("");
   // Free / Paid filter (lives in the second navigation bar, middle section).
   const [pricing, setPricing] = useState<PricingFilter>("free");
   const [shortTab, setShortTab] = useState<"reels" | "shorts">("shorts");
@@ -351,17 +361,18 @@ export function CategoryBrowseView({
     [showRecs, longRecs, longRawItems, sort],
   );
 
-  // Categorize the long-form list by General / Podcast / Courses / Movies.
-  // When a category is selected, filter the category search results instead.
+  // Apply the selected media category to the long-form feed.
   const longFiltered = useMemo(() => {
     const source = isCategorySearch ? categoryItems : longItems;
-    if (longSub === "general") return source.filter(byPricing);
-    let keywords: string[];
-    if (longSub === "podcast") keywords = PODCAST_KEYWORDS;
-    else if (longSub === "courses") keywords = COURSE_KEYWORDS;
-    else keywords = MOVIE_KEYWORDS;
-    return source.filter((item) => matchesKeywords(item, keywords)).filter(byPricing);
-  }, [isCategorySearch, categoryItems, longItems, longSub, pricing]);
+    const keywords: Record<string, string[]> = {
+      music: ["music", "song", "soundtrack"], albums: ["album"],
+      podcasts: PODCAST_KEYWORDS, courses: COURSE_KEYWORDS,
+      movies: MOVIE_KEYWORDS, news: ["news", "breaking", "report"],
+      custom: customMediaFilter.toLowerCase().split(/\s+/).filter(Boolean),
+    };
+    if (mediaFilter === "all") return source.filter(byPricing);
+    return source.filter((item) => matchesKeywords(item, keywords[mediaFilter] ?? [])).filter(byPricing);
+  }, [isCategorySearch, categoryItems, longItems, mediaFilter, customMediaFilter, pricing]);
 
   // Short list for the active sub-tab: reels or shorts. My Clips lives in Library.
   const shortItems = useMemo(() => {
@@ -407,8 +418,13 @@ export function CategoryBrowseView({
       }
     };
     [...longItems, ...shortItems, ...liveItems].forEach(push);
-    return list;
-  }, [isCategorySearch, categoryItems, longItems, shortItems, liveItems]);
+    const keywords: Record<string, string[]> = {
+      music: ["music", "song", "soundtrack"], albums: ["album"], podcasts: PODCAST_KEYWORDS,
+      courses: COURSE_KEYWORDS, movies: MOVIE_KEYWORDS, news: ["news", "breaking", "report"],
+      custom: customMediaFilter.toLowerCase().split(/\s+/).filter(Boolean),
+    };
+    return mediaFilter === "all" ? list : list.filter((item) => matchesKeywords(item, keywords[mediaFilter] ?? []));
+  }, [isCategorySearch, categoryItems, longItems, shortItems, liveItems, mediaFilter, customMediaFilter]);
 
   // Subscriptions: content from the platforms this profile follows. Built from
   // the long-form feed (uploads + trending) filtered to followed platform IDs.
@@ -633,24 +649,23 @@ export function CategoryBrowseView({
               vertical dividers so they never overlap:
               General/Podcast/Courses/Movies | Free/Paid | Browsing context. */}
           <div className="mb-2 flex flex-wrap items-center gap-2 border-b border-border pb-1">
-            {/* Section 1: Long-video categorization */}
-            <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Long video category">
-              {LONG_SUB_FILTERS.map((sub) => {
-                const active = longSub === sub.value;
+            {/* Section 1: Shared media category filters */}
+            <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Media category">
+              {MEDIA_FILTERS.map((filter) => {
+                const Icon = filter.icon;
+                const active = mediaFilter === filter.value;
                 return (
-                  <Button
-                    key={sub.value}
-                    type="button"
-                    size="sm"
-                    variant={active ? "default" : "outline"}
-                    className="text-[11px]"
-                    aria-pressed={active}
-                    onClick={() => setLongSub(sub.value)}
-                  >
-                    {sub.label}
+                  <Button key={filter.value} type="button" size="sm" variant={active ? "default" : "outline"} className="text-[11px]" aria-pressed={active} onClick={() => setMediaFilter(filter.value)}>
+                    <Icon className="mr-1 size-3.5" />{filter.label}
                   </Button>
                 );
               })}
+              <Button type="button" size="sm" variant={mediaFilter === "custom" ? "default" : "outline"} className="text-[11px]" onClick={() => {
+                const value = window.prompt("Enter keywords for your custom Browse filter");
+                if (value?.trim()) { setCustomMediaFilter(value.trim()); setMediaFilter("custom"); }
+              }}>
+                <Plus className="mr-1 size-3.5" />Custom filter
+              </Button>
             </div>
             {/* Section 2 (middle): Free / Paid — a clean segmented toggle,
                 enclosed by thick highlighted vertical bars that span the full
