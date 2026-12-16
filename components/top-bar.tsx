@@ -33,6 +33,7 @@ import {
 import { COUNTRIES, GLOBAL_CODE } from "@/lib/countries";
 import { useTranslation } from "@/lib/i18n";
 import { OmnividMark } from "@/components/omnvid/omnivid-mark";
+import { VirtualKeyboard } from "@/components/omnvid/virtual-keyboard";
 
 /** Minimal shape of the Web Speech API's SpeechRecognition (not in TS DOM lib). */
 interface SpeechRecognitionInstance {
@@ -100,6 +101,7 @@ export function TopBar({
   const { theme, setTheme } = useTheme();
   const { t } = useTranslation(language);
   const recognitionRef = useRef<unknown>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
 
   const submitSearch = () => {
     if (query.trim().length >= 2) {
@@ -207,6 +209,7 @@ export function TopBar({
           <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
           <input
             type="text"
+            ref={searchInputRef}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             onKeyDown={(event) => event.key === "Enter" && submitSearch()}
@@ -215,8 +218,9 @@ export function TopBar({
             }}
             placeholder={listening ? t("search.listening") : adult ? t("search.placeholderAdult") : t("search.placeholder")}
             aria-label="Search videos"
-            className="h-9 w-full rounded-full border border-border/80 bg-background/50 pl-9 pr-11 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="h-9 w-full rounded-full border border-border/80 bg-background/50 pl-9 pr-20 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           />
+          <VirtualKeyboard value={query} onChange={setQuery} inputRef={searchInputRef} onSubmit={submitSearch} />
           {/* Voice-to-text mic button — always anchored to the search bar's
               right edge (right-1 is kept in every state, so it never drifts
               off the bar and overlaps the Upload button while listening). */}
