@@ -8,6 +8,7 @@ import {
   Clapperboard,
   Download,
   Clock,
+  Heart,
   Eye,
   EyeOff,
   ListVideo,
@@ -70,6 +71,7 @@ import {
 } from "@/lib/library";
 import { platformById } from "@/lib/platforms";
 import { getActiveMode } from "@/lib/adult-mode";
+import { LikedView } from "@/components/omnvid/library-views";
 
 const VISIBILITY_ICON: Record<Visibility, React.ReactNode> = {
   private: <Lock className="size-3.5" />,
@@ -153,6 +155,7 @@ export function LibraryPanel() {
             <TabsTrigger value="clips"><Clapperboard className="size-3.5" /> My Clips</TabsTrigger>
             <TabsTrigger value="notes"><NotebookPen className="size-3.5" /> Notes ({notes.length})</TabsTrigger>
             <TabsTrigger value="history"><Clock className="size-3.5" /> History ({history.length})</TabsTrigger>
+            <TabsTrigger value="liked"><Heart className="size-3.5" /> Liked videos</TabsTrigger>
           </TabsList>
         </div>
         <div className="flex-1 min-h-0 overflow-y-auto">
@@ -180,6 +183,9 @@ export function LibraryPanel() {
               </TabsContent>
               <TabsContent value="history" className="mt-0 p-4">
                 <HistoryLibrarySection entries={history} onPlay={onPlay} />
+              </TabsContent>
+              <TabsContent value="liked" className="mt-0 p-4">
+                <LikedView />
               </TabsContent>
             </>
           )}
