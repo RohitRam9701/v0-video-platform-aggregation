@@ -156,7 +156,7 @@ export function WorkspaceSidebar({
       )}
     >
       <ScrollArea className="min-h-0 flex-1">
-        <div className={cn("flex flex-col gap-1 py-3", isOpen ? "px-3" : "px-1.5")}>
+        <div className={cn("flex min-h-full flex-col gap-1 py-3", isOpen ? "px-3" : "px-1.5")}>
           <div className={cn("flex h-11 items-center gap-2 rounded-lg border border-border bg-card/50", isOpen ? "px-2" : "justify-center px-0")}>
             <span className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-primary/10">
               {activeChannel?.avatar ? <AvatarVisual value={activeChannel.avatar} className="size-full" /> : <Tv className="size-4 text-muted-foreground" />}
@@ -269,6 +269,7 @@ function AdultNavRail({
     return { id: adultCategory, label: sub?.name ?? adultCategory, color: parent?.color ?? "#888" };
   })();
   const sites = filterSitesByCategory(validAdultSites(), adultCategory);
+  const activeAdultChannel = getActiveChannel(activeProfile.id, "adult");
 
   const adultNav = NAV_ITEMS.map((item) =>
     item.value === "browse" ? { ...item, label: "Browse" } : item,
