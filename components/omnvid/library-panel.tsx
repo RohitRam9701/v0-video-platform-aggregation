@@ -21,6 +21,15 @@ import {
   X,
   Pencil,
   FolderOpen,
+  Music,
+  Disc3,
+  Podcast,
+  GraduationCap,
+  Film,
+  Newspaper,
+  SlidersHorizontal,
+  Video,
+  ListFilter,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -148,11 +157,11 @@ export function LibraryPanel() {
       <Tabs value={section} onValueChange={setSection} className="flex-1 flex-col overflow-hidden">
         <div className="border-b border-border px-3 py-2">
           <TabsList className="h-auto flex-wrap justify-start">
+            <TabsTrigger value="history"><Clock className="size-3.5" /> History ({history.length})</TabsTrigger>
             <TabsTrigger value="saved"><Save className="size-3.5" /> Saved ({saved.length})</TabsTrigger>
             <TabsTrigger value="downloads"><Download className="size-3.5" /> Downloaded</TabsTrigger>
             <TabsTrigger value="clips"><Clapperboard className="size-3.5" /> My Clips</TabsTrigger>
             <TabsTrigger value="notes"><NotebookPen className="size-3.5" /> Notes ({notes.length})</TabsTrigger>
-            <TabsTrigger value="history"><Clock className="size-3.5" /> History ({history.length})</TabsTrigger>
           </TabsList>
         </div>
         <div className="flex-1 min-h-0 overflow-y-auto">
@@ -206,16 +215,41 @@ function SavedLibrarySection({
 }) {
   const [kind, setKind] = useState("all");
   const [access, setAccess] = useState("all");
+  const [mediaCategory, setMediaCategory] = useState("all");
+  const [customCategory, setCustomCategory] = useState("");
+  const addCustomCategory = () => {
+    const value = window.prompt("Name your custom filter. Enter a keyword to match video titles, creators, or tags.");
+    if (value?.trim()) { setCustomCategory(value.trim()); setMediaCategory("custom"); }
+  };
   return (
     <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-2">
+        <span className="text-xs font-semibold text-muted-foreground">Media category</span>
+        <div className="flex flex-wrap gap-1">
+          {[
+            ["all", "All", LayoutGrid], ["music", "Music", Music], ["albums", "Albums", Disc3],
+            ["podcasts", "Podcasts", Podcast], ["courses", "Courses", GraduationCap],
+            ["movies", "Movies", Film], ["news", "News", Newspaper],
+          ].map(([value, label, Icon]) => (
+            <Button key={value as string} size="sm" variant={mediaCategory === value ? "default" : "outline"} onClick={() => setMediaCategory(value as string)}>
+              <Icon className="mr-1 size-3.5" />{label as string}
+            </Button>
+          ))}
+          <Button size="sm" variant={mediaCategory === "custom" ? "default" : "outline"} onClick={addCustomCategory}>
+            <SlidersHorizontal className="mr-1 size-3.5" />{customCategory ? "Custom: " + customCategory : "+ Custom filter"}
+          </Button>
+        </div>
+      </div>
       <div className="flex flex-col gap-2">
         <span className="text-xs font-semibold text-muted-foreground">Content type</span>
         <div className="flex flex-wrap gap-1">
           {[
-            ["all", "All types"], ["videos", "Videos"], ["playlists", "Playlists"],
-            ["collections", "Collections"], ["courses", "Courses"],
-          ].map(([value, label]) => (
-            <Button key={value} size="sm" variant={kind === value ? "default" : "outline"} onClick={() => setKind(value)}>{label}</Button>
+            ["all", "All types", ListFilter], ["videos", "Videos", Video], ["playlists", "Playlists", ListVideo],
+            ["collections", "Collections", FolderOpen],
+          ].map(([value, label, Icon]) => (
+            <Button key={value as string} size="sm" variant={kind === value ? "default" : "outline"} onClick={() => setKind(value as string)}>
+              <Icon className="mr-1 size-3.5" />{label as string}
+            </Button>
           ))}
         </div>
       </div>
@@ -223,14 +257,16 @@ function SavedLibrarySection({
         <span className="text-xs font-semibold text-muted-foreground">Access</span>
         <div className="flex flex-wrap gap-1">
           {[
-            ["all", "All"], ["free", "Free"], ["rented", "Rented"], ["purchased", "Purchased"],
-          ].map(([value, label]) => (
-            <Button key={value} size="sm" variant={access === value ? "default" : "outline"} onClick={() => setAccess(value)}>{label}</Button>
+            ["all", "All", LayoutGrid], ["free", "Free", Globe], ["rented", "Rented", Clock], ["purchased", "Purchased", BookOpen],
+          ].map(([value, label, Icon]) => (
+            <Button key={value as string} size="sm" variant={access === value ? "default" : "outline"} onClick={() => setAccess(value as string)}>
+              <Icon className="mr-1 size-3.5" />{label as string}
+            </Button>
           ))}
         </div>
       </div>
       {kind === "all" || kind === "videos" ? (
-        <SavedSection pid={pid} mode={mode} items={items} onChange={onChange} accessFilter={access} />
+        <SavedSection pid={pid} mode={mode} items={items} onChange={onChange} accessFilter={access} categoryFilter={mediaCategory} customCategory={customCategory} />
       ) : null}
       {access === "all" && kind === "playlists" ? (
         <PlaylistsSection pid={pid} mode={mode} playlists={playlists} onChange={onChange} tick={tick} onPlay={onPlay} />
@@ -242,9 +278,6 @@ function SavedLibrarySection({
         <p className="rounded-md border border-border bg-muted/30 p-3 text-xs text-muted-foreground">
           Access status for playlists and collections will appear when verified product entitlements are connected.
         </p>
-      ) : null}
-      {kind === "courses" ? (
-        <EmptyState icon={<BookOpen className="size-6" />} message="Saved courses will appear here." />
       ) : null}
       {kind === "all" && access === "all" ? (
         <div className="flex flex-col gap-2">
@@ -342,19 +375,34 @@ function SavedSection({
   items,
   onChange,
   accessFilter = "all",
+  categoryFilter = "all",
+  customCategory = "",
 }: {
   pid: string;
   mode: ReturnType<typeof getActiveMode>;
   items: ReturnType<typeof listSaved>;
   onChange: () => void;
   accessFilter?: string;
+  categoryFilter?: string;
+  customCategory?: string;
 }) {
   const [search, setSearch] = useState("");
   const [playing, setPlaying] = useState<MediaItem | null>(null);
 
+  const categoryKeywords: Record<string, string[]> = {
+    music: ["music", "song", "audio", "track", "singer"],
+    albums: ["album", "discography", "music collection"],
+    podcasts: ["podcast", "talk show", "interview show"],
+    courses: ["course", "tutorial", "lesson", "learn", "masterclass", "guide"],
+    movies: ["movie", "film", "cinema", "feature film"],
+    news: ["news", "breaking", "headline", "report"],
+  };
   const filtered = items.filter((item) => {
     if (accessFilter === "free" && item.pricing !== "free") return false;
     if (accessFilter === "rented" || accessFilter === "purchased") return false; // Requires verified entitlement data.
+    const haystack = (item.title + " " + item.creator + " " + (item.tags ?? []).join(" ")).toLowerCase();
+    const keywords = categoryFilter === "custom" ? [customCategory.toLowerCase()] : categoryKeywords[categoryFilter];
+    if (categoryFilter !== "all" && keywords && !keywords.some((keyword) => haystack.includes(keyword))) return false;
     return true;
   }).filter((v) => search.trim()
     ? v.title.toLowerCase().includes(search.toLowerCase()) ||
