@@ -44,6 +44,15 @@ const layouts: KeyboardLayout[] = [
 ];
 
 const symbolRows = ["1 2 3 4 5 6 7 8 9 0", "@ # $ % & - + ( ) /", "* \" ' : ; ! ?"].map((row) => row.split(" "));
+const extraKeys: Record<string, string[]> = {
+  es: ["á", "é", "í", "ó", "ú", "ü", "ñ", "¿", "¡"],
+  fr: ["à", "â", "æ", "ç", "é", "è", "ê", "ë", "î", "ï", "ô", "ù", "û", "ü", "œ"],
+  de: ["ä", "ö", "ü", "ß", "€"],
+  pt: ["á", "à", "â", "ã", "ç", "é", "ê", "í", "ó", "ô", "õ", "ú"],
+  it: ["à", "è", "é", "ì", "í", "î", "ò", "ó", "ù", "ú"],
+  vi: ["ă", "â", "ê", "ô", "ơ", "ư", "đ", "á", "à", "ả", "ã", "ạ", "ấ", "ầ", "ẩ", "ẫ", "ậ", "ắ", "ằ", "ẳ", "ẵ", "ặ"],
+  tr: ["ç", "ğ", "ı", "İ", "ö", "ş", "ü"],
+};
 
 type Size = "compact" | "standard" | "large";
 const widths: Record<Size, number> = { compact: 330, standard: 470, large: 650 };
@@ -84,7 +93,8 @@ export function VirtualKeyboard({ value, onChange, inputRef, onSubmit }: {
     const input = inputRef.current;
     const start = input?.selectionStart ?? value.length;
     const end = input?.selectionEnd ?? start;
-    const from = start === end ? Math.max(0, start - 1) : start;
+    const previous = Array.from(value.slice(0, start)).pop() ?? "";
+    const from = start === end ? Math.max(0, start - previous.length) : start;
     const next = value.slice(0, from) + value.slice(end);
     onChange(next);
     requestAnimationFrame(() => {
@@ -177,6 +187,14 @@ export function VirtualKeyboard({ value, onChange, inputRef, onSubmit }: {
               </div>
             ))}
           </div>
+
+          {!symbols && extraKeys[active.id] && (
+            <div className="mt-2 flex flex-wrap justify-center gap-1">
+              {extraKeys[active.id].map((key) => (
+                <button key={key} type="button" onClick={() => insert(key)} className="rounded-md border border-border bg-background px-2 py-1.5 text-xs hover:border-primary/50 hover:bg-primary/10">{key}</button>
+              ))}
+            </div>
+          )}
 
           <div className="mt-2 flex flex-wrap gap-1.5">
             <button type="button" onClick={() => setShift((current) => !current)} aria-pressed={shift}
