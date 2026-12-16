@@ -15,16 +15,12 @@ import {
   Languages,
   MapPin,
   Mic,
-  PanelLeftClose,
-  PanelLeftOpen,
-  Play,
   Search,
   Sun,
   Moon,
   Upload,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -33,9 +29,9 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { platforms } from "@/lib/platforms";
 import { COUNTRIES, GLOBAL_CODE } from "@/lib/countries";
 import { useTranslation } from "@/lib/i18n";
+import { OmnividMark } from "@/components/omnivid/omnivid-mark";
 
 /** Minimal shape of the Web Speech API's SpeechRecognition (not in TS DOM lib). */
 interface SpeechRecognitionInstance {
@@ -82,8 +78,6 @@ interface TopBarProps {
   /** Current display language + setter (Display language control). */
   language: string;
   onLanguageChange: (language: string) => void;
-  /** Reset the entire app to default state (clears search, category, page). */
-  onResetApp: () => void;
 }
 
 export function TopBar({
@@ -98,7 +92,6 @@ export function TopBar({
   onGlobalPopularChange,
   language,
   onLanguageChange,
-  onResetApp,
 }: TopBarProps) {
   const [query, setQuery] = useState("");
   const [listening, setListening] = useState(false);
@@ -189,41 +182,22 @@ export function TopBar({
       : COUNTRIES.find((c) => c.code === country)?.name ?? "Global";
 
   return (
-    <header className="flex h-14 items-center justify-between gap-3 border-b border-border bg-card/60 px-3 backdrop-blur-md md:px-4">
-      <div className="flex min-w-0 items-center gap-2">
-        <Button
-          variant="ghost"
-          size="icon"
+    <header className="sticky top-0 z-50 flex h-14 w-full shrink-0 items-center justify-between gap-3 border-b border-border bg-card/85 px-3 backdrop-blur-xl md:px-5">
+      <div className="flex min-w-0 items-center">
+        <button
+          type="button"
           onClick={onToggleSidebar}
-          className="text-muted-foreground hover:text-foreground"
-          aria-label={sidebarOpen ? "Close sidebar" : "Open sidebar"}
+          aria-expanded={sidebarOpen}
+          aria-controls="omnivid-navigation-sidebar"
+          aria-label={sidebarOpen ? "Close OmniVid navigation" : "Open OmniVid navigation"}
+          title={sidebarOpen ? "Close navigation" : "Open navigation"}
+          className="group flex min-w-0 items-center gap-2.5 rounded-xl py-1 pr-3 text-left transition-colors hover:bg-accent/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          {sidebarOpen ? (
-            <PanelLeftClose className="size-5" />
-          ) : (
-            <PanelLeftOpen className="size-5" />
-          )}
-        </Button>
-
-        <div className="flex items-center gap-2.5">
-          <div className="flex size-8 items-center justify-center rounded-lg bg-primary glow-primary">
-            <Play className="size-4 fill-primary-foreground text-primary-foreground" />
-          </div>
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={onResetApp}
-              className="text-lg font-bold tracking-tight text-foreground transition-colors hover:text-primary cursor-pointer"
-              aria-label="Reset to default view"
-              title="Reset to default view"
-            >
-              OmniVid
-            </button>
-            <Badge variant="secondary" className="text-[9px] px-1.5 py-0 font-mono">
-              {platforms.length}
-            </Badge>
-          </div>
-        </div>
+          <OmnividMark expanded={sidebarOpen} />
+          <span className="whitespace-nowrap text-[19px] font-extrabold tracking-[-0.055em] text-foreground">
+            Omni<span className="text-primary">Vid</span>
+          </span>
+        </button>
       </div>
 
       <div className="flex flex-1 items-center justify-end gap-2">
