@@ -351,6 +351,9 @@ export function AppShell() {
                     onClearSearch={handleClearSearch}
                   />
                 </TabsContent>
+                <TabsContent value="liked" className="flex-1 overflow-hidden">
+                  <LikedView />
+                </TabsContent>
                 <TabsContent value="watch-later" className="flex-1 overflow-hidden">
                   <LibraryPanel />
                 </TabsContent>
