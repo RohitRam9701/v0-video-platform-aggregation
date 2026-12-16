@@ -23,7 +23,10 @@ import {
   Clock,
   Flame,
   LayoutGrid,
-  ListVideo,
+  Music,
+  Disc3,
+  Mic,
+  GraduationCap,
   Play,
   Plus,
   Radio,
@@ -93,8 +96,8 @@ function sortByOption(items: MediaItem[], sort: SortOption): MediaItem[] {
 }
 
 /** The video types shown under the Browse tab's own navigation bar.
- *  Long / Short / Live / Subscriptions drive the feed; All / Channels /
- *  Playlist filter search results (and All also shows every search result). */
+ *  Long / Short drive video feeds; Music / Albums / Podcasts / Courses
+ *  filter search results within the Playlists group. */
 const VIDEO_TYPES: { value: SearchVideoType; label: string; icon: LucideIcon }[] = [
   { value: "all", label: "All", icon: LayoutGrid },
   { value: "long", label: "Long videos", icon: Clapperboard },
@@ -103,21 +106,19 @@ const VIDEO_TYPES: { value: SearchVideoType; label: string; icon: LucideIcon }[]
   { value: "subscriptions", label: "Subscriptions", icon: Bell },
   { value: "following", label: "Following", icon: UserCheck },
   { value: "channels", label: "Channels", icon: Users },
-  { value: "playlist", label: "Playlist", icon: ListVideo },
+  { value: "music", label: "Music", icon: Music },
+  { value: "albums", label: "Albums", icon: Disc3 },
+  { value: "podcasts", label: "Podcasts", icon: Mic },
+  { value: "courses", label: "Courses", icon: GraduationCap },
 ];
 
-/** Categorization under Long videos: General, Podcast, Courses and Movies. */
-type LongSubFilter = "general" | "podcast" | "courses" | "movies";
+/** Long-video categories. Podcast and Courses are grouped under Playlists. */
+type LongSubFilter = "general" | "movies";
 const LONG_SUB_FILTERS: { value: LongSubFilter; label: string }[] = [
   { value: "general", label: "General" },
-  { value: "podcast", label: "Podcast" },
-  { value: "courses", label: "Courses" },
   { value: "movies", label: "Movies" },
 ];
 
-/** Keyword sets used to categorize long-form videos into Podcast / Courses. */
-const PODCAST_KEYWORDS = ["podcast", "audio", "talk show", "interview show"];
-const COURSE_KEYWORDS = ["course", "tutorial", "lesson", "learn", "masterclass", "guide"];
 const MOVIE_KEYWORDS = ["movie", "film", "full movie", "cinema", "feature film", "watch movie"];
 const REEL_KEYWORDS = ["reel", "reels"];
 
@@ -351,15 +352,12 @@ export function CategoryBrowseView({
     [showRecs, longRecs, longRawItems, sort],
   );
 
-  // Categorize the long-form list by General / Podcast / Courses / Movies.
+  // Categorize the long-form list by General / Movies.
   // When a category is selected, filter the category search results instead.
   const longFiltered = useMemo(() => {
     const source = isCategorySearch ? categoryItems : longItems;
     if (longSub === "general") return source.filter(byPricing);
-    let keywords: string[];
-    if (longSub === "podcast") keywords = PODCAST_KEYWORDS;
-    else if (longSub === "courses") keywords = COURSE_KEYWORDS;
-    else keywords = MOVIE_KEYWORDS;
+    const keywords = MOVIE_KEYWORDS;
     return source.filter((item) => matchesKeywords(item, keywords)).filter(byPricing);
   }, [isCategorySearch, categoryItems, longItems, longSub, pricing]);
 
@@ -583,46 +581,49 @@ export function CategoryBrowseView({
 
         {/* Main content */}
         <div className="mx-auto w-full px-3 pt-2 pb-3 lg:px-4 lg:pb-4">
-          {/* Sub-navigation bar — the three video types, each with its own
-              recommendations. Lives on the Browse tab so videos stay easy to
-              browse by category. */}
-          <div className="mb-2 flex items-center gap-1 border-b border-border pb-1" role="group" aria-label="Video type">
-            {VIDEO_TYPES.map((type) => {
-              const active = videoType === type.value;
-              const Icon = type.icon;
-              return (
-                <Button
-                  key={type.value}
-                  type="button"
-                  size="sm"
-                  variant={active ? "default" : "outline"}
-                  className="text-[11px]"
-                  aria-pressed={active}
-                  onClick={() => setVideoType(type.value)}
-                >
-                  <Icon className="size-3.5" aria-hidden="true" />
-                  {type.label}
-                </Button>
-              );
-            })}
-            {/* Sort options — Top Picks / Latest / Most Viewed / Recommended,
-                moved to the far right of the nav bar (shared by every video
-                type) so per-section sort bars are no longer needed. */}
+          {/* Browse taxonomy: long/short videos and playlist media categories. */}
+          <div className="mb-2 flex flex-wrap items-center gap-3 border-b border-border pb-2">
+            <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Videos">
+              <span className="px-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Videos</span>
+              {VIDEO_TYPES.filter((type) => type.value === "long" || type.value === "short").map((type) => {
+                const active = videoType === type.value;
+                const Icon = type.icon;
+                return (
+                  <Button key={type.value} type="button" size="sm" variant={active ? "default" : "outline"} className="text-[11px]" aria-pressed={active} onClick={() => setVideoType(type.value)}>
+                    <Icon className="size-3.5" aria-hidden="true" />{type.label}
+                  </Button>
+                );
+              })}
+            </div>
+            <div className="flex flex-wrap items-center gap-1 border-l border-border pl-3" role="group" aria-label="Playlist categories">
+              <span className="px-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Playlists</span>
+              {VIDEO_TYPES.filter((type) => ["music", "albums", "podcasts", "courses"].includes(type.value)).map((type) => {
+                const active = videoType === type.value;
+                const Icon = type.icon;
+                return (
+                  <Button key={type.value} type="button" size="sm" variant={active ? "default" : "outline"} className="text-[11px]" aria-pressed={active} onClick={() => setVideoType(type.value)}>
+                    <Icon className="size-3.5" aria-hidden="true" />{type.label}
+                  </Button>
+                );
+              })}
+            </div>
+            <div className="flex flex-wrap items-center gap-1 border-l border-border pl-3" role="group" aria-label="Other browse filters">
+              {VIDEO_TYPES.filter((type) => ["all", "live", "subscriptions", "following", "channels"].includes(type.value)).map((type) => {
+                const active = videoType === type.value;
+                const Icon = type.icon;
+                return (
+                  <Button key={type.value} type="button" size="sm" variant={active ? "default" : "outline"} className="text-[11px]" aria-pressed={active} onClick={() => setVideoType(type.value)}>
+                    <Icon className="size-3.5" aria-hidden="true" />{type.label}
+                  </Button>
+                );
+              })}
+            </div>
             <div className="ml-auto flex items-center gap-1 border-l border-border pl-3" role="group" aria-label="Sort videos">
               {SORT_OPTIONS.map((option) => {
                 const active = sort === option.value;
                 return (
-                  <Button
-                    key={option.value}
-                    type="button"
-                    size="sm"
-                    variant={active ? "default" : "outline"}
-                    className="text-[11px]"
-                    aria-pressed={active}
-                    onClick={() => setSort(option.value)}
-                  >
-                    <option.icon className="size-3.5" aria-hidden="true" />
-                    {option.label}
+                  <Button key={option.value} type="button" size="sm" variant={active ? "default" : "outline"} className="text-[11px]" aria-pressed={active} onClick={() => setSort(option.value)}>
+                    <option.icon className="size-3.5" aria-hidden="true" />{option.label}
                   </Button>
                 );
               })}
@@ -631,11 +632,11 @@ export function CategoryBrowseView({
 
           {/* Second navigation bar — three sections on one line, separated by
               vertical dividers so they never overlap:
-              General/Podcast/Courses/Movies | Free/Paid | Browsing context. */}
+              General/Movies | Free/Paid | Browsing context. */}
           <div className="mb-2 flex flex-wrap items-center gap-2 border-b border-border pb-1">
             {/* Section 1: Long-video categorization */}
             <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Long video category">
-              {LONG_SUB_FILTERS.map((sub) => {
+              {videoType === "long" && LONG_SUB_FILTERS.map((sub) => {
                 const active = longSub === sub.value;
                 return (
                   <Button
@@ -960,8 +961,7 @@ export function CategoryBrowseView({
           {!["long", "short", "live", "subscriptions", "following"].includes(videoType) && (
             <div className="py-16 text-center">
               <p className="text-sm text-muted-foreground">
-                All, Channels and Playlist tabs filter search results. Type a
-                search to use them here.
+                Enter a search to filter results by the selected category.
               </p>
             </div>
           )}

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState, type ComponentType } from "react";
 import {
   BookOpen,
+  Heart,
   LayoutGrid,
   Satellite,
   Tv,
@@ -16,6 +17,7 @@ import { PlatformsTab } from "@/components/platforms-tab";
 import { TopBar } from "@/components/top-bar";
 import { CategoryBrowseView } from "@/components/omnvid/category-browse";
 import { LibraryPanel } from "@/components/omnvid/library-panel";
+import { LikedView } from "@/components/omnvid/library-views";
 import { SectionsDialog } from "@/components/omnvid/sections-dialog";
 import { AiCustomizeDialog } from "@/components/omnvid/ai-customize-dialog";
 import { ProfileManagerDialog } from "@/components/omnvid/profile-manager-dialog";
@@ -50,6 +52,7 @@ interface TabDef {
 const ADULT_TABS: TabDef[] = [
   { value: "browse", label: "Browse", icon: LayoutGrid },
   { value: "watch-later", label: "Library", icon: BookOpen },
+  { value: "liked", label: "Liked videos", icon: Heart },
   { value: "my-videos", label: "My Videos", icon: Upload },
   { value: "community-videos", label: "Community Videos", icon: Users },
   { value: "platforms", label: "Platforms", icon: Tv },
@@ -318,6 +321,9 @@ export function AppShell() {
                 <TabsContent value="watch-later" className="flex-1 overflow-hidden">
                   <LibraryPanel />
                 </TabsContent>
+                <TabsContent value="liked" className="flex-1 overflow-hidden">
+                  <LikedView />
+                </TabsContent>
                 <TabsContent value="my-videos" className="h-full min-h-0 flex-1 overflow-hidden">
                   <MyVideosPanel />
                 </TabsContent>
@@ -349,6 +355,9 @@ export function AppShell() {
                 </TabsContent>
                 <TabsContent value="watch-later" className="flex-1 overflow-hidden">
                   <LibraryPanel />
+                </TabsContent>
+                <TabsContent value="liked" className="flex-1 overflow-hidden">
+                  <LikedView />
                 </TabsContent>
                 <TabsContent value="my-videos" className="h-full min-h-0 flex-1 overflow-hidden">
                   <MyVideosPanel />
