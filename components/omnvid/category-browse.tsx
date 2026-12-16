@@ -23,7 +23,7 @@ import {
   Clock,
   Flame,
   LayoutGrid,
-  ListVideo,
+  ListVideo,\n  Music,\n  Disc3,\n  Mic,\n  GraduationCap,
   Play,
   Plus,
   Radio,
@@ -103,11 +103,11 @@ const VIDEO_TYPES: { value: SearchVideoType; label: string; icon: LucideIcon }[]
   { value: "subscriptions", label: "Subscriptions", icon: Bell },
   { value: "following", label: "Following", icon: UserCheck },
   { value: "channels", label: "Channels", icon: Users },
-  { value: "playlist", label: "Playlist", icon: ListVideo },
+  { value: "music", label: "Music", icon: Music },\n  { value: "albums", label: "Albums", icon: Disc3 },\n  { value: "podcasts", label: "Podcasts", icon: Mic },\n  { value: "courses", label: "Courses", icon: GraduationCap },
 ];
 
 /** Categorization under Long videos: General, Podcast, Courses and Movies. */
-type LongSubFilter = "general" | "podcast" | "courses" | "movies";
+type LongSubFilter = "general" | "movies";
 const LONG_SUB_FILTERS: { value: LongSubFilter; label: string }[] = [
   { value: "general", label: "General" },
   { value: "podcast", label: "Podcast" },
@@ -631,11 +631,11 @@ export function CategoryBrowseView({
 
           {/* Second navigation bar — three sections on one line, separated by
               vertical dividers so they never overlap:
-              General/Podcast/Courses/Movies | Free/Paid | Browsing context. */}
+              General/Movies | Free/Paid | Browsing context. */}
           <div className="mb-2 flex flex-wrap items-center gap-2 border-b border-border pb-1">
             {/* Section 1: Long-video categorization */}
             <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Long video category">
-              {LONG_SUB_FILTERS.map((sub) => {
+              {videoType === "long" && LONG_SUB_FILTERS.map((sub) => {
                 const active = longSub === sub.value;
                 return (
                   <Button
