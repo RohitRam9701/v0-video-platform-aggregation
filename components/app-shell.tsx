@@ -110,9 +110,8 @@ export function AppShell() {
     mainframeUrl,
     mainframeTitle,
     closeMainframe,
-    setActiveCategory,
   } = useOmnvid();
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [activeTab, setActiveTab] = useState("browse");
   const [browsePlatform, setBrowsePlatform] = useState<Platform | null>(null);
   const [searchMode, setSearchMode] = useState(false);
@@ -198,21 +197,6 @@ export function AppShell() {
     }
   }, []);
 
-  // Reset the entire app to default: clears search, category, mainframe,
-  // and switches back to the Browse tab — same as opening the site fresh.
-  const handleResetApp = useCallback(() => {
-    setSearchQuery("");
-    setSearchMode(false);
-    setBrowsePlatform(null);
-    setActiveTab("browse");
-    setActiveCategory("all");
-    closeMainframe();
-    if (typeof window !== "undefined") {
-      window.dispatchEvent(new CustomEvent("omnvid:clear-search"));
-      window.dispatchEvent(new Event("omnvid:reset-category"));
-    }
-  }, [closeMainframe, setActiveCategory]);
-
   // "Clips" opens the Browse tab's Short-videos > My-clips view.
   const handleOpenClips = useCallback(() => {
     setSearchMode(false);
@@ -247,21 +231,9 @@ export function AppShell() {
   };
 
   return (
-    <div className="flex h-screen overflow-hidden bg-background">
-      {/* Left navigation rail — holds all navigation. Collapses to zero width
-       * when hidden, letting the mainframe expand to fill the full width. */}
-      <WorkspaceSidebar
-        isOpen={sidebarOpen}
-        activeTab={activeTab}
-        onSelectTab={handleTabSelect}
-        adult={adultActive && adultUnlocked}
-        onBrowsePlatform={handleSelectPlatform}
-        onOpenClips={handleOpenClips}
-      />
-
-      <div className={`flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden transition-[max-width] duration-200 ${sidebarOpen ? "max-w-none" : "max-w-[100vw]"}`}>
-        <TopBar
-          onToggleSidebar={() => setSidebarOpen(!sidebarOpen)}
+    <div className="flex h-screen flex-col overflow-hidden bg-background">
+      <TopBar
+          onToggleSidebar={() => setSidebarOpen(open => !open)}
           onOpenSearch={() => {
             setSearchQuery("");
             setSearchMode(true);
@@ -275,9 +247,20 @@ export function AppShell() {
           onGlobalPopularChange={setGlobalPopular}
           language={language}
           onLanguageChange={setLanguage}
-          onResetApp={handleResetApp}
         />
 
+      <div className="flex min-h-0 flex-1 overflow-hidden">
+        {/* Navigation opens beneath the fixed, full-width top bar. */}
+        <WorkspaceSidebar
+          isOpen={sidebarOpen}
+          activeTab={activeTab}
+          onSelectTab={handleTabSelect}
+          adult={adultActive && adultUnlocked}
+          onBrowsePlatform={handleSelectPlatform}
+          onOpenClips={handleOpenClips}
+        />
+
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"> 
         {/* Adult Mode enabled but locked: show the PIN unlock screen. */}
         {adultActive && !adultUnlocked ? (
           <div className="flex flex-1 flex-col overflow-hidden">
@@ -392,6 +375,7 @@ export function AppShell() {
         )}
         </>
         )}
+      </div>
       </div>
 
       <UploadVideoDialog open={uploadOpen} onOpenChange={setUploadOpen} community={false} />
