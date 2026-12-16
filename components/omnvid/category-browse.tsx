@@ -191,7 +191,14 @@ export function CategoryBrowseView({
   const [addOpen, setAddOpen] = useState(false);
   // Platforms shown inline before the "View all" expands the full list.
   const [platformsExpanded, setPlatformsExpanded] = useState(false);
+  const [moderationVersion, setModerationVersion] = useState(0);
   const PLATFORMS_COLLAPSED = 6;
+
+  useEffect(() => {
+    const syncModeration = () => setModerationVersion((version) => version + 1);
+    window.addEventListener("omnivid:channel-moderation-changed", syncModeration);
+    return () => window.removeEventListener("omnivid:channel-moderation-changed", syncModeration);
+  }, []);
 
   // Cascading category selection: the subcategory slider appears only when a
   // category is selected, and the related-terms slider appears only when a
@@ -303,12 +310,12 @@ export function CategoryBrowseView({
       .filter((item) => item.kind === "short")
       .forEach(push);
     return list;
-  }, [shortsFeed.data, longFeed.data]);
+  }, [shortsFeed.data, longFeed.data, moderationVersion]);
 
   // Raw live items.
   const liveRawItems = useMemo(
-    () => liveFeed.data?.items ?? [],
-    [liveFeed.data],
+    () => (liveFeed.data?.items ?? []).filter((item) => !isChannelBlocked(item.creator)),
+    [liveFeed.data, moderationVersion],
   );
 
   // Recommendations for each video type, filtered to that type.
@@ -431,7 +438,7 @@ export function CategoryBrowseView({
       if (creators.has(item.creator.toLowerCase())) unique.set(item.id, item);
     }
     return sortByOption([...unique.values()].filter(byPricing), sort);
-  }, [followedChannels, nativeItems, longRawItems, shortRawItems, liveRawItems, sort, pricing]);
+  }, [followedChannels, nativeItems, longRawItems, shortRawItems, liveRawItems, sort, pricing, moderationVersion]);
   const [followingPlayer, setFollowingPlayer] = useState<MediaItem | null>(null);
 
   const [shortPlayer, setShortPlayer] = useState<MediaItem | null>(null);
@@ -880,9 +887,10 @@ export function CategoryBrowseView({
           {videoType === "following" && (
             <section className="flex flex-col gap-3">
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Following channels · {followedChannels.length}</span>
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Following & channel subscriptions · {followedChannels.length}</span>
                 {followedChannels.map(creator => <span key={creator} className="rounded-md border border-border px-2 py-1 text-xs">{creator}</span>)}
               </div>
+              <p className="text-[11px] text-muted-foreground">Channel follows and subscriptions made inside OmniVid appear here together. External account subscriptions appear only when a provider API returns them. The current YouTube API-key connection cannot read a user’s subscription list.</p>
               {followingItems.length === 0 ? (
                 <p className="py-8 text-center text-xs text-muted-foreground">{followedChannels.length ? "No videos from followed channels are available in the current feeds." : "Follow channels from a video card to see their videos here."}</p>
               ) : <FeedGrid countryCode={country} filter={sort === "recommended" ? "trending" : sort} items={followingItems} />}
