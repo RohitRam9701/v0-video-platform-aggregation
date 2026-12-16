@@ -5,6 +5,7 @@ import {
   ArrowUp,
   ArrowDown,
   BookOpen,
+  Clapperboard,
   Eye,
   EyeOff,
   ListVideo,
@@ -85,6 +86,7 @@ export function LibraryPanel() {
   const [syncTick, setSyncTick] = useState(0);
   const [globalSearch, setGlobalSearch] = useState("");
   const [playing, setPlaying] = useState<MediaItem | null>(null);
+  const [section, setSection] = useState("saved");
 
   const sync = () => {
     setSyncTick((n) => n + 1);
@@ -92,8 +94,13 @@ export function LibraryPanel() {
   };
   useEffect(() => {
     const handleLibraryChange = () => setSyncTick((n) => n + 1);
-    window.addEventListener("omnvid:library-changed", handleLibraryChange);
-    return () => window.removeEventListener("omnvid:library-changed", handleLibraryChange);
+    const openClips = () => setSection("clips");
+    window.addEventListener("omnivid:library-changed", handleLibraryChange);
+    window.addEventListener("omnivid:open-library-clips", openClips);
+    return () => {
+      window.removeEventListener("omnivid:library-changed", handleLibraryChange);
+      window.removeEventListener("omnivid:open-library-clips", openClips);
+    };
   }, []);
   const onPlay = setPlaying;
 
@@ -133,9 +140,12 @@ export function LibraryPanel() {
       </div>
 
       {/* Primary sections — Saved / Collections / Notes */}
-      <Tabs defaultValue="saved" className="flex-1 flex-col overflow-hidden">
+      <Tabs value={section} onValueChange={setSection} className="flex-1 flex-col overflow-hidden">
         <div className="flex items-center justify-between border-b border-border px-4 py-2">
           <TabsList>
+            <TabsTrigger value="clips">
+              <Clapperboard className="size-3.5" /> My clips
+            </TabsTrigger>
             <TabsTrigger value="saved">
               <Save className="size-3.5" /> Saved ({saved.length})
             </TabsTrigger>
@@ -169,6 +179,9 @@ export function LibraryPanel() {
 
           {!searchResults && (
             <>
+              <TabsContent value="clips" className="mt-0 p-4">
+                <EmptyState icon={<Clapperboard className="size-6" />} message="Your clipped videos will appear here. My Clips is separate from uploaded videos and Browse Feed shorts." />
+              </TabsContent>
               <TabsContent value="saved" className="mt-0 p-4">
                 <SavedSection pid={pid} mode={mode} items={saved} onChange={sync} />
               </TabsContent>

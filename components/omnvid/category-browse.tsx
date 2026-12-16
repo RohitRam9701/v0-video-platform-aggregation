@@ -67,6 +67,7 @@ import type { MediaItem } from "@/lib/aggregator/types";
 import { listNativeVideos, nativeVideosToMediaItems } from "@/lib/native-videos";
 import { getActiveMode } from "@/lib/adult-mode";
 import { cn } from "@/lib/utils";
+import { isChannelBlocked } from "@/lib/channel-moderation";
 
 const SORT_OPTIONS: { value: SortOption; label: string; icon: LucideIcon }[] = [
   { value: "trending", label: "Top Picks", icon: TrendingUp },
@@ -186,11 +187,18 @@ export function CategoryBrowseView({
   const [longSub, setLongSub] = useState<LongSubFilter>("general");
   // Free / Paid filter (lives in the second navigation bar, middle section).
   const [pricing, setPricing] = useState<PricingFilter>("free");
-  const [shortTab, setShortTab] = useState<"my-clips" | "reels" | "shorts">("shorts");
+  const [shortTab, setShortTab] = useState<"reels" | "shorts">("shorts");
   const [addOpen, setAddOpen] = useState(false);
   // Platforms shown inline before the "View all" expands the full list.
   const [platformsExpanded, setPlatformsExpanded] = useState(false);
+  const [moderationVersion, setModerationVersion] = useState(0);
   const PLATFORMS_COLLAPSED = 6;
+
+  useEffect(() => {
+    const syncModeration = () => setModerationVersion((version) => version + 1);
+    window.addEventListener("omnivid:channel-moderation-changed", syncModeration);
+    return () => window.removeEventListener("omnivid:channel-moderation-changed", syncModeration);
+  }, []);
 
   // Cascading category selection: the subcategory slider appears only when a
   // category is selected, and the related-terms slider appears only when a
@@ -205,17 +213,6 @@ export function CategoryBrowseView({
     setActiveTopic(null);
     setActiveSubTopic(null);
   }, [activeCategory]);
-
-  // Open the Short-videos > My-clips view when the sidebar's "Clips" item is
-  // clicked (the shell dispatches this event).
-  useEffect(() => {
-    const handler = () => {
-      setVideoType("short");
-      setShortTab("my-clips");
-    };
-    window.addEventListener("omnvid:open-clips", handler);
-    return () => window.removeEventListener("omnvid:open-clips", handler);
-  }, []);
 
   const category = activeCategory !== "all" ? resolveCategory(activeProfile.id, activeCategory) : undefined;
 
@@ -303,7 +300,7 @@ export function CategoryBrowseView({
     const seen = new Set<string>();
     const list: MediaItem[] = [];
     const push = (item?: MediaItem) => {
-      if (item && !seen.has(item.id)) {
+      if (item && !isChannelBlocked(item.creator) && !seen.has(item.id)) {
         seen.add(item.id);
         list.push(item);
       }
@@ -313,12 +310,12 @@ export function CategoryBrowseView({
       .filter((item) => item.kind === "short")
       .forEach(push);
     return list;
-  }, [shortsFeed.data, longFeed.data]);
+  }, [shortsFeed.data, longFeed.data, moderationVersion]);
 
   // Raw live items.
   const liveRawItems = useMemo(
-    () => liveFeed.data?.items ?? [],
-    [liveFeed.data],
+    () => (liveFeed.data?.items ?? []).filter((item) => !isChannelBlocked(item.creator)),
+    [liveFeed.data, moderationVersion],
   );
 
   // Recommendations for each video type, filtered to that type.
@@ -366,14 +363,10 @@ export function CategoryBrowseView({
     return source.filter((item) => matchesKeywords(item, keywords)).filter(byPricing);
   }, [isCategorySearch, categoryItems, longItems, longSub, pricing]);
 
-  // Short list for the active sub-tab: reels or shorts.
-  // "My clips" is intentionally empty: uploaded videos are not clips (the user
-  // has not clipped anything). Uploads live on the channel page (My Videos),
-  // not under clips.
+  // Short list for the active sub-tab: reels or shorts. My Clips lives in Library.
   const shortItems = useMemo(() => {
-    if (isCategorySearch) return sortByOption(categoryItems, sort).filter(byPricing);
-    if (showRecs) return shortRecs.filter(byPricing);
-    if (shortTab === "my-clips") return [];
+    if (isCategorySearch) return sortByOption(categoryItems, sort).filter((item) => !isChannelBlocked(item.creator)).filter(byPricing);
+    if (showRecs) return shortRecs.filter((item) => !isChannelBlocked(item.creator)).filter(byPricing);
     const reels = shortRawItems.filter((item) => matchesKeywords(item, REEL_KEYWORDS));
     if (shortTab === "reels") return sortByOption(reels, sort).filter(byPricing);
     return sortByOption(
@@ -442,10 +435,10 @@ export function CategoryBrowseView({
     const creators = new Set(followedChannels.map(name => name.toLowerCase()));
     const unique = new Map<string, MediaItem>();
     for (const item of [...nativeItems, ...longRawItems, ...shortRawItems, ...liveRawItems]) {
-      if (creators.has(item.creator.toLowerCase())) unique.set(item.id, item);
+      if (!isChannelBlocked(item.creator) && creators.has(item.creator.toLowerCase())) unique.set(item.id, item);
     }
     return sortByOption([...unique.values()].filter(byPricing), sort);
-  }, [followedChannels, nativeItems, longRawItems, shortRawItems, liveRawItems, sort, pricing]);
+  }, [followedChannels, nativeItems, longRawItems, shortRawItems, liveRawItems, sort, pricing, moderationVersion]);
   const [followingPlayer, setFollowingPlayer] = useState<MediaItem | null>(null);
 
   const [shortPlayer, setShortPlayer] = useState<MediaItem | null>(null);
@@ -816,7 +809,6 @@ export function CategoryBrowseView({
               {/* Sub-tabs: My clips (your clipped videos) / Reels / Shorts */}
               <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Short video category">
                 {([
-                  { value: "my-clips", label: "My clips" },
                   { value: "reels", label: "Reels" },
                   { value: "shorts", label: "Shorts" },
                 ] as const).map((tab) => {
@@ -841,11 +833,7 @@ export function CategoryBrowseView({
 
               {shortItems.length === 0 ? (
                 <p className="py-6 text-center text-xs text-muted-foreground">
-                  {sort === "recommended"
-                    ? "No recommended shorts right now."
-                    : shortTab === "my-clips"
-                      ? "You haven't clipped any videos yet. Videos you upload appear on your channel page (My Videos), not under clips."
-                      : "No shorts available right now."}
+{sort === "recommended" ? "No recommended shorts right now." : "No shorts available right now."}
                 </p>
               ) : (
                 <ScrollArea className="w-full">
@@ -899,9 +887,10 @@ export function CategoryBrowseView({
           {videoType === "following" && (
             <section className="flex flex-col gap-3">
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Following channels · {followedChannels.length}</span>
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Following & channel subscriptions · {followedChannels.length}</span>
                 {followedChannels.map(creator => <span key={creator} className="rounded-md border border-border px-2 py-1 text-xs">{creator}</span>)}
               </div>
+              <p className="text-[11px] text-muted-foreground">Channel follows and subscriptions made inside OmniVid appear here together. External account subscriptions appear only when a provider API returns them. The current YouTube API-key connection cannot read a user’s subscription list.</p>
               {followingItems.length === 0 ? (
                 <p className="py-8 text-center text-xs text-muted-foreground">{followedChannels.length ? "No videos from followed channels are available in the current feeds." : "Follow channels from a video card to see their videos here."}</p>
               ) : <FeedGrid countryCode={country} filter={sort === "recommended" ? "trending" : sort} items={followingItems} />}
