@@ -33,6 +33,7 @@ import {
 import { COUNTRIES, GLOBAL_CODE } from "@/lib/countries";
 import { useTranslation } from "@/lib/i18n";
 import { OmnividMark } from "@/components/omnvid/omnivid-mark";
+import { VirtualKeyboard } from "@/components/omnvid/virtual-keyboard";
 
 /** Minimal shape of the Web Speech API's SpeechRecognition (not in TS DOM lib). */
 interface SpeechRecognitionInstance {
@@ -100,12 +101,14 @@ export function TopBar({
   const { theme, setTheme } = useTheme();
   const { t } = useTranslation(language);
   const recognitionRef = useRef<unknown>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
 
-  const submitSearch = () => {
-    if (query.trim().length >= 2) {
+  const submitSearch = (searchTerm = query) => {
+    const trimmedQuery = searchTerm.trim();
+    if (trimmedQuery.length >= 2) {
       // Hand the query to the search view via a custom event the shell listens to.
       window.dispatchEvent(
-        new CustomEvent("omnvid:open-search", { detail: { query: query.trim() } }),
+        new CustomEvent("omnvid:open-search", { detail: { query: trimmedQuery } }),
       );
     } else {
       onOpenSearch();
@@ -154,8 +157,8 @@ export function TopBar({
         event.results[event.results.length - 1]?.[0]?.transcript ?? "";
       if (transcript.trim()) {
         setQuery(transcript.trim());
-        // Submit as soon as speech is finalised, like YouTube.
-        submitSearch();
+        // Submit the final transcript directly, without relying on a stale state value.
+        submitSearch(transcript.trim());
       }
     };
     recognition.onerror = () => setVoiceError("Couldn't hear you — try again.");
@@ -184,7 +187,7 @@ export function TopBar({
 
   return (
     <header className="sticky top-0 z-50 flex h-14 w-full shrink-0 items-center justify-between gap-3 border-b border-border bg-card/85 px-3 backdrop-blur-xl md:px-5">
-      <div className="flex shrink-0 items-center gap-1">
+      <div className="flex shrink-0 items-center gap-1 -ml-1.5 md:-ml-3.5">
         <button
           type="button"
           onClick={onToggleSidebar}
@@ -215,6 +218,7 @@ export function TopBar({
           <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
           <input
             type="text"
+            ref={searchInputRef}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             onKeyDown={(event) => event.key === "Enter" && submitSearch()}
@@ -223,21 +227,31 @@ export function TopBar({
             }}
             placeholder={listening ? t("search.listening") : adult ? t("search.placeholderAdult") : t("search.placeholder")}
             aria-label="Search videos"
-            className="h-9 w-full rounded-full border border-border/80 bg-background/50 pl-9 pr-11 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="h-9 w-full rounded-full border border-border/80 bg-background/50 pl-9 pr-28 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           />
-          {/* Voice-to-text mic button — always anchored to the search bar's
-              right edge (right-1 is kept in every state, so it never drifts
-              off the bar and overlaps the Upload button while listening). */}
+          <VirtualKeyboard value={query} onChange={setQuery} inputRef={searchInputRef} onSubmit={submitSearch} />
+          {/* Voice search sits before the dedicated submit button. */}
           <Button
             type="button"
             variant="ghost"
             size="icon"
-            className={`absolute top-1/2 -translate-y-1/2 right-1 size-7 ${listening ? "text-destructive animate-pulse" : "text-muted-foreground hover:text-foreground"}`}
+            className={`absolute top-1/2 -translate-y-1/2 right-9 size-7 ${listening ? "text-destructive animate-pulse" : "text-muted-foreground hover:text-foreground"}`}
             onClick={() => (listening ? stopListening() : startListening())}
             aria-label={listening ? "Stop voice search" : "Search with your voice"}
             aria-pressed={listening}
           >
             <Mic className="size-4" />
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="absolute right-1 top-1/2 size-7 -translate-y-1/2 text-muted-foreground hover:bg-primary/10 hover:text-primary"
+            onClick={submitSearch}
+            aria-label="Search"
+            title="Search"
+          >
+            <Search className="size-4" />
           </Button>
           {voiceError && (
             <span className="absolute top-full right-0 mt-1 whitespace-nowrap rounded bg-background px-2 py-0.5 text-[10px] text-destructive shadow">
