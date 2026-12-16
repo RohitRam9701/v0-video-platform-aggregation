@@ -18,12 +18,13 @@
  * used properly.
  */
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AvatarVisual } from "@/components/omnvid/avatar-picker";
 import {
   Bot,
   Bookmark,
   BookOpen,
+  ChevronDown,
   Clapperboard,
   Clock,
   ExternalLink,
@@ -46,6 +47,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
+import { getActiveChannel, listChannels, setActiveChannel } from "@/lib/profile-store";
 import { useTranslation } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import type { Platform } from "@/lib/platforms";
@@ -70,15 +72,15 @@ interface NavItem {
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { value: "browse", tKey: "nav.browse", icon: LayoutGrid, group: "nav" },
-  { value: "history", tKey: "nav.history", icon: Clock, group: "nav" },
-  { value: "watch-later", tKey: "nav.library", icon: BookOpen, group: "nav" },
-  { value: "liked", tKey: "nav.liked", icon: Heart, group: "nav" },
-  { value: "my-videos", tKey: "nav.myVideos", icon: Upload, group: "nav" },
-  { value: "community-videos", tKey: "Community Videos", icon: Users, group: "nav" },
-  { value: "clips", tKey: "nav.clips", icon: Clapperboard, group: "nav" },
-  { value: "platforms", tKey: "nav.platforms", icon: Tv, group: "nav" },
-  { value: "discover", tKey: "nav.discover", icon: Satellite, group: "nav" },
+  { value: "browse", tKey: "Browse Feed", icon: LayoutGrid, group: "nav" },
+  { value: "platforms", tKey: "Explore platforms", icon: Tv, group: "nav" },
+  { value: "discover", tKey: "Atlas Discovery Agent", icon: Satellite, group: "nav" },
+  { value: "history", tKey: "History", icon: Clock, group: "nav" },
+  { value: "watch-later", tKey: "Library", icon: BookOpen, group: "nav" },
+  { value: "liked", tKey: "Liked videos", icon: Heart, group: "nav" },
+  { value: "my-videos", tKey: "Your videos", icon: Upload, group: "nav" },
+  { value: "community-videos", tKey: "Community videos", icon: Users, group: "nav" },
+  { value: "clips", tKey: "Clips", icon: Clapperboard, group: "nav" },
 ];
 
 const MANAGE_ITEMS: NavItem[] = [
@@ -95,8 +97,24 @@ export function WorkspaceSidebar({
   onBrowsePlatform,
   onOpenClips,
 }: WorkspaceSidebarProps) {
-  const { activeProfile } = useOmnvid();
+  const { activeProfile, refresh } = useOmnvid();
   const { t } = useTranslation(activeProfile.language);
+  const [activeChannel, setActiveChannelState] = useState(() => getActiveChannel(activeProfile.id, "normal"));
+  useEffect(() => {
+    const sync = () => setActiveChannelState(getActiveChannel(activeProfile.id, "normal"));
+    sync();
+    window.addEventListener("omnivid:profile-changed", sync);
+    window.addEventListener("omnivid:channel-changed", sync);
+    return () => {
+      window.removeEventListener("omnivid:profile-changed", sync);
+      window.removeEventListener("omnivid:channel-changed", sync);
+    };
+  }, [activeProfile.id]);
+  const switchChannel = (channelId: string) => {
+    setActiveChannel(activeProfile.id, channelId, "normal");
+    setActiveChannelState(getActiveChannel(activeProfile.id, "normal"));
+    refresh();
+  };
   // In Adult Mode the rail serves adult content — same framework, adult sources.
   if (adult) {
     return (
@@ -137,22 +155,33 @@ export function WorkspaceSidebar({
       )}
     >
       <ScrollArea className="min-h-0 flex-1">
-        <div className={cn("flex flex-col gap-1 py-3", isOpen ? "px-3" : "px-1.5")}>
-          <button type="button" title="Profiles" onClick={() => handleNav("manage:profiles")}
-            className={cn("flex h-10 items-center gap-2.5 rounded-lg border border-border bg-card/50 text-left transition-colors hover:bg-primary/15", isOpen ? "px-2.5 text-sm font-semibold" : "w-full justify-center px-0", activeTab === "manage:profiles" ? "text-foreground" : "text-muted-foreground")}>
-            <span className="flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-primary/10"><AvatarVisual value={activeProfile.avatar} className="size-full" /></span>
-            {isOpen && <span>Profiles</span>}
-          </button>
+        <div className={cn("flex min-h-full flex-col gap-1 py-3", isOpen ? "px-3" : "px-1.5")}>
+          <div className={cn("flex h-11 items-center gap-2 rounded-lg border border-border bg-card/50", isOpen ? "px-2" : "justify-center px-0")}>
+            <span className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-primary/10">
+              {activeChannel?.avatar ? <AvatarVisual value={activeChannel.avatar} className="size-full" /> : <Tv className="size-4 text-muted-foreground" />}
+            </span>
+            {isOpen && <div className="min-w-0 flex-1"><p className="text-[10px] uppercase tracking-wider text-muted-foreground">Active channel</p><p className="truncate text-xs font-semibold">{activeChannel?.name ?? "No channel selected"}</p></div>}
+            {isOpen && <DropdownMenu>
+              <DropdownMenuTrigger asChild><button type="button" className="rounded p-1 text-muted-foreground hover:bg-accent" aria-label="Switch channel"><ChevronDown className="size-4" /></button></DropdownMenuTrigger>
+              <DropdownMenuContent align="start" className="w-56">
+                {listChannels(activeProfile.id, "normal").map(channel => <DropdownMenuItem key={channel.id} onSelect={() => switchChannel(channel.id)}>{channel.name}{channel.id === activeChannel?.id ? " ✓" : ""}</DropdownMenuItem>)}
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onSelect={() => handleNav("my-videos")}>Manage channels</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>}
+          </div>
 
 
           {/* Navigation */}
           <nav aria-label="Sections" className="flex flex-col gap-0.5 pt-2">
-            {NAV_ITEMS.map((item) => {
+            {NAV_ITEMS.map((item, index) => {
               const Icon = item.icon;
               const active = activeTab === item.value;
               return (
-                <button
-                  key={item.value}
+                <div key={item.value} className="contents">
+                  {isOpen && index === 0 && <span className="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Discover</span>}
+                  {isOpen && index === 3 && <span className="mt-3 px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Your space</span>}
+                  <button
                   type="button"
                   aria-current={active ? "page" : undefined}
                   title={t(item.tKey)}
@@ -167,7 +196,8 @@ export function WorkspaceSidebar({
                 >
                   <Icon className="size-4 shrink-0" aria-hidden="true" />
                   {isOpen && <span className="truncate">{t(item.tKey)}</span>}
-                </button>
+                  </button>
+                </div>
               );
             })}
           </nav>
@@ -199,7 +229,13 @@ export function WorkspaceSidebar({
               );
             })}
           </nav>
-
+          <div className={cn("mt-auto border-t border-border pt-3", isOpen ? "px-1" : "px-0")}>
+            <button type="button" title={activeProfile.name + " · Profiles & account"} onClick={() => handleNav("manage:profiles")}
+              className={cn("flex h-10 w-full items-center gap-2.5 rounded-lg transition-colors hover:bg-primary/15", isOpen ? "px-2.5 text-sm" : "justify-center", activeTab === "manage:profiles" ? "bg-primary/15 text-foreground" : "text-muted-foreground")}>
+              <span className="flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-primary/10"><AvatarVisual value={activeProfile.avatar} className="size-full" /></span>
+              {isOpen && <span className="truncate">{activeProfile.name} · Profiles</span>}
+            </button>
+          </div>
         </div>
       </ScrollArea>
     </aside>
@@ -235,6 +271,7 @@ function AdultNavRail({
     return { id: adultCategory, label: sub?.name ?? adultCategory, color: parent?.color ?? "#888" };
   })();
   const sites = filterSitesByCategory(validAdultSites(), adultCategory);
+  const activeAdultChannel = getActiveChannel(activeProfile.id, "adult");
 
   const adultNav = NAV_ITEMS.map((item) =>
     item.value === "browse" ? { ...item, label: "Browse" } : item,
@@ -264,14 +301,11 @@ function AdultNavRail({
       )}
     >
       <ScrollArea className="min-h-0 flex-1">
-        <div className={cn("flex flex-col gap-1 py-3", isOpen ? "px-3" : "px-1.5")}>
-          <button type="button" title="Profiles" onClick={() => onSelectTab("manage:profiles")}
-            className={cn("flex h-10 items-center gap-2.5 rounded-lg border border-border bg-card/50 text-left transition-colors hover:bg-primary/15", isOpen ? "px-2.5 text-sm font-semibold" : "w-full justify-center px-0", activeTab === "manage:profiles" ? "text-foreground" : "text-muted-foreground")}>
-            <span className="flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-primary/10"><AvatarVisual value={activeProfile.avatar} className="size-full" /></span>
-            {isOpen && <span>Profiles</span>}
-          </button>
-
-
+        <div className={cn("flex min-h-full flex-col gap-1 py-3", isOpen ? "px-3" : "px-1.5")}>
+          <div className={cn("flex h-11 items-center gap-2 rounded-lg border border-border bg-card/50", isOpen ? "px-2" : "justify-center px-0")}>
+            <span className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-primary/10">{activeAdultChannel?.avatar ? <AvatarVisual value={activeAdultChannel.avatar} className="size-full" /> : <Tv className="size-4" />}</span>
+            {isOpen && <span className="truncate text-xs font-semibold">{activeAdultChannel?.name ?? "No channel selected"}</span>}
+          </div>
           {/* Navigation */}
           <nav aria-label="Sections" className="flex flex-col gap-0.5 pt-2">
             {adultNav.map((item) => {

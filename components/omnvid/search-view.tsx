@@ -135,6 +135,7 @@ export type SearchVideoType =
   | "short"
   | "live"
   | "subscriptions"
+  | "following"
   | "channels"
   | "playlist";
 export type PricingFilter = "free" | "paid";

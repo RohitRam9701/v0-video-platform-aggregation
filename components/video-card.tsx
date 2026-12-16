@@ -15,6 +15,9 @@ import {
   Save,
   Search,
   Tag,
+  Share2,
+  Ban,
+  Flag,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -47,6 +50,7 @@ import {
   toggleSave,
 } from "@/lib/library";
 import { getActiveMode } from "@/lib/adult-mode";
+import { blockChannel, isChannelBlocked, reportChannel } from "@/lib/channel-moderation";
 
 interface VideoCardProps {
   item: MediaItem;
@@ -57,6 +61,9 @@ interface VideoCardProps {
 
 export function VideoCard({ item, onPlay, compact }: VideoCardProps) {
   const [imageFailed, setImageFailed] = useState(false);
+  const [blocked, setBlocked] = useState(() => isChannelBlocked(item.creator));
+  const [reportDialog, setReportDialog] = useState(false);
+  const [reportReason, setReportReason] = useState("Misleading or harmful channel content");
   const { activeProfile } = useOmnvid();
   const mode = getActiveMode(activeProfile.id);
   const pid = activeProfile.id;
@@ -90,6 +97,29 @@ export function VideoCard({ item, onPlay, compact }: VideoCardProps) {
     setFollowed(nowFollowed);
   };
 
+  const handleBlock = () => {
+    blockChannel(item.creator);
+    setBlocked(true);
+  };
+  const handleShare = async () => {
+    const url = item.url;
+    if (typeof navigator !== "undefined" && navigator.share) {
+      try { await navigator.share({ title: item.title, url }); } catch { /* User cancelled sharing. */ }
+    } else if (typeof navigator !== "undefined" && navigator.clipboard) {
+      await navigator.clipboard.writeText(url);
+    }
+  };
+  const handleReport = () => {
+    reportChannel(item, reportReason);
+    setReportDialog(false);
+  };
+
+  useEffect(() => {
+    const sync = () => setBlocked(isChannelBlocked(item.creator));
+    window.addEventListener("omnivid:channel-moderation-changed", sync);
+    return () => window.removeEventListener("omnivid:channel-moderation-changed", sync);
+  }, [item.creator]);
+
   const handleSaveNote = () => {
     if (!noteContent.trim()) {
       setNoteError("Note content cannot be empty.");
@@ -100,6 +130,8 @@ export function VideoCard({ item, onPlay, compact }: VideoCardProps) {
     setNoteError("");
     setNoteDialog(false);
   };
+
+  if (blocked) return null;
 
   const platform = resolvePlatformBadge(item.platformId);
   const showImage = Boolean(item.thumbnail) && !imageFailed;
@@ -258,6 +290,9 @@ export function VideoCard({ item, onPlay, compact }: VideoCardProps) {
                 label="Add a note"
                 onClick={() => setNoteDialog(true)}
               />
+              <VideoActionButton icon={Share2} label="Share video" onClick={handleShare} />
+              <VideoActionButton icon={Ban} label={`Block ${item.creator}`} onClick={handleBlock} />
+              <VideoActionButton icon={Flag} label={`Report ${item.creator}`} onClick={() => setReportDialog(true)} />
         </div>
       </article>
 
@@ -340,6 +375,24 @@ export function VideoCard({ item, onPlay, compact }: VideoCardProps) {
               setPlaylistDialog(false);
             }}
           />
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={reportDialog} onOpenChange={setReportDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Report channel</DialogTitle>
+            <DialogDescription>Report {item.creator}. This prototype records the report locally and does not send it to a moderation team.</DialogDescription>
+          </DialogHeader>
+          <label className="text-sm font-medium" htmlFor={`report-reason-${item.id}`}>Reason</label>
+          <select id={`report-reason-${item.id}`} value={reportReason} onChange={event => setReportReason(event.target.value)} className="h-10 rounded-md border border-input bg-background px-3 text-sm">
+            <option>Misleading or harmful channel content</option>
+            <option>Spam or scam</option>
+            <option>Harassment or hate</option>
+            <option>Copyright or impersonation</option>
+            <option>Other</option>
+          </select>
+          <Button onClick={handleReport}>Submit report</Button>
         </DialogContent>
       </Dialog>
 

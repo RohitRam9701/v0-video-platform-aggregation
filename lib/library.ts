@@ -994,6 +994,10 @@ export function isFollowedChannel(profileId: string, creator: string): boolean {
 }
 
 /** Toggle following a channel (by creator name). Returns true if now followed. */
+export function listFollowedChannels(profileId: string): string[] {
+  return load().followedChannels.filter((f) => f.profileId === profileId).map((f) => f.creator);
+}
+
 export function toggleFollowChannel(profileId: string, creator: string): boolean {
   if (!creator) return false;
   const data = load();
