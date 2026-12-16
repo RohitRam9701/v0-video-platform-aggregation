@@ -321,6 +321,12 @@ export function AppShell() {
                 <TabsContent value="watch-later" className="flex-1 overflow-hidden">
                   <LibraryPanel />
                 </TabsContent>
+                <TabsContent value="liked" className="flex-1 overflow-hidden">
+                  <LikedView />
+                </TabsContent>
+                <TabsContent value="liked" className="flex-1 overflow-hidden">
+                  <LikedView />
+                </TabsContent>
                 <TabsContent value="my-videos" className="h-full min-h-0 flex-1 overflow-hidden">
                   <MyVideosPanel />
                 </TabsContent>
