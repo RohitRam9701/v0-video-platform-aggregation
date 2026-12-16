@@ -137,7 +137,7 @@ export type SearchVideoType =
   | "subscriptions"
   | "following"
   | "channels"
-  | "playlist";
+  | "playlist"\n  | "music"\n  | "albums"\n  | "podcasts"\n  | "courses";
 export type PricingFilter = "free" | "paid";
 
 function publishedTime(item: MediaItem): number {
