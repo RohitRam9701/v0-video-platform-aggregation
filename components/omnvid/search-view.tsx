@@ -227,6 +227,14 @@ export function SearchResults({
           return i.creator.toLowerCase().includes(needle);
         case "playlist":
           return i.title.toLowerCase().includes(needle);
+        case "music":
+          return /music|song|track|audio/.test(`${i.title} ${i.creator} ${(i.tags ?? []).join(" ")}`.toLowerCase());
+        case "albums":
+          return /album|tracklist|soundtrack/.test(`${i.title} ${i.creator} ${(i.tags ?? []).join(" ")}`.toLowerCase());
+        case "podcasts":
+          return /podcast|interview|talk show/.test(`${i.title} ${i.creator} ${(i.tags ?? []).join(" ")}`.toLowerCase());
+        case "courses":
+          return /course|tutorial|lesson|masterclass|lecture/.test(`${i.title} ${i.creator} ${(i.tags ?? []).join(" ")}`.toLowerCase());
         default:
           return true;
       }
