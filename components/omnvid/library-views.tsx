@@ -126,7 +126,7 @@ export function HistoryView() {
   return (
     <div className="flex h-full flex-col">
       <div className="min-h-0 flex-1 overflow-auto">
-        <div className="mx-auto w-full max-w-6xl p-4 lg:p-6">
+        <div className="w-full px-4 py-4 lg:px-6 lg:py-6">
           <SectionHeader
             icon={<Clock className="size-4" />}
             title="Watch history"
@@ -171,7 +171,7 @@ export function WatchLaterView() {
   return (
     <div className="flex h-full flex-col">
       <div className="min-h-0 flex-1 overflow-auto">
-        <div className="mx-auto w-full max-w-6xl p-4 lg:p-6">
+        <div className="w-full px-4 py-4 lg:px-6 lg:py-6">
           <SectionHeader
             icon={<Save className="size-4" />}
             title="Watch later"
@@ -221,7 +221,7 @@ export function LikedView() {
   return (
     <div className="flex h-full flex-col">
       <div className="min-h-0 flex-1 overflow-auto">
-        <div className="mx-auto w-full max-w-6xl p-4 lg:p-6">
+        <div className="w-full px-4 py-4 lg:px-6 lg:py-6">
           <SectionHeader
             icon={<Heart className="size-4" />}
             title="Liked videos"
@@ -288,7 +288,7 @@ export function PlaylistsView() {
   return (
     <div className="flex h-full flex-col">
       <div className="min-h-0 flex-1 overflow-auto">
-        <div className="mx-auto w-full max-w-6xl p-4 lg:p-6">
+        <div className="w-full px-4 py-4 lg:px-6 lg:py-6">
           <SectionHeader
             icon={<ListVideo className="size-4" />}
             title="Playlists"
