@@ -1,6 +1,7 @@
 import type { MediaItem } from "@/lib/aggregator/types";
 
-type ModerationData = { blocked: string[]; reports: Array<{ creator: string; videoId: string; title: string; reason: string; reportedAt: string }> };
+type ReportEvidence = { name: string; type: string; size: number; dataUrl: string };
+type ModerationData = { blocked: string[]; reports: Array<{ creator: string; videoId: string; title: string; reason: string; details?: string; evidence?: ReportEvidence[]; reportedAt: string }> };
 const KEY = "omnivid.channel-moderation.v1";
 function read(): ModerationData {
   if (typeof window === "undefined") return { blocked: [], reports: [] };
@@ -20,8 +21,8 @@ export function blockChannel(creator: string) {
   if (!data.blocked.includes(creator)) data.blocked.push(creator);
   write(data);
 }
-export function reportChannel(item: MediaItem, reason: string) {
+export function reportChannel(item: MediaItem, reason: string, details = "", evidence: ReportEvidence[] = []) {
   const data = read();
-  data.reports.push({ creator: item.creator, videoId: item.id, title: item.title, reason: reason.trim(), reportedAt: new Date().toISOString() });
+  data.reports.push({ creator: item.creator, videoId: item.id, title: item.title, reason: reason.trim(), details: details.trim(), evidence, reportedAt: new Date().toISOString() });
   write(data);
 }
