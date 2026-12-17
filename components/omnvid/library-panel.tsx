@@ -1317,7 +1317,7 @@ function NotesSection({
                 <div className="relative min-w-0">
                   <VideoCard item={mediaItem} onPlay={onPlay} />
                 </div>
-                <InlineRichNoteEditor note={note} pid={pid} mode={mode} onChange={onChange} />
+                <div className="min-w-0 sm:col-span-1 lg:col-span-2 xl:col-span-3"><InlineRichNoteEditor note={note} pid={pid} mode={mode} onChange={onChange} /></div>
               </div>
             );
           })}
