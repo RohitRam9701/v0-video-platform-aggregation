@@ -31,9 +31,11 @@ export function addVideoComment(profileId: string, videoId: string, content: str
   write(comments);
 }
 export function updateVideoComment(profileId: string, commentId: string, content: string): void {
-  const comment = read().find((entry) => entry.id === commentId && entry.profileId === profileId);
+  const comments = read();
+  const comment = comments.find((entry) => entry.id === commentId && entry.profileId === profileId);
   if (!comment || !content.trim()) return;
-  comment.content = content.trim(); write(read().map((entry) => entry.id === commentId ? comment : entry));
+  comment.content = content.trim();
+  write(comments);
 }
 export function deleteVideoComment(profileId: string, commentId: string): void {
   write(read().filter((entry) => !(entry.id === commentId && entry.profileId === profileId)));
