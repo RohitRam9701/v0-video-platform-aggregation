@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowUp,
   ArrowDown,
@@ -13,6 +13,14 @@ import {
   ListVideo,
   Lock,
   NotebookPen,
+  Bold,
+  Italic,
+  Underline as UnderlineIcon,
+  List,
+  ListOrdered,
+  Heading2,
+  Link2,
+  Check,
   Plus,
   Save,
   Search,
@@ -1233,7 +1241,6 @@ function NotesSection({
 }) {
   const [search, setSearch] = useState("");
   const [showCreate, setShowCreate] = useState(false);
-  const [editingNote, setEditingNote] = useState<ReturnType<typeof listNotes>[0] | null>(null);
 
   const saved = useMemo(() => listSaved(pid, mode), [pid, mode, onChange]);
   const history = useMemo(() => listHistory(pid, mode), [pid, mode, onChange]);
@@ -1305,21 +1312,12 @@ function NotesSection({
             return (
               <div
                 key={note.id}
-                className="grid min-w-0 grid-cols-1 gap-3 rounded-lg border border-border bg-card/40 p-2 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]"
+                className="grid min-w-0 items-stretch grid-cols-1 gap-3 rounded-lg border border-border bg-card/40 p-2 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]"
               >
                 <div className="relative min-w-0">
                   <VideoCard item={mediaItem} onPlay={onPlay} showWhenBlocked />
                 </div>
-                <div className="flex min-w-0 flex-col gap-2 rounded-md bg-muted/30 p-3">
-                  <div className="flex items-center gap-2">
-                    <NotebookPen className="size-4 shrink-0 text-muted-foreground" />
-                    <span className="min-w-0 flex-1 truncate text-sm font-semibold">{note.videoTitle}</span>
-                    <span className="shrink-0 text-[10px] text-muted-foreground">{new Date(note.createdAt).toLocaleDateString()}</span>
-                    <Button type="button" variant="ghost" size="icon" className="size-6" onClick={() => setEditingNote(note)} aria-label="Edit note" title="Edit note"><Pencil className="size-3" /></Button>
-                    <Button type="button" variant="ghost" size="icon" className="size-6 text-destructive hover:text-destructive" onClick={() => { deleteNote(pid, note.id, mode); onChange(); }} aria-label="Delete note" title="Delete note"><Trash2 className="size-3" /></Button>
-                  </div>
-                  <p className="min-h-24 whitespace-pre-wrap break-words text-sm leading-relaxed text-muted-foreground">{note.content}</p>
-                </div>
+                <InlineRichNoteEditor note={note} pid={pid} mode={mode} onChange={onChange} />
               </div>
             );
           })}
@@ -1346,28 +1344,132 @@ function NotesSection({
         </DialogContent>
       </Dialog>
 
-      {/* Edit note dialog */}
-      <Dialog open={!!editingNote} onOpenChange={(open) => !open && setEditingNote(null)}>
-        <DialogContent>
-          <SubDialogHeader>
-            <DialogTitle>Edit Note</DialogTitle>
-            <DialogDescription>Update the note content.</DialogDescription>
-          </SubDialogHeader>
-          <NoteEditForm
-            notes={notes}
-            initial={editingNote}
-            onSubmit={(title, content) => {
-              if (editingNote) {
-                updateNote(pid, editingNote.id, { videoTitle: title, content }, mode);
-                onChange();
-              }
-              setEditingNote(null);
-            }}
-            onCancel={() => setEditingNote(null)}
-          />
-        </DialogContent>
-      </Dialog>
     </div>
+  );
+}
+
+/* ── Inline rich-text editor for each video's Notes column ── */
+
+function noteTextToHtml(value: string): string {
+  if (/<\/?(?:p|br|strong|b|em|i|u|ul|ol|li|h2|h3|a)\b/i.test(value)) {
+    return sanitizeNoteHtml(value);
+  }
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .split(/\r?\n/)
+    .map((line) => line ? `<p>${line}</p>` : "<p><br></p>")
+    .join("");
+}
+
+function sanitizeNoteHtml(html: string): string {
+  if (typeof DOMParser === "undefined") {
+    return html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "").replace(/\son\w+=(?:"[^"]*"|'[^']*')/gi, "");
+  }
+  const parsed = new DOMParser().parseFromString(html, "text/html");
+  const allowed = new Set(["P", "BR", "STRONG", "B", "EM", "I", "U", "UL", "OL", "LI", "H2", "H3", "A"]);
+  const clean = (node: Node) => {
+    [...node.childNodes].forEach((child) => {
+      if (child.nodeType === Node.ELEMENT_NODE) {
+        const element = child as HTMLElement;
+        if (!allowed.has(element.tagName)) {
+          element.replaceWith(...Array.from(element.childNodes));
+          return;
+        }
+        const originalHref = element.tagName === "A" ? element.getAttribute("href") || "" : "";
+        [...element.attributes].forEach((attribute) => element.removeAttribute(attribute.name));
+        if (element.tagName === "A") {
+          try {
+            const url = new URL(originalHref);
+            if (["http:", "https:", "mailto:"].includes(url.protocol)) {
+              element.setAttribute("href", url.href);
+              element.setAttribute("target", "_blank");
+              element.setAttribute("rel", "noopener noreferrer");
+            }
+          } catch { /* Discard invalid links. */ }
+        }
+        clean(element);
+      } else if (child.nodeType !== Node.TEXT_NODE) {
+        child.remove();
+      }
+    });
+  };
+  clean(parsed.body);
+  return parsed.body.innerHTML;
+}
+
+function InlineRichNoteEditor({
+  note,
+  pid,
+  mode,
+  onChange,
+}: {
+  note: ReturnType<typeof listNotes>[0];
+  pid: string;
+  mode: ReturnType<typeof getActiveMode>;
+  onChange: () => void;
+}) {
+  const editorRef = useRef<HTMLDivElement>(null);
+  const [dirty, setDirty] = useState(false);
+  const [saved, setSaved] = useState(false);
+
+  const format = async (command: string) => {
+    editorRef.current?.focus();
+    if (command === "createLink") {
+      const href = await appPrompt("Enter the link URL", "https://", "Add link");
+      if (!href?.trim()) return;
+      document.execCommand(command, false, href.trim());
+    } else {
+      document.execCommand(command, false);
+    }
+    setDirty(true);
+    setSaved(false);
+  };
+
+  const save = () => {
+    if (!editorRef.current) return;
+    const content = sanitizeNoteHtml(editorRef.current.innerHTML);
+    updateNote(pid, note.id, { content }, mode);
+    setDirty(false);
+    setSaved(true);
+    onChange();
+  };
+
+  return (
+    <section className="flex h-full min-h-[320px] min-w-0 flex-col rounded-md border border-border bg-muted/25 p-3">
+      <div className="mb-2 flex min-w-0 items-center gap-2">
+        <NotebookPen className="size-4 shrink-0 text-muted-foreground" />
+        <span className="min-w-0 flex-1 truncate text-sm font-semibold">{note.videoTitle}</span>
+        <span className="shrink-0 text-[10px] text-muted-foreground">{new Date(note.createdAt).toLocaleDateString()}</span>
+        <Button type="button" variant="ghost" size="icon" className="size-7 shrink-0 text-destructive hover:text-destructive" onClick={() => { deleteNote(pid, note.id, mode); onChange(); }} aria-label="Delete note" title="Delete note"><Trash2 className="size-3.5" /></Button>
+      </div>
+      <div className="mb-2 flex flex-wrap items-center gap-1 border-b border-border pb-2" role="toolbar" aria-label="Note formatting">
+        <Button type="button" variant="outline" size="icon" className="size-7" onMouseDown={(event) => event.preventDefault()} onClick={() => void format("bold")} aria-label="Bold" title="Bold"><Bold className="size-3.5" /></Button>
+        <Button type="button" variant="outline" size="icon" className="size-7" onMouseDown={(event) => event.preventDefault()} onClick={() => void format("italic")} aria-label="Italic" title="Italic"><Italic className="size-3.5" /></Button>
+        <Button type="button" variant="outline" size="icon" className="size-7" onMouseDown={(event) => event.preventDefault()} onClick={() => void format("underline")} aria-label="Underline" title="Underline"><UnderlineIcon className="size-3.5" /></Button>
+        <Button type="button" variant="outline" size="icon" className="size-7" onMouseDown={(event) => event.preventDefault()} onClick={() => void format("formatBlock")} aria-label="Heading" title="Heading" onMouseDown={(event) => event.preventDefault()}><Heading2 className="size-3.5" /></Button>
+        <Button type="button" variant="outline" size="icon" className="size-7" onMouseDown={(event) => event.preventDefault()} onClick={() => void format("insertUnorderedList")} aria-label="Bulleted list" title="Bulleted list"><List className="size-3.5" /></Button>
+        <Button type="button" variant="outline" size="icon" className="size-7" onMouseDown={(event) => event.preventDefault()} onClick={() => void format("insertOrderedList")} aria-label="Numbered list" title="Numbered list"><ListOrdered className="size-3.5" /></Button>
+        <Button type="button" variant="outline" size="icon" className="size-7" onMouseDown={(event) => event.preventDefault()} onClick={() => void format("createLink")} aria-label="Add link" title="Add link"><Link2 className="size-3.5" /></Button>
+        <span className="ml-auto text-[10px] text-muted-foreground">{dirty ? "Unsaved changes" : saved ? "Saved" : " "}</span>
+        <Button type="button" size="sm" className="h-7 gap-1 px-2" onClick={save} disabled={!dirty}><Check className="size-3.5" />Save</Button>
+      </div>
+      <div
+        ref={editorRef}
+        contentEditable
+        suppressContentEditableWarning
+        onInput={() => { setDirty(true); setSaved(false); }}
+        onKeyDown={(event) => {
+          if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
+            event.preventDefault();
+            save();
+          }
+        }}
+        dangerouslySetInnerHTML={{ __html: noteTextToHtml(note.content) }}
+        className="min-h-0 flex-1 overflow-y-auto rounded-sm px-1 py-1 text-sm leading-relaxed outline-none empty:before:pointer-events-none empty:before:text-muted-foreground empty:before:content-['Write_your_notes_here…'] [&_a]:text-primary [&_a]:underline [&_h2]:my-2 [&_h2]:text-base [&_h2]:font-semibold [&_h3]:my-1 [&_h3]:font-semibold [&_li]:ml-5 [&_ol]:list-decimal [&_p]:mb-2 [&_ul]:list-disc"
+      />
+    </section>
   );
 }
 
