@@ -1312,10 +1312,10 @@ function NotesSection({
             return (
               <div
                 key={note.id}
-                className="grid w-full min-w-0 items-stretch grid-cols-1 gap-3 lg:grid-cols-2"
+                className="grid min-w-0 items-stretch grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
               >
                 <div className="relative min-w-0">
-                  <VideoCard item={mediaItem} onPlay={onPlay} showWhenBlocked />
+                  <VideoCard item={mediaItem} onPlay={onPlay} />
                 </div>
                 <InlineRichNoteEditor note={note} pid={pid} mode={mode} onChange={onChange} />
               </div>
