@@ -759,8 +759,8 @@ function CollectionContent({
           <h4 className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
             <ListVideo className="size-3" /> Playlists ({filteredPlaylists.length})
           </h4>
-          <Button size="sm" className="gap-1" onClick={() => {
-            const name = window.prompt("Playlist name:", "New Playlist");
+          <Button size="sm" className="gap-1" onClick={async () => {
+            const name = await appPrompt("Playlist name:", "New Playlist", "Create playlist");
             if (name && name.trim()) {
               createPlaylist(pid, collection.id, name.trim(), mode);
               onChange();
@@ -842,8 +842,8 @@ function PlaylistRow({
           }}
         />
         <RenameDeleteButton
-          onRename={() => {
-            const name = window.prompt("Rename playlist:", playlist.name);
+          onRename={async () => {
+            const name = await appPrompt("Rename playlist:", playlist.name, "Rename playlist");
             if (name && name.trim()) {
               renamePlaylist(pid, playlist.id, name.trim(), mode);
               onChange();
@@ -1051,15 +1051,15 @@ function PlaylistsSection({
                     }}
                   />
                   <RenameDeleteButton
-                    onRename={() => {
-                      const name = window.prompt("Rename playlist:", playlist.name);
+                    onRename={async () => {
+                      const name = await appPrompt("Rename playlist:", playlist.name, "Rename playlist");
                       if (name && name.trim()) {
                         renamePlaylist(pid, playlist.id, name.trim());
                         onChange();
                       }
                     }}
-                    onDelete={() => {
-                      if (window.confirm(`Delete playlist "${playlist.name}"? Videos stay saved.`)) {
+                    onDelete={async () => {
+                      if (await appConfirm(`Delete playlist "${playlist.name}"? Videos stay saved.`, "Delete playlist")) {
                         deletePlaylist(pid, playlist.id, mode);
                         onChange();
                       }
