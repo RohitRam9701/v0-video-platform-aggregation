@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { AvatarVisual } from "@/components/omnvid/avatar-picker";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
+import { appAlert, appConfirm } from "@/components/omnvid/app-dialog-provider";
 import { getActiveMode } from "@/lib/adult-mode";
 import { createCommunityChannel, deleteCommunityChannel, getActiveCommunityChannelId, listCommunityChannels, setActiveCommunityChannel, type CommunityChannel } from "@/lib/community-channel";
 import { listNativeVideos, deleteNativeVideo, type NativeVideo } from "@/lib/native-videos";
@@ -79,18 +80,18 @@ export function CommunityVideosPanel() {
       setNewChannelName("");
       syncChannels();
     } catch (error) {
-      window.alert(error instanceof Error ? error.message : "Could not create Community channel.");
+      void appAlert(error instanceof Error ? error.message : "Could not create Community channel.", "Could not create channel");
     }
   };
 
-  const handleDeleteChannel = (channel: CommunityChannel) => {
+  const handleDeleteChannel = async (channel: CommunityChannel) => {
     if (channels.length <= 1) return;
-    if (!window.confirm(`Delete the Community channel "${channel.name}"? Its videos will remain stored but will no longer appear in a channel tab.`)) return;
+    if (!await appConfirm(`Delete the Community channel "${channel.name}"? Its videos will remain stored but will no longer appear in a channel tab.`, "Delete Community channel")) return;
     try {
       deleteCommunityChannel(activeProfile.id, channel.channelId, mode);
       syncChannels();
     } catch (error) {
-      window.alert(error instanceof Error ? error.message : "Could not delete Community channel.");
+      void appAlert(error instanceof Error ? error.message : "Could not delete Community channel.", "Could not delete channel");
     }
   };
 
@@ -121,7 +122,7 @@ export function CommunityVideosPanel() {
     if (video) setPlaying(video);
   }, [videos]);
   const handleDelete = async (video: NativeVideo) => {
-    if (!window.confirm(`Delete "${video.title}"? This removes the stored file and cannot be undone.`)) return;
+    if (!await appConfirm(`Delete "${video.title}"? This removes the stored file and cannot be undone.`, "Delete video")) return;
     await deleteNativeVideo(video.id);
     setVideoVersion(value => value + 1);
   };
