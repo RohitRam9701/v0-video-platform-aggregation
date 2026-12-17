@@ -1299,7 +1299,7 @@ function NotesSection({
               >
                 {mediaItem ? (
                   <div className="relative">
-                    <VideoCard item={mediaItem} onPlay={onPlay} compact />
+                    <VideoCard item={mediaItem} onPlay={onPlay} />
                     <div className="absolute right-2 top-2 flex items-center gap-1">
                       <Button
                         type="button"
