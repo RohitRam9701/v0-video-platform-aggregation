@@ -16,6 +16,7 @@ import {
   Upload,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { appConfirm } from "@/components/omnvid/app-dialog-provider";
 import { Input } from "@/components/ui/input";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
 import { useAdultFeed, useAdultSearch } from "@/hooks/use-adult-feed";
@@ -129,24 +130,14 @@ export function AdultModePanel() {
     }
   };
 
-  const handleDisable = () => {
-    if (
-      !window.confirm(
-        "Turn off Adult Mode? Your date of birth and PIN are kept, so you can re-enable with your PIN anytime.",
-      )
-    )
-      return;
+  const handleDisable = async () => {
+    if (!await appConfirm("Turn off Adult Mode? Your date of birth and PIN are kept, so you can re-enable with your PIN anytime.", "Turn off Adult Mode")) return;
     disableAdultMode(profileId);
     refresh();
   };
 
-  const handleRemove = () => {
-    if (
-      !window.confirm(
-        "Delete all saved Adult Mode data (date of birth and PIN)? You will need to set it up again.",
-      )
-    )
-      return;
+  const handleRemove = async () => {
+    if (!await appConfirm("Delete all saved Adult Mode data (date of birth and PIN)? You will need to set it up again.", "Delete Adult Mode data")) return;
     removeAdultMode(profileId);
     refresh();
   };
@@ -641,11 +632,7 @@ function UploadsView({
   const [deleting, setDeleting] = useState(false);
 
   const handleDelete = async (video: NativeVideo) => {
-    if (
-      !window.confirm(`Delete "${video.title}"? This removes the stored file and cannot be undone.`)
-    ) {
-      return;
-    }
+    if (!await appConfirm(`Delete "${video.title}"? This removes the stored file and cannot be undone.`, "Delete video")) return;
     setDeleting(true);
     try {
       await deleteNativeVideo(video.id);

@@ -31,6 +31,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { appConfirm } from "@/components/omnvid/app-dialog-provider";
 import { Input } from "@/components/ui/input";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
 import { useAdultFeed } from "@/hooks/use-adult-feed";
@@ -902,13 +903,8 @@ export function AdultUnlockScreen() {
     refresh();
   };
 
-  const handleTurnOff = () => {
-    if (
-      !window.confirm(
-        "Turn off Adult Mode? Your date of birth and PIN are kept, so you can re-enable with your PIN anytime.",
-      )
-    )
-      return;
+  const handleTurnOff = async () => {
+    if (!await appConfirm("Turn off Adult Mode? Your date of birth and PIN are kept, so you can re-enable with your PIN anytime.", "Turn off Adult Mode")) return;
     disableAdultMode(profileId);
     refresh();
   };

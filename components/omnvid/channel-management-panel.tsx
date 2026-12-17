@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Crown, Save, Users, Settings2, Trash2, UserPlus, Eye } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { appConfirm } from "@/components/omnvid/app-dialog-provider";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
@@ -71,9 +72,10 @@ export function ChannelManagementPanel({
     }
   };
 
-  const removeChannel = () => {
-    const confirmed = window.confirm(
-      `Delete the Personal channel "${defaultChannelName}"? This permanently removes the channel from this profile. Its videos, collections, playlists and channel-specific settings may no longer be accessible. This action cannot be undone.`
+  const removeChannel = async () => {
+    const confirmed = await appConfirm(
+      `Delete the Personal channel "${defaultChannelName}"? This permanently removes the channel from this profile. Its videos, collections, playlists and channel-specific settings may no longer be accessible. This action cannot be undone.`,
+      "Delete Personal channel",
     );
     if (!confirmed) return;
     setError("");

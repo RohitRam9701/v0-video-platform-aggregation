@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Cloud, FolderOpen, ListVideo, Loader2, Trash2, Upload, Video as VideoIcon, Plus, Radio } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { appConfirm } from "@/components/omnvid/app-dialog-provider";
 import { Badge } from "@/components/ui/badge";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { UploadVideoDialog } from "@/components/omnvid/upload-video-dialog";
@@ -109,7 +110,7 @@ export function MyVideosPanel() {
     setVideoVersion(version => version + 1);
   };
   const handleDelete = async (video: NativeVideo) => {
-    if (!confirm(`Delete "${video.title}"? This removes the stored file and cannot be undone.`)) return;
+    if (!await appConfirm(`Delete "${video.title}"? This removes the stored file and cannot be undone.`, "Delete video")) return;
     await deleteNativeVideo(video.id);
     refresh();
     setVideoVersion(v => v + 1);
