@@ -185,7 +185,7 @@ export function VideoCard({ item, onPlay, compact, showWhenBlocked }: VideoCardP
     setNoteError("");
     setNoteDialog(false);
   };
-  const comments = listVideoComments(pid, item.id);
+  const comments = useMemo(() => listVideoComments(pid, item.id), [pid, item.id, commentTick]);
   useEffect(() => {
     const refreshComments = () => setCommentTick((value) => value + 1);
     window.addEventListener("omnivid:comments-changed", refreshComments);
