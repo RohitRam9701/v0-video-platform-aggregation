@@ -1266,11 +1266,11 @@ function NotesSection({
       {filtered.length === 0 ? (
         <EmptyState icon={<NotebookPen className="size-6" />} message="No notes yet. Create a note attached to a video." />
       ) : (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-4">
           {filtered.map((note) => {
             const savedVideo = saved.find((v) => v.id === note.videoId);
             const historyVideo = history.find((entry) => entry.videoId === note.videoId);
-            const mediaItem: MediaItem | null = note.mediaSnapshot ?? (savedVideo
+            const mediaItem: MediaItem = note.mediaSnapshot ?? (savedVideo
               ? {
                   id: savedVideo.id,
                   platformId: savedVideo.platformId,
@@ -1291,71 +1291,34 @@ function NotesSection({
                   publishedAt: savedVideo.publishedAt,
                   pricing: savedVideo.pricing ?? "free",
                 }
-              : historyVideo ? historyEntryToMediaItem(historyVideo) : null);
+              : historyVideo ? historyEntryToMediaItem(historyVideo) : {
+                  id: note.videoId,
+                  platformId: "unknown",
+                  title: note.videoTitle,
+                  creator: "Unknown creator",
+                  url: "",
+                  thumbnail: "",
+                  isLive: false,
+                  kind: "long",
+                  pricing: "free",
+                });
             return (
               <div
                 key={note.id}
-                className="overflow-hidden rounded-lg border border-border bg-card/40"
+                className="grid min-w-0 grid-cols-1 gap-3 rounded-lg border border-border bg-card/40 p-2 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]"
               >
-                {mediaItem ? (
-                  <div className="relative">
-                    <VideoCard item={mediaItem} onPlay={onPlay} />
-                    <div className="absolute right-2 top-2 flex items-center gap-1">
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        className="size-6 bg-background/80 backdrop-blur-sm"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setEditingNote(note);
-                        }}
-                        aria-label="Edit note"
-                        title="Edit note"
-                      >
-                        <Pencil className="size-3.5" />
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        className="size-6 bg-background/80 text-destructive hover:text-destructive backdrop-blur-sm"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          deleteNote(pid, note.id, mode);
-                          onChange();
-                        }}
-                        aria-label="Delete note"
-                        title="Delete note"
-                      >
-                        <Trash2 className="size-3.5" />
-                      </Button>
-                    </div>
+                <div className="relative min-w-0">
+                  <VideoCard item={mediaItem} onPlay={onPlay} showWhenBlocked />
+                </div>
+                <div className="flex min-w-0 flex-col gap-2 rounded-md bg-muted/30 p-3">
+                  <div className="flex items-center gap-2">
+                    <NotebookPen className="size-4 shrink-0 text-muted-foreground" />
+                    <span className="min-w-0 flex-1 truncate text-sm font-semibold">{note.videoTitle}</span>
+                    <span className="shrink-0 text-[10px] text-muted-foreground">{new Date(note.createdAt).toLocaleDateString()}</span>
+                    <Button type="button" variant="ghost" size="icon" className="size-6" onClick={() => setEditingNote(note)} aria-label="Edit note" title="Edit note"><Pencil className="size-3" /></Button>
+                    <Button type="button" variant="ghost" size="icon" className="size-6 text-destructive hover:text-destructive" onClick={() => { deleteNote(pid, note.id, mode); onChange(); }} aria-label="Delete note" title="Delete note"><Trash2 className="size-3" /></Button>
                   </div>
-                ) : (
-                  <div className="flex items-center gap-2 p-3">
-                    <NotebookPen className="size-4" />
-                    <span className="truncate text-sm font-medium">{note.videoTitle}</span>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      className="size-6 ml-auto text-destructive hover:text-destructive"
-                      onClick={() => {
-                        deleteNote(pid, note.id, mode);
-                        onChange();
-                      }}
-                      aria-label="Delete note"
-                      title="Delete note"
-                    >
-                      <Trash2 className="size-3.5" />
-                    </Button>
-                  </div>
-                )}
-                <div className="p-3">
-                  <p className="whitespace-pre-wrap text-xs text-muted-foreground">
-                    {note.content}
-                  </p>
+                  <p className="min-h-24 whitespace-pre-wrap break-words text-sm leading-relaxed text-muted-foreground">{note.content}</p>
                 </div>
               </div>
             );

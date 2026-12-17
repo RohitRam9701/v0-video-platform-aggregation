@@ -57,9 +57,11 @@ interface VideoCardProps {
   onPlay: (item: MediaItem) => void;
   /** Compact density for dense grids (e.g. search) — tighter, more square cards. */
   compact?: boolean;
+  /** Keep saved-note cards visible when their channel is blocked elsewhere. */
+  showWhenBlocked?: boolean;
 }
 
-export function VideoCard({ item, onPlay, compact }: VideoCardProps) {
+export function VideoCard({ item, onPlay, compact, showWhenBlocked }: VideoCardProps) {
   const [imageFailed, setImageFailed] = useState(false);
   const [blocked, setBlocked] = useState(() => isChannelBlocked(item.creator));
   const [reportDialog, setReportDialog] = useState(false);
@@ -131,7 +133,7 @@ export function VideoCard({ item, onPlay, compact }: VideoCardProps) {
     setNoteDialog(false);
   };
 
-  if (blocked) return null;
+  if (blocked && !showWhenBlocked) return null;
 
   const platform = resolvePlatformBadge(item.platformId);
   const showImage = Boolean(item.thumbnail) && !imageFailed;
@@ -256,7 +258,7 @@ export function VideoCard({ item, onPlay, compact }: VideoCardProps) {
         </button>
 
         {/* Six action icons — fixed at the bottom, independent of metadata height. */}
-        <div className="mt-auto flex min-h-10 w-full min-w-0 shrink-0 flex-wrap items-center justify-start gap-1 overflow-hidden border-t border-border/40 px-2 py-2">
+        <div className="mt-auto flex min-h-9 w-full min-w-0 shrink-0 flex-nowrap items-center justify-start gap-0.5 overflow-hidden border-t border-border/40 px-1.5 py-1.5">
               <VideoActionButton
                 icon={Save}
                 label={saved ? "Remove from Watch Later" : "Save to Watch Later"}
@@ -443,13 +445,13 @@ function VideoActionButton({
       aria-label={label}
       title={label}
       className={cn(
-        "flex size-7 shrink-0 items-center justify-center rounded-md transition-colors",
+        "flex size-6 shrink-0 items-center justify-center rounded-md transition-colors",
         active
           ? "bg-primary/15 text-primary"
           : "text-muted-foreground hover:bg-accent hover:text-foreground",
       )}
     >
-      <Icon className="size-3.5" />
+      <Icon className="size-3" />
     </button>
   );
 }
