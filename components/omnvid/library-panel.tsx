@@ -1308,40 +1308,7 @@ function NotesSection({
                 className="grid min-w-0 grid-cols-1 gap-3 rounded-lg border border-border bg-card/40 p-2 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]"
               >
                 <div className="relative min-w-0">
-                    <VideoCard item={mediaItem} onPlay={onPlay} showWhenBlocked />
-                    <div className="absolute right-2 top-2 flex items-center gap-1">
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        className="size-6 bg-background/80 backdrop-blur-sm"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setEditingNote(note);
-                        }}
-                        aria-label="Edit note"
-                        title="Edit note"
-                      >
-                        <Pencil className="size-3.5" />
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        className="size-6 bg-background/80 text-destructive hover:text-destructive backdrop-blur-sm"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          deleteNote(pid, note.id, mode);
-                          onChange();
-                        }}
-                        aria-label="Delete note"
-                        title="Delete note"
-                      >
-                        <Trash2 className="size-3.5" />
-                      </Button>
-                    </div>
-                  </div>
-                    </div>
+                  <VideoCard item={mediaItem} onPlay={onPlay} showWhenBlocked />
                 </div>
                 <div className="flex min-w-0 flex-col gap-2 rounded-md bg-muted/30 p-3">
                   <div className="flex items-center gap-2">
