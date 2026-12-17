@@ -35,6 +35,7 @@ import {
 import { platformById, type Platform } from "@/lib/platforms";
 import { type SelectablePlatform } from "@/lib/country-platforms";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
+import { appConfirm } from "@/components/omnvid/app-dialog-provider";
 import { UrlWebView } from "@/components/platform-web-view";
 import {
   disableAdultMode,
@@ -235,13 +236,12 @@ export function AppShell() {
     lockAdultMode(activeProfile.id);
     refreshAdult();
   };
-  const handleTurnOffAdult = () => {
-    if (
-      !window.confirm(
-        "Turn off Adult Mode? Your date of birth and PIN are kept, so you can re-enable with your PIN anytime.",
-      )
-    )
-      return;
+  const handleTurnOffAdult = async () => {
+    const confirmed = await appConfirm(
+      "Turn off Adult Mode? Your date of birth and PIN are kept, so you can re-enable with your PIN anytime.",
+      "Turn off Adult Mode",
+    );
+    if (!confirmed) return;
     disableAdultMode(activeProfile.id);
     refreshAdult();
   };
