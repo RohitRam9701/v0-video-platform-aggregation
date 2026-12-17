@@ -46,6 +46,7 @@ import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
 import { getProfileApiConfig, getActiveChannel } from "@/lib/profile-store";
 import { useFeed, useSearchFeed } from "@/hooks/use-feed";
+import { appPrompt } from "@/components/omnvid/app-dialog-provider";
 import {
   recommendations,
   listFollowed,
@@ -661,8 +662,8 @@ export function CategoryBrowseView({
                   </Button>
                 );
               })}
-              <Button type="button" size="sm" variant={longSub === "custom" ? "default" : "outline"} className="text-[11px]" onClick={() => {
-                const value = window.prompt("Name your custom media filter. Enter a keyword to match titles, creators, or tags.");
+              <Button type="button" size="sm" variant={longSub === "custom" ? "default" : "outline"} className="text-[11px]" onClick={async () => {
+                const value = await appPrompt("Name your custom media filter. Enter a keyword to match titles, creators, or tags.", customMediaKeyword, "Custom media filter");
                 if (value?.trim()) { setCustomMediaKeyword(value.trim()); setLongSub("custom"); }
               }}>
                 <SlidersHorizontal className="mr-1 size-3.5" />+ Custom filter

@@ -468,8 +468,9 @@ function SavedSection({
                       variant="ghost"
                       size="icon"
                       className="size-6 bg-background/80 text-destructive hover:text-destructive backdrop-blur-sm"
-                      onClick={(e) => {
+                      onClick={async (e) => {
                         e.stopPropagation();
+                        if (!await appConfirm(`Remove "${item.title}" from Saved videos?`, "Remove saved video")) return;
                         deleteSaved(pid, item.id, mode);
                         onChange();
                       }}
@@ -1218,6 +1219,7 @@ function NotesSection({
   const [editingNote, setEditingNote] = useState<ReturnType<typeof listNotes>[0] | null>(null);
 
   const saved = useMemo(() => listSaved(pid, mode), [pid, mode, onChange]);
+  const history = useMemo(() => listHistory(pid, mode), [pid, mode, onChange]);
 
   const filtered = search.trim()
     ? notes.filter(
@@ -1250,7 +1252,8 @@ function NotesSection({
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {filtered.map((note) => {
             const savedVideo = saved.find((v) => v.id === note.videoId);
-            const mediaItem: MediaItem | null = savedVideo
+            const historyVideo = history.find((entry) => entry.videoId === note.videoId);
+            const mediaItem: MediaItem | null = note.mediaSnapshot ?? (savedVideo
               ? {
                   id: savedVideo.id,
                   platformId: savedVideo.platformId,
@@ -1271,7 +1274,7 @@ function NotesSection({
                   publishedAt: savedVideo.publishedAt,
                   pricing: savedVideo.pricing ?? "free",
                 }
-              : null;
+              : historyVideo ? historyEntryToMediaItem(historyVideo) : null);
             return (
               <div
                 key={note.id}

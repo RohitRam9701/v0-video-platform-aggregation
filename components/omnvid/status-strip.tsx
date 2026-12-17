@@ -7,12 +7,13 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Textarea } from "@/components/ui/textarea";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
 
-type StatusAudience = "followers" | "subscribers";
+type StatusAudience = "followers" | "subscribers" | "community";
 type StatusEntry = {
   id: string;
   profileId: string;
   channelName: string;
   audience: StatusAudience;
+  channelId?: string;
   kind: "text" | "image" | "video";
   text: string;
   mediaUrl?: string;
@@ -38,7 +39,7 @@ function readStatuses(): StatusEntry[] {
   }
 }
 
-export function StatusStrip({ audience }: { audience: StatusAudience }) {
+export function StatusStrip({ audience, channelId, channelName }: { audience: StatusAudience; channelId?: string; channelName?: string }) {
   const { activeProfile } = useOmnvid();
   const [statuses, setStatuses] = useState<StatusEntry[]>([]);
   const [open, setOpen] = useState(false);
@@ -50,7 +51,7 @@ export function StatusStrip({ audience }: { audience: StatusAudience }) {
   const [error, setError] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
 
-  const refresh = () => setStatuses(readStatuses().filter((entry) => entry.audience === audience));
+  const refresh = () => setStatuses(readStatuses().filter((entry) => entry.audience === audience && (audience !== "community" || entry.channelId === channelId)));
   useEffect(() => {
     refresh();
     const onStorage = () => refresh();
@@ -60,7 +61,7 @@ export function StatusStrip({ audience }: { audience: StatusAudience }) {
       window.removeEventListener("storage", onStorage);
       window.removeEventListener("omnivid:statuses-changed", onStorage);
     };
-  }, [audience, activeProfile.id]);
+  }, [audience, activeProfile.id, channelId]);
 
   useEffect(() => {
     if (!file) { setPreview(""); return; }
@@ -70,8 +71,8 @@ export function StatusStrip({ audience }: { audience: StatusAudience }) {
   }, [file]);
 
   const ownStatuses = useMemo(() => statuses.filter((entry) => entry.profileId === activeProfile.id), [statuses, activeProfile.id]);
-  const label = audience === "followers" ? "Following status" : "Subscriber status";
-  const audienceLabel = audience === "followers" ? "Followers" : "Subscribers";
+  const label = audience === "followers" ? "Following status" : audience === "subscribers" ? "Subscriber status" : `${channelName ?? "Community channel"} status`;
+  const audienceLabel = audience === "followers" ? "Followers" : audience === "subscribers" ? "Subscribers" : "Community channel audience";
 
   const publish = async () => {
     if (!text.trim() && !file) { setError("Add text, a photo, or a video first."); return; }
@@ -91,8 +92,9 @@ export function StatusStrip({ audience }: { audience: StatusAudience }) {
       const entry: StatusEntry = {
         id: crypto.randomUUID(),
         profileId: activeProfile.id,
-        channelName: activeProfile.name,
+        channelName: channelName ?? activeProfile.name,
         audience,
+        channelId,
         kind: file ? (file.type.startsWith("video/") ? "video" : "image") : "text",
         text: text.trim(),
         mediaUrl,
@@ -126,7 +128,7 @@ export function StatusStrip({ audience }: { audience: StatusAudience }) {
             <Button size="sm" variant="outline"><CirclePlus className="mr-1.5 size-4" /> Add status</Button>
           </DialogTrigger>
           <DialogContent>
-            <DialogHeader><DialogTitle>Create {audience === "followers" ? "follower" : "subscriber"} status</DialogTitle></DialogHeader>
+            <DialogHeader><DialogTitle>Create {audience === "followers" ? "follower" : audience === "subscribers" ? "subscriber" : "Community channel"} status</DialogTitle></DialogHeader>
             <div className="flex flex-col gap-3">
               <div className="rounded-lg bg-muted/50 p-2 text-xs text-muted-foreground">Audience: <strong>{audienceLabel}</strong>. This status expires in 24 hours.</div>
               <Textarea value={text} onChange={(event) => setText(event.target.value)} placeholder="Write a status update..." rows={3} maxLength={500} />
@@ -163,7 +165,7 @@ export function StatusStrip({ audience }: { audience: StatusAudience }) {
           {viewer?.mediaUrl && viewer.kind === "image" && <img src={viewer.mediaUrl} alt="" className="max-h-[65vh] w-full rounded-lg object-contain" />}
           {viewer?.mediaUrl && viewer.kind === "video" && <video src={viewer.mediaUrl} controls autoPlay className="max-h-[65vh] w-full rounded-lg bg-black" />}
           {viewer?.text && <p className="whitespace-pre-wrap text-sm">{viewer.text}</p>}
-          <p className="text-xs text-muted-foreground">Audience: {viewer?.audience === "followers" ? "Followers" : "Subscribers"}</p>
+          <p className="text-xs text-muted-foreground">Audience: {viewer?.audience === "followers" ? "Followers" : viewer?.audience === "subscribers" ? "Subscribers" : "Community channel"}</p>
         </DialogContent>
       </Dialog>
     </section>

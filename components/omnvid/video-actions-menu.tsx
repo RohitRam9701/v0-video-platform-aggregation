@@ -113,7 +113,7 @@ export function VideoActionsMenu({ profile, item, onChange }: VideoActionsMenuPr
       setError("Note content cannot be empty.");
       return;
     }
-    createNote(pid, item.id, item.title, noteContent.trim(), mode);
+    createNote(pid, item.id, item.title, noteContent.trim(), mode, item);
     setNoteContent("");
     setNoteDialog(false);
     onChange?.();

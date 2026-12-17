@@ -120,6 +120,8 @@ export interface VideoNote {
   videoId: string;
   videoTitle: string;
   content: string;
+  /** Media metadata snapshot keeps the video card playable even if it is unsaved later. */
+  mediaSnapshot?: MediaItem;
   createdAt: string;
 }
 
@@ -768,6 +770,7 @@ export function createNote(
   videoTitle: string,
   content: string,
   mode: LibraryMode = "normal",
+  mediaSnapshot?: MediaItem,
 ): VideoNote {
   const data = load(mode);
   const note: VideoNote = {
@@ -776,6 +779,7 @@ export function createNote(
     videoId,
     videoTitle,
     content,
+    mediaSnapshot,
     createdAt: new Date().toISOString(),
   };
   data.notes.push(note);
