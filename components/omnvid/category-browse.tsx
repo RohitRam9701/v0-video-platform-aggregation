@@ -63,6 +63,7 @@ import { FeedGrid, StaticFeedGrid } from "@/components/feed-grid";
 import { VideoCard } from "@/components/video-card";
 import { VideoPlayer } from "@/components/video-player";
 import { AddVideoDialog } from "@/components/omnvid/add-video-dialog";
+import { StatusStrip } from "@/components/omnvid/status-strip";
 import { CategoryNavigation, CategorySlider } from "@/components/omnvid/category-navigation";
 import {
   SearchResults,
@@ -901,6 +902,7 @@ export function CategoryBrowseView({
           {/* ---------- Following channels ---------- */}
           {videoType === "following" && (
             <section className="flex flex-col gap-3">
+              <StatusStrip audience="followers" />
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Following & channel subscriptions · {followedChannels.length}</span>
                 {followedChannels.map(creator => <span key={creator} className="rounded-md border border-border px-2 py-1 text-xs">{creator}</span>)}
@@ -916,6 +918,7 @@ export function CategoryBrowseView({
           {/* ---------- Subscriptions ---------- */}
           {videoType === "subscriptions" && (
             <section className="flex flex-col gap-2">
+              <StatusStrip audience="subscribers" />
               {/* Followed platforms — chips with an unfollow toggle so the user
                   can manage subscriptions directly. */}
               <div className="flex flex-wrap items-center gap-1.5">
