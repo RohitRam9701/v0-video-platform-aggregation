@@ -1266,7 +1266,7 @@ function NotesSection({
       {filtered.length === 0 ? (
         <EmptyState icon={<NotebookPen className="size-6" />} message="No notes yet. Create a note attached to a video." />
       ) : (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-4">
           {filtered.map((note) => {
             const savedVideo = saved.find((v) => v.id === note.videoId);
             const historyVideo = history.find((entry) => entry.videoId === note.videoId);
