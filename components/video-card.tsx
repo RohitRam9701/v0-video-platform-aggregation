@@ -19,6 +19,13 @@ import {
   Ban,
   Flag,
   MessageCircle,
+  Bold,
+  Italic,
+  Underline as UnderlineIcon,
+  List,
+  ListOrdered,
+  Heading2,
+  Link2,
   ThumbsUp,
   Reply,
   Pencil,
@@ -492,14 +499,14 @@ export function VideoCard({ item, onPlay, compact, showWhenBlocked }: VideoCardP
       <Dialog open={noteDialog} onOpenChange={setNoteDialog}>
         <DialogContent className="sm:max-w-3xl">
           <DialogHeader><DialogTitle>{activeNoteId ? "Edit video note" : "Note on video"}</DialogTitle><DialogDescription className="line-clamp-1">{item.title}</DialogDescription></DialogHeader>
-          <div className="flex flex-wrap items-center gap-1 border-b border-border pb-2" role="toolbar" aria-label="Note formatting">
-            <Button type="button" variant="outline" size="icon" onMouseDown={(event) => event.preventDefault()} onClick={() => formatNote("bold")} aria-label="Bold"><strong>B</strong></Button>
-            <Button type="button" variant="outline" size="icon" onMouseDown={(event) => event.preventDefault()} onClick={() => formatNote("italic")} aria-label="Italic"><em>I</em></Button>
-            <Button type="button" variant="outline" size="icon" onMouseDown={(event) => event.preventDefault()} onClick={() => formatNote("underline")} aria-label="Underline"><span className="underline">U</span></Button>
-            <Button type="button" variant="outline" size="icon" onMouseDown={(event) => event.preventDefault()} onClick={() => formatNote("formatBlock", "h2")} aria-label="Heading">H</Button>
-            <Button type="button" variant="outline" size="icon" onMouseDown={(event) => event.preventDefault()} onClick={() => formatNote("insertUnorderedList")} aria-label="Bulleted list">•</Button>
-            <Button type="button" variant="outline" size="icon" onMouseDown={(event) => event.preventDefault()} onClick={() => formatNote("insertOrderedList")} aria-label="Numbered list">1.</Button>
-            <Button type="button" variant="outline" size="icon" onMouseDown={(event) => event.preventDefault()} onClick={() => { const url = window.prompt("Link URL"); if (url) formatNote("createLink", url); }} aria-label="Add link">↗</Button>
+          <div className="mb-2 flex flex-wrap items-center gap-1 border-b border-border pb-2" role="toolbar" aria-label="Note formatting">
+            <Button type="button" variant="outline" size="icon" className="size-7" onMouseDown={(event) => event.preventDefault()} onClick={() => formatNote("bold")} aria-label="Bold" title="Bold"><Bold className="size-3.5" /></Button>
+            <Button type="button" variant="outline" size="icon" className="size-7" onMouseDown={(event) => event.preventDefault()} onClick={() => formatNote("italic")} aria-label="Italic" title="Italic"><Italic className="size-3.5" /></Button>
+            <Button type="button" variant="outline" size="icon" className="size-7" onMouseDown={(event) => event.preventDefault()} onClick={() => formatNote("underline")} aria-label="Underline" title="Underline"><UnderlineIcon className="size-3.5" /></Button>
+            <Button type="button" variant="outline" size="icon" className="size-7" onMouseDown={(event) => event.preventDefault()} onClick={() => formatNote("formatBlock", "h2")} aria-label="Heading" title="Heading"><Heading2 className="size-3.5" /></Button>
+            <Button type="button" variant="outline" size="icon" className="size-7" onMouseDown={(event) => event.preventDefault()} onClick={() => formatNote("insertUnorderedList")} aria-label="Bulleted list" title="Bulleted list"><List className="size-3.5" /></Button>
+            <Button type="button" variant="outline" size="icon" className="size-7" onMouseDown={(event) => event.preventDefault()} onClick={() => formatNote("insertOrderedList")} aria-label="Numbered list" title="Numbered list"><ListOrdered className="size-3.5" /></Button>
+            <Button type="button" variant="outline" size="icon" className="size-7" onMouseDown={(event) => event.preventDefault()} onClick={() => { const url = window.prompt("Enter the link URL"); if (url) formatNote("createLink", url); }} aria-label="Add link" title="Add link"><Link2 className="size-3.5" /></Button>
           </div>
           <div ref={noteEditorRef} contentEditable suppressContentEditableWarning className="min-h-64 max-h-[55vh] overflow-y-auto rounded-md border border-input bg-background px-3 py-3 text-sm leading-relaxed outline-none focus-visible:ring-1 focus-visible:ring-ring [&_a]:text-primary [&_a]:underline [&_h2]:my-2 [&_h2]:text-base [&_h2]:font-semibold [&_li]:ml-5 [&_ol]:list-decimal [&_ul]:list-disc" />
           {noteError && <p className="text-xs text-destructive">{noteError}</p>}
