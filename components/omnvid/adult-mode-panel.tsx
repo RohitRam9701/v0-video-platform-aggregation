@@ -632,11 +632,7 @@ function UploadsView({
   const [deleting, setDeleting] = useState(false);
 
   const handleDelete = async (video: NativeVideo) => {
-    if (
-      !window.confirm(`Delete "${video.title}"? This removes the stored file and cannot be undone.`)
-    ) {
-      return;
-    }
+    if (!await appConfirm(`Delete "${video.title}"? This removes the stored file and cannot be undone.`, "Delete video")) return;
     setDeleting(true);
     try {
       await deleteNativeVideo(video.id);
