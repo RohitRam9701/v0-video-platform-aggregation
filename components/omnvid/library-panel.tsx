@@ -1312,7 +1312,7 @@ function NotesSection({
             return (
               <div
                 key={note.id}
-                className="grid min-w-0 items-stretch grid-cols-1 gap-3 rounded-lg border border-border bg-card/40 p-2 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]"
+                className="grid w-full min-w-0 items-stretch grid-cols-1 gap-3 lg:grid-cols-2"
               >
                 <div className="relative min-w-0">
                   <VideoCard item={mediaItem} onPlay={onPlay} showWhenBlocked />
@@ -1437,7 +1437,7 @@ function InlineRichNoteEditor({
   };
 
   return (
-    <section className="flex h-full min-h-[320px] min-w-0 flex-col rounded-md border border-border bg-muted/25 p-3">
+    <section className="flex h-full min-h-0 min-w-0 flex-col rounded-md border border-border bg-muted/25 p-3">
       <div className="mb-2 flex min-w-0 items-center gap-2">
         <NotebookPen className="size-4 shrink-0 text-muted-foreground" />
         <span className="min-w-0 flex-1 truncate text-sm font-semibold">{note.videoTitle}</span>
