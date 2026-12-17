@@ -1377,11 +1377,11 @@ function sanitizeNoteHtml(html: string): string {
           element.replaceWith(...Array.from(element.childNodes));
           return;
         }
+        const originalHref = element.tagName === "A" ? element.getAttribute("href") || "" : "";
         [...element.attributes].forEach((attribute) => element.removeAttribute(attribute.name));
         if (element.tagName === "A") {
-          const original = (child as HTMLAnchorElement).getAttribute("href") || "";
           try {
-            const url = new URL(original);
+            const url = new URL(originalHref);
             if (["http:", "https:", "mailto:"].includes(url.protocol)) {
               element.setAttribute("href", url.href);
               element.setAttribute("target", "_blank");
