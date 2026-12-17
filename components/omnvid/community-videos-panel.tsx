@@ -13,6 +13,7 @@ import { listNativeVideos, deleteNativeVideo, type NativeVideo } from "@/lib/nat
 import { NativeVideoPlayer } from "@/components/native-video-player";
 import { UploadVideoDialog } from "@/components/omnvid/upload-video-dialog";
 import { CommunityChannelManagementPanel } from "@/components/omnvid/community-channel-management-panel";
+import { StatusStrip } from "@/components/omnvid/status-strip";
 import { VideoGroup, type OrganizerData, type Section, type UploadTarget } from "@/components/omnvid/my-videos-panel";
 import type { MediaItem } from "@/lib/aggregator/types";
 
@@ -141,7 +142,10 @@ export function CommunityVideosPanel() {
           </div>)}
         </div>
         <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-card/40 p-2"><Input value={newChannelName} onChange={event => setNewChannelName(event.target.value)} placeholder="New Community channel name" className="h-9 min-w-0 max-w-sm flex-1" onKeyDown={event => event.key === "Enter" && handleCreate()} /><Button size="sm" onClick={handleCreate} disabled={!newChannelName.trim() || totalCommunityChannels >= 2}><Plus className="mr-1 size-3.5" />Create channel</Button>{totalCommunityChannels >= 2 && <Button size="sm" variant="outline" onClick={() => window.location.assign("/channel-plans?type=community")}>Get more channels</Button>}</div>
-        {activeChannel && <CommunityChannelManagementPanel ownerProfileId={activeProfile.id} channelId={activeChannel.channelId} />}
+        {activeChannel && <>
+          <CommunityChannelManagementPanel ownerProfileId={activeProfile.id} channelId={activeChannel.channelId} />
+          <StatusStrip audience="community" channelId={activeChannel.channelId} channelName={activeChannel.name} />
+        </>}
       </section>
       {activeChannel ? <VideoGroup title={activeChannel.name + " · Community Videos"} description="Videos belonging only to this Community channel." scope="community" videos={videos} section={section} onSectionChange={setSection} data={data} onDataChange={handleDataChange} onPlay={handlePlay} onDelete={handleDelete} onUpload={handleUpload} /> : <p className="py-8 text-center text-sm text-muted-foreground">Create a Community channel to start uploading videos.</p>}
     </div>
