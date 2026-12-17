@@ -396,6 +396,7 @@ function SavedSection({
 }) {
   const [search, setSearch] = useState("");
   const [playing, setPlaying] = useState<MediaItem | null>(null);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
   const categoryKeywords: Record<string, string[]> = {
     music: ["music", "song", "audio", "track", "singer"],
@@ -433,6 +434,31 @@ function SavedSection({
         <EmptyState icon={<Save className="size-6" />} message="No saved videos match these filters. Use the video actions menu to save content." />
       ) : (
         <>
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border bg-muted/30 px-3 py-2">
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={filtered.length > 0 && filtered.every((item) => selectedIds.includes(item.id))}
+                onChange={(e) => setSelectedIds((current) => e.target.checked ? Array.from(new Set([...current, ...filtered.map((item) => item.id)])) : current.filter((id) => !filtered.some((item) => item.id === id)))}
+                className="size-4 accent-primary"
+              />
+              Select all ({filtered.length})
+            </label>
+            {selectedIds.filter((id) => filtered.some((item) => item.id === id)).length > 0 && (
+              <div className="flex items-center gap-2">
+                <span className="text-xs text-muted-foreground">{selectedIds.filter((id) => filtered.some((item) => item.id === id)).length} selected</span>
+                <Button size="sm" variant="destructive" onClick={async () => {
+                  const ids = selectedIds.filter((id) => filtered.some((item) => item.id === id));
+                  if (!await appConfirm("Permanently remove " + ids.length + " selected video" + (ids.length === 1 ? "" : "s") + " from Saved?", "Delete selected videos")) return;
+                  ids.forEach((id) => deleteSaved(pid, id, mode));
+                  setSelectedIds([]);
+                  onChange();
+                }}>
+                  <Trash2 className="mr-1 size-3.5" /> Delete selected
+                </Button>
+              </div>
+            )}
+          </div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {filtered.map((item) => {
               // Use the full stored data so embedUrl is available for native playback.
@@ -462,24 +488,15 @@ function SavedSection({
                   <div className="absolute right-2 top-2 flex items-center gap-1">
                     <VisibilityBadge visibility={item.visibility} />
                   </div>
-                  <div className="absolute right-2 bottom-2 flex items-center gap-1">
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      className="size-6 bg-background/80 text-destructive hover:text-destructive backdrop-blur-sm"
-                      onClick={async (e) => {
-                        e.stopPropagation();
-                        if (!await appConfirm(`Remove "${item.title}" from Saved videos?`, "Remove saved video")) return;
-                        deleteSaved(pid, item.id, mode);
-                        onChange();
-                      }}
-                      aria-label="Delete saved video"
-                      title="Delete saved video"
-                    >
-                      <Trash2 className="size-3.5" />
-                    </Button>
-                  </div>
+                  <label className="absolute left-2 top-2 z-10 flex size-7 cursor-pointer items-center justify-center rounded-md border border-border bg-background/90 shadow-sm backdrop-blur-sm" onClick={(e) => e.stopPropagation()}>
+                    <input
+                      type="checkbox"
+                      checked={selectedIds.includes(item.id)}
+                      onChange={(e) => setSelectedIds((current) => e.target.checked ? [...current, item.id] : current.filter((id) => id !== item.id))}
+                      aria-label={"Select " + item.title}
+                      className="size-4 accent-primary"
+                    />
+                  </label>
                 </div>
               );
             })}
@@ -1282,7 +1299,7 @@ function NotesSection({
               >
                 {mediaItem ? (
                   <div className="relative">
-                    <VideoCard item={mediaItem} onPlay={onPlay} compact />
+                    <VideoCard item={mediaItem} onPlay={onPlay} />
                     <div className="absolute right-2 top-2 flex items-center gap-1">
                       <Button
                         type="button"

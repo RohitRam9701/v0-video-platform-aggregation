@@ -256,7 +256,7 @@ export function VideoCard({ item, onPlay, compact }: VideoCardProps) {
         </button>
 
         {/* Six action icons — fixed at the bottom, independent of metadata height. */}
-        <div className="mt-auto flex min-h-10 shrink-0 items-center justify-start gap-1 border-t border-border/40 px-3 py-2">
+        <div className="mt-auto flex min-h-10 w-full min-w-0 shrink-0 flex-wrap items-center justify-start gap-1 overflow-hidden border-t border-border/40 px-2 py-2">
               <VideoActionButton
                 icon={Save}
                 label={saved ? "Remove from Watch Later" : "Save to Watch Later"}
