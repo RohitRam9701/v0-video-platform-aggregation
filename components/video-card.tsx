@@ -107,9 +107,11 @@ interface VideoCardProps {
   compact?: boolean;
   /** Keep saved-note cards visible when their channel is blocked elsewhere. */
   showWhenBlocked?: boolean;
+  /** Open the comments sheet on the side opposite the card column. */
+  commentSide?: "left" | "right";
 }
 
-export function VideoCard({ item, onPlay, compact, showWhenBlocked }: VideoCardProps) {
+export function VideoCard({ item, onPlay, compact, showWhenBlocked, commentSide = "right" }: VideoCardProps) {
   const [imageFailed, setImageFailed] = useState(false);
   const [blocked, setBlocked] = useState(() => isChannelBlocked(item.creator));
   const [reportDialog, setReportDialog] = useState(false);
@@ -515,7 +517,7 @@ export function VideoCard({ item, onPlay, compact, showWhenBlocked }: VideoCardP
       </Dialog>
 
       <Sheet open={commentOpen} onOpenChange={setCommentOpen}>
-        <SheetContent side="right" className="w-[min(92vw,460px)] sm:max-w-[460px] gap-0 p-0">
+        <SheetContent side={commentSide} className="w-[min(92vw,460px)] sm:max-w-[460px] gap-0 p-0">
           <SheetHeader className="border-b border-border pr-12"><SheetTitle>Comments</SheetTitle><SheetDescription className="line-clamp-2">{item.title}</SheetDescription></SheetHeader>
           <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4">
             <div className="space-y-2"><Textarea value={commentDraft} onChange={(event) => setCommentDraft(event.target.value)} placeholder="Add a comment..." rows={3} /><div className="flex justify-end"><Button size="sm" onClick={submitComment} disabled={!commentDraft.trim()}><Send className="mr-1 size-3.5" />Comment</Button></div></div>
