@@ -64,6 +64,35 @@ import { getActiveMode } from "@/lib/adult-mode";
 import { blockChannel, isChannelBlocked, reportChannel } from "@/lib/channel-moderation";
 import { addVideoComment, deleteVideoComment, listVideoComments, replyToVideoComment, toggleVideoCommentLike, updateVideoComment } from "@/lib/video-comments";
 
+function sanitizeVideoNoteHtml(html: string): string {
+  if (typeof DOMParser === "undefined") return html;
+  const parsed = new DOMParser().parseFromString(html, "text/html");
+  const allowed = new Set(["P", "BR", "STRONG", "B", "EM", "I", "U", "UL", "OL", "LI", "H2", "H3", "A"]);
+  const clean = (node: Node) => {
+    [...node.childNodes].forEach((child) => {
+      if (child.nodeType === Node.ELEMENT_NODE) {
+        const element = child as HTMLElement;
+        if (!allowed.has(element.tagName)) { element.replaceWith(...Array.from(element.childNodes)); return; }
+        const href = element.tagName === "A" ? element.getAttribute("href") || "" : "";
+        [...element.attributes].forEach((attribute) => element.removeAttribute(attribute.name));
+        if (element.tagName === "A") {
+          try {
+            const url = new URL(href);
+            if (["http:", "https:", "mailto:"].includes(url.protocol)) {
+              element.setAttribute("href", url.href);
+              element.setAttribute("target", "_blank");
+              element.setAttribute("rel", "noopener noreferrer");
+            }
+          } catch { /* Remove invalid links. */ }
+        }
+        clean(element);
+      } else if (child.nodeType !== Node.TEXT_NODE) child.remove();
+    });
+  };
+  clean(parsed.body);
+  return parsed.body.innerHTML;
+}
+
 interface VideoCardProps {
   item: MediaItem;
   onPlay: (item: MediaItem) => void;
@@ -170,14 +199,14 @@ export function VideoCard({ item, onPlay, compact, showWhenBlocked }: VideoCardP
     setNoteDialog(true);
   };
   useEffect(() => {
-    if (noteDialog && noteEditorRef.current) noteEditorRef.current.innerHTML = noteContent;
+    if (noteDialog && noteEditorRef.current) noteEditorRef.current.innerHTML = sanitizeVideoNoteHtml(noteContent);
   }, [noteDialog, noteContent]);
   const formatNote = (command: string, value?: string) => {
     noteEditorRef.current?.focus();
     document.execCommand(command, false, value);
   };
   const handleSaveNote = () => {
-    const content = noteEditorRef.current?.innerHTML.trim() ?? "";
+    const content = sanitizeVideoNoteHtml(noteEditorRef.current?.innerHTML ?? "").trim();
     if (!content || content === "<br>") { setNoteError("Note content cannot be empty."); return; }
     if (activeNoteId) updateNote(pid, activeNoteId, { content }, mode);
     else createNote(pid, item.id, item.title, content, mode, item);
