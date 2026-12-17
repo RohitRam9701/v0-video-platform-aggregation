@@ -36,7 +36,7 @@ export async function POST(request: Request) {
     const endpoint = validateEndpoint(baseUrl);
     const url = endpoint.toString().replace(/\/+$/, "") + (endpoint.pathname.replace(/\/+$/, "").endsWith("/chat/completions") ? "" : "/chat/completions");
     const prompt = body.test
-      ? "Reply with exactly: VISION_API_CONNECTED. You are being tested with a tiny image input. Confirm you can process image inputs."
+      ? "Look at the supplied tiny transparent pixel image. Reply exactly PIXEL_SEEN if you can process the image input. If image input is unavailable, reply NO_IMAGE."
       : (body.prompt ?? "").slice(0, 18000);
     if (!prompt.trim()) return NextResponse.json({ error: "A prompt is required." }, { status: 400 });
     const content: Array<Record<string, unknown>> = [{ type: "text", text: prompt }];
@@ -69,6 +69,9 @@ export async function POST(request: Request) {
     const message = data.choices?.[0]?.message?.content;
     const text = typeof message === "string" ? message : Array.isArray(message) ? message.map(part => part.text ?? "").join("\n") : "";
     if (!text) return NextResponse.json({ error: "The provider returned no text response." }, { status: 502 });
+    if (body.test && !text.toUpperCase().includes("PIXEL_SEEN")) {
+      return NextResponse.json({ error: "The model did not confirm that it could process the test image. Choose a vision-capable model." }, { status: 422 });
+    }
     return NextResponse.json({ ok: true, text });
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : "Atlas model request failed." }, { status: 400 });
