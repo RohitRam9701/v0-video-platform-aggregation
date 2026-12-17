@@ -1445,13 +1445,13 @@ function InlineRichNoteEditor({
         <Button type="button" variant="ghost" size="icon" className="size-7 shrink-0 text-destructive hover:text-destructive" onClick={() => { deleteNote(pid, note.id, mode); onChange(); }} aria-label="Delete note" title="Delete note"><Trash2 className="size-3.5" /></Button>
       </div>
       <div className="mb-2 flex flex-wrap items-center gap-1 border-b border-border pb-2" role="toolbar" aria-label="Note formatting">
-        <Button type="button" variant="outline" size="icon" className="size-7" onClick={() => void format("bold")} aria-label="Bold" title="Bold"><Bold className="size-3.5" /></Button>
-        <Button type="button" variant="outline" size="icon" className="size-7" onClick={() => void format("italic")} aria-label="Italic" title="Italic"><Italic className="size-3.5" /></Button>
-        <Button type="button" variant="outline" size="icon" className="size-7" onClick={() => void format("underline")} aria-label="Underline" title="Underline"><UnderlineIcon className="size-3.5" /></Button>
-        <Button type="button" variant="outline" size="icon" className="size-7" onClick={() => void format("formatBlock")} aria-label="Heading" title="Heading" onMouseDown={(event) => event.preventDefault()}><Heading2 className="size-3.5" /></Button>
-        <Button type="button" variant="outline" size="icon" className="size-7" onClick={() => void format("insertUnorderedList")} aria-label="Bulleted list" title="Bulleted list"><List className="size-3.5" /></Button>
-        <Button type="button" variant="outline" size="icon" className="size-7" onClick={() => void format("insertOrderedList")} aria-label="Numbered list" title="Numbered list"><ListOrdered className="size-3.5" /></Button>
-        <Button type="button" variant="outline" size="icon" className="size-7" onClick={() => void format("createLink")} aria-label="Add link" title="Add link"><Link2 className="size-3.5" /></Button>
+        <Button type="button" variant="outline" size="icon" className="size-7" onMouseDown={(event) => event.preventDefault()} onClick={() => void format("bold")} aria-label="Bold" title="Bold"><Bold className="size-3.5" /></Button>
+        <Button type="button" variant="outline" size="icon" className="size-7" onMouseDown={(event) => event.preventDefault()} onClick={() => void format("italic")} aria-label="Italic" title="Italic"><Italic className="size-3.5" /></Button>
+        <Button type="button" variant="outline" size="icon" className="size-7" onMouseDown={(event) => event.preventDefault()} onClick={() => void format("underline")} aria-label="Underline" title="Underline"><UnderlineIcon className="size-3.5" /></Button>
+        <Button type="button" variant="outline" size="icon" className="size-7" onMouseDown={(event) => event.preventDefault()} onClick={() => void format("formatBlock")} aria-label="Heading" title="Heading" onMouseDown={(event) => event.preventDefault()}><Heading2 className="size-3.5" /></Button>
+        <Button type="button" variant="outline" size="icon" className="size-7" onMouseDown={(event) => event.preventDefault()} onClick={() => void format("insertUnorderedList")} aria-label="Bulleted list" title="Bulleted list"><List className="size-3.5" /></Button>
+        <Button type="button" variant="outline" size="icon" className="size-7" onMouseDown={(event) => event.preventDefault()} onClick={() => void format("insertOrderedList")} aria-label="Numbered list" title="Numbered list"><ListOrdered className="size-3.5" /></Button>
+        <Button type="button" variant="outline" size="icon" className="size-7" onMouseDown={(event) => event.preventDefault()} onClick={() => void format("createLink")} aria-label="Add link" title="Add link"><Link2 className="size-3.5" /></Button>
         <span className="ml-auto text-[10px] text-muted-foreground">{dirty ? "Unsaved changes" : saved ? "Saved" : " "}</span>
         <Button type="button" size="sm" className="h-7 gap-1 px-2" onClick={save} disabled={!dirty}><Check className="size-3.5" />Save</Button>
       </div>
