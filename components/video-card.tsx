@@ -125,7 +125,7 @@ export function VideoCard({ item, onPlay, compact }: VideoCardProps) {
       setNoteError("Note content cannot be empty.");
       return;
     }
-    createNote(pid, item.id, item.title, noteContent.trim(), mode);
+    createNote(pid, item.id, item.title, noteContent.trim(), mode, item);
     setNoteContent("");
     setNoteError("");
     setNoteDialog(false);
