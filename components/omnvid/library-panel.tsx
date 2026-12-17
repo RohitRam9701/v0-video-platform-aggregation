@@ -45,6 +45,7 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
+import { appConfirm, appPrompt } from "@/components/omnvid/app-dialog-provider";
 import { VideoCard } from "@/components/video-card";
 import { VideoPlayer } from "@/components/video-player";
 import type { MediaItem } from "@/lib/aggregator/types";
@@ -218,8 +219,8 @@ function SavedLibrarySection({
   const [access, setAccess] = useState("all");
   const [mediaCategory, setMediaCategory] = useState("all");
   const [customCategory, setCustomCategory] = useState("");
-  const addCustomCategory = () => {
-    const value = window.prompt("Name your custom filter. Enter a keyword to match video titles, creators, or tags.");
+  const addCustomCategory = async () => {
+    const value = await appPrompt("Name your custom filter. Enter a keyword to match video titles, creators, or tags.", "", "Custom filter");
     if (value?.trim()) { setCustomCategory(value.trim()); setMediaCategory("custom"); }
   };
   return (
@@ -568,15 +569,15 @@ function CollectionsSection({
                     }}
                   />
                   <RenameDeleteButton
-                    onRename={() => {
-                      const name = window.prompt("Rename collection:", collection.name);
+                    onRename={async () => {
+                      const name = await appPrompt("Rename collection:", collection.name, "Rename collection");
                       if (name && name.trim()) {
                         renameCollection(pid, collection.id, name.trim());
                         onChange();
                       }
                     }}
-                    onDelete={() => {
-                      if (window.confirm(`Delete collection "${collection.name}"? Videos remain saved.`)) {
+                    onDelete={async () => {
+                      if (await appConfirm(`Delete collection "${collection.name}"? Videos remain saved.`, "Delete collection")) {
                         deleteCollection(pid, collection.id, mode);
                         onChange();
                       }
@@ -848,8 +849,8 @@ function PlaylistRow({
               onChange();
             }
           }}
-          onDelete={() => {
-            if (window.confirm(`Delete playlist "${playlist.name}"? Videos stay saved.`)) {
+          onDelete={async () => {
+            if (await appConfirm(`Delete playlist "${playlist.name}"? Videos stay saved.`, "Delete playlist")) {
               deletePlaylist(pid, playlist.id, mode);
               onChange();
             }
