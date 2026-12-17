@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   BookOpen,
   Bookmark,
@@ -18,6 +18,13 @@ import {
   Share2,
   Ban,
   Flag,
+  MessageCircle,
+  ThumbsUp,
+  Reply,
+  Pencil,
+  Trash2,
+  Send,
+  X,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -29,6 +36,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import type { MediaItem } from "@/lib/aggregator/types";
 import { formatAgo, formatCount, formatDuration, resolvePlatformBadge } from "@/lib/media";
 import { readableColor } from "@/lib/platforms";
@@ -45,12 +54,15 @@ import {
   isSaved,
   listCollections,
   listPlaylists,
+  listNotes,
+  updateNote,
   toggleFollowChannel,
   toggleLike,
   toggleSave,
 } from "@/lib/library";
 import { getActiveMode } from "@/lib/adult-mode";
 import { blockChannel, isChannelBlocked, reportChannel } from "@/lib/channel-moderation";
+import { addVideoComment, deleteVideoComment, listVideoComments, replyToVideoComment, toggleVideoCommentLike, updateVideoComment } from "@/lib/video-comments";
 
 interface VideoCardProps {
   item: MediaItem;
@@ -66,6 +78,8 @@ export function VideoCard({ item, onPlay, compact, showWhenBlocked }: VideoCardP
   const [blocked, setBlocked] = useState(() => isChannelBlocked(item.creator));
   const [reportDialog, setReportDialog] = useState(false);
   const [reportReason, setReportReason] = useState("Misleading or harmful channel content");
+  const [reportDetails, setReportDetails] = useState("");
+  const [reportEvidence, setReportEvidence] = useState<Array<{ name: string; type: string; size: number; dataUrl: string }>>([]);
   const { activeProfile } = useOmnvid();
   const mode = getActiveMode(activeProfile.id);
   const pid = activeProfile.id;
@@ -83,6 +97,15 @@ export function VideoCard({ item, onPlay, compact, showWhenBlocked }: VideoCardP
   const [noteDialog, setNoteDialog] = useState(false);
   const [noteContent, setNoteContent] = useState("");
   const [noteError, setNoteError] = useState("");
+  const [activeNoteId, setActiveNoteId] = useState<string | null>(null);
+  const noteEditorRef = useRef<HTMLDivElement>(null);
+  const [commentOpen, setCommentOpen] = useState(false);
+  const [commentDraft, setCommentDraft] = useState("");
+  const [commentTick, setCommentTick] = useState(0);
+  const [replyTarget, setReplyTarget] = useState<string | null>(null);
+  const [replyDraft, setReplyDraft] = useState("");
+  const [editingCommentId, setEditingCommentId] = useState<string | null>(null);
+  const [editingCommentText, setEditingCommentText] = useState("");
 
   const handleSave = () => {
     const nowSaved = toggleSave(pid, item, mode);
@@ -112,8 +135,25 @@ export function VideoCard({ item, onPlay, compact, showWhenBlocked }: VideoCardP
     }
   };
   const handleReport = () => {
-    reportChannel(item, reportReason);
+    if (reportReason === "Other" && !reportDetails.trim()) return;
+    reportChannel(item, reportReason, reportDetails, reportEvidence);
     setReportDialog(false);
+    setReportDetails("");
+    setReportEvidence([]);
+    setReportReason("Misleading or harmful channel content");
+  };
+
+  const handleEvidenceFiles = async (files: FileList | null) => {
+    if (!files) return;
+    const selected = Array.from(files).slice(0, Math.max(0, 3 - reportEvidence.length));
+    const converted = await Promise.all(selected.map((file) => new Promise<{ name: string; type: string; size: number; dataUrl: string } | null>((resolve) => {
+      if (!/^(image|video)\//.test(file.type) || file.size > 1024 * 1024) { resolve(null); return; }
+      const reader = new FileReader();
+      reader.onload = () => resolve(typeof reader.result === "string" ? { name: file.name, type: file.type, size: file.size, dataUrl: reader.result } : null);
+      reader.onerror = () => resolve(null);
+      reader.readAsDataURL(file);
+    })));
+    setReportEvidence((current) => [...current, ...converted.filter((entry): entry is NonNullable<typeof entry> => entry !== null)].slice(0, 3));
   };
 
   useEffect(() => {
@@ -122,16 +162,38 @@ export function VideoCard({ item, onPlay, compact, showWhenBlocked }: VideoCardP
     return () => window.removeEventListener("omnivid:channel-moderation-changed", sync);
   }, [item.creator]);
 
+  const openNoteEditor = () => {
+    const existing = listNotes(pid, mode).find((note) => note.videoId === item.id);
+    setActiveNoteId(existing?.id ?? null);
+    setNoteContent(existing?.content ?? "");
+    setNoteError("");
+    setNoteDialog(true);
+  };
+  useEffect(() => {
+    if (noteDialog && noteEditorRef.current) noteEditorRef.current.innerHTML = noteContent;
+  }, [noteDialog, noteContent]);
+  const formatNote = (command: string, value?: string) => {
+    noteEditorRef.current?.focus();
+    document.execCommand(command, false, value);
+  };
   const handleSaveNote = () => {
-    if (!noteContent.trim()) {
-      setNoteError("Note content cannot be empty.");
-      return;
-    }
-    createNote(pid, item.id, item.title, noteContent.trim(), mode, item);
-    setNoteContent("");
+    const content = noteEditorRef.current?.innerHTML.trim() ?? "";
+    if (!content || content === "<br>") { setNoteError("Note content cannot be empty."); return; }
+    if (activeNoteId) updateNote(pid, activeNoteId, { content }, mode);
+    else createNote(pid, item.id, item.title, content, mode, item);
+    setNoteContent(content);
     setNoteError("");
     setNoteDialog(false);
   };
+  const comments = listVideoComments(pid, item.id);
+  useEffect(() => {
+    const refreshComments = () => setCommentTick((value) => value + 1);
+    window.addEventListener("omnivid:comments-changed", refreshComments);
+    return () => window.removeEventListener("omnivid:comments-changed", refreshComments);
+  }, []);
+  const submitComment = () => { addVideoComment(pid, item.id, commentDraft); setCommentDraft(""); };
+  const submitReply = (commentId: string) => { replyToVideoComment(pid, commentId, replyDraft); setReplyDraft(""); setReplyTarget(null); };
+  const saveEditedComment = (commentId: string) => { updateVideoComment(pid, commentId, editingCommentText); setEditingCommentId(null); setEditingCommentText(""); };
 
   if (blocked && !showWhenBlocked) return null;
 
@@ -287,11 +349,8 @@ export function VideoCard({ item, onPlay, compact, showWhenBlocked }: VideoCardP
                 label="Add to playlist"
                 onClick={() => setPlaylistDialog(true)}
               />
-              <VideoActionButton
-                icon={PencilLine}
-                label="Add a note"
-                onClick={() => setNoteDialog(true)}
-              />
+              <VideoActionButton icon={PencilLine} label="Add or edit note" onClick={openNoteEditor} />
+              <VideoActionButton icon={MessageCircle} label="Comments" onClick={() => setCommentOpen(true)} />
               <VideoActionButton icon={Share2} label="Share video" onClick={handleShare} />
               <VideoActionButton icon={Ban} label={`Block ${item.creator}`} onClick={handleBlock} />
               <VideoActionButton icon={Flag} label={`Report ${item.creator}`} onClick={() => setReportDialog(true)} />
@@ -381,43 +440,66 @@ export function VideoCard({ item, onPlay, compact, showWhenBlocked }: VideoCardP
       </Dialog>
 
       <Dialog open={reportDialog} onOpenChange={setReportDialog}>
-        <DialogContent>
+        <DialogContent className="sm:max-w-xl">
           <DialogHeader>
-            <DialogTitle>Report channel</DialogTitle>
-            <DialogDescription>Report {item.creator}. This prototype records the report locally and does not send it to a moderation team.</DialogDescription>
+            <DialogTitle>Report video or channel</DialogTitle>
+            <DialogDescription>Report {item.creator}. Reports are stored locally in this prototype and are not sent to a moderation team.</DialogDescription>
           </DialogHeader>
           <label className="text-sm font-medium" htmlFor={`report-reason-${item.id}`}>Reason</label>
           <select id={`report-reason-${item.id}`} value={reportReason} onChange={event => setReportReason(event.target.value)} className="h-10 rounded-md border border-input bg-background px-3 text-sm">
-            <option>Misleading or harmful channel content</option>
-            <option>Spam or scam</option>
-            <option>Harassment or hate</option>
-            <option>Copyright or impersonation</option>
-            <option>Other</option>
+            <option>Misleading or harmful channel content</option><option>Spam or scam</option><option>Harassment or hate</option><option>Copyright or impersonation</option><option>Violence or dangerous content</option><option>Other</option>
           </select>
-          <Button onClick={handleReport}>Submit report</Button>
+          <label className="text-sm font-medium" htmlFor={`report-details-${item.id}`}>{reportReason === "Other" ? "Describe the issue (required)" : "Additional details (optional)"}</label>
+          <Textarea id={`report-details-${item.id}`} value={reportDetails} onChange={(event) => setReportDetails(event.target.value)} placeholder="Explain what happened and where it appears..." rows={4} />
+          <div className="space-y-2">
+            <label className="text-sm font-medium" htmlFor={`report-evidence-${item.id}`}>Attach images or videos (up to 3 files, 1 MB each)</label>
+            <input id={`report-evidence-${item.id}`} type="file" accept="image/*,video/*" multiple onChange={(event) => void handleEvidenceFiles(event.target.files)} className="block w-full text-sm file:mr-3 file:rounded-md file:border file:border-border file:bg-muted file:px-3 file:py-2" />
+            {reportEvidence.map((file, index) => <div key={file.name + index} className="flex items-center gap-2 text-xs"><span className="min-w-0 flex-1 truncate">{file.name} · {(file.size / 1024).toFixed(0)} KB</span><Button type="button" size="icon" variant="ghost" className="size-7" onClick={() => setReportEvidence((current) => current.filter((_, i) => i !== index))} aria-label="Remove attachment"><X className="size-3.5" /></Button></div>)}
+          </div>
+          <Button onClick={handleReport} disabled={reportReason === "Other" && !reportDetails.trim()}>Submit report</Button>
         </DialogContent>
       </Dialog>
 
-      {/* Note dialog */}
       <Dialog open={noteDialog} onOpenChange={setNoteDialog}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Note on video</DialogTitle>
-            <DialogDescription className="line-clamp-1">{item.title}</DialogDescription>
-          </DialogHeader>
-          <textarea
-            value={noteContent}
-            onChange={(e) => {
-              setNoteContent(e.target.value);
-              setNoteError("");
-            }}
-            placeholder="Write your notes, key points, timestamps..."
-            className="min-h-32 w-full rounded-md border border-input bg-transparent p-3 text-sm shadow-sm outline-none focus-visible:ring-1 focus-visible:ring-ring"
-          />
+        <DialogContent className="sm:max-w-3xl">
+          <DialogHeader><DialogTitle>{activeNoteId ? "Edit video note" : "Note on video"}</DialogTitle><DialogDescription className="line-clamp-1">{item.title}</DialogDescription></DialogHeader>
+          <div className="flex flex-wrap items-center gap-1 border-b border-border pb-2" role="toolbar" aria-label="Note formatting">
+            <Button type="button" variant="outline" size="icon" onMouseDown={(event) => event.preventDefault()} onClick={() => formatNote("bold")} aria-label="Bold"><strong>B</strong></Button>
+            <Button type="button" variant="outline" size="icon" onMouseDown={(event) => event.preventDefault()} onClick={() => formatNote("italic")} aria-label="Italic"><em>I</em></Button>
+            <Button type="button" variant="outline" size="icon" onMouseDown={(event) => event.preventDefault()} onClick={() => formatNote("underline")} aria-label="Underline"><span className="underline">U</span></Button>
+            <Button type="button" variant="outline" size="icon" onMouseDown={(event) => event.preventDefault()} onClick={() => formatNote("formatBlock", "h2")} aria-label="Heading">H</Button>
+            <Button type="button" variant="outline" size="icon" onMouseDown={(event) => event.preventDefault()} onClick={() => formatNote("insertUnorderedList")} aria-label="Bulleted list">•</Button>
+            <Button type="button" variant="outline" size="icon" onMouseDown={(event) => event.preventDefault()} onClick={() => formatNote("insertOrderedList")} aria-label="Numbered list">1.</Button>
+            <Button type="button" variant="outline" size="icon" onMouseDown={(event) => event.preventDefault()} onClick={() => { const url = window.prompt("Link URL"); if (url) formatNote("createLink", url); }} aria-label="Add link">↗</Button>
+          </div>
+          <div ref={noteEditorRef} contentEditable suppressContentEditableWarning className="min-h-64 max-h-[55vh] overflow-y-auto rounded-md border border-input bg-background px-3 py-3 text-sm leading-relaxed outline-none focus-visible:ring-1 focus-visible:ring-ring [&_a]:text-primary [&_a]:underline [&_h2]:my-2 [&_h2]:text-base [&_h2]:font-semibold [&_li]:ml-5 [&_ol]:list-decimal [&_ul]:list-disc" />
           {noteError && <p className="text-xs text-destructive">{noteError}</p>}
-          <Button onClick={handleSaveNote}>Save note</Button>
+          <div className="flex justify-end"><Button onClick={handleSaveNote}>Save note</Button></div>
         </DialogContent>
       </Dialog>
+
+      <Sheet open={commentOpen} onOpenChange={setCommentOpen}>
+        <SheetContent side="right" className="w-[min(92vw,460px)] sm:max-w-[460px] gap-0 p-0">
+          <SheetHeader className="border-b border-border pr-12"><SheetTitle>Comments</SheetTitle><SheetDescription className="line-clamp-2">{item.title}</SheetDescription></SheetHeader>
+          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4">
+            <div className="space-y-2"><Textarea value={commentDraft} onChange={(event) => setCommentDraft(event.target.value)} placeholder="Add a comment..." rows={3} /><div className="flex justify-end"><Button size="sm" onClick={submitComment} disabled={!commentDraft.trim()}><Send className="mr-1 size-3.5" />Comment</Button></div></div>
+            <div className="text-xs text-muted-foreground">{comments.length} comments</div>
+            {comments.map((comment) => <article key={comment.id} className="space-y-2 border-b border-border pb-4">
+              <div className="flex items-center gap-2 text-xs"><span className="font-semibold">{comment.author}</span><span className="text-muted-foreground">{new Date(comment.createdAt).toLocaleString()}</span></div>
+              {editingCommentId === comment.id ? <div className="space-y-2"><Textarea value={editingCommentText} onChange={(event) => setEditingCommentText(event.target.value)} rows={3} /><div className="flex justify-end gap-2"><Button size="sm" variant="ghost" onClick={() => setEditingCommentId(null)}>Cancel</Button><Button size="sm" onClick={() => saveEditedComment(comment.id)}>Save</Button></div></div> : <p className="whitespace-pre-wrap text-sm">{comment.content}</p>}
+              <div className="flex flex-wrap items-center gap-1">
+                <Button size="sm" variant="ghost" className="h-7 gap-1 px-2" onClick={() => toggleVideoCommentLike(pid, comment.id)}><ThumbsUp className="size-3.5" />{comment.likes?.length ?? 0}</Button>
+                <Button size="sm" variant="ghost" className="h-7 gap-1 px-2" onClick={() => { setReplyTarget(replyTarget === comment.id ? null : comment.id); setReplyDraft(""); }}><Reply className="size-3.5" />Reply</Button>
+                <Button size="sm" variant="ghost" className="h-7 gap-1 px-2" onClick={() => { setEditingCommentId(comment.id); setEditingCommentText(comment.content); }}><Pencil className="size-3.5" />Edit</Button>
+                <Button size="sm" variant="ghost" className="h-7 gap-1 px-2 text-destructive" onClick={() => deleteVideoComment(pid, comment.id)}><Trash2 className="size-3.5" />Delete</Button>
+              </div>
+              {replyTarget === comment.id && <div className="space-y-2 pl-3"><Textarea value={replyDraft} onChange={(event) => setReplyDraft(event.target.value)} placeholder="Write a reply..." rows={2} /><div className="flex justify-end"><Button size="sm" onClick={() => submitReply(comment.id)} disabled={!replyDraft.trim()}>Reply</Button></div></div>}
+              {comment.replies?.map((reply) => <div key={reply.id} className="ml-4 border-l-2 border-border pl-3"><div className="text-xs font-semibold">{reply.author} <span className="font-normal text-muted-foreground">{new Date(reply.createdAt).toLocaleString()}</span></div><p className="mt-1 whitespace-pre-wrap text-sm">{reply.content}</p></div>)}
+            </article>)}
+            {comments.length === 0 && <p className="py-8 text-center text-sm text-muted-foreground">No comments yet. Start the conversation.</p>}
+          </div>
+        </SheetContent>
+      </Sheet>
     </>
   );
 }
