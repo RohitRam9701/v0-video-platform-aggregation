@@ -686,12 +686,12 @@ export function CategoryBrowseView({
 
           {/* Context row: category information first, short-form tabs when
               applicable, and selected platforms at the far right. */}
-          <div className="mb-2 flex flex-wrap items-center gap-2 border-b border-border pb-2">
-            <h3 className="shrink-0 text-[11px] font-semibold">
+          <div className="mb-2 flex flex-nowrap items-center gap-2 overflow-hidden border-b border-border pb-2">
+            <h3 className="shrink-0 whitespace-nowrap text-[11px] font-semibold">
               All videos · {category?.name ?? "All subjects"}
             </h3>
             {videoType === "short" && (
-              <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Short video category">
+              <div className="flex shrink-0 items-center gap-1 whitespace-nowrap" role="group" aria-label="Short video category">
                 {([
                   { value: "reels", label: "Reels" },
                   { value: "shorts", label: "Shorts" },
@@ -711,31 +711,33 @@ export function CategoryBrowseView({
               </div>
             )}
             {selectedPlatforms.length > 0 && (
-              <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-1">
-                <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                  Platforms selected · {selectedPlatforms.length}
-                </span>
-                {(platformsExpanded ? selectedPlatforms : selectedPlatforms.slice(0, PLATFORMS_COLLAPSED)).map((platform) => (
-                  <button
-                    key={platform.id}
-                    type="button"
-                    onClick={() => onOpenPlatform(platform)}
-                    className="flex items-center gap-1.5 rounded-md border border-border bg-background px-2 py-0.5 text-xs hover:bg-accent"
-                  >
-                    <span className="size-1.5 rounded-full" style={{ backgroundColor: platform.color }} aria-hidden="true" />
-                    {platform.name}
-                  </button>
-                ))}
-                {!platformsExpanded && selectedPlatforms.length > PLATFORMS_COLLAPSED && (
-                  <button type="button" onClick={() => setPlatformsExpanded(true)} className="rounded-md border border-dashed px-2 py-0.5 text-xs font-medium text-primary hover:bg-accent">
-                    View all ({selectedPlatforms.length - PLATFORMS_COLLAPSED} more)
-                  </button>
-                )}
-                {platformsExpanded && (
-                  <button type="button" onClick={() => setPlatformsExpanded(false)} className="rounded-md border border-dashed px-2 py-0.5 text-xs font-medium text-muted-foreground hover:bg-accent">
-                    Show less
-                  </button>
-                )}
+              <div className="ml-auto min-w-0 flex-1 overflow-x-auto">
+                <div className="ml-auto flex w-max min-w-full flex-nowrap items-center justify-end gap-1 whitespace-nowrap">
+                  <span className="shrink-0 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    Platforms selected · {selectedPlatforms.length}
+                  </span>
+                  {(platformsExpanded ? selectedPlatforms : selectedPlatforms.slice(0, PLATFORMS_COLLAPSED)).map((platform) => (
+                    <button
+                      key={platform.id}
+                      type="button"
+                      onClick={() => onOpenPlatform(platform)}
+                      className="flex shrink-0 items-center gap-1.5 rounded-md border border-border bg-background px-2 py-0.5 text-xs hover:bg-accent"
+                    >
+                      <span className="size-1.5 rounded-full" style={{ backgroundColor: platform.color }} aria-hidden="true" />
+                      {platform.name}
+                    </button>
+                  ))}
+                  {!platformsExpanded && selectedPlatforms.length > PLATFORMS_COLLAPSED && (
+                    <button type="button" onClick={() => setPlatformsExpanded(true)} className="shrink-0 rounded-md border border-dashed px-2 py-0.5 text-xs font-medium text-primary hover:bg-accent">
+                      View all ({selectedPlatforms.length - PLATFORMS_COLLAPSED} more)
+                    </button>
+                  )}
+                  {platformsExpanded && (
+                    <button type="button" onClick={() => setPlatformsExpanded(false)} className="shrink-0 rounded-md border border-dashed px-2 py-0.5 text-xs font-medium text-muted-foreground hover:bg-accent">
+                      Show less
+                    </button>
+                  )}
+                </div>
               </div>
             )}
           </div>
@@ -758,12 +760,7 @@ export function CategoryBrowseView({
           {videoType === "all" && (
             <section className="flex flex-col gap-2">
               <div className="flex flex-col gap-2">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-[11px] font-semibold">
-                    {isCategorySearch
-                      ? `${categoryQuery} · ${category ? category.name : ""}`
-                      : `All videos · ${category ? category.name : "All subjects"}`}
-                  </h3>
+                <div className="flex items-center justify-end">
                   {(isLoading || (isCategorySearch && categorySearch.isLoading)) && (
                     <span className="text-xs text-muted-foreground">Searching…</span>
                   )}
