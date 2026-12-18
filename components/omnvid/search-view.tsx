@@ -305,7 +305,6 @@ export function SearchResults({
                   item={item}
                   onPlay={setExpanded}
                   compact
-                  commentSide={index % 4 < 2 ? "right" : "left"}
                 />
               </li>
             ))}
@@ -524,7 +523,6 @@ export function SearchView({ initialQuery = "", adult = false }: SearchViewProps
                       item={item}
                       onPlay={handleExpand}
                       compact
-                      commentSide={index % 4 < 2 ? "right" : "left"}
                     />
                   </li>
                 ))}
