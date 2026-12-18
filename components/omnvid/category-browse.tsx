@@ -733,7 +733,7 @@ export function CategoryBrowseView({
                   </div>
                 </div>
               </div>
-            )}}
+            )}
           </div>
 
           {/* Content: inline search results when searching, otherwise the feed
