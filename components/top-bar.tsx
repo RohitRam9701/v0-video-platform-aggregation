@@ -11,6 +11,7 @@ import { useTheme } from "next-themes";
 import {
   Check,
   ChevronDown,
+  X,
   Globe,
   Languages,
   MapPin,
@@ -34,6 +35,7 @@ import { COUNTRIES, GLOBAL_CODE } from "@/lib/countries";
 import { useTranslation } from "@/lib/i18n";
 import { OmnividMark } from "@/components/omnvid/omnivid-mark";
 import { VirtualKeyboard } from "@/components/omnvid/virtual-keyboard";
+import { GoLiveButton } from "@/components/omnvid/go-live-dialog";
 
 /** Minimal shape of the Web Speech API's SpeechRecognition (not in TS DOM lib). */
 interface SpeechRecognitionInstance {
@@ -113,6 +115,12 @@ export function TopBar({
     } else {
       onOpenSearch();
     }
+  };
+
+  const clearSearch = () => {
+    setQuery("");
+    window.dispatchEvent(new CustomEvent("omnvid:clear-search"));
+    searchInputRef.current?.focus();
   };
 
   // Clear the search input when the mainframe's "Clear search" is triggered,
@@ -227,8 +235,21 @@ export function TopBar({
             }}
             placeholder={listening ? t("search.listening") : adult ? t("search.placeholderAdult") : t("search.placeholder")}
             aria-label="Search videos"
-            className="h-9 w-full rounded-full border border-border/80 bg-background/50 pl-9 pr-28 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="h-9 w-full rounded-full border border-border/80 bg-background/50 pl-9 pr-36 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           />
+          {query && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="absolute right-[6.25rem] top-1/2 size-7 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+              onClick={clearSearch}
+              aria-label="Clear search"
+              title="Clear search"
+            >
+              <X className="size-4" />
+            </Button>
+          )}
           <VirtualKeyboard value={query} onChange={setQuery} inputRef={searchInputRef} onSubmit={submitSearch} />
           {/* Voice search sits before the dedicated submit button. */}
           <Button
@@ -238,16 +259,18 @@ export function TopBar({
             className={`absolute top-1/2 -translate-y-1/2 right-9 size-7 ${listening ? "text-destructive animate-pulse" : "text-muted-foreground hover:text-foreground"}`}
             onClick={() => (listening ? stopListening() : startListening())}
             aria-label={listening ? "Stop voice search" : "Search with your voice"}
+            title={listening ? "Stop voice search" : "Search with your voice"}
             aria-pressed={listening}
           >
             <Mic className="size-4" />
           </Button>
+          <GoLiveButton mode={adult ? "adult" : "normal"} />
           <Button
             type="button"
             variant="ghost"
             size="icon"
             className="absolute right-1 top-1/2 size-7 -translate-y-1/2 text-muted-foreground hover:bg-primary/10 hover:text-primary"
-            onClick={submitSearch}
+            onClick={() => submitSearch()}
             aria-label="Search"
             title="Search"
           >

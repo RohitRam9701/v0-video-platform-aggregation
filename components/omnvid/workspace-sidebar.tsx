@@ -10,8 +10,7 @@
  *   • Profiles       — profile and family management
  *   • Navigation     — Browse, History, Library, Liked videos,
  *                      Your videos, Platforms, Discover
- *   • Manage         — Sections, AI customization,
- *                      Adult Mode
+ *   • Manage         — Adult Mode
  *
  * The top bar is deliberately minimal (OmniVid name + search + upload); all
  * other controls live here so the search bar gets room and the sidebar is
@@ -21,8 +20,6 @@
 import { useEffect, useState } from "react";
 import { AvatarVisual } from "@/components/omnvid/avatar-picker";
 import {
-  Bot,
-  Bookmark,
   BookOpen,
   ChevronDown,
   ExternalLink,
@@ -80,8 +77,6 @@ const NAV_ITEMS: NavItem[] = [
 ];
 
 const MANAGE_ITEMS: NavItem[] = [
-  { value: "manage:sections", tKey: "manage.sections", icon: Bookmark, group: "manage" },
-  { value: "manage:ai", tKey: "manage.ai", icon: Bot, group: "manage" },
   { value: "manage:adult", tKey: "manage.adult", icon: ShieldAlert, group: "manage" },
 ];
 

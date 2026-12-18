@@ -18,8 +18,6 @@ import { TopBar } from "@/components/top-bar";
 import { CategoryBrowseView } from "@/components/omnvid/category-browse";
 import { LibraryPanel } from "@/components/omnvid/library-panel";
 import { LikedView } from "@/components/omnvid/library-views";
-import { SectionsDialog } from "@/components/omnvid/sections-dialog";
-import { AiCustomizeDialog } from "@/components/omnvid/ai-customize-dialog";
 import { ProfileManagerDialog } from "@/components/omnvid/profile-manager-dialog";
 import { SearchView } from "@/components/omnvid/search-view";
 import { MyVideosPanel } from "@/components/omnvid/my-videos-panel";
@@ -63,8 +61,6 @@ const ADULT_TABS: TabDef[] = [
 const MANAGE_TAB_VALUES = [
   "manage:profiles",
   "manage:library",
-  "manage:sections",
-  "manage:ai",
   "manage:adult",
 ] as const;
 
@@ -77,17 +73,11 @@ function isValidAdultTab(value: string): boolean {
  * Manage-section panels rendered in the main frame (not as popup dialogs).
  * Each sidebar "Manage" item switches the main-frame tab to one of these.
  */
-function ManageTabs({ profile }: { profile: ReturnType<typeof useOmnvid>["activeProfile"] }) {
+function ManageTabs() {
   return (
     <>
       <TabsContent value="manage:profiles" className="flex-1 overflow-auto">
         <ProfileManagerDialog />
-      </TabsContent>
-      <TabsContent value="manage:sections" className="flex-1 overflow-auto">
-        <SectionsDialog />
-      </TabsContent>
-      <TabsContent value="manage:ai" className="flex-1 overflow-auto">
-        <AiCustomizeDialog />
       </TabsContent>
       <TabsContent value="manage:adult" className="flex-1 overflow-auto">
         <AdultModePanel />
@@ -175,8 +165,16 @@ export function AppShell() {
       setSearchQuery(detail?.query ?? "");
       setSearchMode(true);
     };
+    const clearHandler = () => {
+      setSearchQuery("");
+      setSearchMode(false);
+    };
     window.addEventListener("omnvid:open-search", handler);
-    return () => window.removeEventListener("omnvid:open-search", handler);
+    window.addEventListener("omnvid:clear-search", clearHandler);
+    return () => {
+      window.removeEventListener("omnvid:open-search", handler);
+      window.removeEventListener("omnvid:clear-search", clearHandler);
+    };
   }, []);
 
   // The wordmark is a Home action: restore the default Browse feed and
@@ -338,16 +336,12 @@ export function AppShell() {
                 <TabsContent value="discover" className="flex-1 overflow-hidden">
                   <DiscoveryAgentPanel country={country} setCountry={setCountry} />
                 </TabsContent>
-                <ManageTabs profile={activeProfile} />
+                <ManageTabs />
               </>
             ) : (
               <>
                 <TabsContent value="browse" className="flex-1 overflow-auto">
                   <CategoryBrowseView
-                    onOpenAi={() => {
-                      setSearchMode(false);
-                      setActiveTab("manage:ai");
-                    }}
                     onOpenPlatform={handleOpenPlatform}
                     globalPopular={globalPopular}
                     setGlobalPopular={setGlobalPopular}
@@ -381,7 +375,7 @@ export function AppShell() {
                 <TabsContent value="adult" className="flex-1 overflow-auto">
                   <AdultModePanel />
                 </TabsContent>
-                <ManageTabs profile={activeProfile} />
+                <ManageTabs />
               </>
             )}
           </Tabs>
