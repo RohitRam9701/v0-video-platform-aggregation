@@ -205,10 +205,7 @@ export function CategoryBrowseView({
   const [pricing, setPricing] = useState<PricingFilter>("free");
   const [shortTab, setShortTab] = useState<"reels" | "shorts">("shorts");
   const [addOpen, setAddOpen] = useState(false);
-  // Platforms shown inline before the "View all" expands the full list.
-  const [platformsExpanded, setPlatformsExpanded] = useState(false);
   const [moderationVersion, setModerationVersion] = useState(0);
-  const PLATFORMS_COLLAPSED = 6;
 
   useEffect(() => {
     const syncModeration = () => setModerationVersion((version) => version + 1);
@@ -711,32 +708,29 @@ export function CategoryBrowseView({
               </div>
             )}
             {selectedPlatforms.length > 0 && (
-              <div className="ml-auto min-w-0 flex-1 overflow-x-auto">
-                <div className="ml-auto flex w-max min-w-full flex-nowrap items-center justify-end gap-1 whitespace-nowrap">
-                  <span className="shrink-0 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                    Platforms selected · {selectedPlatforms.length}
-                  </span>
-                  {(platformsExpanded ? selectedPlatforms : selectedPlatforms.slice(0, PLATFORMS_COLLAPSED)).map((platform) => (
-                    <button
-                      key={platform.id}
-                      type="button"
-                      onClick={() => onOpenPlatform(platform)}
-                      className="flex shrink-0 items-center gap-1.5 rounded-md border border-border bg-background px-2 py-0.5 text-xs hover:bg-accent"
-                    >
-                      <span className="size-1.5 rounded-full" style={{ backgroundColor: platform.color }} aria-hidden="true" />
-                      {platform.name}
-                    </button>
-                  ))}
-                  {!platformsExpanded && selectedPlatforms.length > PLATFORMS_COLLAPSED && (
-                    <button type="button" onClick={() => setPlatformsExpanded(true)} className="shrink-0 rounded-md border border-dashed px-2 py-0.5 text-xs font-medium text-primary hover:bg-accent">
-                      View all ({selectedPlatforms.length - PLATFORMS_COLLAPSED} more)
-                    </button>
-                  )}
-                  {platformsExpanded && (
-                    <button type="button" onClick={() => setPlatformsExpanded(false)} className="shrink-0 rounded-md border border-dashed px-2 py-0.5 text-xs font-medium text-muted-foreground hover:bg-accent">
-                      Show less
-                    </button>
-                  )}
+              <div className="ml-auto flex min-w-0 flex-1 items-center gap-2">
+                <span className="shrink-0 whitespace-nowrap text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  Platforms selected · {selectedPlatforms.length}
+                </span>
+                <div
+                  className="min-w-0 flex-1 overflow-x-auto overscroll-x-contain"
+                  aria-label="Selected platforms"
+                  role="region"
+                  tabIndex={0}
+                >
+                  <div className="flex w-max flex-nowrap items-center gap-1 whitespace-nowrap pr-1">
+                    {selectedPlatforms.map((platform) => (
+                      <button
+                        key={platform.id}
+                        type="button"
+                        onClick={() => onOpenPlatform(platform)}
+                        className="flex shrink-0 items-center gap-1.5 rounded-md border border-border bg-background px-2 py-0.5 text-xs hover:bg-accent"
+                      >
+                        <span className="size-1.5 rounded-full" style={{ backgroundColor: platform.color }} aria-hidden="true" />
+                        {platform.name}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               </div>
             )}
