@@ -237,13 +237,13 @@ function SavedLibrarySection({
         <span className="text-xs font-semibold text-muted-foreground">Media category</span>
         <div className="flex flex-wrap gap-1">
           {[
-            ["all", "All", <LayoutGrid className="mr-1 size-3.5" />],
-            ["music", "Music", <Music className="mr-1 size-3.5" />],
-            ["albums", "Albums", <Disc3 className="mr-1 size-3.5" />],
-            ["podcasts", "Podcasts", <Podcast className="mr-1 size-3.5" />],
-            ["courses", "Courses", <GraduationCap className="mr-1 size-3.5" />],
-            ["movies", "Movies", <Film className="mr-1 size-3.5" />],
-            ["news", "News", <Newspaper className="mr-1 size-3.5" />],
+            ["all", "All", <LayoutGrid key="all" className="mr-1 size-3.5" />],
+            ["music", "Music", <Music key="music" className="mr-1 size-3.5" />],
+            ["albums", "Albums", <Disc3 key="albums" className="mr-1 size-3.5" />],
+            ["podcasts", "Podcasts", <Podcast key="podcasts" className="mr-1 size-3.5" />],
+            ["courses", "Courses", <GraduationCap key="courses" className="mr-1 size-3.5" />],
+            ["movies", "Movies", <Film key="movies" className="mr-1 size-3.5" />],
+            ["news", "News", <Newspaper key="news" className="mr-1 size-3.5" />],
           ].map(([value, label, icon]) => (
             <Button key={value as string} size="sm" variant={mediaCategory === value ? "default" : "outline"} onClick={() => setMediaCategory(value as string)}>
               {icon}{label as string}
@@ -270,10 +270,10 @@ function SavedLibrarySection({
         <span className="text-xs font-semibold text-muted-foreground">Access</span>
         <div className="flex flex-wrap gap-1">
           {[
-            ["all", "All", <LayoutGrid className="mr-1 size-3.5" />],
-            ["free", "Free", <Globe className="mr-1 size-3.5" />],
-            ["rented", "Rented", <Clock className="mr-1 size-3.5" />],
-            ["purchased", "Purchased", <BookOpen className="mr-1 size-3.5" />],
+            ["all", "All", <LayoutGrid key="all" className="mr-1 size-3.5" />],
+            ["free", "Free", <Globe key="free" className="mr-1 size-3.5" />],
+            ["rented", "Rented", <Clock key="rented" className="mr-1 size-3.5" />],
+            ["purchased", "Purchased", <BookOpen key="purchased" className="mr-1 size-3.5" />],
           ].map(([value, label, icon]) => (
             <Button key={value as string} size="sm" variant={access === value ? "default" : "outline"} onClick={() => setAccess(value as string)}>
               {icon}{label as string}
@@ -1448,7 +1448,7 @@ function InlineRichNoteEditor({
         <Button type="button" variant="outline" size="icon" className="size-7" onMouseDown={(event) => event.preventDefault()} onClick={() => void format("bold")} aria-label="Bold" title="Bold"><Bold className="size-3.5" /></Button>
         <Button type="button" variant="outline" size="icon" className="size-7" onMouseDown={(event) => event.preventDefault()} onClick={() => void format("italic")} aria-label="Italic" title="Italic"><Italic className="size-3.5" /></Button>
         <Button type="button" variant="outline" size="icon" className="size-7" onMouseDown={(event) => event.preventDefault()} onClick={() => void format("underline")} aria-label="Underline" title="Underline"><UnderlineIcon className="size-3.5" /></Button>
-        <Button type="button" variant="outline" size="icon" className="size-7" onMouseDown={(event) => event.preventDefault()} onClick={() => void format("formatBlock")} aria-label="Heading" title="Heading" onMouseDown={(event) => event.preventDefault()}><Heading2 className="size-3.5" /></Button>
+        <Button type="button" variant="outline" size="icon" className="size-7" onMouseDown={(event) => event.preventDefault()} onClick={() => void format("formatBlock")} aria-label="Heading" title="Heading"><Heading2 className="size-3.5" /></Button>
         <Button type="button" variant="outline" size="icon" className="size-7" onMouseDown={(event) => event.preventDefault()} onClick={() => void format("insertUnorderedList")} aria-label="Bulleted list" title="Bulleted list"><List className="size-3.5" /></Button>
         <Button type="button" variant="outline" size="icon" className="size-7" onMouseDown={(event) => event.preventDefault()} onClick={() => void format("insertOrderedList")} aria-label="Numbered list" title="Numbered list"><ListOrdered className="size-3.5" /></Button>
         <Button type="button" variant="outline" size="icon" className="size-7" onMouseDown={(event) => event.preventDefault()} onClick={() => void format("createLink")} aria-label="Add link" title="Add link"><Link2 className="size-3.5" /></Button>

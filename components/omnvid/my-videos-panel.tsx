@@ -19,7 +19,7 @@ import type { CommerceOffer } from "@/lib/commerce";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
 import { deleteNativeVideo, listNativeVideos, updateNativeVideoVisibility, videoKind, type NativeVideo, type NativeVideoVisibility } from "@/lib/native-videos";
 import { getActiveMode } from "@/lib/adult-mode";
-import { getActiveChannel, listChannels, setActiveChannel, type Channel } from "@/lib/profile-store";
+import { getActiveChannel, listChannels, setActiveChannel, type Channel, type ChannelMode } from "@/lib/profile-store";
 
 export type Section = "long" | "short" | "collection" | "playlist";
 export type Scope = "personal" | "community";
@@ -29,10 +29,10 @@ export type OrganizerData = { collections: VideoCollection[]; playlists: VideoPl
 export type UploadTarget = { collectionId?: string; playlistId?: string };
 const EMPTY_ORGANIZER: OrganizerData = { collections: [], playlists: [] };
 
-function organizerKey(profileId: string, mode: string, scope: Scope, channelId: string) {
+function organizerKey(profileId: string, mode: ChannelMode, scope: Scope, channelId: string) {
   return `omnvid.channel-organizer.v1.${profileId}.${mode}.${scope}.${channelId}`;
 }
-function readOrganizer(profileId: string, mode: string, scope: Scope, channelId: string): OrganizerData {
+function readOrganizer(profileId: string, mode: ChannelMode, scope: Scope, channelId: string): OrganizerData {
   if (typeof window === "undefined") return EMPTY_ORGANIZER;
   try {
     const currentKey = organizerKey(profileId, mode, scope, channelId);
@@ -45,7 +45,7 @@ function readOrganizer(profileId: string, mode: string, scope: Scope, channelId:
     };
   } catch { return EMPTY_ORGANIZER; }
 }
-function writeOrganizer(profileId: string, mode: string, scope: Scope, channelId: string, data: OrganizerData) {
+function writeOrganizer(profileId: string, mode: ChannelMode, scope: Scope, channelId: string, data: OrganizerData) {
   localStorage.setItem(organizerKey(profileId, mode, scope, channelId), JSON.stringify(data));
 }
 

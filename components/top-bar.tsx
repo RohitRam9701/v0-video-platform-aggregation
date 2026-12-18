@@ -1,9 +1,9 @@
 "use client";
 
 /**
- * Top bar — holds the brand, an expanded search bar, the upload button, and
- * three quick controls: Appearance (light/dark theme), Display language, and
- * Location (country). The left sidebar carries the rest of the navigation.
+ * Top bar — holds the brand, an expanded search bar, upload and Go Live
+ * actions, and three quick controls: Appearance (light/dark theme), Display
+ * language, and Location (country). The left sidebar carries the rest of the navigation.
  */
 
 import { useEffect, useRef, useState } from "react";
@@ -264,7 +264,6 @@ export function TopBar({
           >
             <Mic className="size-4" />
           </Button>
-          <GoLiveButton mode={adult ? "adult" : "normal"} />
           <Button
             type="button"
             variant="ghost"
@@ -292,6 +291,7 @@ export function TopBar({
           <Upload className="size-3.5 text-primary" />
           <span className="hidden sm:inline text-sm font-medium">{t("upload")}</span>
         </Button>
+        <GoLiveButton mode={adult ? "adult" : "normal"} />
 
         {/* Appearance — light/dark theme toggle */}
         <DropdownMenu>

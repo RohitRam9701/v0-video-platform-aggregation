@@ -46,7 +46,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import type { MediaItem } from "@/lib/aggregator/types";
-import { formatAgo, formatCount, formatDuration, resolvePlatformBadge } from "@/lib/media";
+import { canEmbed, formatAgo, formatCount, formatDuration, isDirectVideo, resolvePlatformBadge } from "@/lib/media";
 import { readableColor } from "@/lib/platforms";
 import { cn } from "@/lib/utils";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
@@ -116,7 +116,7 @@ export function VideoCard({ item, onPlay, compact, showWhenBlocked }: VideoCardP
   const [reportReason, setReportReason] = useState("Misleading or harmful channel content");
   const [reportDetails, setReportDetails] = useState("");
   const [reportEvidence, setReportEvidence] = useState<Array<{ name: string; type: string; size: number; dataUrl: string }>>([]);
-  const { activeProfile } = useOmnvid();
+  const { activeProfile, openInMainframe } = useOmnvid();
   const mode = getActiveMode(activeProfile.id);
   const pid = activeProfile.id;
 
@@ -260,11 +260,17 @@ export function VideoCard({ item, onPlay, compact, showWhenBlocked }: VideoCardP
   const tagClass = compact ? "mt-1.5 text-[9px]" : "mt-2 text-[11px]";
   const visibleTags = (item.tags ?? []).filter(Boolean).slice(0, compact ? 3 : 5);
 
-  // All videos open in the built-in embedded player — same as the browse feed.
-  // The VideoStage derives an embed URL from the watch URL when needed, so
-  // saved/liked/history/playlist videos play the same way.
+  // Open videos inline only when the source provides an embed URL or the item
+  // is a direct/native video asset. Non-embeddable watch pages go to the
+  // in-app browser instead of opening a player that cannot render them.
+  const canPlayInline =
+    canEmbed(item) || item.url.startsWith("native:") || isDirectVideo(item.url);
   const activate = () => {
-    onPlay(item);
+    if (canPlayInline) {
+      onPlay(item);
+    } else {
+      openInMainframe(item.url, item.title);
+    }
   };
 
   return (
@@ -298,6 +304,15 @@ export function VideoCard({ item, onPlay, compact, showWhenBlocked }: VideoCardP
               <Badge className="absolute right-2 top-2 border-0 bg-amber-500/90 text-[10px] font-bold text-white backdrop-blur-sm">
                 Paid
               </Badge>
+            )}
+            {!canPlayInline && (
+              <span
+                title="Opens in the in-app browser"
+                aria-label="Opens in the in-app browser"
+                className="absolute left-2 top-2 flex size-7 items-center justify-center rounded-md bg-background/85 text-foreground shadow-sm"
+              >
+                <Globe className="size-4" aria-hidden="true" />
+              </span>
             )}
             <span className="absolute bottom-2 right-2 flex items-center gap-1.5">
               {item.isLive ? (
