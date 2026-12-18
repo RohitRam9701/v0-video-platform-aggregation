@@ -31,8 +31,8 @@ const SEARCH_FILTERS: { value: SearchFilter; label: string }[] = [
 ];
 /** Results per page. */
 const PAGE_SIZE = 48;
-/** Columns at each breakpoint; the first (largest) row shows 6 cards. */
-const GRID_CLASS = "grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6";
+/** Four video cards per row on desktop, with responsive tablet/mobile layouts. */
+const GRID_CLASS = "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4";
 
 interface SearchViewProps {
   initialQuery?: string;
@@ -201,7 +201,7 @@ export function SearchResults({
   const followed = useMemo(() => listFollowed(activeProfile.id), [activeProfile.id]);
   const followedSet = useMemo(() => new Set(followed), [followed]);
 
-  const items = [...nativeItems, ...(data?.items ?? [])];
+  const items = useMemo(() => [...nativeItems, ...(data?.items ?? [])], [nativeItems, data?.items]);
 
   // Apply the video-type filter and the Free / Paid filter.
   const filtered = useMemo(() => {
@@ -299,12 +299,13 @@ export function SearchResults({
             result to play in place
           </p>
           <ul className={`${GRID_CLASS} gap-4`}>
-            {visible.map((item) => (
+            {visible.map((item, index) => (
               <li key={item.id}>
                 <VideoCard
                   item={item}
                   onPlay={setExpanded}
                   compact
+                  commentSide={index % 4 < 2 ? "right" : "left"}
                 />
               </li>
             ))}
@@ -366,7 +367,7 @@ export function SearchView({ initialQuery = "", adult = false }: SearchViewProps
     setPage(1);
   }, [trimmed, data, filter, pricing]);
 
-  const items = [...nativeItems, ...(data?.items ?? [])];
+  const items = useMemo(() => [...nativeItems, ...(data?.items ?? [])], [nativeItems, data?.items]);
   const liveSources = data?.sources.filter((source) => source.state === "ok").length ?? 0;
 
   // Apply the selected filter to the raw results. Channels / playlist filters
@@ -517,12 +518,13 @@ export function SearchView({ initialQuery = "", adult = false }: SearchViewProps
                 result to play in place
               </p>
               <ul className={`${GRID_CLASS} gap-4`}>
-                {visible.map((item) => (
+                {visible.map((item, index) => (
                   <li key={item.id}>
                     <VideoCard
                       item={item}
                       onPlay={handleExpand}
                       compact
+                      commentSide={index % 4 < 2 ? "right" : "left"}
                     />
                   </li>
                 ))}
