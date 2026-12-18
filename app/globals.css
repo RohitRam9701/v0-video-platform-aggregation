@@ -39,6 +39,41 @@
   --sidebar-ring: oklch(0.72 0.19 160);
 }
 
+.dark {
+  color-scheme: dark;
+}
+
+.light {
+  color-scheme: light;
+  --background: oklch(0.99 0.002 270);
+  --foreground: oklch(0.18 0.01 270);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.18 0.01 270);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.18 0.01 270);
+  --primary: oklch(0.64 0.18 160);
+  --primary-foreground: oklch(0.99 0 0);
+  --secondary: oklch(0.95 0.004 270);
+  --secondary-foreground: oklch(0.24 0.01 270);
+  --muted: oklch(0.96 0.003 270);
+  --muted-foreground: oklch(0.48 0.01 270);
+  --accent: oklch(0.94 0.01 270);
+  --accent-foreground: oklch(0.2 0.01 270);
+  --destructive: oklch(0.58 0.22 25);
+  --destructive-foreground: oklch(0.99 0 0);
+  --border: oklch(0.88 0.006 270);
+  --input: oklch(0.88 0.006 270);
+  --ring: oklch(0.64 0.18 160);
+  --sidebar: oklch(0.97 0.003 270);
+  --sidebar-foreground: oklch(0.2 0.01 270);
+  --sidebar-primary: oklch(0.64 0.18 160);
+  --sidebar-primary-foreground: oklch(0.99 0 0);
+  --sidebar-accent: oklch(0.93 0.008 270);
+  --sidebar-accent-foreground: oklch(0.2 0.01 270);
+  --sidebar-border: oklch(0.88 0.006 270);
+  --sidebar-ring: oklch(0.64 0.18 160);
+}
+
 @theme inline {
   --font-sans: var(--font-inter), 'Inter', system-ui, sans-serif;
   --font-mono: var(--font-jetbrains-mono), 'JetBrains Mono', monospace;
@@ -98,31 +133,32 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: oklch(0.25 0.01 270);
+  background: var(--muted-foreground);
+  opacity: 0.5;
   border-radius: 3px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: oklch(0.35 0.01 270);
+  background: var(--foreground);
 }
 
 /* Visible vertical slider for continent country lists */
 .continent-scroll {
   scrollbar-width: thin;
-  scrollbar-color: oklch(0.55 0.06 270) oklch(0.12 0.01 270);
+  scrollbar-color: var(--muted-foreground) var(--muted);
 }
 .continent-scroll::-webkit-scrollbar {
   width: 8px;
 }
 .continent-scroll::-webkit-scrollbar-track {
-  background: oklch(0.12 0.01 270);
+  background: var(--muted);
   border-radius: 4px;
 }
 .continent-scroll::-webkit-scrollbar-thumb {
-  background: oklch(0.55 0.06 270);
+  background: var(--muted-foreground);
   border-radius: 4px;
 }
 .continent-scroll::-webkit-scrollbar-thumb:hover {
-  background: oklch(0.7 0.08 270);
+  background: var(--foreground);
 }
 
 /* Glow effect utility */
@@ -142,7 +178,7 @@
 /* Clearly visible, draggable scrollbars for the personal and community video areas. */
 .omnvid-video-scroll {
   scrollbar-width: auto;
-  scrollbar-color: oklch(0.62 0.08 270) oklch(0.14 0.01 270);
+  scrollbar-color: var(--muted-foreground) var(--muted);
   scrollbar-gutter: stable;
 }
 .omnvid-video-scroll::-webkit-scrollbar {
@@ -150,14 +186,14 @@
   height: 12px;
 }
 .omnvid-video-scroll::-webkit-scrollbar-track {
-  background: oklch(0.14 0.01 270);
+  background: var(--muted);
   border-radius: 8px;
 }
 .omnvid-video-scroll::-webkit-scrollbar-thumb {
-  background: oklch(0.62 0.08 270);
-  border: 2px solid oklch(0.14 0.01 270);
+  background: var(--muted-foreground);
+  border: 2px solid var(--muted);
   border-radius: 8px;
 }
 .omnvid-video-scroll::-webkit-scrollbar-thumb:hover {
-  background: oklch(0.74 0.09 270);
+  background: var(--foreground);
 }

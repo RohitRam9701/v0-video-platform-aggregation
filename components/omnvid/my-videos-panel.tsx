@@ -9,6 +9,7 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/
 import { UploadVideoDialog } from "@/components/omnvid/upload-video-dialog";
 import { ChannelManagementPanel } from "@/components/omnvid/channel-management-panel";
 import { ChannelNameDialog } from "@/components/omnvid/channel-name-dialog";
+import { GoLiveButton } from "@/components/omnvid/go-live-dialog";
 import { AvatarVisual } from "@/components/omnvid/avatar-picker";
 import { StorageDialog } from "@/components/omnvid/storage-dialog";
 import { NativeVideoPlayer } from "@/components/native-video-player";
@@ -129,6 +130,7 @@ export function MyVideosPanel() {
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
+          <GoLiveButton mode={mode} />
           <Button variant="outline" size="sm" onClick={() => setStorageOpen(true)} className="gap-1.5"><Cloud className="size-3.5" />Storage</Button>
 
         </div>
@@ -170,6 +172,8 @@ export function VideoGroup({
   onPlay: (item: MediaItem) => void; onDelete: (video: NativeVideo) => void;
   onUpload: (target?: UploadTarget) => void;
 }) {
+  const { activeProfile } = useOmnvid();
+  const mode = getActiveMode(activeProfile.id);
   const longVideos = videos.filter(v => videoKind(v.durationSeconds) === "long");
   const shortVideos = videos.filter(v => videoKind(v.durationSeconds) === "short");
   const [collectionName, setCollectionName] = useState("");
@@ -237,7 +241,10 @@ export function VideoGroup({
         <SectionButton active={section === "collection"} onClick={() => onSectionChange("collection")} icon={<FolderOpen className="size-3.5" />} label="Collection" count={data.collections.length} />
         <SectionButton active={section === "playlist"} onClick={() => onSectionChange("playlist")} icon={<ListVideo className="size-3.5" />} label="Playlist" count={data.playlists.length} />
       </div>
-      <div className="flex justify-end"><Button size="sm" className="gap-1.5" onClick={() => onUpload()}><Upload className="size-3.5" />Upload video</Button></div>
+      <div className="flex justify-end gap-2">
+        {scope === "community" && <GoLiveButton mode={mode} />}
+        <Button size="sm" className="gap-1.5" onClick={() => onUpload()}><Upload className="size-3.5" />Upload video</Button>
+      </div>
       {section === "long" ? renderVideos(longVideos) : section === "short" ? renderVideos(shortVideos) : section === "collection" ? (
         <div className="flex flex-col gap-3">
           <div className="flex flex-col gap-2 rounded-xl border border-border bg-card/40 p-3 sm:flex-row">

@@ -65,6 +65,7 @@ import { VideoCard } from "@/components/video-card";
 import { VideoPlayer } from "@/components/video-player";
 import { AddVideoDialog } from "@/components/omnvid/add-video-dialog";
 import { StatusStrip } from "@/components/omnvid/status-strip";
+import { GoLiveButton } from "@/components/omnvid/go-live-dialog";
 import { CategoryNavigation, CategorySlider } from "@/components/omnvid/category-navigation";
 import {
   SearchResults,
@@ -185,7 +186,7 @@ export function CategoryBrowseView({
   searchQuery = "",
   onClearSearch,
 }: {
-  onOpenAi: () => void;
+  onOpenAi?: () => void;
   onOpenPlatform: (platform: SelectablePlatform) => void;
   globalPopular: boolean;
   setGlobalPopular: (value: boolean) => void;
@@ -363,7 +364,9 @@ export function CategoryBrowseView({
 
   // Media categories are keyword-based across provider metadata.
   const longFiltered = useMemo(() => {
-    const source = isCategorySearch ? categoryItems : longItems;
+    const source = isCategorySearch
+      ? categoryItems.filter((item) => !item.isLive && item.kind !== "short")
+      : longItems;
     if (longSub === "all") return source.filter(byPricing);
     const keywords = longSub === "custom"
       ? (customMediaKeyword ? [customMediaKeyword.toLowerCase()] : [])
@@ -384,7 +387,7 @@ export function CategoryBrowseView({
   const liveItems = useMemo(
     () => {
       const source = isCategorySearch ? categoryItems : (showRecs ? liveRecs : sortByOption(liveRawItems, sort));
-      return source.filter(byPricing);
+      return source.filter((item) => item.isLive || item.kind === "live").filter(byPricing);
     },
     [isCategorySearch, categoryItems, showRecs, liveRecs, liveRawItems, sort, pricing],
   );
@@ -694,6 +697,11 @@ export function CategoryBrowseView({
               {activeTopic ? ` · ${activeTopic}` : ""}
               {activeSubTopic ? ` · ${activeSubTopic}` : ""}
             </h3>
+            {isCategorySearch && categorySearch.isLoading && (
+              <span role="status" className="shrink-0 text-[11px] text-muted-foreground">
+                Searching…
+              </span>
+            )}
             <Button
               type="button"
               variant="ghost"
@@ -845,6 +853,10 @@ export function CategoryBrowseView({
           {/* ---------- Following channels ---------- */}
           {videoType === "following" && (
             <section className="flex flex-col gap-3">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-sm font-semibold">Following</h3>
+                <GoLiveButton />
+              </div>
               <StatusStrip audience="followers" />
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Following & channel subscriptions · {followedChannels.length}</span>
@@ -861,6 +873,10 @@ export function CategoryBrowseView({
           {/* ---------- Subscriptions ---------- */}
           {videoType === "subscriptions" && (
             <section className="flex flex-col gap-2">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-sm font-semibold">Subscriptions</h3>
+                <GoLiveButton />
+              </div>
               <StatusStrip audience="subscribers" />
               {/* Followed platforms — chips with an unfollow toggle so the user
                   can manage subscriptions directly. */}

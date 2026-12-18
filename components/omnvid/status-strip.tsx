@@ -131,7 +131,9 @@ export function StatusStrip({ audience, channelId, channelName }: { audience: St
             <DialogHeader><DialogTitle>Create {audience === "followers" ? "follower" : audience === "subscribers" ? "subscriber" : "Community channel"} status</DialogTitle></DialogHeader>
             <div className="flex flex-col gap-3">
               <div className="rounded-lg bg-muted/50 p-2 text-xs text-muted-foreground">Audience: <strong>{audienceLabel}</strong>. This status expires in 24 hours.</div>
-              <Textarea value={text} onChange={(event) => setText(event.target.value)} placeholder="Write a status update..." rows={3} maxLength={500} />
+              <label htmlFor={`status-text-${audience}`} className="text-xs font-medium">Text update</label>
+              <Textarea id={`status-text-${audience}`} value={text} onChange={(event) => setText(event.target.value)} placeholder="Write a status update..." rows={3} maxLength={500} />
+              <p className="text-[11px] text-muted-foreground">Text-only updates are supported; adding media is optional.</p>
               <input ref={fileRef} type="file" accept="image/*,video/*" className="hidden" onChange={(event) => { setFile(event.target.files?.[0] ?? null); setError(""); }} />
               <div className="flex flex-wrap items-center gap-2">
                 <Button type="button" size="sm" variant="outline" onClick={() => fileRef.current?.click()}><ImagePlus className="mr-1.5 size-4" /> Add photo or video</Button>

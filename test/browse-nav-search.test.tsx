@@ -2,8 +2,7 @@
 //   • Video-type nav bar includes All / Long / Short / Live / Subscriptions /
 //     Channels / Playlist, with the sort options (Top Picks / Latest / Most
 //     Viewed / Recommended) on the far right.
-//   • Second nav bar has three separated sections on one line:
-//     General / Podcast / Courses / Movies | Free / Paid | Browsing context.
+//   • Media categories and pricing controls remain available in the second nav bar.
 //   • Search results render inline in the mainframe (no separate page).
 //
 // Run with: pnpm test:render-nav
@@ -44,8 +43,13 @@ w.EventTarget.prototype.dispatchEvent = function (evt: Event) {
   try { return _origDispatch.call(this, evt); } catch { return true; }
 };
 
-(globalThis as any).fetch = async (url: string | URL) => {
+const searchRequests: string[] = [];
+(globalThis as any).fetch = async (url: string | URL, init?: RequestInit) => {
   const u = String(url);
+  if (u.includes("/api/search") && init?.body) {
+    const body = JSON.parse(String(init.body)) as { q?: string };
+    if (body.q) searchRequests.push(body.q);
+  }
   if (u.includes("/api/feed") || u.includes("/api/search")) {
     return { ok: true, json: async () => ({ items: [], sources: [], fetchedAt: 0 }) };
   }
@@ -108,7 +112,7 @@ async function main() {
     check("nav bar: sort Top Picks", hasText(container, "Top Picks"));
     check("nav bar: sort Most Viewed", hasText(container, "Most Viewed"));
     check("nav bar: sort Recommended", hasText(container, "Recommended"));
-    check("bar2: General", hasText(container, "General"));
+    check("bar2: All", hasText(container, "All"));
     check("bar2: Podcast", hasText(container, "Courses"));
     check("bar2: Movies", hasText(container, "Movies"));
     check("bar2: Free", hasText(container, "Free"));
@@ -145,6 +149,36 @@ async function main() {
       "platforms strip above category rail",
       Boolean(stripEl && allBtn) && (stripEl!.compareDocumentPosition(allBtn!) & 4) !== 0,
     );
+    await act(async () => root.unmount());
+    container.remove();
+  }
+
+  // Selecting each category level starts a fresh search immediately.
+  {
+    searchRequests.length = 0;
+    const { container, root } = await render({});
+    const category = Array.from(container.querySelectorAll("button")).find((button) =>
+      (button.textContent ?? "").includes("Careers, Jobs & Occupations"),
+    ) as HTMLButtonElement | undefined;
+    check("category selection exists", Boolean(category));
+    if (category) {
+      await act(async () => { category.click(); });
+      await act(async () => { await new Promise((resolve) => setTimeout(resolve, 20)); });
+      check("category selection searches immediately", searchRequests.includes("Careers, Jobs & Occupations"));
+
+      const subcategory = Array.from(container.querySelectorAll("button")).find((button) =>
+        (button.textContent ?? "").includes("Manufacturing & Industrial Production"),
+      ) as HTMLButtonElement | undefined;
+      check("subcategory selection exists", Boolean(subcategory));
+      if (subcategory) {
+        await act(async () => { subcategory.click(); });
+        await act(async () => { await new Promise((resolve) => setTimeout(resolve, 20)); });
+        check(
+          "subcategory selection refines search immediately",
+          searchRequests.includes("Careers, Jobs & Occupations Manufacturing & Industrial Production"),
+        );
+      }
+    }
     await act(async () => root.unmount());
     container.remove();
   }

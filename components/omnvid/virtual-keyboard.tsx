@@ -114,7 +114,7 @@ export function VirtualKeyboard({ value, onChange, inputRef, onSubmit }: {
         aria-label={open ? "Close virtual keyboard" : "Open virtual keyboard"}
         aria-expanded={open}
         aria-controls="omnivid-virtual-keyboard"
-        title="On-screen keyboard"
+        title={open ? "Close on-screen keyboard" : "Open on-screen keyboard"}
         className={`absolute right-[4.25rem] top-1/2 z-10 flex size-7 -translate-y-1/2 items-center justify-center rounded-full transition-colors ${open ? "bg-primary/15 text-primary" : "text-muted-foreground hover:bg-accent hover:text-foreground"}`}
       >
         <Keyboard className="size-4" />
