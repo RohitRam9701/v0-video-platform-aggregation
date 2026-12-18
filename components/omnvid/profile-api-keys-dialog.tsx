@@ -15,7 +15,9 @@ import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
+  DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -243,15 +245,15 @@ export function ProfileApiKeysDialog({
   const content = (
         <>
         <DialogHeader className="border-b border-border px-5 py-4">
-          <h2 className="flex items-center gap-2 text-lg leading-none font-semibold">
+          <DialogTitle className="flex items-center gap-2 text-lg leading-none font-semibold">
             <KeyRound className="size-5" />
             API Keys · {scopedProvider?.name ?? profile?.name ?? "Profile"}
-          </h2>
-          <p className="text-muted-foreground text-sm">
+          </DialogTitle>
+          <DialogDescription className="text-muted-foreground text-sm">
             {scopedProvider
               ? `Add or manage the API key for ${scopedProvider.name}. Keys are stored per profile and apply only to that profile.`
               : `Each profile has its own set of video-provider API keys and controls which providers it can access. Changes apply only to this profile.`}
-          </p>
+          </DialogDescription>
         </DialogHeader>
 
         {!profile ? (

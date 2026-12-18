@@ -27,8 +27,8 @@ export function useAdultFeed(filter: FeedFilter, category?: string) {
   return { data, error, isLoading, isValidating, refresh: () => mutate() };
 }
 
-export function useAdultSearch(query: string) {
-  const key = query.length >= 2 ? `/api/adult/search:${query}` : null;
+export function useAdultSearch(query: string, enabled = true) {
+  const key = enabled && query.length >= 2 ? `/api/adult/search:${query}` : null;
   const { data, error, isLoading } = useSWR<FeedResponse, Error>(
     key,
     async () => {

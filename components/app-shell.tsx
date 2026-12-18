@@ -33,14 +33,8 @@ import {
 import { platformById, type Platform } from "@/lib/platforms";
 import { type SelectablePlatform } from "@/lib/country-platforms";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
-import { appConfirm } from "@/components/omnvid/app-dialog-provider";
 import { UrlWebView } from "@/components/platform-web-view";
-import {
-  disableAdultMode,
-  getAdultStatus,
-  lockAdultMode,
-  type AdultStatus,
-} from "@/lib/adult-mode";
+import { getAdultStatus, type AdultStatus } from "@/lib/adult-mode";
 
 interface TabDef {
   value: string;
@@ -50,6 +44,7 @@ interface TabDef {
 
 const ADULT_TABS: TabDef[] = [
   { value: "browse", label: "Browse", icon: LayoutGrid },
+  { value: "liked", label: "Liked videos", icon: Heart },
   { value: "watch-later", label: "Library", icon: BookOpen },
   { value: "my-videos", label: "My Videos", icon: Upload },
   { value: "community-videos", label: "Community Videos", icon: Users },
@@ -230,20 +225,6 @@ export function AppShell() {
     }
   }, [adultActive, adultUnlocked, activeTab]);
 
-  const handleLockAdult = () => {
-    lockAdultMode(activeProfile.id);
-    refreshAdult();
-  };
-  const handleTurnOffAdult = async () => {
-    const confirmed = await appConfirm(
-      "Turn off Adult Mode? Your date of birth and PIN are kept, so you can re-enable with your PIN anytime.",
-      "Turn off Adult Mode",
-    );
-    if (!confirmed) return;
-    disableAdultMode(activeProfile.id);
-    refreshAdult();
-  };
-
   return (
     <div className="flex h-screen flex-col overflow-hidden bg-background">
       <TopBar
@@ -320,9 +301,6 @@ export function AppShell() {
                 </TabsContent>
                 <TabsContent value="watch-later" className="flex-1 overflow-hidden">
                   <LibraryPanel />
-                </TabsContent>
-                <TabsContent value="liked" className="flex-1 overflow-auto">
-                  <LikedView />
                 </TabsContent>
                 <TabsContent value="my-videos" className="h-full min-h-0 flex-1 overflow-hidden">
                   <MyVideosPanel />

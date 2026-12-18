@@ -69,12 +69,12 @@ export function useFeed({ filter, country, platform }: FeedOptions) {
   };
 }
 
-export function useSearchFeed(query: string, country: string, platform?: string) {
+export function useSearchFeed(query: string, country: string, platform?: string, enabled = true) {
   const { activeProfile } = useOmnvid();
   const profileId = activeProfile.id;
 
   const key =
-    query.length >= 2
+    enabled && query.length >= 2
       ? `/api/search:${query}:${country}:${platform ?? ""}:${apiFingerprint(profileId)}`
       : null;
 

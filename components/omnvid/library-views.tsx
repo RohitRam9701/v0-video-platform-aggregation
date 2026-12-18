@@ -45,9 +45,8 @@ import {
   type SavedVideo,
   type WatchHistoryEntry,
 } from "@/lib/library";
-import { listNativeVideos, type NativeVideo } from "@/lib/native-videos";
+import { nativeVideosToMediaItems, type NativeVideo } from "@/lib/native-videos";
 import { getActiveMode } from "@/lib/adult-mode";
-import { nativeVideosToMediaItems } from "@/lib/native-videos";
 import { platformById } from "@/lib/platforms";
 import type { MediaItem } from "@/lib/aggregator/types";
 
@@ -404,7 +403,7 @@ function PlaylistContent({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     const saved = listSaved(activeProfile.id, mode);
     const history = listHistory(activeProfile.id, mode);
-    const native = nativeVideosToMediaItems(listNativeVideos(activeProfile.id, mode));
+    const native = nativeVideosToMediaItems(activeProfile.id, mode);
     const map = new Map<string, MediaItem>();
     for (const v of saved) map.set(v.id, toMediaItem(v));
     for (const h of history) map.set(h.videoId, historyEntryToMediaItem(h));

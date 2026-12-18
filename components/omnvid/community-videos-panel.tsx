@@ -16,10 +16,11 @@ import { CommunityChannelManagementPanel } from "@/components/omnvid/community-c
 import { StatusStrip } from "@/components/omnvid/status-strip";
 import { VideoGroup, type OrganizerData, type Section, type UploadTarget } from "@/components/omnvid/my-videos-panel";
 import type { MediaItem } from "@/lib/aggregator/types";
+import type { ChannelMode } from "@/lib/profile-store";
 
 const EMPTY_DATA: OrganizerData = { collections: [], playlists: [] };
-function organizerKey(profileId: string, mode: string, channelId: string) { return `omnvid.channel-organizer.v1.${profileId}.${mode}.community.${channelId}`; }
-function readOrganizer(profileId: string, mode: string, channelId: string): OrganizerData {
+function organizerKey(profileId: string, mode: ChannelMode, channelId: string) { return `omnvid.channel-organizer.v1.${profileId}.${mode}.community.${channelId}`; }
+function readOrganizer(profileId: string, mode: ChannelMode, channelId: string): OrganizerData {
   try {
     const currentKey = organizerKey(profileId, mode, channelId);
     const legacyKey = `omnvid.channel-organizer.v1.${profileId}.${mode}.community`;
@@ -28,7 +29,7 @@ function readOrganizer(profileId: string, mode: string, channelId: string): Orga
     return { collections: Array.isArray(parsed.collections) ? parsed.collections : [], playlists: Array.isArray(parsed.playlists) ? parsed.playlists : [] };
   } catch { return EMPTY_DATA; }
 }
-function writeOrganizer(profileId: string, mode: string, channelId: string, data: OrganizerData) {
+function writeOrganizer(profileId: string, mode: ChannelMode, channelId: string, data: OrganizerData) {
   localStorage.setItem(organizerKey(profileId, mode, channelId), JSON.stringify(data));
 }
 

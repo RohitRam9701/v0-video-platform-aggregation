@@ -62,8 +62,13 @@ async function main() {
   const { createRoot } = await import("react-dom/client");
   const { setHydrated } = await import("@/lib/hydration");
   const { VideoCard } = await import("@/components/video-card");
-  const { OmnvidProvider } = await import("@/hooks/use-omnvid-state");
+  const { OmnvidProvider, useOmnvid } = await import("@/hooks/use-omnvid-state");
   const { canEmbed } = await import("@/lib/media");
+
+  function MainframeProbe() {
+    const { mainframeUrl } = useOmnvid();
+    return <span data-mainframe-url>{mainframeUrl ?? ""}</span>;
+  }
 
   setHydrated(true);
 
@@ -85,6 +90,7 @@ async function main() {
       root.render(
         <OmnvidProvider>
           <VideoCard item={item} onPlay={onPlay} />
+          <MainframeProbe />
         </OmnvidProvider>,
       );
     });
@@ -94,7 +100,7 @@ async function main() {
       console.error("FAIL: no clickable button rendered");
       await act(async () => { root.unmount(); });
       container.remove();
-      return { ok: false, text: "" };
+      return { ok: false, hasIndicator: false, mainframeUrl: "" };
     }
     await act(async () => {
       button.click();
@@ -102,9 +108,10 @@ async function main() {
     await act(async () => {});
     const hasIndicator =
       container.querySelector('[title="Opens in the in-app browser"]') !== null;
+    const mainframeUrl = container.querySelector("[data-mainframe-url]")?.textContent ?? "";
     await act(async () => { root.unmount(); });
     container.remove();
-    return { ok: true, hasIndicator };
+    return { ok: true, hasIndicator, mainframeUrl };
   }
 
   // 1) Embeddable video -> clicking calls onPlay (built-in player).
@@ -131,13 +138,13 @@ async function main() {
   }
   let played2 = 0;
   const r2 = await renderAndClick(plain, () => { played2++; });
-  if (r2.ok && played2 === 0 && r2.hasIndicator) {
+  if (r2.ok && played2 === 0 && r2.hasIndicator && r2.mainframeUrl === plain.url) {
     console.log(
-      "PASS [non-embeddable]: click does NOT open the player; shows in-app-browser indicator",
+      "PASS [non-embeddable]: click opens the in-app browser and shows its indicator",
     );
   } else {
     console.error(
-      `FAIL [non-embeddable]: onPlay calls = ${played2} (expected 0), indicator = ${r2.hasIndicator}`,
+      `FAIL [non-embeddable]: onPlay calls = ${played2} (expected 0), indicator = ${r2.hasIndicator}, mainframe URL = ${r2.mainframeUrl || "none"}`,
     );
     process.exit(1);
   }
