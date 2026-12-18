@@ -495,58 +495,6 @@ export function CategoryBrowseView({
   return (
     <div className="flex h-full flex-col">
       <div className="min-h-0 flex-1 overflow-auto">
-        {/* Platforms selected strip — placed above the category rail for an
-            efficient, top-anchored layout. */}
-        <div className="px-3 pt-2 lg:px-4">
-          <div className="mb-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-lg border border-border bg-card/40 p-1.5">
-            {/* Platforms selected — collapses to a few chips with a View all
-                expander so long platform lists don't bloat the panel. */}
-            {selectedPlatforms.length > 0 && (
-              <div className="flex flex-1 flex-wrap items-center gap-1">
-                <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                  Platforms selected · {selectedPlatforms.length}
-                </span>
-                {(platformsExpanded
-                  ? selectedPlatforms
-                  : selectedPlatforms.slice(0, PLATFORMS_COLLAPSED)
-                ).map((platform) => (
-                  <button
-                    key={platform.id}
-                    type="button"
-                    onClick={() => onOpenPlatform(platform)}
-                    className="flex items-center gap-1.5 rounded-md border border-border bg-background px-2 py-0.5 text-xs hover:bg-accent"
-                  >
-                    <span
-                      className="size-1.5 rounded-full"
-                      style={{ backgroundColor: platform.color }}
-                      aria-hidden="true"
-                    />
-                    {platform.name}
-                  </button>
-                ))}
-                {!platformsExpanded && selectedPlatforms.length > PLATFORMS_COLLAPSED && (
-                  <button
-                    type="button"
-                    onClick={() => setPlatformsExpanded(true)}
-                    className="rounded-md border border-dashed px-2 py-0.5 text-xs font-medium text-primary hover:bg-accent"
-                  >
-                    View all ({selectedPlatforms.length - PLATFORMS_COLLAPSED} more)
-                  </button>
-                )}
-                {platformsExpanded && (
-                  <button
-                    type="button"
-                    onClick={() => setPlatformsExpanded(false)}
-                    className="rounded-md border border-dashed px-2 py-0.5 text-xs font-medium text-muted-foreground hover:bg-accent"
-                  >
-                    Show less
-                  </button>
-                )}
-              </div>
-            )}
-          </div>
-        </div>
-
         {/* Horizontal category navigation bar — pinned to the top of the main
             frame so it stays visible while scrolling. */}
         <CategoryNavigation
@@ -736,6 +684,62 @@ export function CategoryBrowseView({
             </div>
           </div>
 
+          {/* Context row: category information first, short-form tabs when
+              applicable, and selected platforms at the far right. */}
+          <div className="mb-2 flex flex-wrap items-center gap-2 border-b border-border pb-2">
+            <h3 className="shrink-0 text-[11px] font-semibold">
+              All videos · {category?.name ?? "All subjects"}
+            </h3>
+            {videoType === "short" && (
+              <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Short video category">
+                {([
+                  { value: "reels", label: "Reels" },
+                  { value: "shorts", label: "Shorts" },
+                ] as const).map((tab) => (
+                  <Button
+                    key={tab.value}
+                    type="button"
+                    size="sm"
+                    variant={shortTab === tab.value ? "default" : "outline"}
+                    className="text-[11px]"
+                    aria-pressed={shortTab === tab.value}
+                    onClick={() => setShortTab(tab.value)}
+                  >
+                    {tab.label}
+                  </Button>
+                ))}
+              </div>
+            )}
+            {selectedPlatforms.length > 0 && (
+              <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-1">
+                <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  Platforms selected · {selectedPlatforms.length}
+                </span>
+                {(platformsExpanded ? selectedPlatforms : selectedPlatforms.slice(0, PLATFORMS_COLLAPSED)).map((platform) => (
+                  <button
+                    key={platform.id}
+                    type="button"
+                    onClick={() => onOpenPlatform(platform)}
+                    className="flex items-center gap-1.5 rounded-md border border-border bg-background px-2 py-0.5 text-xs hover:bg-accent"
+                  >
+                    <span className="size-1.5 rounded-full" style={{ backgroundColor: platform.color }} aria-hidden="true" />
+                    {platform.name}
+                  </button>
+                ))}
+                {!platformsExpanded && selectedPlatforms.length > PLATFORMS_COLLAPSED && (
+                  <button type="button" onClick={() => setPlatformsExpanded(true)} className="rounded-md border border-dashed px-2 py-0.5 text-xs font-medium text-primary hover:bg-accent">
+                    View all ({selectedPlatforms.length - PLATFORMS_COLLAPSED} more)
+                  </button>
+                )}
+                {platformsExpanded && (
+                  <button type="button" onClick={() => setPlatformsExpanded(false)} className="rounded-md border border-dashed px-2 py-0.5 text-xs font-medium text-muted-foreground hover:bg-accent">
+                    Show less
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+
           {/* Content: inline search results when searching, otherwise the feed
               (All / Channels / Playlist tabs only filter search results). */}
           {hasSearch ? (
@@ -823,29 +827,6 @@ export function CategoryBrowseView({
           {/* ---------- Short videos ---------- */}
           {videoType === "short" && (
             <section className="flex flex-col gap-2">
-              {/* Sub-tabs: My clips (your clipped videos) / Reels / Shorts */}
-              <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Short video category">
-                {([
-                  { value: "reels", label: "Reels" },
-                  { value: "shorts", label: "Shorts" },
-                ] as const).map((tab) => {
-                  const active = shortTab === tab.value;
-                  return (
-                    <Button
-                      key={tab.value}
-                      type="button"
-                      size="sm"
-                      variant={active ? "default" : "outline"}
-                      className="text-[11px]"
-                      aria-pressed={active}
-                      onClick={() => setShortTab(tab.value)}
-                    >
-                      {tab.label}
-                    </Button>
-                  );
-                })}
-              </div>
-
               {/* Sort bar — same Top Picks / Latest / Most Viewed / Recommended as the other types */}
 
               {shortItems.length === 0 ? (
