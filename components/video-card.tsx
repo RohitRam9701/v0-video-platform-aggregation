@@ -107,11 +107,9 @@ interface VideoCardProps {
   compact?: boolean;
   /** Keep saved-note cards visible when their channel is blocked elsewhere. */
   showWhenBlocked?: boolean;
-  /** Open the comments sheet on the side opposite the card column. */
-  commentSide?: "left" | "right";
 }
 
-export function VideoCard({ item, onPlay, compact, showWhenBlocked, commentSide = "right" }: VideoCardProps) {
+export function VideoCard({ item, onPlay, compact, showWhenBlocked }: VideoCardProps) {
   const [imageFailed, setImageFailed] = useState(false);
   const [blocked, setBlocked] = useState(() => isChannelBlocked(item.creator));
   const [reportDialog, setReportDialog] = useState(false);
@@ -138,6 +136,8 @@ export function VideoCard({ item, onPlay, compact, showWhenBlocked, commentSide 
   const [activeNoteId, setActiveNoteId] = useState<string | null>(null);
   const noteEditorRef = useRef<HTMLDivElement>(null);
   const [commentOpen, setCommentOpen] = useState(false);
+  const [activeCommentSide, setActiveCommentSide] = useState<"left" | "right">("right");
+  const cardRef = useRef<HTMLElement>(null);
   const [commentDraft, setCommentDraft] = useState("");
   const [commentTick, setCommentTick] = useState(0);
   const [replyTarget, setReplyTarget] = useState<string | null>(null);
@@ -233,6 +233,15 @@ export function VideoCard({ item, onPlay, compact, showWhenBlocked, commentSide 
   const submitReply = (commentId: string) => { replyToVideoComment(pid, commentId, replyDraft); setReplyDraft(""); setReplyTarget(null); };
   const saveEditedComment = (commentId: string) => { updateVideoComment(pid, commentId, editingCommentText); setEditingCommentId(null); setEditingCommentText(""); };
 
+  // Determine the panel direction from the card's actual rendered position.
+  // This remains correct across responsive grid breakpoints and viewport sizes.
+  const openComments = () => {
+    const card = cardRef.current?.getBoundingClientRect();
+    const cardCenter = card ? card.left + card.width / 2 : window.innerWidth / 2;
+    setActiveCommentSide(cardCenter > window.innerWidth / 2 + 24 ? "left" : "right");
+    setCommentOpen(true);
+  };
+
   if (blocked && !showWhenBlocked) return null;
 
   const platform = resolvePlatformBadge(item.platformId);
@@ -260,7 +269,7 @@ export function VideoCard({ item, onPlay, compact, showWhenBlocked, commentSide 
 
   return (
     <>
-      <article className="group flex h-full flex-col overflow-hidden rounded-xl border border-border bg-card transition-colors hover:border-primary/40">
+      <article ref={cardRef} className="group flex h-full flex-col overflow-hidden rounded-xl border border-border bg-card transition-colors hover:border-primary/40">
         <button
           type="button"
           onClick={activate}
@@ -388,7 +397,7 @@ export function VideoCard({ item, onPlay, compact, showWhenBlocked, commentSide 
                 onClick={() => setPlaylistDialog(true)}
               />
               <VideoActionButton icon={PencilLine} label="Add or edit note" onClick={openNoteEditor} />
-              <VideoActionButton icon={MessageCircle} label="Comments" onClick={() => setCommentOpen(true)} />
+              <VideoActionButton icon={MessageCircle} label="Comments" onClick={openComments} />
               <VideoActionButton icon={Share2} label="Share video" onClick={handleShare} />
               <VideoActionButton icon={Ban} label={`Block ${item.creator}`} onClick={handleBlock} />
               <VideoActionButton icon={Flag} label={`Report ${item.creator}`} onClick={() => setReportDialog(true)} />
@@ -517,7 +526,7 @@ export function VideoCard({ item, onPlay, compact, showWhenBlocked, commentSide 
       </Dialog>
 
       <Sheet open={commentOpen} onOpenChange={setCommentOpen}>
-        <SheetContent side={commentSide} className="w-[min(92vw,460px)] sm:max-w-[460px] gap-0 p-0">
+        <SheetContent side={activeCommentSide} className="w-[min(92vw,460px)] sm:max-w-[460px] gap-0 p-0">
           <SheetHeader className="border-b border-border pr-12"><SheetTitle>Comments</SheetTitle><SheetDescription className="line-clamp-2">{item.title}</SheetDescription></SheetHeader>
           <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4">
             <div className="space-y-2"><Textarea value={commentDraft} onChange={(event) => setCommentDraft(event.target.value)} placeholder="Add a comment..." rows={3} /><div className="flex justify-end"><Button size="sm" onClick={submitComment} disabled={!commentDraft.trim()}><Send className="mr-1 size-3.5" />Comment</Button></div></div>
