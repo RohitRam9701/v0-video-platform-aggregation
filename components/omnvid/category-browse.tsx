@@ -134,8 +134,6 @@ const MEDIA_CATEGORY_KEYWORDS: Record<Exclude<LongSubFilter, "all" | "custom">, 
   movies: ["movie", "film", "full movie", "cinema", "feature film", "watch movie"],
   news: ["news", "breaking", "headline", "report"],
 };
-const REEL_KEYWORDS = ["reel", "reels"];
-
 function matchesKeywords(item: MediaItem, keywords: string[]): boolean {
   const haystack = `${item.title} ${item.creator} ${(item.tags ?? []).join(" ")}`.toLowerCase();
   return keywords.some((kw) => haystack.includes(kw));
@@ -201,9 +199,8 @@ export function CategoryBrowseView({
   const [videoType, setVideoType] = useState<SearchVideoType>("all");
   const [longSub, setLongSub] = useState<LongSubFilter>("all");
   const [customMediaKeyword, setCustomMediaKeyword] = useState("");
-  // Free / Paid filter (lives in the second navigation bar, middle section).
+  // Free / Paid filter (lives at the end of the media-category navigation bar).
   const [pricing, setPricing] = useState<PricingFilter>("free");
-  const [shortTab, setShortTab] = useState<"reels" | "shorts">("shorts");
   const [addOpen, setAddOpen] = useState(false);
   const [moderationVersion, setModerationVersion] = useState(0);
 
@@ -374,17 +371,15 @@ export function CategoryBrowseView({
     return source.filter((item) => matchesKeywords(item, keywords)).filter(byPricing);
   }, [isCategorySearch, categoryItems, longItems, longSub, customMediaKeyword, pricing]);
 
-  // Short list for the active sub-tab: reels or shorts. My Clips lives in Library.
+  // Show the complete short-video feed together.
   const shortItems = useMemo(() => {
-    if (isCategorySearch) return sortByOption(categoryItems, sort).filter((item) => !isChannelBlocked(item.creator)).filter(byPricing);
-    if (showRecs) return shortRecs.filter((item) => !isChannelBlocked(item.creator)).filter(byPricing);
-    const reels = shortRawItems.filter((item) => matchesKeywords(item, REEL_KEYWORDS));
-    if (shortTab === "reels") return sortByOption(reels, sort).filter(byPricing);
-    return sortByOption(
-      shortRawItems.filter((item) => !matchesKeywords(item, REEL_KEYWORDS)),
+    if (isCategorySearch) return sortByOption(
+      categoryItems.filter((item) => item.kind === "short"),
       sort,
-    ).filter(byPricing);
-  }, [isCategorySearch, categoryItems, showRecs, shortRecs, shortTab, shortRawItems, sort, pricing]);
+    ).filter((item) => !isChannelBlocked(item.creator)).filter(byPricing);
+    if (showRecs) return shortRecs.filter((item) => !isChannelBlocked(item.creator)).filter(byPricing);
+    return sortByOption(shortRawItems, sort).filter(byPricing);
+  }, [isCategorySearch, categoryItems, showRecs, shortRecs, shortRawItems, sort, pricing]);
 
   const liveItems = useMemo(
     () => {
@@ -593,9 +588,7 @@ export function CategoryBrowseView({
             </div>
           </div>
 
-          {/* Second navigation bar — three sections on one line, separated by
-              vertical dividers so they never overlap:
-              All/Music/Albums/Podcasts/Courses/Movies/News | Free/Paid | Browsing context. */}
+          {/* Media-category navigation; pricing stays at the far right. */}
           <div className="mb-2 flex flex-wrap items-center gap-2 border-b border-border pb-1">
             {/* Section 1: Shared media categories */}
             <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Media category">
@@ -614,11 +607,11 @@ export function CategoryBrowseView({
                 <SlidersHorizontal className="mr-1 size-3.5" />+ Custom filter
               </Button>
             </div>
-            {/* Section 2 (middle): Free / Paid — a clean segmented toggle,
+            {/* Free / Paid — a clean segmented toggle,
                 enclosed by thick highlighted vertical bars that span the full
                 height so they sit flush against the nav-bar separator lines,
                 with proper spacing on both sides. */}
-            <div className="flex items-stretch" role="group" aria-label="Free or paid">
+            <div className="ml-auto flex items-stretch" role="group" aria-label="Free or paid">
               <span aria-hidden="true" className="w-1 self-stretch bg-primary/50" />
               <div className="flex items-center gap-2 px-3">
                 <div className="relative inline-flex h-7 w-32 select-none overflow-hidden rounded-lg border border-border bg-muted/40 p-0.5">
@@ -653,62 +646,12 @@ export function CategoryBrowseView({
               </div>
               <span aria-hidden="true" className="w-1 self-stretch bg-primary/50" />
             </div>
-            {/* Section 3: Browsing context + refresh button on the far right */}
-            <div className="ml-auto flex items-center gap-2 border-l border-border pl-2">
-              {(category || activeSubcategory || activeTopic || activeSubTopic) && (
-                <span className="truncate text-[11px] text-muted-foreground">
-                  Browsing: {category?.name ?? "All"}
-                  {activeSub ? ` · ${activeSub.name}` : ""}
-                  {activeTopic ? ` · ${activeTopic}` : ""}
-                  {activeSubTopic ? ` · ${activeSubTopic}` : ""}
-                </span>
-              )}
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="h-7 gap-1 shrink-0 text-muted-foreground hover:text-foreground"
-                onClick={handleRefresh}
-                disabled={isRefreshing}
-                aria-label="Refresh feed"
-                title="Refresh feed"
-              >
-                <RefreshCw
-                  className={`size-3.5 ${isRefreshing ? "animate-spin" : ""}`}
-                />
-                Refresh
-              </Button>
-            </div>
           </div>
 
-          {/* Context row: category information first, short-form tabs when
-              applicable, and selected platforms at the far right. */}
-          <div className="mb-2 flex flex-nowrap items-center gap-2 overflow-hidden border-b border-border pb-2">
-            <h3 className="shrink-0 whitespace-nowrap text-[11px] font-semibold">
-              All videos · {category?.name ?? "All subjects"}
-            </h3>
-            {videoType === "short" && (
-              <div className="flex shrink-0 items-center gap-1 whitespace-nowrap" role="group" aria-label="Short video category">
-                {([
-                  { value: "reels", label: "Reels" },
-                  { value: "shorts", label: "Shorts" },
-                ] as const).map((tab) => (
-                  <Button
-                    key={tab.value}
-                    type="button"
-                    size="sm"
-                    variant={shortTab === tab.value ? "default" : "outline"}
-                    className="text-[11px]"
-                    aria-pressed={shortTab === tab.value}
-                    onClick={() => setShortTab(tab.value)}
-                  >
-                    {tab.label}
-                  </Button>
-                ))}
-              </div>
-            )}
+          {/* Keep selected platforms in their own full-width navigation row. */}
+          <div className="mb-1 flex min-w-0 items-center gap-2 overflow-hidden border-b border-border pb-2">
             {selectedPlatforms.length > 0 && (
-              <div className="ml-auto flex min-w-0 flex-1 items-center gap-2">
+              <div className="flex min-w-0 flex-1 items-center gap-2">
                 <span className="shrink-0 whitespace-nowrap text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
                   Platforms selected · {selectedPlatforms.length}
                 </span>
@@ -734,6 +677,36 @@ export function CategoryBrowseView({
                 </div>
               </div>
             )}
+          </div>
+
+          {/* One context line combines the media type, media-category filter,
+              selected category details, and refresh control. */}
+          <div className="mb-2 flex min-w-0 items-center gap-2 border-b border-border pb-2">
+            <h3 className="min-w-0 flex-1 truncate text-[11px] font-semibold">
+              {videoType === "all" ? "All videos" : VIDEO_TYPES.find((type) => type.value === videoType)?.label}
+              {" · "}
+              {longSub === "custom"
+                ? (customMediaKeyword || "Custom filter")
+                : LONG_SUB_FILTERS.find((filter) => filter.value === longSub)?.label}
+              {" · "}
+              {category?.name ?? "All subjects"}
+              {activeSub ? ` · ${activeSub.name}` : ""}
+              {activeTopic ? ` · ${activeTopic}` : ""}
+              {activeSubTopic ? ` · ${activeSubTopic}` : ""}
+            </h3>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="h-7 shrink-0 gap-1 px-2 text-[11px] text-muted-foreground hover:text-foreground"
+              onClick={handleRefresh}
+              disabled={isRefreshing}
+              aria-label="Refresh feed"
+              title="Refresh feed"
+            >
+              <RefreshCw className={`size-3.5 ${isRefreshing ? "animate-spin" : ""}`} />
+              Refresh
+            </Button>
           </div>
 
           {/* Content: inline search results when searching, otherwise the feed
@@ -784,10 +757,7 @@ export function CategoryBrowseView({
             <section className="flex flex-col gap-2">
 
               <div className="flex flex-col gap-2">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-[11px] font-semibold">
-                    Long videos · {LONG_SUB_FILTERS.find((s) => s.value === longSub)?.label} · {category ? category.name : "All subjects"}
-                  </h3>
+                <div className="flex items-center justify-end">
                   {isLoading && <span className="text-xs text-muted-foreground">Loading…</span>}
                 </div>
                 {(isCategorySearch ? categorySearch.error : error) && (
@@ -822,7 +792,7 @@ export function CategoryBrowseView({
 
               {shortItems.length === 0 ? (
                 <p className="py-6 text-center text-xs text-muted-foreground">
-{sort === "recommended" ? "No recommended shorts right now." : "No shorts available right now."}
+                  {sort === "recommended" ? "No recommended short videos right now." : "No short videos available right now."}
                 </p>
               ) : (
                 <ScrollArea className="w-full">
