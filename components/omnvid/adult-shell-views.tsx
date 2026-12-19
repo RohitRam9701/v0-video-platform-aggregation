@@ -1,10 +1,10 @@
 "use client";
 
 /**
- * Adult Mode — shell views.
+ * Unrestricted Mode — shell views.
  *
  * These render the SAME framework as normal mode (sidebar + top bar + tabs +
- * feed grid + search + player) but serve ADULT content. When Adult Mode is
+ * feed grid + search + player) but serve ADULT content. When Unrestricted Mode is
  * enabled and unlocked, AppShell shows these in the normal tab slots instead
  * of a separate full-screen panel, so the user sees the familiar OmniVid
  * layout — only the content sources and category taggings differ.
@@ -237,7 +237,7 @@ export function AdultPlatformsTab() {
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           placeholder="Search sites"
-          aria-label="Search adult sites"
+          aria-label="Search additional sources"
           className="h-10 pl-9"
         />
       </div>
@@ -255,13 +255,13 @@ export function AdultPlatformsTab() {
             <div className="flex flex-col">
               <h3 className="text-sm font-semibold text-foreground">Spectrum</h3>
               <p className="text-xs text-muted-foreground">
-                Your uploaded adult-mode videos · {spectrumUploads.length} {spectrumUploads.length === 1 ? "video" : "videos"}
+                Your uploaded Unrestricted videos · {spectrumUploads.length} {spectrumUploads.length === 1 ? "video" : "videos"}
               </p>
             </div>
           </div>
           {spectrumUploads.length === 0 ? (
             <p className="text-xs text-muted-foreground">
-              No adult-mode uploads yet. Upload from the My Videos tab while in Adult Mode.
+              No Unrestricted uploads yet. Upload from the My Videos tab while in Unrestricted Mode.
             </p>
           ) : (
             <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -391,7 +391,7 @@ export function AdultWorkspaceTab() {
   const categorySearch = useAdultSearch(categoryQuery, categoryQuery.trim().length >= 2, country);
 
   // Merge Spectrum (adult-mode uploaded) videos into the long feed so they
-  // appear as an independent provider alongside the adult sites.
+  // appear as an independent provider alongside the additional sources.
   const nativeItems = useMemo(
     () => nativeVideosToMediaItems(activeProfile.id, "adult"),
     [activeProfile.id, longFeed.data?.fetchedAt],
@@ -921,7 +921,7 @@ export function AdultUnlockScreen() {
   };
 
   const handleTurnOff = async () => {
-    if (!await appConfirm("Turn off Adult Mode? Your date of birth and PIN are kept, so you can re-enable with your PIN anytime.", "Turn off Adult Mode")) return;
+    if (!await appConfirm("Turn off Unrestricted Mode? Your date of birth and PIN are kept, so you can re-enable with your PIN anytime.", "Turn off Unrestricted Mode")) return;
     disableAdultMode(profileId);
     refresh();
   };
@@ -933,10 +933,10 @@ export function AdultUnlockScreen() {
           <ShieldCheck className="size-7 text-primary" aria-hidden="true" />
         </div>
         <div>
-          <h2 className="text-lg font-semibold text-foreground">Adult Mode is locked</h2>
+          <h2 className="text-lg font-semibold text-foreground">Unrestricted Mode is locked</h2>
           <p className="mx-auto mt-1 max-w-md text-sm text-muted-foreground">
-            Adult Mode uses the same OmniVid layout you're used to — enter your PIN to unlock it for
-            30 minutes and browse adult content in the familiar framework.
+            Unrestricted Mode uses the same OmniVid layout you're used to — enter your PIN to unlock it for
+            30 minutes and browse Unrestricted content in the familiar framework.
           </p>
         </div>
       </div>
@@ -966,13 +966,13 @@ export function AdultUnlockScreen() {
         </button>
         <span aria-hidden="true">·</span>
         <button type="button" onClick={handleTurnOff} className="hover:text-foreground">
-          Turn off Adult Mode
+          Turn off Unrestricted Mode
         </button>
       </div>
 
       {!status.eligible && (
         <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-          <ShieldX className="size-3.5" /> Adult Mode is only available to adult (non-child) profiles.
+          <ShieldX className="size-3.5" /> Unrestricted Mode is only available to adult (non-child) profiles.
         </p>
       )}
     </div>
