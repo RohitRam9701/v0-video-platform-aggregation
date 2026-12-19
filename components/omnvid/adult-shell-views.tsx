@@ -4,7 +4,7 @@
  * Unrestricted Mode — shell views.
  *
  * These render the SAME framework as normal mode (sidebar + top bar + tabs +
- * feed grid + search + player) but serve ADULT content. When Unrestricted Mode is
+ * feed grid + search + player) but serve broader Unrestricted content. When Unrestricted Mode is
  * enabled and unlocked, AppShell shows these in the normal tab slots instead
  * of a separate full-screen panel, so the user sees the familiar OmniVid
  * layout — only the content sources and category taggings differ.
@@ -388,7 +388,7 @@ export function AdultWorkspaceTab() {
     return { id: adultCategory, label: sub?.name ?? adultCategory, color: parent?.color ?? "#888" };
   })();
 
-  // Per-type adult feeds. Long draws from the trending feed; Short/Live use
+  // Per-type Unrestricted feeds. Long draws from the trending feed; Short/Live use
   // their own content feeds — mirroring the normal Browse tab.
   const longFeed = useAdultFeed("trending", adultCategory, country);
   const shortsFeed = useAdultFeed("shorts", adultCategory, country);
