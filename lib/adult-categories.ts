@@ -7,15 +7,13 @@
  * specific types, search keywords) — the browse-by-subject navigation for
  * Unrestricted Mode.
  *
- * Each site in `lib/adult-sites.ts` declares one or more **subcategory ids**
- * (the leaf level). A site belongs to a top-level category through its
- * subcategory. The virtual "all" filter shows every site and is not a real
- * category.
+ * The taxonomy combines Normal Mode vocabulary with additional
+ * cross-domain subject areas. It is not limited to adult media or platform
+ * directories: the same everyday concepts can be reused in new contexts such
+ * as food-related interests, medical incidents, censorship, crime and media.
  *
- * Taxonomy combines Normal Mode vocabulary with additional cross-domain subject areas
- * (site-type groupings: free tubes, premium studios, creator platforms, live
- * cams, fetish, erotic media, content themes, sex education) plus content-genre
- * themes drawn from common adult-video genre taxonomies.
+ * Configured sources may reference relevant subcategory ids where applicable.
+ * The virtual "all" filter is a discovery filter, not a subject category.
  *
  * Note: content tagged "incest"/"family" refers to fictional step-relationship
  * role-play between consenting 18+ adult performers, not real relatives.
