@@ -321,6 +321,8 @@ function RegionSelector({
 
   const needle = query.trim().toLowerCase();
   const scope = getCountry(selectedCountry);
+  const globalProviderIds = platformsForScope(GLOBAL_CODE).filter((entry) => entry.access === "api" && entry.platform).map((entry) => entry.platform!.id);
+  const globalAllOff = globalProviderIds.length > 0 && globalProviderIds.every((id) => disabledProviders.includes(id));
 
   const groups = CONTINENTS.map((continent) => ({
     continent,
@@ -363,7 +365,7 @@ function RegionSelector({
             <button type="button" aria-pressed={scope.code === GLOBAL_CODE} onClick={() => onSelectCountry(GLOBAL_CODE)} className={cn(ROW_BASE, "min-w-0 flex-1", scope.code === GLOBAL_CODE ? ROW_ACTIVE : ROW_IDLE)}>
               <Globe className="size-4 shrink-0" aria-hidden="true" /><span>Global</span><span className="ml-auto text-[10px] text-muted-foreground">Worldwide</span>
             </button>
-            <button type="button" title="Toggle all global API platforms" onClick={() => onToggleScope(platformsForScope(GLOBAL_CODE).filter((entry) => entry.access === "api" && entry.platform).map((entry) => entry.platform!.id))} className="rounded px-1.5 py-2 text-[9px] font-semibold text-emerald-600 hover:bg-emerald-500/10">ON/OFF</button>
+            <button type="button" title="Toggle all global API platforms" onClick={() => onToggleScope(platformsForScope(GLOBAL_CODE).filter((entry) => entry.access === "api" && entry.platform).map((entry) => entry.platform!.id))} className="rounded px-1.5 py-2 text-[9px] font-semibold text-emerald-600 hover:bg-emerald-500/10">{globalAllOff ? "ALL OFF" : "ALL ON"}</button>
           </div>
 
           {/* Custom video platforms — a directory entry like Global. Selecting
