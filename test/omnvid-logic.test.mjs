@@ -822,16 +822,40 @@ test("validAdultSites returns all https entries and drops malformed ones", () =>
 });
 
 console.log("\nAdult Mode categories");
-test("Adult categories are a hierarchical taxonomy (not flat)", () => {
+test("Unrestricted categories are a broad hierarchical taxonomy (not flat)", () => {
   const ids = ADULT_CATEGORIES.map((c) => c.id).sort();
   assert.deepEqual(ids, [
+    "animals-wildlife-human-encounters",
+    "business-markets-corporate-power",
+    "censorship-taboos-controversies",
     "content-themes",
     "creator-platforms",
+    "crime-criminal-justice",
+    "disasters-accidents",
+    "drugs-substance-use",
+    "education-knowledge-information-access",
+    "entertainment-art-cultural-expression",
+    "environment-industry-ecological-impact",
     "erotic-media",
+    "extreme-dangerous-activities",
     "fetish-bdsm",
+    "food-eating-unusual-practices",
+    "history-suppressed-records",
+    "human-rights-social-issues",
     "live-cams",
+    "medical-forensic-documentation",
+    "politics-power-social-conflict",
+    "pornography-explicit-media",
+    "religion-belief-ideology",
+    "science-research-technology",
     "sex-education-health",
+    "sex-work-adult-industry",
+    "sexuality-relationships-identity",
+    "sports-stunts-physical-risk",
+    "travel-tourism-places",
     "video-platforms",
+    "violence-graphic-documentation",
+    "war-conflict-atrocities",
   ]);
   // Every top-level category has nested subcategories with topics.
   for (const c of ADULT_CATEGORIES) {
@@ -842,6 +866,49 @@ test("Adult categories are a hierarchical taxonomy (not flat)", () => {
     }
   }
 });
+test("Unrestricted taxonomy expands mainstream terms into new contextual subjects", () => {
+  const food = adultCategoryById("food-eating-unusual-practices");
+  assert.ok(food, "Food is reused as a cross-domain subject");
+  const foodTopics = food.subcategories.flatMap((sub) => sub.topics.map((topic) => topic.name));
+  assert.ok(foodTopics.includes("Food Fetish"));
+  assert.ok(foodTopics.includes("Food Contamination"));
+  assert.ok(adultCategoryById("violence-graphic-documentation"));
+  assert.ok(adultCategoryById("war-conflict-atrocities"));
+  assert.ok(adultCategoryById("crime-criminal-justice"));
+  assert.ok(adultCategoryById("medical-forensic-documentation"));
+  assert.ok(adultCategoryById("censorship-taboos-controversies"));
+  assert.ok(adultCategoryById("animals-wildlife-human-encounters"));
+  assert.ok(adultCategoryById("politics-power-social-conflict"));
+  assert.ok(adultCategoryById("science-research-technology"));
+  assert.ok(adultCategoryById("sports-stunts-physical-risk"));
+  assert.ok(adultCategoryById("business-markets-corporate-power"));
+  assert.ok(adultCategoryById("religion-belief-ideology"));
+  assert.ok(adultCategoryById("human-rights-social-issues"));
+  assert.ok(adultCategoryById("entertainment-art-cultural-expression"));
+  assert.ok(adultCategoryById("environment-industry-ecological-impact"));
+  assert.ok(adultCategoryById("education-knowledge-information-access"));
+  assert.ok(adultCategoryById("pornography-explicit-media"));
+  assert.ok(adultCategoryById("sex-work-adult-industry"));
+  assert.ok(adultCategoryById("sexuality-relationships-identity"));
+  assert.ok(adultCategoryById("travel-tourism-places"));
+  const science = adultCategoryById("science-research-technology");
+  assert.ok(science?.subcategories.some((sub) => sub.name === "Core Sciences"));
+  const foodCategory = adultCategoryById("food-eating-unusual-practices");
+  assert.ok(foodCategory?.subcategories.some((sub) => sub.name === "Food & Cooking"));
+  const business = adultCategoryById("business-markets-corporate-power");
+  assert.ok(business?.subcategories.some((sub) => sub.name === "Finance & Economics"));
+  const disasters = adultCategoryById("disasters-accidents");
+  assert.ok(disasters?.subcategories.some((sub) => sub.name === "Automotive & Vehicles"));
+  const travel = adultCategoryById("travel-tourism-places");
+  assert.ok(travel?.subcategories.some((sub) => sub.name === "Travel & Tourism"));
+  const diy = adultCategoryById("extreme-dangerous-activities");
+  assert.ok(diy?.subcategories.some((sub) => sub.name === "DIY, Practical Skills & Hobbies"));
+  const creators = adultCategoryById("entertainment-art-cultural-expression");
+  assert.ok(creators?.subcategories.some((sub) => sub.name === "Creators, Vlogs & Online Communities"));
+  const industry = adultCategoryById("environment-industry-ecological-impact");
+  assert.ok(industry?.subcategories.some((sub) => sub.name === "Manufacturing & Industry"));
+});
+
 test("adultCategoryById / isAdultCategory resolve top-level ids", () => {
   assert.equal(adultCategoryById("video-platforms")?.name, "Video Platforms");
   assert.equal(adultCategoryById("creator-platforms")?.name, "Creator Platforms");
@@ -881,7 +948,7 @@ test("filterSitesByCategory filters by subcategory & top-level, 'all' returns ev
   assert.deepEqual(filterSitesByCategory(sites, "nope"), []);
 });
 
-console.log("\nAdult Mode video loading (embed + scraper)");
+console.log("\nUnrestricted video loading (embed + scraper)");
 test("buildIdRegex extracts video ids from absolute and relative hrefs", () => {
   const idsFrom = (re, html) => {
     const out = [];
@@ -963,34 +1030,24 @@ test("ADULT_PROVIDERS are built from video sites and kept separate", () => {
     assert.equal(normalIds.has(p.id), false, `${p.id} stays out of normal feeds`);
   }
 });
-test("listProviderStatus is mode-separated (normal vs adult platforms)", () => {
+test("listProviderStatus separates Normal Mode and combines all Unrestricted sources", () => {
   const normal = listProviderStatus(false);
-  const adult = listProviderStatus(true);
+  const unrestricted = listProviderStatus(true);
 
-  // Normal status lists the normal video-platform providers (YouTube, etc.).
   assert.ok(normal.length > 0);
-  assert.ok(normal.some((p) => p.id === "youtube"), "normal status includes YouTube");
-  assert.ok(
-    normal.some((p) => p.requiredEnv.length > 0),
-    "normal status includes key-requiring platforms",
-  );
+  assert.ok(normal.some((p) => p.id === "youtube"), "Normal Mode includes YouTube");
+  assert.ok(normal.some((p) => p.requiredEnv.length > 0), "Normal Mode includes key-requiring providers");
 
-  // Adult status lists adult-site providers only — never the normal platforms.
-  assert.ok(adult.length > 0);
-  const adultIds = new Set(adult.map((p) => p.id));
-  const allNormalIds = new Set(normal.map((p) => p.id));
-  for (const normalId of allNormalIds) {
-    assert.equal(adultIds.has(normalId), false, `${normalId} must not appear in adult status`);
+  const unrestrictedIds = new Set(unrestricted.map((p) => p.id));
+  for (const provider of normal) {
+    assert.ok(unrestrictedIds.has(provider.id), `${provider.id} remains available in Unrestricted`);
   }
-  // All adult platforms are keyless (no API key to configure).
-  for (const p of adult) {
-    assert.equal(p.requiredEnv.length, 0, `${p.id} has no API key requirements`);
-  }
+  assert.ok(unrestrictedIds.has(ADULT_PROVIDERS[0].id), "Unrestricted includes additional sources");
+  assert.ok(unrestricted.length > normal.length, "Unrestricted adds providers without removing Normal sources");
 
-  // Dailymotion carries an optional (non-required) setting for embeds.
-  const dm = normal.find((p) => p.id === "dailymotion");
-  assert.ok(dm, "dailymotion is in normal status");
-  assert.deepEqual(dm.requiredEnv, [], "dailymotion needs no required keys");
+  const dm = unrestricted.find((p) => p.id === "dailymotion");
+  assert.ok(dm, "Dailymotion is available in Unrestricted");
+  assert.deepEqual(dm.requiredEnv, [], "Dailymotion needs no required keys");
   assert.deepEqual(dm.optionalEnv, ["DAILYMOTION_PLAYER_ID"]);
 });
 

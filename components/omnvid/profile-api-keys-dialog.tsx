@@ -143,9 +143,8 @@ export function ProfileApiKeysDialog({
   providerId = null,
   inline,
 }: ProfileApiKeysDialogProps) {
-  // API keys are mode-specific: normal mode shows the normal video-platform
-  // providers (YouTube, Dailymotion, etc.); adult mode shows the adult-site
-  // providers only — never the normal platforms.
+  // API keys are mode-specific: Normal Mode shows standard providers;
+  // Unrestricted Mode shows standard providers plus additional sources.
   const mode = profile ? getActiveMode(profile.id) : "normal";
   const { data: statusData, isLoading } = useProviderStatus(mode);
   const [revealed, setRevealed] = useState<Record<string, boolean>>({});

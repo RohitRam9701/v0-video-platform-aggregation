@@ -1,10 +1,10 @@
 "use client";
 
 /**
- * Adult Mode — shell views.
+ * Unrestricted Mode — shell views.
  *
  * These render the SAME framework as normal mode (sidebar + top bar + tabs +
- * feed grid + search + player) but serve ADULT content. When Adult Mode is
+ * feed grid + search + player) but serve broader Unrestricted content. When Unrestricted Mode is
  * enabled and unlocked, AppShell shows these in the normal tab slots instead
  * of a separate full-screen panel, so the user sees the familiar OmniVid
  * layout — only the content sources and category taggings differ.
@@ -23,6 +23,8 @@ import {
   Lock,
   Play,
   Radio,
+  RefreshCw,
+  Globe,
   Search,
   Sparkles,
   ShieldCheck,
@@ -34,7 +36,8 @@ import { Button } from "@/components/ui/button";
 import { appConfirm } from "@/components/omnvid/app-dialog-provider";
 import { Input } from "@/components/ui/input";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
-import { useAdultFeed } from "@/hooks/use-adult-feed";
+import { useAdultFeed, useAdultSearch } from "@/hooks/use-adult-feed";
+import { UnrestrictedCategoryNavigation } from "@/components/omnvid/unrestricted-category-navigation";
 import {
   disableAdultMode,
   getAdultStatus,
@@ -42,7 +45,7 @@ import {
   verifyAdultPin,
   type AdultStatus,
 } from "@/lib/adult-mode";
-import { ADULT_CATEGORIES, ADULT_CATEGORY_ALL, adultCategoryById, adultSubcategoryById, adultSubcategoriesOf, adultParentOfSubcategory } from "@/lib/adult-categories";
+import { ADULT_CATEGORIES, ADULT_CATEGORY_ALL, adultCategoryById, adultSubcategoryById, adultParentOfSubcategory } from "@/lib/adult-categories";
 import {
   adultSiteById,
   filterSitesByCategory,
@@ -58,6 +61,9 @@ import { VideoPlayer } from "@/components/video-player";
 import { cn } from "@/lib/utils";
 import { listFollowed, recommendations, toggleFollowPlatform } from "@/lib/library";
 import { platformById } from "@/lib/platforms";
+import { GLOBAL_CODE } from "@/lib/countries";
+import { PlatformsTab } from "@/components/platforms-tab";
+import type { Platform } from "@/lib/platforms";
 
 type SortOption = "trending" | "latest" | "popular" | "recommended";
 
@@ -95,12 +101,13 @@ const VIDEO_TYPES: { value: "long" | "short" | "live" | "subscriptions"; label: 
 ];
 
 /** Categorization under Long videos: General, Podcast, Courses and Movies (same as normal mode). */
-type LongSubFilter = "general" | "podcast" | "courses" | "movies";
+type LongSubFilter = "general" | "podcast" | "courses" | "movies" | "custom";
 const LONG_SUB_FILTERS: { value: LongSubFilter; label: string }[] = [
   { value: "general", label: "General" },
   { value: "podcast", label: "Podcast" },
   { value: "courses", label: "Courses" },
   { value: "movies", label: "Movies" },
+  { value: "custom", label: "Custom" },
 ];
 
 const PODCAST_KEYWORDS = ["podcast", "audio", "talk show", "interview show"];
@@ -236,7 +243,7 @@ export function AdultPlatformsTab() {
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           placeholder="Search sites"
-          aria-label="Search adult sites"
+          aria-label="Search additional sources"
           className="h-10 pl-9"
         />
       </div>
@@ -254,13 +261,13 @@ export function AdultPlatformsTab() {
             <div className="flex flex-col">
               <h3 className="text-sm font-semibold text-foreground">Spectrum</h3>
               <p className="text-xs text-muted-foreground">
-                Your uploaded adult-mode videos · {spectrumUploads.length} {spectrumUploads.length === 1 ? "video" : "videos"}
+                Your uploaded Unrestricted videos · {spectrumUploads.length} {spectrumUploads.length === 1 ? "video" : "videos"}
               </p>
             </div>
           </div>
           {spectrumUploads.length === 0 ? (
             <p className="text-xs text-muted-foreground">
-              No adult-mode uploads yet. Upload from the My Videos tab while in Adult Mode.
+              No Unrestricted uploads yet. Upload from the My Videos tab while in Unrestricted Mode.
             </p>
           ) : (
             <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -349,7 +356,7 @@ function SiteCard({ site, query }: { site: AdultSite; query: string }) {
 /* -------------------------------- Workspace tab ------------------------------ */
 
 export function AdultWorkspaceTab() {
-  const { activeProfile, adultCategory, setAdultCategory, refresh } = useOmnvid();
+  const { activeProfile, adultCategory, setAdultCategory, refresh, country, globalPopular, setGlobalPopular } = useOmnvid();
   const [sort, setSort] = useState<SortOption>("trending");
   const [videoType, setVideoType] = useState<"long" | "short" | "live" | "subscriptions">("long");
   const [longSub, setLongSub] = useState<LongSubFilter>("general");
@@ -357,6 +364,9 @@ export function AdultWorkspaceTab() {
   const [playing, setPlaying] = useState<MediaItem | null>(null);
   const [urlInput, setUrlInput] = useState("");
   const [urlError, setUrlError] = useState<string | null>(null);
+  const [categoryQuery, setCategoryQuery] = useState("");
+  const [pricing, setPricing] = useState<"all" | "free" | "paid">("all");
+  const [customMediaKeyword, setCustomMediaKeyword] = useState("");
 
   // Open the Short-videos > My-clips view when the sidebar's "Clips" item is
   // clicked (the shell dispatches this event).
@@ -377,44 +387,44 @@ export function AdultWorkspaceTab() {
     if (cat) return { id: cat.id, label: cat.name, color: cat.color };
     const parent = adultParentOfSubcategory(adultCategory);
     const sub = adultSubcategoryById(adultCategory);
-    return { id: adultCategory, label: sub?.name ?? adultCategory, color: parent?.color ?? "#888" };
+    return { id: adultCategory, label: sub?.name ?? (adultCategory.startsWith("custom-") ? categoryQuery || "Custom category" : adultCategory), color: parent?.color ?? "#888" };
   })();
 
-  // Per-type adult feeds. Long draws from the trending feed; Short/Live use
+  // Per-type Unrestricted feeds. Long draws from the trending feed; Short/Live use
   // their own content feeds — mirroring the normal Browse tab.
-  const longFeed = useAdultFeed("trending", adultCategory);
-  const shortsFeed = useAdultFeed("shorts", adultCategory);
-  const liveFeed = useAdultFeed("live", adultCategory);
+  const longFeed = useAdultFeed("trending", adultCategory, country);
+  const shortsFeed = useAdultFeed("shorts", adultCategory, country);
+  const liveFeed = useAdultFeed("live", adultCategory, country);
+  const globalFeed = useAdultFeed("trending", undefined, GLOBAL_CODE, globalPopular && country !== GLOBAL_CODE);
+  const categorySearch = useAdultSearch(categoryQuery, categoryQuery.trim().length >= 2, country);
 
   // Merge Spectrum (adult-mode uploaded) videos into the long feed so they
-  // appear as an independent provider alongside the adult sites.
+  // appear as an independent provider alongside the additional sources.
   const nativeItems = useMemo(
     () => nativeVideosToMediaItems(activeProfile.id, "adult"),
     [activeProfile.id, longFeed.data?.fetchedAt],
   );
 
-  const filterByCategory = (items: MediaItem[]) => {
-    if (adultCategory === "all") return items;
-    const siteCats = (id: string) => adultSiteById(id)?.categories ?? [];
-    const subIds = new Set(adultSubcategoriesOf(adultCategory).map((s) => s.id));
-    return items.filter((item) => {
-      const cats = siteCats(item.platformId);
-      return subIds.size > 0 ? cats.some((c) => subIds.has(c)) : cats.includes(adultCategory);
-    });
-  };
-
+  const categoryTokens = categoryQuery.toLowerCase().split(/\\s+/).filter((token) => token.length > 3);
+  const nativeCategoryItems = useMemo(() => nativeItems.filter((item) => {
+    const haystack = `${item.title} ${item.creator} ${(item.tags ?? []).join(" ")}`.toLowerCase();
+    return categoryTokens.length > 0 && categoryTokens.some((token) => haystack.includes(token));
+  }), [nativeItems, categoryQuery]);
+  const categoryResults = [...nativeCategoryItems, ...(categorySearch.data?.items ?? [])];
+  const hasCategorySearch = categoryQuery.trim().length >= 2;
   const longRawItems = useMemo(
-    () => filterByCategory([...nativeItems, ...(longFeed.data?.items ?? [])]),
-    [nativeItems, longFeed.data, adultCategory],
+    () => hasCategorySearch ? categoryResults.filter((item) => item.kind !== "short" && !item.isLive) : [...nativeItems, ...(longFeed.data?.items ?? [])],
+    [hasCategorySearch, categoryResults, nativeItems, longFeed.data],
   );
   const shortRawItems = useMemo(
-    () => filterByCategory(shortsFeed.data?.items ?? []),
-    [shortsFeed.data, adultCategory],
+    () => hasCategorySearch ? categoryResults.filter((item) => item.kind === "short") : shortsFeed.data?.items ?? [],
+    [hasCategorySearch, categoryResults, shortsFeed.data],
   );
   const liveRawItems = useMemo(
-    () => filterByCategory(liveFeed.data?.items ?? []),
-    [liveFeed.data, adultCategory],
+    () => hasCategorySearch ? categoryResults.filter((item) => item.isLive) : liveFeed.data?.items ?? [],
+    [hasCategorySearch, categoryResults, liveFeed.data],
   );
+  const applyPricing = (items: MediaItem[]) => pricing === "all" ? items : items.filter((item) => pricing === "paid" ? item.pricing === "paid" : item.pricing !== "paid");
 
   const followed = listFollowed(activeProfile.id);
 
@@ -437,8 +447,8 @@ export function AdultWorkspaceTab() {
   // chosen sort — unified across Long, Short and Live.
   const showRecs = sort === "recommended";
   const longItems = useMemo(
-    () => (showRecs ? longRecs : sortByOption(longRawItems, sort)),
-    [showRecs, longRecs, longRawItems, sort],
+    () => applyPricing(showRecs ? longRecs : sortByOption(longRawItems, sort)),
+    [showRecs, longRecs, longRawItems, sort, pricing],
   );
 
   // Categorize the long-form list by General / Podcast / Courses / Movies.
@@ -447,25 +457,26 @@ export function AdultWorkspaceTab() {
     let keywords: string[];
     if (longSub === "podcast") keywords = PODCAST_KEYWORDS;
     else if (longSub === "courses") keywords = COURSE_KEYWORDS;
+    else if (longSub === "custom") keywords = customMediaKeyword.trim() ? [customMediaKeyword.trim().toLowerCase()] : [];
     else keywords = MOVIE_KEYWORDS;
     return longItems.filter((item) => matchesKeywords(item, keywords));
-  }, [longItems, longSub]);
+  }, [longItems, longSub, customMediaKeyword]);
 
   // Short list for the active sub-tab: my-clips (uploads), reels, or shorts.
   const shortItems = useMemo(() => {
-    if (showRecs) return shortRecs;
-    if (shortTab === "my-clips") return sortByOption(nativeItems, sort);
+    if (showRecs) return applyPricing(shortRecs);
+    if (shortTab === "my-clips") return applyPricing(sortByOption(nativeItems, sort));
     const reels = shortRawItems.filter((item) => matchesKeywords(item, REEL_KEYWORDS));
-    if (shortTab === "reels") return sortByOption(reels, sort);
-    return sortByOption(
+    if (shortTab === "reels") return applyPricing(sortByOption(reels, sort));
+    return applyPricing(sortByOption(
       shortRawItems.filter((item) => !matchesKeywords(item, REEL_KEYWORDS)),
       sort,
-    );
-  }, [showRecs, shortRecs, shortTab, nativeItems, shortRawItems, sort]);
+    ));
+  }, [showRecs, shortRecs, shortTab, nativeItems, shortRawItems, sort, pricing]);
 
   const liveItems = useMemo(
-    () => (showRecs ? liveRecs : sortByOption(liveRawItems, sort)),
-    [showRecs, liveRecs, liveRawItems, sort],
+    () => applyPricing(showRecs ? liveRecs : sortByOption(liveRawItems, sort)),
+    [showRecs, liveRecs, liveRawItems, sort, pricing],
   );
 
   // Subscriptions: content from the platforms this profile follows, drawn from
@@ -496,6 +507,7 @@ export function AdultWorkspaceTab() {
   return (
     <div className="flex h-full flex-col">
       <div className="min-h-0 flex-1 overflow-auto">
+        <UnrestrictedCategoryNavigation onQueryChange={setCategoryQuery} />
         <div className="mx-auto w-full max-w-6xl p-4 lg:p-6">
           {/* Compact context header — identity + play-by-URL control. */}
           <div className="mb-4 flex flex-col gap-2 rounded-lg border border-border bg-card/40 p-3">
@@ -509,7 +521,7 @@ export function AdultWorkspaceTab() {
                   <ShieldCheck className="size-3.5" />
                 </span>
                 <h2 className="truncate text-sm font-bold text-foreground">
-                  Adult Mode
+                  Unrestricted Mode
                 </h2>
                 <span
                   className="size-2.5 shrink-0 rounded-full"
@@ -540,8 +552,7 @@ export function AdultWorkspaceTab() {
             {urlError && <p className="text-xs text-destructive">{urlError}</p>}
           </div>
 
-          {/* Sub-navigation bar — the three video types, each with its own
-              recommendations. Same framework as the normal Browse tab. */}
+          {/* Shared media-type and sorting controls, matching Normal Mode. */}
           <div className="mb-4 flex items-center gap-2 border-b border-border pb-2" role="group" aria-label="Video type">
             {VIDEO_TYPES.map((type) => {
               const active = videoType === type.value;
@@ -573,6 +584,39 @@ export function AdultWorkspaceTab() {
             </button>
           </div>
 
+          <div className="mb-3 flex flex-wrap items-center gap-2 border-b border-border pb-2" role="group" aria-label="Access filter">
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Access</span>
+            {(["all", "free", "paid"] as const).map((value) => (
+              <Button key={value} type="button" size="sm" variant={pricing === value ? "default" : "outline"} className="h-7 text-[10px]" aria-pressed={pricing === value} onClick={() => setPricing(value)}>
+                {value === "all" ? "All" : value === "free" ? "Free" : "Paid"}
+              </Button>
+            ))}
+            {hasCategorySearch && <span className="ml-auto text-[10px] text-muted-foreground">{categorySearch.isLoading ? "Searching classifications…" : `${categoryResults.length} classification matches`}</span>}
+          </div>
+
+          <div className="mb-2 flex flex-wrap items-center gap-2">
+            {longSub === "custom" && (
+              <Input
+                value={customMediaKeyword}
+                onChange={(event) => setCustomMediaKeyword(event.target.value)}
+                placeholder="Enter a custom media keyword"
+                aria-label="Custom media filter keyword"
+                className="h-8 max-w-xs text-xs"
+              />
+            )}
+            <Button type="button" size="sm" variant="outline" className="h-7 text-[10px]" onClick={() => {
+              longFeed.refresh();
+              shortsFeed.refresh();
+              liveFeed.refresh();
+            }}>
+              <RefreshCw className="size-3" /> Refresh
+            </Button>
+            {country !== GLOBAL_CODE && (
+              <Button type="button" size="sm" variant={globalPopular ? "default" : "outline"} className="h-7 text-[10px]" aria-pressed={globalPopular} onClick={() => setGlobalPopular(!globalPopular)}>
+                <Globe className="size-3" /> Globally popular
+              </Button>
+            )}
+          </div>
           {/* ---------- Long videos ---------- */}
           {videoType === "long" && (
             <section className="flex flex-col gap-4">
@@ -619,7 +663,7 @@ export function AdultWorkspaceTab() {
               <div className="flex flex-col gap-3">
                 <div className="flex items-center justify-between">
                   <h3 className="text-sm font-semibold">
-                    Adult feed · {LONG_SUB_FILTERS.find((s) => s.value === longSub)?.label} · {activeCat.label}
+                    Unrestricted feed · {LONG_SUB_FILTERS.find((s) => s.value === longSub)?.label} · {activeCat.label}
                   </h3>
                   {longFeed.isLoading && <span className="text-xs text-muted-foreground">Loading…</span>}
                 </div>
@@ -633,7 +677,7 @@ export function AdultWorkspaceTab() {
                     <Film className="size-6 text-muted-foreground" aria-hidden="true" />
                     <p className="text-sm font-medium text-foreground">No videos loaded yet</p>
                     <p className="max-w-md text-xs text-muted-foreground">
-                      Feeds load on demand from each adult site. Use “Play a video by URL” above, or browse a site from the Platforms tab.
+                      Feeds combine configured mainstream and additional sources. Use “Play a video by URL” above, or browse a site from the Platforms tab.
                     </p>
                   </div>
                 ) : (
@@ -861,7 +905,59 @@ export function AdultWorkspaceTab() {
         </div>
       </div>
 
+        {globalPopular && country !== GLOBAL_CODE && (
+          <section className="mx-auto w-full max-w-6xl px-4 pb-6 lg:px-6">
+            <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold">
+              <Globe className="size-4" /> Globally popular
+            </h3>
+            {globalFeed.isLoading && <p className="text-xs text-muted-foreground">Loading global videos…</p>}
+            {globalFeed.error && <p className="text-xs text-destructive">{globalFeed.error.message}</p>}
+            {globalFeed.data?.items?.length ? (
+              <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                {globalFeed.data.items.slice(0, 24).map((item) => (
+                  <li key={item.id}><VideoCard item={item} onPlay={setPlaying} compact /></li>
+                ))}
+              </ul>
+            ) : !globalFeed.isLoading ? (
+              <p className="text-xs text-muted-foreground">No globally popular videos available right now.</p>
+            ) : null}
+          </section>
+        )}
       <VideoPlayer item={playing} onOpenChange={(open) => !open && setPlaying(null)} />
+    </div>
+  );
+}
+
+
+/* ---------------------- Unrestricted platforms directory --------------------- */
+
+export function UnrestrictedPlatformsTab({
+  country,
+  setCountry,
+  platform,
+  onSelectPlatform,
+}: {
+  country: string;
+  setCountry: (country: string) => void;
+  platform: Platform | null;
+  onSelectPlatform: (platform: Platform | null) => void;
+}) {
+  const [directory, setDirectory] = useState<"platforms" | "additional">("platforms");
+  return (
+    <div className="flex h-full min-h-0 flex-col overflow-hidden">
+      <div className="flex shrink-0 items-center gap-2 border-b border-border px-4 py-2">
+        <Button size="sm" variant={directory === "platforms" ? "default" : "outline"} onClick={() => setDirectory("platforms")}>All video platforms</Button>
+        <Button size="sm" variant={directory === "additional" ? "default" : "outline"} onClick={() => setDirectory("additional")}>Additional sources</Button>
+      </div>
+      {directory === "platforms" ? (
+        <div className="min-h-0 flex-1 overflow-hidden">
+          <PlatformsTab country={country} setCountry={setCountry} platform={platform} onSelectPlatform={onSelectPlatform} mode="adult" />
+        </div>
+      ) : (
+        <div className="min-h-0 flex-1 overflow-hidden">
+          <AdultPlatformsTab />
+        </div>
+      )}
     </div>
   );
 }
@@ -904,7 +1000,7 @@ export function AdultUnlockScreen() {
   };
 
   const handleTurnOff = async () => {
-    if (!await appConfirm("Turn off Adult Mode? Your date of birth and PIN are kept, so you can re-enable with your PIN anytime.", "Turn off Adult Mode")) return;
+    if (!await appConfirm("Turn off Unrestricted Mode? Your date of birth and PIN are kept, so you can re-enable with your PIN anytime.", "Turn off Unrestricted Mode")) return;
     disableAdultMode(profileId);
     refresh();
   };
@@ -916,10 +1012,10 @@ export function AdultUnlockScreen() {
           <ShieldCheck className="size-7 text-primary" aria-hidden="true" />
         </div>
         <div>
-          <h2 className="text-lg font-semibold text-foreground">Adult Mode is locked</h2>
+          <h2 className="text-lg font-semibold text-foreground">Unrestricted Mode is locked</h2>
           <p className="mx-auto mt-1 max-w-md text-sm text-muted-foreground">
-            Adult Mode uses the same OmniVid layout you're used to — enter your PIN to unlock it for
-            30 minutes and browse adult content in the familiar framework.
+            Unrestricted Mode uses the same OmniVid layout you're used to — enter your PIN to unlock it for
+            30 minutes and browse Unrestricted content in the familiar framework.
           </p>
         </div>
       </div>
@@ -949,13 +1045,13 @@ export function AdultUnlockScreen() {
         </button>
         <span aria-hidden="true">·</span>
         <button type="button" onClick={handleTurnOff} className="hover:text-foreground">
-          Turn off Adult Mode
+          Turn off Unrestricted Mode
         </button>
       </div>
 
       {!status.eligible && (
         <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-          <ShieldX className="size-3.5" /> Adult Mode is only available to adult (non-child) profiles.
+          <ShieldX className="size-3.5" /> Unrestricted Mode is only available to adult (non-child) profiles.
         </p>
       )}
     </div>

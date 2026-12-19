@@ -70,7 +70,7 @@ interface TopBarProps {
   onOpenSearch: () => void;
   sidebarOpen: boolean;
   onOpenUpload: () => void;
-  /** When true, Adult Mode is active — adjust the search label. */
+  /** When true, Unrestricted Mode is active — adjust the search label. */
   adult?: boolean;
   /** Current browse country + setter (Location control). */
   country: string;

@@ -27,7 +27,7 @@ Account → Profiles[] → Category Navigation (single workspace) → Custom Sec
   subcategories and topics; they merge with the built-ins in the rail.
 - **Custom sections** (name, icon, description, tags, video URLs, order) live at the
   **profile level** (not per-workspace).
-- **Adult Mode** is a **global, profile-scoped toggle** (DOB 18+ + PIN) in
+- **Unrestricted Mode** is a **global, profile-scoped toggle** (DOB 18+ + PIN) in
   `lib/adult-mode.ts`, not tied to any workspace or category.
 - **AI customization** is a **single global AI assistant persona** in
   `lib/ai-customize.ts`, not per-workspace.
@@ -41,7 +41,7 @@ Account → Profiles[] → Category Navigation (single workspace) → Custom Sec
 | File | Purpose |
 | --- | --- |
 | `lib/categories.ts` | **17 built-in subject categories** (`CATEGORIES`) with subcategories + related topics, lookups (`categoryById`), and a **per-profile custom-category store** (`omnvid.categories.v1`): `getCustomCategories` / `getCategories` / `resolveCategory` / `addCustomCategory` / `addCustomSubcategory` / `addCustomTopic` / `removeCustomCategory`. The category rail merges built-ins + custom. |
-| `lib/profile-store.ts` | Account, profiles, PIN (SHA-256), **profile-level custom sections**, video URLs, and **per-profile provider API keys + provider accessibility**. Central permission module. **Workspace model fully removed** — `load()` migrates legacy `Profile.workspaces.sections` to flat profile-level sections (preserving video URLs) and drops `workspaces`. Adult Mode moved to `lib/adult-mode.ts`. |
+| `lib/profile-store.ts` | Account, profiles, PIN (SHA-256), **profile-level custom sections**, video URLs, and **per-profile provider API keys + provider accessibility**. Central permission module. **Workspace model fully removed** — `load()` migrates legacy `Profile.workspaces.sections` to flat profile-level sections (preserving video URLs) and drops `workspaces`. Unrestricted Mode moved to `lib/adult-mode.ts`. |
 | `lib/aggregator/env-override.ts` | Request-scoped (AsyncLocalStorage) env-var overrides so a profile's API keys are injected into providers without mutating global `process.env`. |
 | `lib/library.ts` | Per-profile shared library: saved, collections, playlists, notes, bookmarks, watch history, search history, followed platforms, recommendations. |
 | `lib/native-videos.ts` | **Native (uploaded) videos** — lets a profile upload its own private videos. The video binary is stored in **IndexedDB** (localStorage can't hold large blobs); metadata (heading, description, hashtags, channel, upload time, view count, likes, comments, optional SRT) lives in localStorage. API: `saveNativeVideo`, `listNativeVideos`, `getNativeVideo`, `getNativeVideoUrl`, `deleteNativeVideo`, `incrementViews`, `toggleLike`, `addComment`/`deleteComment`, `probeDuration`, `parseSrt`, `formatTimecode`, `normalizeTags`. Channel is auto-stored from the profile (not user-created). |
@@ -55,16 +55,16 @@ Account → Profiles[] → Category Navigation (single workspace) → Custom Sec
 | `components/omnvid/storage-dialog.tsx` | **Video storage dialog** — pick the active provider (Local / Telegram-bot / Telegram-MTProto / WebDAV), fill in its config fields, and **Test connection**. For the MTProto provider it adds **Log in to Telegram** / **Re-login** / **Log out** controls. Per-profile. |
 | _Storage note_ | **No server required.** Uploaded videos are stored through a pluggable provider so a user who owns no server can keep videos on a cloud drive (Telegram bot / Telegram MTProto / WebDAV) while they stay active and playable in-app. Videos are watchable by anyone with access to the same profile/app. The **MTProto provider** unlocks the Teledisco-style "unlimited" cloud: the user's own Telegram account used as a disk (private channel, 2 GB/file). The "1 PB" Teledisco shows is a *virtual* WebDAV total; the real, unlimited storage is the user's Telegram cloud via MTProto. |
 | `lib/ai-customize.ts` | Local rule-based AI customization suggestion engine (natural-language → actions, review-before-apply). **Global persona** (`GLOBAL_AI_PERSONA`); `suggestCustomizations` / `generateFromPrompt` / `applySuggestion` take the profile only (no workspace). |
-| `lib/adult-sites.ts` | **Separate Adult Mode** site list (user-managed, 98 curated sites). Each site can be a **video source** (`kind: "video"` with `searchUrl`/`watchUrl`/`embedUrl`/`thumbPattern`) or **link-only**. Helpers: `validAdultSites()`, `videoAdultSites()`, `siteLink()`, `filterSitesByCategory()`, `adultPlatformById()`, `adultSiteById()`. |
-| `lib/aggregator/providers/adult-tube.ts` | **Adult video provider adapter**. `buildIdRegex()` derives a video-id regex from a site's `watchUrl`; `scrapeHtml()` parses a search/feed HTML page into `MediaItem[]` — extracting title, thumbnail, **duration, view count and upload date** (absolute or relative "X ago") from the listing cards, and tagging each item with the site's categories; `adultTubeProvider()` builds a `Provider` for the Adult Mode feed/search. |
-| `lib/aggregator/adult-providers.ts` | `ADULT_PROVIDERS` — the adult-site providers, kept **separate** from the normal `PROVIDERS` so adult content never mixes with normal feeds/search. |
+| `lib/additional-sources.ts` | **Separate Unrestricted Mode** site list (user-managed, 98 curated sites). Each site can be a **video source** (`kind: "video"` with `searchUrl`/`watchUrl`/`embedUrl`/`thumbPattern`) or **link-only**. Helpers: `validAdultSites()`, `videoAdultSites()`, `siteLink()`, `filterSitesByCategory()`, `adultPlatformById()`, `adultSiteById()`. |
+| `lib/aggregator/providers/adult-tube.ts` | **Adult video provider adapter**. `buildIdRegex()` derives a video-id regex from a site's `watchUrl`; `scrapeHtml()` parses a search/feed HTML page into `MediaItem[]` — extracting title, thumbnail, **duration, view count and upload date** (absolute or relative "X ago") from the listing cards, and tagging each item with the site's categories; `adultTubeProvider()` builds a `Provider` for the Unrestricted Mode feed/search. |
+| `lib/aggregator/adult-providers.ts` | `ADULT_PROVIDERS` — the additional-source providers, kept **separate** from the normal `PROVIDERS` so adult content never mixes with normal feeds/search. |
 | `lib/aggregator/providers/reddit.ts` | **Reddit** provider. Works **without API keys**: uses Reddit's public JSON (`r/{sub}/{sort}.json`, `search.json`) with a browser User-Agent; when `REDDIT_CLIENT_ID`/`SECRET` are configured it switches to the OAuth endpoint for higher rate limits. Exposes title, channel (subreddit), views, upload time, duration, tags and a **media-embed iframe** (`redditEmbedUrl()`) so videos play in-app. Registered as the `reddit-video` platform (colored badge + directory entry). |
-| `lib/aggregator/search.ts` | **Advanced search engine**. `tokenize()` splits a query into terms (stopwords/short terms dropped); `scoreRelevance()` ranks a video by how well its **title, tags, creator and description** match the query (word-boundary + substring, so "tech" matches "technical" and "son" matches "sons"); `rankSearchResults()` orders results by relevance with deterministic tie-breaking. Used by `runSearch` for both normal and Adult Mode. |
-| `app/api/adult/feed/route.ts`, `app/api/adult/search/route.ts` | **Adult Mode API routes**. Serve ONLY adult-site videos via `runFeed`/`runSearch` with `ADULT_PROVIDERS`. Separate from `/api/feed` and `/api/search`. |
-| `hooks/use-adult-feed.ts` | `useAdultFeed` / `useAdultSearch` — client hooks for the Adult Mode that call `/api/adult/*`. |
-| `lib/media.ts` `resolvePlatformBadge()` | Resolves platform info for a video: normal platforms first, then adult sites, so adult video cards render like normal ones. |
-| `lib/adult-categories.ts` | **Separate Adult Mode** category taxonomy (`ADULT_CATEGORIES`): main categories General Video, Studios & Pro, Creators & Subs, Live Cams, BDSM & Fetish, Erotic Stories, Erotic Audio, Sex Education; content tags Incest, Family, MILF; plus the virtual "All". Each has an accent color. |
-| `lib/adult-mode.ts` | **Separate Adult Mode** store (localStorage `omnvid.adult.v1`). `MIN_ADULT_AGE=18`; `ageOn()`; `enableAdultMode` (DOB 18+ + PIN, sha-256 `pinHash`); `verifyAdultPin` (30-min unlock, 5-attempt → 5-min lockout); `lockAdultMode`; **`disableAdultMode` keeps the saved DOB+PIN** (turns the mode off); **`reEnableAdultMode`** re-enables with PIN only; **`removeAdultMode`** fully deletes data; `hasSavedAdultCredentials()`. |
+| `lib/aggregator/search.ts` | **Advanced search engine**. `tokenize()` splits a query into terms (stopwords/short terms dropped); `scoreRelevance()` ranks a video by how well its **title, tags, creator and description** match the query (word-boundary + substring, so "tech" matches "technical" and "son" matches "sons"); `rankSearchResults()` orders results by relevance with deterministic tie-breaking. Used by `runSearch` for both normal and Unrestricted Mode. |
+| `app/api/adult/feed/route.ts`, `app/api/adult/search/route.ts` | **Unrestricted Mode API routes**. Serve ONLY additional-source videos via `runFeed`/`runSearch` with `ADULT_PROVIDERS`. Separate from `/api/feed` and `/api/search`. |
+| `hooks/use-adult-feed.ts` | `useAdultFeed` / `useAdultSearch` — client hooks for the Unrestricted Mode that call `/api/adult/*`. |
+| `lib/media.ts` `resolvePlatformBadge()` | Resolves platform info for a video: normal platforms first, then additional sources, so adult video cards render like normal ones. |
+| `lib/adult-categories.ts` | **Separate Unrestricted Mode** category taxonomy (`ADULT_CATEGORIES`): main categories General Video, Studios & Pro, Creators & Subs, Live Cams, BDSM & Fetish, Erotic Stories, Erotic Audio, Sex Education; content tags Incest, Family, MILF; plus the virtual "All". Each has an accent color. |
+| `lib/adult-mode.ts` | **Separate Unrestricted Mode** store (localStorage `omnvid.adult.v1`). `MIN_ADULT_AGE=18`; `ageOn()`; `enableAdultMode` (DOB 18+ + PIN, sha-256 `pinHash`); `verifyAdultPin` (30-min unlock, 5-attempt → 5-min lockout); `lockAdultMode`; **`disableAdultMode` keeps the saved DOB+PIN** (turns the mode off); **`reEnableAdultMode`** re-enables with PIN only; **`removeAdultMode`** fully deletes data; `hasSavedAdultCredentials()`. |
 | `hooks/use-omnvid-state.tsx` | App state: active account/profile/category/country, persisted to localStorage. Exports `useOmnvid()` / `useActiveProfile()`. Dropped `activeWorkspace`; added `activeCategory` (`omnvid.activeCategory`, default `"all"`) validated against the profile's categories. |
 
 ## UI (new files in `components/omnvid/`)
@@ -83,15 +83,15 @@ Account → Profiles[] → Category Navigation (single workspace) → Custom Sec
 | `components/omnvid/video-details.tsx` | Shared metadata panel (runtime, views/likes, publish date, description, tags) shown under the player in both the in-page and dialog players. |
 | `video-stage.tsx` | The OmniVid built-in player: native `<video>` for direct/uploaded files, `<iframe>` for embeddable providers, honest fallback to the provider's site when embedding is disallowed. |
 | _Embed support_ | **Embedding works for**: YouTube, Dailymotion, Vimeo, PeerTube, Internet Archive, Bilibili, Niconico, Twitch (live), Odysee (`odyseeEmbedUrl()`), Reddit (`redditEmbedUrl()`), and the 11 adult tube sites with `embedUrl`. **Opens externally** (no iframe embed available): **X/Twitter** (X's policy is "no iframes" — it requires their `widgets.js` blockquote script) and **XNXX** (blocks cross-origin framing). |
-| `video-player.tsx` | **The single unified video player** used everywhere (feed, search, Adult Mode, any provider). Opens as a full-screen overlay, YouTube-style: a large proportionate 16:9 video on the left and metadata (stats, description, tags) on the right. Closes via backdrop click, Esc, or the close button. |
-| `components/omnvid/upload-video-dialog.tsx` | **Upload dialog** (plus-icon popup from the TopBar / My Videos tab / Adult Mode). Browse local files or a whole folder (drag-drop + file/folder pickers), then capture **video heading**, description, **hashtags**, and an optional **SRT** subtitle file. Channel + upload time are recorded automatically. The dialog has a **scrollable body** (header/footer stay fixed) so it stays fully visible on any screen. |
+| `video-player.tsx` | **The single unified video player** used everywhere (feed, search, Unrestricted Mode, any provider). Opens as a full-screen overlay, YouTube-style: a large proportionate 16:9 video on the left and metadata (stats, description, tags) on the right. Closes via backdrop click, Esc, or the close button. |
+| `components/omnvid/upload-video-dialog.tsx` | **Upload dialog** (plus-icon popup from the TopBar / My Videos tab / Unrestricted Mode). Browse local files or a whole folder (drag-drop + file/folder pickers), then capture **video heading**, description, **hashtags**, and an optional **SRT** subtitle file. Channel + upload time are recorded automatically. The dialog has a **scrollable body** (header/footer stay fixed) so it stays fully visible on any screen. |
 | `components/omnvid/my-videos-panel.tsx` | **My Videos** tab — a gallery grid of this profile's uploaded videos with thumbnail/duration/views/upload-time/tags, play, and delete. |
 | `components/native-video-player.tsx` | **Full YouTube-style player for uploaded videos** — full-screen 16:9 overlay with a complete control bar and auto-hiding controls: **play/pause**, **10s back/forward**, **speed** (0.25×–2× via a settings menu), **volume** (mute + slider), a **timeline/seek bar** with **buffered indicator** + drag-to-scrub, **SRT captions** (toggle + synced cue overlay), **fullscreen**, a **buffering spinner**, click-to-seek on the bar, and **keyboard shortcuts** (space/k, j/l, arrows, m, f, c, 0–9). Records a view on first play; includes an expandable **description**, **like**, and a **comment section**. |
 | `add-video-dialog.tsx` | Custom video URL import with metadata parsing, dedup, embed preview, external fallback. |
 | `video-actions-menu.tsx` | Save, follow platform, add to collection/playlist, add note — from any card/player. |
 | `ai-customize-dialog.tsx` | Natural-language AI customization with review-before-apply. |
-| `adult-mode-dialog.tsx` | Multi-step **global** Adult Mode activation (DOB 18+ + PIN, via `lib/adult-mode.ts`). |
-| `adult-mode-panel.tsx` | **Adult Mode management tab**: an 18+ date-of-birth + dedicated PIN gate with lockout, plus Turn off / Delete-data controls. Shown on the **Adult** tab when Adult Mode is **not** active. |\n| `adult-shell-views.tsx` | **Adult Mode shell views** — when Adult Mode is enabled **and unlocked**, the app renders the **normal OmniVid framework** (sidebar + top bar + tabs + feed grid + search + player) but serving **adult content**. Tabs: **Browse** (`AdultWorkspaceTab` — adult header + adult category chips + adult feed + saved/recommended), **Feed** (`AdultFeedTab` — adult feed + search + category chips + sort + play-by-URL), **Platforms** (`AdultPlatformsTab` — adult site directory), **My Videos** (uploads). When locked, `AdultUnlockScreen` shows the PIN prompt inside the same shell. Only the content sources and **adult category taggings** differ from normal mode — the framework looks identical, so it is easy to learn and use. |
+| `adult-mode-dialog.tsx` | Multi-step **global** Unrestricted Mode activation (DOB 18+ + PIN, via `lib/adult-mode.ts`). |
+| `adult-mode-panel.tsx` | **Unrestricted Mode management tab**: an 18+ date-of-birth + dedicated PIN gate with lockout, plus Turn off / Delete-data controls. Shown on the **Adult** tab when Unrestricted Mode is **not** active. |\n| `adult-shell-views.tsx` | **Unrestricted Mode shell views** — when Unrestricted Mode is enabled **and unlocked**, the app renders the **normal OmniVid framework** (sidebar + top bar + tabs + feed grid + search + player) but serving **adult content**. Tabs: **Browse** (`AdultWorkspaceTab` — adult header + adult category chips + adult feed + saved/recommended), **Feed** (`AdultFeedTab` — adult feed + search + category chips + sort + play-by-URL), **Platforms** (`AdultPlatformsTab` — adult site directory), **My Videos** (uploads). When locked, `AdultUnlockScreen` shows the PIN prompt inside the same shell. Only the content sources and **adult category taggings** differ from normal mode — the framework looks identical, so it is easy to learn and use. |
 
 ## Modified files
 
@@ -147,7 +147,7 @@ Account → Profiles[] → Category Navigation (single workspace) → Custom Sec
   between providers** (on-screen buttons + keyboard shortcuts), with a provider selector and a
   clickable queue of the current provider's shorts.
 - AI-assisted customization: default suggestions + natural-language prompt → reviewed actions, driven by a **single global AI assistant persona**.
-- Adult Mode: **global, profile-scoped**, multi-step, PIN-gated (DOB 18+), deactivatable; not tied to any workspace or category.
+- Unrestricted Mode: **global, profile-scoped**, multi-step, PIN-gated (DOB 18+), deactivatable; not tied to any workspace or category.
 - **Per-profile provider API keys**: a dedicated section under each profile stores its
   own API keys (one field per required env var per provider, e.g. `YOUTUBE_API_KEY`,
   `REDDIT_CLIENT_ID`/`REDDIT_CLIENT_SECRET`) and controls **provider accessibility**
@@ -158,7 +158,7 @@ Account → Profiles[] → Category Navigation (single workspace) → Custom Sec
   endpoints apply the profile's keys and only run its enabled providers.
 - Context-aware sidebar showing the regions/platform directory.
 - **Atlas Discovery Agent**: an in-app agent (**"Atlas"**) that searches for **new
-  video-platform websites** in **both Normal Mode and Adult Mode, across all
+  video-platform websites** in **both Normal Mode and Unrestricted Mode, across all
   categories**. It searches through **all relevant search engines, personalised per
   country and continent** — each country has its own set of engines (Google country
   TLD, Bing country market, regional engines such as Baidu / Yandex / Naver / Yahoo
@@ -170,23 +170,23 @@ Account → Profiles[] → Category Navigation (single workspace) → Custom Sec
   (Normal/Adult) and category, run a search, and see which engines were used and the
   ranked matches. Discovered sites can be **added** to the live list — normal
   platforms appear in the Platform directory (link-access, browsable) and adult
-  sites appear in Adult Mode — and **removed**. It is a client-side stand-in (like
+  sites appear in Unrestricted Mode — and **removed**. It is a client-side stand-in (like
   the rule-based AI customization): no external services or API keys; discovered
   sites persist in localStorage. (`lib/discovery-agent.ts`,
   `components/discovery-agent-panel.tsx`.)
 - Every visible control performs its function (no decorative buttons — the old decorative bell/user were replaced with functional switchers).
 
-- **Global Adult Mode (same framework)**: a gated area, **profile-scoped and global**
+- **Global Unrestricted Mode (same framework)**: a gated area, **profile-scoped and global**
   (no workspace/category tie). Enabled with a **date of birth confirming 18+** and a
   **separate 4–8 digit PIN**; locks for 5 minutes after 5 wrong attempts; each unlock
   lasts 30 minutes, with "Lock now" and "Turn off" (which keeps the saved PIN + DOB so
   you can re-enable with the PIN only) and "Delete data" (fully wipes). Only
   **eligible (non-child) profiles** can enable/use it.
-  **When enabled and unlocked, Adult Mode runs inside the normal OmniVid shell** — same
+  **When enabled and unlocked, Unrestricted Mode runs inside the normal OmniVid shell** — same
   sidebar, top bar, tab bar, feed grid, search, and player — serving **adult content**
   through `/api/adult/*`. The tabs are **Browse, Feed, Platforms, My Videos** (the
   familiar framework, easy to learn); only the **content sources and adult category
-  taggings** differ. The adult **site list** in `lib/adult-sites.ts` is populated with 98
+  taggings** differ. The adult **site list** in `lib/additional-sources.ts` is populated with 98
   curated sites (each entry declares its category); sites open on their own websites and
   never appear in OmniVid's normal feeds/search. When locked, the PIN prompt shows inside
   the same shell. Categories are the main site types (General Video, Studios & Pro,
@@ -235,7 +235,7 @@ Account → Profiles[] → Category Navigation (single workspace) → Custom Sec
 - `test/omnvid-logic.test.mjs` — 87 functional tests covering category navigation
   (17 built-in categories, subcategories/topics, lookups, per-profile custom categories),
   account/profiles, PIN, **profile-level sections**, video URLs, categories, **global
-  Adult Mode**, **workspace → profile-level migration**, library, recommendations,
+  Unrestricted Mode**, **workspace → profile-level migration**, library, recommendations,
   **global AI customization**, **per-profile API keys + child enforcement**, the
   **env-override** injection, and the **built-in player's playback-mode logic**
   (direct-video detection, MIME mapping, embed resolution).

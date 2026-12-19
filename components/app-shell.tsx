@@ -26,7 +26,7 @@ import { UploadVideoDialog } from "@/components/omnvid/upload-video-dialog";
 import { DiscoveryAgentPanel } from "@/components/discovery-agent-panel";
 import { AdultModePanel } from "@/components/omnvid/adult-mode-panel";
 import {
-  AdultPlatformsTab,
+  UnrestrictedPlatformsTab,
   AdultUnlockScreen,
   AdultWorkspaceTab,
 } from "@/components/omnvid/adult-shell-views";
@@ -59,7 +59,7 @@ const MANAGE_TAB_VALUES = [
   "manage:adult",
 ] as const;
 
-/** True if a tab value is valid in Adult Mode (nav + manage). */
+/** True if a tab value is valid in Unrestricted Mode (nav + manage). */
 function isValidAdultTab(value: string): boolean {
   return ADULT_TABS.some((t) => t.value === value) || (MANAGE_TAB_VALUES as readonly string[]).includes(value);
 }
@@ -101,7 +101,7 @@ export function AppShell() {
   const [searchQuery, setSearchQuery] = useState("");
   const [uploadOpen, setUploadOpen] = useState(false);
 
-  // Track the separate Adult Mode state for this profile.
+  // Track the separate Unrestricted Mode state for this profile.
   const [adultStatus, setAdultStatus] = useState<AdultStatus>(() =>
     getAdultStatus(activeProfile.id),
   );
@@ -214,7 +214,7 @@ export function AppShell() {
     window.dispatchEvent(new Event("omnvid:open-clips"));
   }, []);
 
-  // In Adult Mode (unlocked), reset to browse only when the active tab value
+  // In Unrestricted Mode (unlocked), reset to browse only when the active tab value
   // is not valid in adult mode. Manage-item values are valid in every mode,
   // so they are kept (not forced back to Browse).
   useEffect(() => {
@@ -256,7 +256,7 @@ export function AppShell() {
         />
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"> 
-        {/* Adult Mode enabled but locked: show the PIN unlock screen. */}
+        {/* Unrestricted Mode enabled but locked: show the PIN unlock screen. */}
         {adultActive && !adultUnlocked ? (
           <div className="flex flex-1 flex-col overflow-hidden">
             <AdultUnlockScreen />
@@ -271,7 +271,7 @@ export function AppShell() {
           </div>
         ) : (
         <>
-        {/* Search: in Adult Mode this opens a dedicated search page; in normal
+        {/* Search: in Unrestricted Mode this opens a dedicated search page; in normal
             mode search results render inline in the Browse mainframe (no new
             page) via the searchQuery passed to CategoryBrowseView. */}
         {adultActive && adultUnlocked && searchMode ? (
@@ -290,7 +290,7 @@ export function AppShell() {
           >
             {adultActive && adultUnlocked ? (
               <>
-                {/* Adult Mode: same framework, adult sources + adult categories.
+                {/* Unrestricted Mode: same framework, Unrestricted sources + expanded subject categories.
                     The library tabs (History/Playlists/Library/Liked) use the
                     mode-scoped library so adult data stays separate from normal. */}
                 <TabsContent value="browse" className="flex-1 overflow-auto">
@@ -309,7 +309,7 @@ export function AppShell() {
                   <CommunityVideosPanel />
                 </TabsContent>
                 <TabsContent value="platforms" className="flex-1 overflow-hidden">
-                  <AdultPlatformsTab />
+                  <UnrestrictedPlatformsTab country={country} setCountry={setCountry} platform={browsePlatform} onSelectPlatform={handleSelectPlatform} />
                 </TabsContent>
                 <TabsContent value="discover" className="flex-1 overflow-hidden">
                   <DiscoveryAgentPanel country={country} setCountry={setCountry} />

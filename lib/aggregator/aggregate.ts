@@ -128,8 +128,7 @@ export async function runFeed(
     /** Provider ids to EXCLUDE (deny-list). Empty/undefined = all on. */
     disabledProviders?: string[];
     /** Provider list to run. Defaults to the global PROVIDERS (normal app).
-     *  The Adult Mode routes pass ADULT_PROVIDERS so adult sites never mix
-     *  with normal feeds. */
+     *  The Unrestricted routes pass both PROVIDERS and ADULT_PROVIDERS. */
     providers?: readonly Provider[];
   },
 ): Promise<FeedResponse> {
@@ -169,7 +168,7 @@ export async function runSearch(
     /** Provider ids to EXCLUDE (deny-list). Empty/undefined = all on. */
     disabledProviders?: string[];
     /** Provider list to run. Defaults to the global PROVIDERS (normal app).
-     *  The Adult Mode routes pass ADULT_PROVIDERS. */
+     *  The Unrestricted routes pass both provider lists. */
     providers?: readonly Provider[];
   },
 ): Promise<FeedResponse> {
@@ -213,8 +212,8 @@ export async function runSearch(
 /** Reports configuration only. Key values are checked for presence and never returned.
  *  Pass `adult: true` to report the Adult Mode provider list (adult sites) instead
  *  of the normal video-platform providers. */
-export function listProviderStatus(adult = false): ProviderStatus[] {
-  const providerSet = adult ? ADULT_PROVIDERS : PROVIDERS;
+export function listProviderStatus(unrestricted = false): ProviderStatus[] {
+  const providerSet = unrestricted ? [...PROVIDERS, ...ADULT_PROVIDERS] : PROVIDERS;
   return providerSet.map((provider) => ({
     id: provider.id,
     name: provider.name,

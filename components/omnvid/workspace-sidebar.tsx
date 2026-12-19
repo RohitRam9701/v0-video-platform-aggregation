@@ -10,7 +10,7 @@
  *   • Profiles       — profile and family management
  *   • Navigation     — Browse, History, Library, Liked videos,
  *                      Your videos, Platforms, Discover
- *   • Manage         — Adult Mode
+ *   • Manage         — Unrestricted Mode
  *
  * The top bar is deliberately minimal (OmniVid name + search + upload); all
  * other controls live here so the search bar gets room and the sidebar is
@@ -106,7 +106,7 @@ export function WorkspaceSidebar({
     setActiveChannelState(getActiveChannel(activeProfile.id, "normal"));
     refresh();
   };
-  // In Adult Mode the rail serves adult content — same framework, adult sources.
+  // In Unrestricted Mode the rail serves Unrestricted content — same framework, additional sources.
   if (adult) {
     return (
       <AdultNavRail
@@ -231,8 +231,8 @@ export function WorkspaceSidebar({
 /* --------------------------------- Adult rail -------------------------------- */
 
 /**
- * Adult Mode navigation rail — same framework and layout as the normal rail,
- * serving adult content. The nav items route to the adult views; the Browse
+ * Unrestricted Mode navigation rail — same framework and layout as the normal rail,
+ * serving Unrestricted content. The nav items route to the adult views; the Browse
  * detail shows the active adult category and its sites.
  */
 function AdultNavRail({
@@ -280,7 +280,7 @@ function AdultNavRail({
   return (
     <aside
       id="omnivid-navigation-sidebar"
-      aria-label="Adult mode navigation"
+      aria-label="Unrestricted mode navigation"
       className={cn(
         "flex shrink-0 flex-col overflow-hidden border-r border-border bg-card/30 transition-[width] duration-200",
         isOpen ? "w-60 lg:w-64 xl:w-72" : "w-14",
@@ -319,12 +319,12 @@ function AdultNavRail({
             })}
           </nav>
 
-          {/* Browse detail — adult categories + sites (only when expanded) */}
+          {/* Browse detail — Unrestricted categories + sites (only when expanded) */}
           {isOpen && activeTab === "browse" && (
             <div className="mt-3 flex flex-col gap-3 border-t border-border pt-3">
               <div className="flex flex-col gap-1.5">
                 <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                  Adult categories
+                  Unrestricted categories
                 </span>
                 <div className="flex flex-col gap-1">
                   {/* Virtual "All" filter */}

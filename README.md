@@ -76,12 +76,12 @@ Storage configuration is managed per profile. Remote storage requires the releva
 ### AI-assisted customization
 The application includes a natural-language customization interface that generates suggested configuration changes for review before applying them. The current customization engine is rule-based.
 
-### Separate Adult Mode
-An independent, age-restricted mode with separate content sources and categories.
-- Requires an eligible date of birth and a dedicated PIN.
-- Uses separate feeds and search routes.
-- Keeps adult and normal content sources separated.
-- Supports locking, unlocking, deactivation, and data removal.
+### Separate Unrestricted Mode
+An independent, age-restricted discovery environment with its own expanded subject taxonomy.
+- The feed and search combine Normal Mode providers with additional sources.
+- Results remain in Unrestricted Mode and do not flow into Normal Mode.
+- The current 18+ date-of-birth step is self-declaration plus a dedicated PIN, not actual age verification.
+- Supports locking, unlocking, deactivation, and data removal. A privacy-preserving age-verification system is a future task.
 
 ## Platform integration
 
@@ -174,7 +174,7 @@ Implementation requirements and outstanding work for secure Personal and Communi
 
 ## Development status
 
-Omni vid is under active development. The current implementation includes the application interface, country-wise platform directory, category navigation, profile management, video aggregation providers, personal library, native video uploads, configurable storage backends, and separate Adult Mode.
+Omni vid is under active development. The current implementation includes the application interface, country-wise platform directory, category navigation, profile management, video aggregation providers, personal library, native video uploads, configurable storage backends, and separate Unrestricted Mode.
 
 Not every listed platform has a direct API integration. Some platforms are currently available through external links or website discovery. Feed availability, search, regional filtering, and playback depend on individual provider capabilities.
 

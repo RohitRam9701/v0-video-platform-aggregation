@@ -96,7 +96,7 @@ export function AdultModePanel() {
         await reEnableAdultMode(profileId, pin);
         refresh();
       } catch (error) {
-        setEnableError(error instanceof Error ? error.message : "Could not enable Adult Mode.");
+        setEnableError(error instanceof Error ? error.message : "Could not enable Unrestricted Mode.");
       } finally {
         setBusy(false);
       }
@@ -111,7 +111,7 @@ export function AdultModePanel() {
       await enableAdultMode(profileId, dob, pin);
       refresh();
     } catch (error) {
-      setEnableError(error instanceof Error ? error.message : "Could not enable Adult Mode.");
+      setEnableError(error instanceof Error ? error.message : "Could not enable Unrestricted Mode.");
     } finally {
       setBusy(false);
     }
@@ -131,13 +131,13 @@ export function AdultModePanel() {
   };
 
   const handleDisable = async () => {
-    if (!await appConfirm("Turn off Adult Mode? Your date of birth and PIN are kept, so you can re-enable with your PIN anytime.", "Turn off Adult Mode")) return;
+    if (!await appConfirm("Turn off Unrestricted Mode? Your date of birth and PIN are kept, so you can re-enable with your PIN anytime.", "Turn off Unrestricted Mode")) return;
     disableAdultMode(profileId);
     refresh();
   };
 
   const handleRemove = async () => {
-    if (!await appConfirm("Delete all saved Adult Mode data (date of birth and PIN)? You will need to set it up again.", "Delete Adult Mode data")) return;
+    if (!await appConfirm("Delete all saved Unrestricted Mode data (date of birth and PIN)? You will need to set it up again.", "Delete Unrestricted Mode data")) return;
     removeAdultMode(profileId);
     refresh();
   };
@@ -152,9 +152,9 @@ export function AdultModePanel() {
     return (
       <div className="mx-auto flex max-w-2xl flex-col items-center gap-3 p-8 text-center">
         <ShieldX className="size-8 text-muted-foreground" aria-hidden="true" />
-        <p className="text-sm font-medium text-foreground">Adult Mode is not available</p>
+        <p className="text-sm font-medium text-foreground">Unrestricted Mode is not available</p>
         <p className="text-xs text-muted-foreground">
-          Adult Mode is only available to adult (non-child) profiles.
+          Unrestricted Mode is only available to adult (non-child) profiles.
         </p>
       </div>
     );
@@ -165,10 +165,10 @@ export function AdultModePanel() {
       <header className="flex items-center gap-3">
         <ShieldCheck className="size-6 text-primary" aria-hidden="true" />
         <div>
-          <h1 className="text-lg font-semibold text-foreground">Adult Mode</h1>
+          <h1 className="text-lg font-semibold text-foreground">Unrestricted Mode</h1>
           <p className="text-xs text-muted-foreground">
-            A separate, gated area for adult sites. Requires an 18+ date of birth and a dedicated
-            PIN. Videos play in OmniVid&apos;s built-in player where the site allows it.
+            A separate discovery environment combining standard platforms and additional sources, including material conventional platforms may restrict.
+            The current 18+ date-of-birth step is self-declaration, not actual age verification; a privacy-preserving verification system is planned separately.
           </p>
         </div>
       </header>
@@ -203,9 +203,9 @@ export function AdultModePanel() {
         <section className="rounded-xl border border-border bg-card p-4">
           {status.hasSavedCredentials ? (
             <>
-              <h2 className="mb-3 text-sm font-semibold text-foreground">Re-enable Adult Mode</h2>
+              <h2 className="mb-3 text-sm font-semibold text-foreground">Re-enable Unrestricted Mode</h2>
               <p className="mb-4 text-xs text-muted-foreground">
-                Your date of birth and PIN are already saved. Enter your PIN to turn Adult Mode back
+                Your date of birth and PIN are already saved. Enter your PIN to turn Unrestricted Mode back
                 on — no need to re-enter the date of birth.
               </p>
               <div className="flex max-w-xs gap-2">
@@ -231,7 +231,7 @@ export function AdultModePanel() {
             </>
           ) : (
             <>
-              <h2 className="mb-3 text-sm font-semibold text-foreground">Enable Adult Mode</h2>
+              <h2 className="mb-3 text-sm font-semibold text-foreground">Enable Unrestricted Mode</h2>
               <p className="mb-4 text-xs text-muted-foreground">
                 Confirm you are 18 or older and choose a 4–8 digit PIN. The date of birth is a
                 self-declaration, not a real age check. It is saved once so you only enter it now.
@@ -271,7 +271,7 @@ export function AdultModePanel() {
               {enableError && <p className="mt-3 text-xs text-destructive">{enableError}</p>}
               <div className="mt-4">
                 <Button onClick={handleEnable} disabled={busy || !dob || !pin}>
-                  Enable Adult Mode
+                  Enable Unrestricted Mode
                 </Button>
               </div>
             </>
@@ -282,9 +282,9 @@ export function AdultModePanel() {
       {/* Unlock flow */}
       {status.enabled && !status.unlocked && (
         <section className="rounded-xl border border-border bg-card p-4">
-          <h2 className="mb-3 text-sm font-semibold text-foreground">Unlock Adult Mode</h2>
+          <h2 className="mb-3 text-sm font-semibold text-foreground">Unlock Unrestricted Mode</h2>
           <p className="mb-4 text-xs text-muted-foreground">
-            Adult Mode is locked. Enter the PIN to unlock it for 30 minutes.
+            Unrestricted Mode is locked. Enter the PIN to unlock it for 30 minutes.
           </p>
           <div className="flex max-w-xs gap-2">
             <Input
@@ -339,7 +339,7 @@ function UnlockedExperience({
   const [playing, setPlaying] = useState<NativeVideo | null>(null);
 
   const refreshUploads = () => {
-    // Adult Mode panel: only show this profile's adult-mode uploads — normal
+    // Unrestricted Mode panel: only show this profile's Unrestricted uploads — normal
     // mode uploads (Prism) must never appear here.
     setUploads(listNativeVideos(activeProfile.id, "adult"));
   };
@@ -577,8 +577,8 @@ function VideosView() {
         <Input
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="Search adult videos"
-          aria-label="Search adult videos"
+          placeholder="Search Unrestricted videos"
+          aria-label="Search Unrestricted videos"
           className="h-10 pl-9"
         />
       </div>
@@ -727,7 +727,7 @@ function SitesView() {
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           placeholder="Search sites"
-          aria-label="Search adult sites"
+          aria-label="Search Unrestricted sources"
           className="h-10 pl-9"
         />
       </div>
