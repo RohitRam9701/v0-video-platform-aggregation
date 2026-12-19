@@ -1,9 +1,9 @@
 /**
  * OmniVid shared video library.
  *
- * One library per profile — accounts share the video platform directory
- * and aggregated feeds, but saved/collection/playlist/history data is
- * per-profile and per-section where relevant.
+ * One library per profile and content mode — accounts share the video platform
+ * directory and aggregated feeds, while saved/collection/playlist/history,
+ * follows, and recommendation signals remain mode-scoped.
  *
  * Persistence: localStorage. Structured to mirror the required database
  * separation (library → saved / collections / playlists / notes /
