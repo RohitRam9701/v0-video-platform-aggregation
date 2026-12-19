@@ -311,6 +311,9 @@ export function AppShell() {
                 <TabsContent value="community-videos" className="h-full min-h-0 flex-1 overflow-hidden">
                   <CommunityVideosPanel />
                 </TabsContent>
+                <TabsContent value="master-player" className="h-full min-h-0 flex-1 overflow-hidden">
+                  <MasterPlayerPanel />
+                </TabsContent>
                 <TabsContent value="platforms" className="flex-1 overflow-hidden">
                   <UnrestrictedPlatformsTab country={country} setCountry={setCountry} platform={browsePlatform} onSelectPlatform={handleSelectPlatform} />
                 </TabsContent>
