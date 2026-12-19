@@ -245,6 +245,7 @@ export function PlatformsTab({
           onSelectCustom={() => setCustomView(true)}
           customActive={customView}
           customCount={customCount}
+          canManage={canManageApiKeys(activeProfile)}
           disabledProviders={apiConfig.disabledProviders}
           onToggleScope={(ids) => {
             const shouldDisable = ids.some((id) => !apiConfig.disabledProviders.includes(id));
@@ -302,6 +303,7 @@ function RegionSelector({
   onSelectCustom,
   customActive,
   customCount,
+  canManage,
   disabledProviders,
   onToggleScope,
 }: {
@@ -310,6 +312,7 @@ function RegionSelector({
   onSelectCustom: () => void;
   customActive: boolean;
   customCount: number;
+  canManage: boolean;
   disabledProviders: string[];
   onToggleScope: (ids: string[]) => void;
 }) {
@@ -365,7 +368,7 @@ function RegionSelector({
             <button type="button" aria-pressed={scope.code === GLOBAL_CODE} onClick={() => onSelectCountry(GLOBAL_CODE)} className={cn(ROW_BASE, "min-w-0 flex-1", scope.code === GLOBAL_CODE ? ROW_ACTIVE : ROW_IDLE)}>
               <Globe className="size-4 shrink-0" aria-hidden="true" /><span>Global</span><span className="ml-auto text-[10px] text-muted-foreground">Worldwide</span>
             </button>
-            <button type="button" title="Toggle all global API platforms" onClick={() => onToggleScope(platformsForScope(GLOBAL_CODE).filter((entry) => entry.access === "api" && entry.platform).map((entry) => entry.platform!.id))} className="rounded px-1.5 py-2 text-[9px] font-semibold text-emerald-600 hover:bg-emerald-500/10">{globalAllOff ? "ALL OFF" : "ALL ON"}</button>
+            <button type="button" disabled={!canManage} title="Toggle all global API platforms" onClick={() => onToggleScope(platformsForScope(GLOBAL_CODE).filter((entry) => entry.access === "api" && entry.platform).map((entry) => entry.platform!.id))} className="rounded px-1.5 py-2 text-[9px] font-semibold text-emerald-600 hover:bg-emerald-500/10">{globalAllOff ? "ALL OFF" : "ALL ON"}</button>
           </div>
 
           {/* Custom video platforms — a directory entry like Global. Selecting
