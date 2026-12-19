@@ -45,7 +45,7 @@ import {
   verifyAdultPin,
   type AdultStatus,
 } from "@/lib/adult-mode";
-import { ADULT_CATEGORIES, ADULT_CATEGORY_ALL, adultCategoryById, adultSubcategoryById, adultSubcategoriesOf, adultParentOfSubcategory } from "@/lib/adult-categories";
+import { ADULT_CATEGORIES, ADULT_CATEGORY_ALL, adultCategoryById, adultSubcategoryById, adultParentOfSubcategory } from "@/lib/adult-categories";
 import {
   adultSiteById,
   filterSitesByCategory,
@@ -385,7 +385,7 @@ export function AdultWorkspaceTab() {
     if (cat) return { id: cat.id, label: cat.name, color: cat.color };
     const parent = adultParentOfSubcategory(adultCategory);
     const sub = adultSubcategoryById(adultCategory);
-    return { id: adultCategory, label: sub?.name ?? adultCategory, color: parent?.color ?? "#888" };
+    return { id: adultCategory, label: sub?.name ?? (adultCategory.startsWith("custom-") ? categoryQuery || "Custom category" : adultCategory), color: parent?.color ?? "#888" };
   })();
 
   // Per-type Unrestricted feeds. Long draws from the trending feed; Short/Live use
@@ -403,17 +403,12 @@ export function AdultWorkspaceTab() {
     [activeProfile.id, longFeed.data?.fetchedAt],
   );
 
-  const filterByCategory = (items: MediaItem[]) => {
-    if (adultCategory === "all") return items;
-    const siteCats = (id: string) => adultSiteById(id)?.categories ?? [];
-    const subIds = new Set(adultSubcategoriesOf(adultCategory).map((s) => s.id));
-    return items.filter((item) => {
-      const cats = siteCats(item.platformId);
-      return subIds.size > 0 ? cats.some((c) => subIds.has(c)) : cats.includes(adultCategory);
-    });
-  };
-
-  const categoryResults = categorySearch.data?.items ?? [];
+  const categoryTokens = categoryQuery.toLowerCase().split(/\\s+/).filter((token) => token.length > 3);
+  const nativeCategoryItems = useMemo(() => nativeItems.filter((item) => {
+    const haystack = `${item.title} ${item.creator} ${(item.tags ?? []).join(" ")}`.toLowerCase();
+    return categoryTokens.length > 0 && categoryTokens.some((token) => haystack.includes(token));
+  }), [nativeItems, categoryQuery]);
+  const categoryResults = [...nativeCategoryItems, ...(categorySearch.data?.items ?? [])];
   const hasCategorySearch = categoryQuery.trim().length >= 2;
   const longRawItems = useMemo(
     () => hasCategorySearch ? categoryResults.filter((item) => item.kind !== "short" && !item.isLive) : [...nativeItems, ...(longFeed.data?.items ?? [])],
