@@ -62,6 +62,7 @@ export async function POST(request: NextRequest) {
       if ([301, 302, 303, 307, 308].includes(response.status)) {
         const location = response.headers.get("location");
         if (!location || hop === 3) throw new Error("The website redirected too many times.");
+        await response.body?.cancel();
         current = await assertPublicUrl(new URL(location, current).toString());
         continue;
       }
@@ -72,8 +73,14 @@ export async function POST(request: NextRequest) {
     const directMime = ["video/mp4", "video/webm", "video/ogg", "video/quicktime", "video/x-matroska"].includes(type)
       ? type
       : (!type.includes("html") && !type.includes("xhtml") ? inferDirectMime(current.toString()) : null);
-    if (directMime) return NextResponse.json({ kind: "video", url: current.toString(), title: current.hostname, mimeType: directMime });
-    if (!type.includes("html") && !type.includes("xhtml")) throw new Error("This page does not expose a supported video or HTML page.");
+    if (directMime) {
+      await response.body?.cancel();
+      return NextResponse.json({ kind: "video", url: current.toString(), title: current.hostname, mimeType: directMime });
+    }
+    if (!type.includes("html") && !type.includes("xhtml")) {
+      await response.body?.cancel();
+      throw new Error("This page does not expose a supported video or HTML page.");
+    }
     const reader = response.body?.getReader();
     if (!reader) throw new Error("The page returned no readable content.");
     const chunks: Uint8Array[] = [];
