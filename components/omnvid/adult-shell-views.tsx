@@ -59,7 +59,8 @@ import type { MediaItem } from "@/lib/aggregator/types";
 import { VideoCard } from "@/components/video-card";
 import { VideoPlayer } from "@/components/video-player";
 import { cn } from "@/lib/utils";
-import { listFollowed, recommendations, toggleFollowPlatform } from "@/lib/library";
+import { listFollowed, listFollowedChannels, recommendations, toggleFollowPlatform } from "@/lib/library";
+import { isChannelBlocked } from "@/lib/channel-moderation";
 import { platformById } from "@/lib/platforms";
 import { GLOBAL_CODE } from "@/lib/countries";
 import { PlatformsTab } from "@/components/platforms-tab";
@@ -93,11 +94,13 @@ function sortByOption(items: MediaItem[], sort: SortOption): MediaItem[] {
 /** The video types shown under the Adult Browse tab's navigation bar —
     same framework as the normal Browse tab. Subscriptions sits beside Live
     videos and surfaces content from the platforms the profile follows. */
-const VIDEO_TYPES: { value: "long" | "short" | "live" | "subscriptions"; label: string; icon: LucideIcon }[] = [
+const VIDEO_TYPES: { value: "all" | "long" | "short" | "live" | "subscriptions" | "following"; label: string; icon: LucideIcon }[] = [
+  { value: "all", label: "All videos", icon: Film },
   { value: "long", label: "Long videos", icon: Clapperboard },
   { value: "short", label: "Short videos", icon: Play },
   { value: "live", label: "Live videos", icon: Radio },
   { value: "subscriptions", label: "Subscriptions", icon: Bell },
+  { value: "following", label: "Following", icon: Users },
 ];
 
 /** Categorization under Long videos: General, Podcast, Courses and Movies (same as normal mode). */
@@ -358,12 +361,10 @@ function SiteCard({ site, query }: { site: AdultSite; query: string }) {
 export function AdultWorkspaceTab() {
   const { activeProfile, adultCategory, setAdultCategory, refresh, country, globalPopular, setGlobalPopular } = useOmnvid();
   const [sort, setSort] = useState<SortOption>("trending");
-  const [videoType, setVideoType] = useState<"long" | "short" | "live" | "subscriptions">("long");
+  const [videoType, setVideoType] = useState<"all" | "long" | "short" | "live" | "subscriptions" | "following">("all");
   const [longSub, setLongSub] = useState<LongSubFilter>("general");
   const [shortTab, setShortTab] = useState<"my-clips" | "reels" | "shorts">("shorts");
   const [playing, setPlaying] = useState<MediaItem | null>(null);
-  const [urlInput, setUrlInput] = useState("");
-  const [urlError, setUrlError] = useState<string | null>(null);
   const [categoryQuery, setCategoryQuery] = useState("");
   const [pricing, setPricing] = useState<"all" | "free" | "paid">("all");
   const [customMediaKeyword, setCustomMediaKeyword] = useState("");
@@ -493,63 +494,15 @@ export function AdultWorkspaceTab() {
     [nativeItems, longFeed.data, followedSet, sort],
   );
 
-  const playFromUrl = () => {
-    setUrlError(null);
-    const item = resolveVideoFromUrl(urlInput);
-    if (!item) {
-      setUrlError("Couldn't recognise that URL. Paste a video page URL from a configured site.");
-      return;
-    }
-    setPlaying(item);
-    setUrlInput("");
-  };
-
   return (
     <div className="flex h-full flex-col">
       <div className="min-h-0 flex-1 overflow-auto">
         <UnrestrictedCategoryNavigation onQueryChange={setCategoryQuery} />
         <div className="mx-auto w-full max-w-6xl p-4 lg:p-6">
-          {/* Compact context header — identity + play-by-URL control. */}
-          <div className="mb-4 flex flex-col gap-2 rounded-lg border border-border bg-card/40 p-3">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex min-w-0 items-center gap-2">
-                <span
-                  className="flex size-6 shrink-0 items-center justify-center rounded-md"
-                  style={{ backgroundColor: "#E11D4826", color: "#E11D48" }}
-                  aria-hidden="true"
-                >
-                  <ShieldCheck className="size-3.5" />
-                </span>
-                <h2 className="truncate text-sm font-bold text-foreground">
-                  Unrestricted Mode
-                </h2>
-                <span
-                  className="size-2.5 shrink-0 rounded-full"
-                  style={{ backgroundColor: activeCat.color }}
-                  aria-hidden="true"
-                />
-                <span className="truncate text-sm font-semibold text-foreground">
-                  {activeCat.label}
-                </span>
-              </div>
-            </div>
-
-            {/* Play a video directly from a URL */}
-            <div className="flex items-center gap-2">
-              <Input
-                value={urlInput}
-                onChange={(event) => setUrlInput(event.target.value)}
-                placeholder="https://… video page URL from a configured site"
-                aria-label="Video URL"
-                className="h-8 text-xs"
-                onKeyDown={(event) => event.key === "Enter" && playFromUrl()}
-              />
-              <Button size="sm" onClick={playFromUrl} disabled={!urlInput.trim()} className="h-8 shrink-0">
-                <Play className="size-3.5" aria-hidden="true" />
-                Play
-              </Button>
-            </div>
-            {urlError && <p className="text-xs text-destructive">{urlError}</p>}
+          <div className="mb-3 flex items-center gap-2 border-b border-border pb-2">
+            <span className="flex size-6 items-center justify-center rounded-md bg-emerald-500/10 text-emerald-600"><ShieldCheck className="size-3.5" /></span>
+            <h2 className="text-sm font-semibold">Unrestricted Mode</h2>
+            <span className="text-xs text-muted-foreground">Broader discovery and sources</span>
           </div>
 
           {/* Shared media-type and sorting controls, matching Normal Mode. */}
