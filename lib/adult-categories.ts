@@ -1,18 +1,18 @@
 /**
- * SEPARATE ADULT MODE — CATEGORY TAXONOMY (hierarchical, 4 levels).
+ * UNRESTRICTED MODE — BROAD SUBJECT TAXONOMY (hierarchical, 4 levels).
  *
  * Mirrors the normal mode's category structure: a rail of top-level subject
  * categories, each expanding into subcategories, each subcategory listing
  * related topics, and each topic carrying sub-related terms (synonyms,
  * specific types, search keywords) — the browse-by-subject navigation for
- * Adult Mode.
+ * Unrestricted Mode.
  *
  * Each site in `lib/adult-sites.ts` declares one or more **subcategory ids**
  * (the leaf level). A site belongs to a top-level category through its
  * subcategory. The virtual "all" filter shows every site and is not a real
  * category.
  *
- * Taxonomy is derived from standard adult-content categorisation schemes
+ * Taxonomy combines Normal Mode vocabulary with additional cross-domain subject areas
  * (site-type groupings: free tubes, premium studios, creator platforms, live
  * cams, fetish, erotic media, content themes, sex education) plus content-genre
  * themes drawn from common adult-video genre taxonomies.
@@ -75,7 +75,7 @@ function build(
 }
 
 /**
- * The top-level Adult Mode categories. "all" is a virtual filter (every site)
+ * The top-level Unrestricted Mode categories. "all" is a virtual filter (every site)
  * and is handled separately — it is not part of this array.
  */
 export const ADULT_CATEGORIES: AdultCategorySubject[] = [
