@@ -50,6 +50,7 @@ export interface LikedVideo {
   platformId: string;
   thumbnail?: string;
   embedUrl?: string;
+  directMime?: string;
   twitchChannel?: string;
   description?: string;
   tags?: string[];
@@ -146,6 +147,7 @@ export interface WatchHistoryEntry {
   creator: string;
   thumbnail?: string;
   embedUrl?: string;
+  directMime?: string;
   twitchChannel?: string;
   description?: string;
   tags?: string[];
