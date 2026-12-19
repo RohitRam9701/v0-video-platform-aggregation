@@ -81,7 +81,7 @@ export function GoLiveButton({ mode = "normal" }: { mode?: string }) {
               className="h-9 rounded-md border border-border bg-background px-3 text-sm text-foreground"
             >
               <option value="prism">Prism · in-app (normal mode)</option>
-              <option value="spectrum">Spectrum · in-app (Adult Mode)</option>
+              <option value="spectrum">Spectrum · in-app (Unrestricted Mode)</option>
               <optgroup label="External platforms">
                 {platforms.map((platform) => (
                   <option key={platform.id} value={platform.id}>
