@@ -26,7 +26,6 @@ import { UploadVideoDialog } from "@/components/omnvid/upload-video-dialog";
 import { DiscoveryAgentPanel } from "@/components/discovery-agent-panel";
 import { AdultModePanel } from "@/components/omnvid/adult-mode-panel";
 import {
-  AdultPlatformsTab,
   UnrestrictedPlatformsTab,
   AdultUnlockScreen,
   AdultWorkspaceTab,
