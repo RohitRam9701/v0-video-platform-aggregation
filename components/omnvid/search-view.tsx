@@ -177,7 +177,7 @@ export function SearchResults({
 }) {
   const trimmed = query.trim();
   const hasQuery = trimmed.length >= MIN_QUERY_LENGTH;
-  const adultSearch = useAdultSearch(trimmed, mode === "adult");
+  const adultSearch = useAdultSearch(trimmed, mode === "adult", country);
   const normalSearch = useSearchFeed(trimmed, country, undefined, mode !== "adult");
   const { data, error, isLoading } = mode === "adult" ? adultSearch : normalSearch;
 
@@ -340,7 +340,7 @@ export function SearchView({ initialQuery = "", adult = false }: SearchViewProps
   // Free / Paid filter. Defaults to Free (matching the segmented toggle).
   const [pricing, setPricing] = useState<"free" | "paid">("free");
   // In Adult Mode, search adult sites; otherwise search normal platforms.
-  const adultSearch = useAdultSearch(trimmed, adult);
+  const adultSearch = useAdultSearch(trimmed, adult, country);
   const normalSearch = useSearchFeed(trimmed, country, undefined, !adult);
   const { data, error, isLoading } = adult ? adultSearch : normalSearch;
 
