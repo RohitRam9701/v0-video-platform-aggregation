@@ -104,16 +104,22 @@ const VIDEO_TYPES: { value: "all" | "long" | "short" | "live" | "subscriptions" 
 ];
 
 /** Categorization under Long videos: General, Podcast, Courses and Movies (same as normal mode). */
-type LongSubFilter = "general" | "podcast" | "courses" | "movies" | "custom";
+type LongSubFilter = "all" | "music" | "albums" | "podcasts" | "courses" | "movies" | "news" | "custom";
 const LONG_SUB_FILTERS: { value: LongSubFilter; label: string }[] = [
-  { value: "general", label: "General" },
-  { value: "podcast", label: "Podcast" },
+  { value: "all", label: "All" },
+  { value: "music", label: "Music" },
+  { value: "albums", label: "Albums" },
+  { value: "podcasts", label: "Podcasts" },
   { value: "courses", label: "Courses" },
   { value: "movies", label: "Movies" },
+  { value: "news", label: "News" },
   { value: "custom", label: "Custom" },
 ];
 
+const MUSIC_KEYWORDS = ["music", "song", "audio", "track", "singer"];
+const ALBUM_KEYWORDS = ["album", "discography", "music collection"];
 const PODCAST_KEYWORDS = ["podcast", "audio", "talk show", "interview show"];
+const NEWS_KEYWORDS = ["news", "breaking", "headline", "report"];
 const COURSE_KEYWORDS = ["course", "tutorial", "lesson", "learn", "masterclass", "guide"];
 const MOVIE_KEYWORDS = ["movie", "film", "full movie", "cinema", "feature film", "watch movie"];
 const REEL_KEYWORDS = ["reel", "reels"];
@@ -362,7 +368,7 @@ export function AdultWorkspaceTab() {
   const { activeProfile, adultCategory, setAdultCategory, refresh, country, globalPopular, setGlobalPopular } = useOmnvid();
   const [sort, setSort] = useState<SortOption>("trending");
   const [videoType, setVideoType] = useState<"all" | "long" | "short" | "live" | "subscriptions" | "following">("all");
-  const [longSub, setLongSub] = useState<LongSubFilter>("general");
+  const [longSub, setLongSub] = useState<LongSubFilter>("all");
   const [shortTab, setShortTab] = useState<"my-clips" | "reels" | "shorts">("shorts");
   const [playing, setPlaying] = useState<MediaItem | null>(null);
   const [categoryQuery, setCategoryQuery] = useState("");
