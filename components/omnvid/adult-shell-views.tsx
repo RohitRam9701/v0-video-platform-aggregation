@@ -584,6 +584,17 @@ export function AdultWorkspaceTab() {
               </Button>
             )}
           </div>
+          {/* ---------- All videos ---------- */}
+          {videoType === "all" && (
+            <section className="flex flex-col gap-3">
+              <h3 className="text-sm font-semibold">All videos</h3>
+              {allItems.length === 0 ? <p className="py-8 text-center text-xs text-muted-foreground">No videos available for the current filters.</p> : (
+                <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                  {allItems.map((item) => <li key={item.id}><VideoCard item={item} onPlay={setPlaying} compact /></li>)}
+                </ul>
+              )}
+            </section>
+          )}
           {/* ---------- Long videos ---------- */}
           {videoType === "long" && (
             <section className="flex flex-col gap-4">
@@ -787,6 +798,21 @@ export function AdultWorkspaceTab() {
             </section>
           )}
 
+          {/* ---------- Following channels ---------- */}
+          {videoType === "following" && (
+            <section className="flex flex-col gap-3">
+              <h3 className="text-sm font-semibold">Following</h3>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Followed channels · {followedChannels.length}</span>
+                {followedChannels.map((creator) => <span key={creator} className="rounded-md border border-border px-2 py-1 text-xs">{creator}</span>)}
+              </div>
+              {followingItems.length === 0 ? <p className="py-8 text-center text-xs text-muted-foreground">{followedChannels.length ? "No videos from followed channels are available in the current feeds." : "Follow channels from a video card to see their videos here."}</p> : (
+                <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                  {followingItems.map((item) => <li key={item.id}><VideoCard item={item} onPlay={setPlaying} compact /></li>)}
+                </ul>
+              )}
+            </section>
+          )}
           {/* ---------- Subscriptions ---------- */}
           {videoType === "subscriptions" && (
             <section className="flex flex-col gap-4">
