@@ -544,6 +544,14 @@ export const ADULT_CATEGORIES: AdultCategorySubject[] = [
         ["Extreme Environments", ["Extreme Heat", "Extreme Cold", "High Altitude"]],
         ["Occupational Hazards", ["Dangerous Work", "Industrial Safety", "Workplace Incidents"]],
       ]],
+
+      ["DIY, Practical Skills & Hobbies", [
+        ["DIY Projects", ["DIY", "Do-it-yourself", "Home Projects", "Practical Projects"]],
+        ["Home Repairs", ["Home Maintenance", "Repair Guides", "Tools & Equipment"]],
+        ["Practical Skills", ["Practical Skills", "Workshop Skills", "Hands-on Learning"]],
+        ["Hobby Activities", ["Hobbies", "Crafts", "Model Making", "Collecting"]],
+        ["DIY Accidents", ["Workshop Accidents", "Tool Injuries", "Unsafe Projects"]],
+      ]],
     ],
   ),
   build(
