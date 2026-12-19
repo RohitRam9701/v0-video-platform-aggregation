@@ -335,14 +335,14 @@ export function CategoryBrowseView({
       recommendations(activeProfile.id, longFeed.data?.items ?? [], followed, mode).filter(
         (item) => !item.isLive && item.kind !== "short",
       ),
-    [longFeed.data?.items, followed, activeProfile.id],
+    [longFeed.data?.items, followed, activeProfile.id, mode],
   );
   const shortRecs = useMemo<MediaItem[]>(
     () =>
       recommendations(activeProfile.id, shortRawItems, followed, mode).filter(
         (item) => item.kind === "short",
       ),
-    [shortRawItems, followed, activeProfile.id],
+    [shortRawItems, followed, activeProfile.id, mode],
   );
   const liveRecs = useMemo<MediaItem[]>(
     () =>
