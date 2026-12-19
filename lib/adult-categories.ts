@@ -661,6 +661,17 @@ export const ADULT_CATEGORIES: AdultCategorySubject[] = [
         ["Political Dissent", ["Dissenting Voices", "Opposition", "Freedom of Expression"]],
         ["Media Bias", ["News Analysis", "Editorial Influence", "Media Ownership"]],
       ]],
+
+      ["News & Current Affairs", [
+        ["News Reporting", ["Breaking News", "News Analysis", "Investigative Reporting"]],
+        ["Current Affairs", ["Public Affairs", "National Issues", "International Issues"]],
+        ["Law & Society", ["Law", "Legal Proceedings", "Public Policy", "Civic Institutions"]],
+      ]],
+      ["Government & Public Services", [
+        ["Government Administration", ["Public Administration", "Government Agencies", "Public Records"]],
+        ["Public Services", ["Emergency Services", "Public Health Services", "Civic Services"]],
+        ["Civic Participation", ["Elections", "Public Consultation", "Citizen Advocacy"]],
+      ]],
     ],
   ),
 
