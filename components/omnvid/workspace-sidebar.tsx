@@ -363,7 +363,7 @@ function AdultNavRail({
                         className={cn(
                           "flex items-center gap-1.5 truncate rounded-md border px-1.5 py-1 text-left text-[11px] font-medium transition-colors",
                           isActive
-                            ? "border-primary/40 bg-primary/10 text-primary"
+                            ? "border-emerald-600 bg-emerald-600/10 text-emerald-700 dark:text-emerald-400"
                             : "border-border bg-background text-muted-foreground hover:bg-accent",
                         )}
                       >
