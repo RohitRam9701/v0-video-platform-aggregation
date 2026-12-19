@@ -490,6 +490,19 @@ export const ADULT_CATEGORIES: AdultCategorySubject[] = [
         ["Ingredients & Preparation", ["Ingredients", "Cooking Methods", "Food Preparation"]],
         ["Food Science", ["Nutrition", "Food Chemistry", "Food Research"]],
       ]],
+
+      ["Food & Cooking", [
+        ["Recipes & Cooking", ["Recipes", "Cooking Methods", "Food Preparation", "Home Cooking"]],
+        ["Food Culture", ["Cuisine", "Traditional Food", "Food Traditions", "Regional Cuisine"]],
+        ["Ingredients", ["Food Ingredients", "Spices", "Food Products", "Ingredient Preparation"]],
+        ["Food Entertainment", ["Food Challenges", "Food Shows", "Food Reviews", "Cooking Competitions"]],
+      ]],
+      ["Agriculture & Food Systems", [
+        ["Farming", ["Agriculture", "Crop Production", "Farm Practices", "Agricultural Production"]],
+        ["Livestock & Fisheries", ["Livestock", "Animal Husbandry", "Fisheries", "Aquaculture"]],
+        ["Food Supply", ["Food Processing", "Food Distribution", "Food Supply Chains"]],
+        ["Farm Incidents", ["Farm Accidents", "Agricultural Injuries", "Farm Safety"]],
+      ]],
     ],
   ),
   build(
