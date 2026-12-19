@@ -23,6 +23,8 @@ import {
   Lock,
   Play,
   Radio,
+  RefreshCw,
+  Globe,
   Search,
   Sparkles,
   ShieldCheck,
@@ -59,6 +61,7 @@ import { VideoPlayer } from "@/components/video-player";
 import { cn } from "@/lib/utils";
 import { listFollowed, recommendations, toggleFollowPlatform } from "@/lib/library";
 import { platformById } from "@/lib/platforms";
+import { GLOBAL_CODE } from "@/lib/countries";
 
 type SortOption = "trending" | "latest" | "popular" | "recommended";
 
@@ -96,12 +99,13 @@ const VIDEO_TYPES: { value: "long" | "short" | "live" | "subscriptions"; label: 
 ];
 
 /** Categorization under Long videos: General, Podcast, Courses and Movies (same as normal mode). */
-type LongSubFilter = "general" | "podcast" | "courses" | "movies";
+type LongSubFilter = "general" | "podcast" | "courses" | "movies" | "custom";
 const LONG_SUB_FILTERS: { value: LongSubFilter; label: string }[] = [
   { value: "general", label: "General" },
   { value: "podcast", label: "Podcast" },
   { value: "courses", label: "Courses" },
   { value: "movies", label: "Movies" },
+  { value: "custom", label: "Custom" },
 ];
 
 const PODCAST_KEYWORDS = ["podcast", "audio", "talk show", "interview show"];
@@ -360,6 +364,8 @@ export function AdultWorkspaceTab() {
   const [urlError, setUrlError] = useState<string | null>(null);
   const [categoryQuery, setCategoryQuery] = useState("");
   const [pricing, setPricing] = useState<"all" | "free" | "paid">("all");
+  const [customMediaKeyword, setCustomMediaKeyword] = useState("");
+  const { globalPopular, setGlobalPopular } = useOmnvid();
 
   // Open the Short-videos > My-clips view when the sidebar's "Clips" item is
   // clicked (the shell dispatches this event).
@@ -388,6 +394,7 @@ export function AdultWorkspaceTab() {
   const longFeed = useAdultFeed("trending", adultCategory, country);
   const shortsFeed = useAdultFeed("shorts", adultCategory, country);
   const liveFeed = useAdultFeed("live", adultCategory, country);
+  const globalFeed = useAdultFeed("trending", undefined, GLOBAL_CODE);
   const categorySearch = useAdultSearch(categoryQuery, categoryQuery.trim().length >= 2, country);
 
   // Merge Spectrum (adult-mode uploaded) videos into the long feed so they
@@ -454,9 +461,10 @@ export function AdultWorkspaceTab() {
     let keywords: string[];
     if (longSub === "podcast") keywords = PODCAST_KEYWORDS;
     else if (longSub === "courses") keywords = COURSE_KEYWORDS;
+    else if (longSub === "custom") keywords = customMediaKeyword.trim() ? [customMediaKeyword.trim().toLowerCase()] : [];
     else keywords = MOVIE_KEYWORDS;
     return longItems.filter((item) => matchesKeywords(item, keywords));
-  }, [longItems, longSub]);
+  }, [longItems, longSub, customMediaKeyword]);
 
   // Short list for the active sub-tab: my-clips (uploads), reels, or shorts.
   const shortItems = useMemo(() => {
@@ -590,6 +598,29 @@ export function AdultWorkspaceTab() {
             {hasCategorySearch && <span className="ml-auto text-[10px] text-muted-foreground">{categorySearch.isLoading ? "Searching classifications…" : `${categoryResults.length} classification matches`}</span>}
           </div>
 
+          <div className="mb-2 flex flex-wrap items-center gap-2">
+            {longSub === "custom" && (
+              <Input
+                value={customMediaKeyword}
+                onChange={(event) => setCustomMediaKeyword(event.target.value)}
+                placeholder="Enter a custom media keyword"
+                aria-label="Custom media filter keyword"
+                className="h-8 max-w-xs text-xs"
+              />
+            )}
+            <Button type="button" size="sm" variant="outline" className="h-7 text-[10px]" onClick={() => {
+              longFeed.refresh();
+              shortsFeed.refresh();
+              liveFeed.refresh();
+            }}>
+              <RefreshCw className="size-3" /> Refresh
+            </Button>
+            {country !== GLOBAL_CODE && (
+              <Button type="button" size="sm" variant={globalPopular ? "default" : "outline"} className="h-7 text-[10px]" aria-pressed={globalPopular} onClick={() => setGlobalPopular(!globalPopular)}>
+                <Globe className="size-3" /> Globally popular
+              </Button>
+            )}
+          </div>
           {/* ---------- Long videos ---------- */}
           {videoType === "long" && (
             <section className="flex flex-col gap-4">
@@ -878,6 +909,24 @@ export function AdultWorkspaceTab() {
         </div>
       </div>
 
+        {globalPopular && country !== GLOBAL_CODE && (
+          <section className="mx-auto w-full max-w-6xl px-4 pb-6 lg:px-6">
+            <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold">
+              <Globe className="size-4" /> Globally popular
+            </h3>
+            {globalFeed.isLoading && <p className="text-xs text-muted-foreground">Loading global videos…</p>}
+            {globalFeed.error && <p className="text-xs text-destructive">{globalFeed.error.message}</p>}
+            {globalFeed.data?.items?.length ? (
+              <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                {globalFeed.data.items.slice(0, 24).map((item) => (
+                  <li key={item.id}><VideoCard item={item} onPlay={setPlaying} compact /></li>
+                ))}
+              </ul>
+            ) : !globalFeed.isLoading ? (
+              <p className="text-xs text-muted-foreground">No globally popular videos available right now.</p>
+            ) : null}
+          </section>
+        )}
       <VideoPlayer item={playing} onOpenChange={(open) => !open && setPlaying(null)} />
     </div>
   );
