@@ -26,6 +26,7 @@ import {
   Heart,
   LayoutGrid,
   ListVideo,
+  PlaySquare,
   Satellite,
   ShieldAlert,
   ShieldCheck,
@@ -74,6 +75,7 @@ const NAV_ITEMS: NavItem[] = [
   { value: "watch-later", tKey: "Library", icon: BookOpen, group: "nav" },
   { value: "my-videos", tKey: "Your videos", icon: Upload, group: "nav" },
   { value: "community-videos", tKey: "Community videos", icon: Users, group: "nav" },
+  { value: "master-player", tKey: "Master Player", icon: PlaySquare, group: "nav" },
 ];
 
 const MANAGE_ITEMS: NavItem[] = [
