@@ -387,7 +387,7 @@ function RegionSelector({
             </p>
             {groups.map(({ continent, total, countries }) => {
               const expanded = needle ? true : openContinents.has(continent.id);
-              const continentIds = [...new Set(countriesInContinent(continent.id).flatMap((c) => platformsForScope(c.code).filter((entry) => entry.access === "api" && entry.platform).map((entry) => entry.platform!.id)))];
+              const continentIds = [...new Set(countriesInContinent(continent.id).flatMap((c) => platformsForScope(c.code).map((entry) => entry.platform?.id ?? `scope-${entry.name}`)))];
               const continentAllOff = continentIds.length > 0 && continentIds.every((id) => disabledProviders.includes(id));
               return (
                 <div key={continent.id} className="mb-0.5">
@@ -414,7 +414,7 @@ function RegionSelector({
                         {countries.map((c) => {
                           const active = c.code === selectedCountry;
                           const count = countryPlatformCount(c.code);
-                          const countryIds = [...new Set(platformsForScope(c.code).filter((entry) => entry.access === "api" && entry.platform).map((entry) => entry.platform!.id))];
+                          const countryIds = [...new Set(platformsForScope(c.code).map((entry) => entry.platform?.id ?? `scope-${entry.name}`))];
                           const countryAllOff = countryIds.length > 0 && countryIds.every((id) => disabledProviders.includes(id));
                           return (
                             <li key={c.code}>
