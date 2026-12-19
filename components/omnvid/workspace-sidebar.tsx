@@ -248,7 +248,7 @@ function AdultNavRail({
   onSelectTab: (value: string) => void;
   onOpenClips: () => void;
 }) {
-  const { activeProfile, adultCategory, setAdultCategory } = useOmnvid();
+  const { activeProfile, adultCategory, setAdultCategory, refresh } = useOmnvid();
   const { t } = useTranslation(activeProfile.language);
   const active = (() => {
     if (!adultCategory || adultCategory === "all") return { id: "all", label: "All", color: "#888" };
@@ -259,7 +259,22 @@ function AdultNavRail({
     return { id: adultCategory, label: sub?.name ?? adultCategory, color: parent?.color ?? "#888" };
   })();
   const sites = filterSitesByCategory(validAdultSites(), adultCategory);
-  const activeAdultChannel = getActiveChannel(activeProfile.id, "adult");
+  const [activeAdultChannel, setActiveAdultChannel] = useState(() => getActiveChannel(activeProfile.id, "adult"));
+  useEffect(() => {
+    const sync = () => setActiveAdultChannel(getActiveChannel(activeProfile.id, "adult"));
+    sync();
+    window.addEventListener("omnivid:profile-changed", sync);
+    window.addEventListener("omnivid:channel-changed", sync);
+    return () => {
+      window.removeEventListener("omnivid:profile-changed", sync);
+      window.removeEventListener("omnivid:channel-changed", sync);
+    };
+  }, [activeProfile.id]);
+  const switchAdultChannel = (channelId: string) => {
+    setActiveChannel(activeProfile.id, channelId, "adult");
+    setActiveAdultChannel(getActiveChannel(activeProfile.id, "adult"));
+    refresh();
+  };
 
   const adultNav = NAV_ITEMS.map((item) =>
     item.value === "browse" ? { ...item, label: "Browse" } : item,
@@ -292,7 +307,15 @@ function AdultNavRail({
         <div className={cn("flex min-h-full flex-col gap-1 py-3", isOpen ? "px-3" : "px-1.5")}>
           <div className={cn("flex h-11 items-center gap-2 rounded-lg border border-border bg-card/50", isOpen ? "px-2" : "justify-center px-0")}>
             <span className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-primary/10">{activeAdultChannel?.avatar ? <AvatarVisual value={activeAdultChannel.avatar} className="size-full" /> : <Tv className="size-4" />}</span>
-            {isOpen && <span className="truncate text-xs font-semibold">{activeAdultChannel?.name ?? "No channel selected"}</span>}
+            {isOpen && <div className="min-w-0 flex-1"><p className="text-[10px] uppercase tracking-wider text-muted-foreground">Active channel</p><p className="truncate text-xs font-semibold">{activeAdultChannel?.name ?? "No channel selected"}</p></div>}
+            {isOpen && <DropdownMenu>
+              <DropdownMenuTrigger asChild><button type="button" className="rounded p-1 text-muted-foreground hover:bg-accent" aria-label="Switch Unrestricted channel"><ChevronDown className="size-4" /></button></DropdownMenuTrigger>
+              <DropdownMenuContent align="start" className="w-56">
+                {listChannels(activeProfile.id, "adult").map(channel => <DropdownMenuItem key={channel.id} onSelect={() => switchAdultChannel(channel.id)}>{channel.name}{channel.id === activeAdultChannel?.id ? " ✓" : ""}</DropdownMenuItem>)}
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onSelect={() => handleNav("my-videos")}>Manage channels</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>}
           </div>
           {/* Navigation */}
           <nav aria-label="Sections" className="flex flex-col gap-0.5 pt-2">
