@@ -59,7 +59,7 @@ export async function POST(request: NextRequest) {
     }
     if (!response?.ok) throw new Error(`The website could not be read (HTTP ${response?.status ?? "error"}).`);
     const type = response.headers.get("content-type")?.split(";")[0].trim().toLowerCase() ?? "";
-    if (type.startsWith("video/") || type.includes("mpegurl") || type.includes("dash+xml")) {
+    if (["video/mp4", "video/webm", "video/ogg", "video/quicktime"].includes(type)) {
       return NextResponse.json({ kind: "video", url: current.toString(), title: current.hostname });
     }
     if (!type.includes("html") && !type.includes("xhtml")) throw new Error("This page does not expose a supported video or HTML page.");
@@ -85,7 +85,7 @@ export async function POST(request: NextRequest) {
     ].filter(Boolean) as string[];
     for (const candidate of candidates) {
       const mediaUrl = absolute(candidate, current.toString());
-      if (!mediaUrl) continue;
+      if (!mediaUrl || !/\.(mp4|webm|ogg|ogv|m4v|mov|mkv)(?:[?#].*)?$/i.test(new URL(mediaUrl).pathname)) continue;
       await assertPublicUrl(mediaUrl);
       return NextResponse.json({ kind: "video", url: mediaUrl, title });
     }
