@@ -407,6 +407,24 @@ export const ADULT_CATEGORIES: AdultCategorySubject[] = [
         ["Rescue Operations", ["Search and Rescue", "Emergency Response", "First Responders"]],
         ["Disaster Aftermath", ["Recovery", "Reconstruction", "Relief Operations"]],
       ]],
+
+      ["Automotive & Vehicles", [
+        ["Road Vehicles", ["Cars", "Motorcycles", "Commercial Vehicles", "Vehicle Types"]],
+        ["Vehicle Safety", ["Road Safety", "Vehicle Safety", "Traffic Incidents", "Crash Documentation"]],
+        ["Automotive Engineering", ["Vehicle Design", "Vehicle Maintenance", "Mechanical Failures"]],
+        ["Automotive Culture", ["Car Culture", "Motorcycle Culture", "Vehicle Modification"]],
+      ]],
+      ["Construction & Infrastructure", [
+        ["Construction", ["Building Construction", "Civil Works", "Construction Trades"]],
+        ["Infrastructure Projects", ["Road Construction", "Bridges", "Public Infrastructure"]],
+        ["Structural Failures", ["Building Collapse", "Bridge Failure", "Engineering Investigation"]],
+        ["Construction Site Safety", ["Workplace Accidents", "Construction Hazards", "Site Safety"]],
+      ]],
+      ["Transportation & Logistics", [
+        ["Transportation", ["Road Transport", "Aviation", "Rail Transport", "Shipping"]],
+        ["Logistics", ["Supply Chain", "Freight", "Warehousing", "Distribution"]],
+        ["Transport Infrastructure", ["Airports", "Railways", "Ports", "Highways"]],
+      ]],
     ],
   ),
   build(
