@@ -37,14 +37,13 @@ export async function GET(request: Request) {
   return NextResponse.json(results);
 }
 
-const PROVIDER_ID_PATTERN = /^[a-z0-9-]{1,40}$/;
 const ENV_NAME_PATTERN = /^[A-Z][A-Z0-9_]{0,59}$/;
 function cleanKeys(keys?: Record<string, string>) {
   const result: Record<string, string> = {};
   for (const [name, value] of Object.entries(keys ?? {})) if (ENV_NAME_PATTERN.test(name) && typeof value === "string" && value) result[name] = value;
   return result;
 }
-function cleanDisabled(ids?: string[]) { return (ids ?? []).filter((id) => PROVIDER_ID_PATTERN.test(id)); }
+function cleanDisabled(ids?: string[]) { return (ids ?? []).filter((id) => PLATFORM_ID_PATTERN.test(id)); }
 export async function POST(request: Request) {
   const body = await request.json() as { q?: string; country?: string; platform?: string; keys?: Record<string, string>; disabledProviders?: string[] };
   const query = (body.q ?? "").trim();
