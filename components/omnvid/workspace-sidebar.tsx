@@ -106,7 +106,7 @@ export function WorkspaceSidebar({
     setActiveChannelState(getActiveChannel(activeProfile.id, "normal"));
     refresh();
   };
-  // In Unrestricted Mode the rail serves adult content — same framework, adult sources.
+  // In Unrestricted Mode the rail serves Unrestricted content — same framework, additional sources.
   if (adult) {
     return (
       <AdultNavRail
@@ -232,7 +232,7 @@ export function WorkspaceSidebar({
 
 /**
  * Unrestricted Mode navigation rail — same framework and layout as the normal rail,
- * serving adult content. The nav items route to the adult views; the Browse
+ * serving Unrestricted content. The nav items route to the adult views; the Browse
  * detail shows the active adult category and its sites.
  */
 function AdultNavRail({
@@ -319,7 +319,7 @@ function AdultNavRail({
             })}
           </nav>
 
-          {/* Browse detail — adult categories + sites (only when expanded) */}
+          {/* Browse detail — Unrestricted categories + sites (only when expanded) */}
           {isOpen && activeTab === "browse" && (
             <div className="mt-3 flex flex-col gap-3 border-t border-border pt-3">
               <div className="flex flex-col gap-1.5">
