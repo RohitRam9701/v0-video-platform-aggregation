@@ -8,7 +8,8 @@ function storageKey(mode: LibraryMode) { return KEY + "." + mode; }
 function read(mode: LibraryMode = "normal"): ModerationData {
   if (typeof window === "undefined") return { blocked: [], reports: [] };
   try {
-    const value = JSON.parse(localStorage.getItem(storageKey(mode)) || "{}");
+    const legacy = mode === "normal" ? localStorage.getItem(KEY) : null;
+    const value = JSON.parse(localStorage.getItem(storageKey(mode)) || legacy || "{}");
     return { blocked: Array.isArray(value.blocked) ? value.blocked : [], reports: Array.isArray(value.reports) ? value.reports : [] };
   } catch { return { blocked: [], reports: [] }; }
 }
