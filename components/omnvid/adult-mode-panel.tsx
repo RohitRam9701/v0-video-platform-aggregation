@@ -167,8 +167,8 @@ export function AdultModePanel() {
         <div>
           <h1 className="text-lg font-semibold text-foreground">Unrestricted Mode</h1>
           <p className="text-xs text-muted-foreground">
-            A separate, gated area for Unrestricted sources. Requires an 18+ date of birth and a dedicated
-            PIN. Videos play in OmniVid&apos;s built-in player where the site allows it.
+            A separate discovery environment combining standard platforms and additional sources, including material conventional platforms may restrict.
+            The current 18+ date-of-birth step is self-declaration, not actual age verification; a privacy-preserving verification system is planned separately.
           </p>
         </div>
       </header>
