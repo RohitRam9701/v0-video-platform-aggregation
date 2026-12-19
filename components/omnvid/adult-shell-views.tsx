@@ -62,6 +62,8 @@ import { cn } from "@/lib/utils";
 import { listFollowed, recommendations, toggleFollowPlatform } from "@/lib/library";
 import { platformById } from "@/lib/platforms";
 import { GLOBAL_CODE } from "@/lib/countries";
+import { PlatformsTab } from "@/components/platforms-tab";
+import type { Platform } from "@/lib/platforms";
 
 type SortOption = "trending" | "latest" | "popular" | "recommended";
 
@@ -922,6 +924,40 @@ export function AdultWorkspaceTab() {
           </section>
         )}
       <VideoPlayer item={playing} onOpenChange={(open) => !open && setPlaying(null)} />
+    </div>
+  );
+}
+
+
+/* ---------------------- Unrestricted platforms directory --------------------- */
+
+export function UnrestrictedPlatformsTab({
+  country,
+  setCountry,
+  platform,
+  onSelectPlatform,
+}: {
+  country: string;
+  setCountry: (country: string) => void;
+  platform: Platform | null;
+  onSelectPlatform: (platform: Platform | null) => void;
+}) {
+  const [directory, setDirectory] = useState<"platforms" | "additional">("platforms");
+  return (
+    <div className="flex h-full min-h-0 flex-col overflow-hidden">
+      <div className="flex shrink-0 items-center gap-2 border-b border-border px-4 py-2">
+        <Button size="sm" variant={directory === "platforms" ? "default" : "outline"} onClick={() => setDirectory("platforms")}>All video platforms</Button>
+        <Button size="sm" variant={directory === "additional" ? "default" : "outline"} onClick={() => setDirectory("additional")}>Additional sources</Button>
+      </div>
+      {directory === "platforms" ? (
+        <div className="min-h-0 flex-1 overflow-hidden">
+          <PlatformsTab country={country} setCountry={setCountry} platform={platform} onSelectPlatform={onSelectPlatform} mode="adult" />
+        </div>
+      ) : (
+        <div className="min-h-0 flex-1 overflow-hidden">
+          <AdultPlatformsTab />
+        </div>
+      )}
     </div>
   );
 }
