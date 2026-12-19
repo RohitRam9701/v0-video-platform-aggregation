@@ -1023,7 +1023,9 @@ function PlatformCard({
         <button
           type="button"
           onClick={() => onSelect(platform)}
-          className="flex w-full items-start gap-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          disabled={disabled}
+          title={disabled ? "Platform access is turned off" : undefined}
+          className="flex w-full items-start gap-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed"
         >
           <span
             className="flex size-10 shrink-0 items-center justify-center rounded-lg text-xs font-bold"
@@ -1048,6 +1050,7 @@ function PlatformCard({
             <button
               type="button"
               onClick={() => onSelect(platform)}
+              disabled={disabled}
               className={chipClass("primary", true)}
             >
               feed
