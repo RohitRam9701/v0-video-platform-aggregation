@@ -60,6 +60,7 @@ function toMediaItem(entry: SavedVideo | LikedVideo): MediaItem {
     url: entry.url,
     thumbnail: entry.thumbnail,
     embedUrl: entry.embedUrl,
+    directMime: entry.directMime,
     twitchChannel: entry.twitchChannel,
     description: entry.description,
     tags: entry.tags,
