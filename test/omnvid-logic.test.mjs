@@ -899,6 +899,14 @@ test("Unrestricted taxonomy expands mainstream terms into new contextual subject
   assert.ok(business?.subcategories.some((sub) => sub.name === "Finance & Economics"));
   const disasters = adultCategoryById("disasters-accidents");
   assert.ok(disasters?.subcategories.some((sub) => sub.name === "Automotive & Vehicles"));
+  const travel = adultCategoryById("travel-tourism-places");
+  assert.ok(travel?.subcategories.some((sub) => sub.name === "Travel & Tourism"));
+  const diy = adultCategoryById("extreme-dangerous-activities");
+  assert.ok(diy?.subcategories.some((sub) => sub.name === "DIY, Practical Skills & Hobbies"));
+  const creators = adultCategoryById("entertainment-art-cultural-expression");
+  assert.ok(creators?.subcategories.some((sub) => sub.name === "Creators, Vlogs & Online Communities"));
+  const industry = adultCategoryById("environment-industry-ecological-impact");
+  assert.ok(industry?.subcategories.some((sub) => sub.name === "Manufacturing & Industry"));
 });
 
 test("adultCategoryById / isAdultCategory resolve top-level ids", () => {
