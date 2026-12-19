@@ -20,6 +20,7 @@ export interface PlayableVideo {
   url: string;
   /** Iframe-ready player URL when the provider allows embedding. */
   embedUrl?: string;
+  directMime?: string;
   /** Twitch channel (resolved to a player on the client). */
   twitchChannel?: string;
   platformId?: string;
@@ -88,8 +89,8 @@ export function VideoStage({ video }: VideoStageProps) {
 
   // A native video resolves to a direct blob/object URL.
   const directUrl = isNative ? nativeUrl : video.url;
-  const direct = !embedSrc && (isNative ? Boolean(nativeUrl) : isDirectVideo(video.url));
-  const mime = direct ? (isNative ? "video/mp4" : directVideoMime(video.url)) : undefined;
+  const direct = !embedSrc && (isNative ? Boolean(nativeUrl) : Boolean(video.directMime) || isDirectVideo(video.url));
+  const mime = direct ? (isNative ? "video/mp4" : video.directMime ?? directVideoMime(video.url)) : undefined;
 
   if (embedSrc) {
     return (

@@ -2,8 +2,19 @@
 
 import useSWR from "swr";
 import type { FeedFilter, FeedResponse } from "@/lib/aggregator/types";
+import { getProfileApiConfig } from "@/lib/profile-store";
+import { useOmnvid } from "@/hooks/use-omnvid-state";
 
 const SWR_OPTIONS = { revalidateOnFocus: false } as const;
+
+async function fetchAdultPost<T>(url: string, body: unknown): Promise<T> {
+  const response = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  if (!response.ok) { const parsed = await response.json().catch(() => null) as { error?: string } | null; throw new Error(parsed?.error ?? "Unrestricted request failed"); }
+  return response.json() as Promise<T>;
+}
+function adultApiFingerprint(profileId: string): string {
+  try { const config = getProfileApiConfig(profileId); return JSON.stringify({ keys: Object.keys(config.keys).sort(), disabled: [...config.disabledProviders].sort() }); } catch { return "none"; }
+}
 
 /**
  * Hooks for Unrestricted Mode. These use a dedicated route that combines
@@ -11,15 +22,14 @@ const SWR_OPTIONS = { revalidateOnFocus: false } as const;
  */
 
 export function useAdultFeed(filter: FeedFilter, category?: string, country = "US", enabled = true) {
-  const key = enabled ? `/api/adult/feed:${filter}:${category ?? "all"}:${country}` : null;
+  const { activeProfile } = useOmnvid();
+  const profileId = activeProfile.id;
+  const key = enabled ? `/api/adult/feed:${filter}:${category ?? "all"}:${country}:${adultApiFingerprint(profileId)}` : null;
   const { data, error, isLoading, isValidating, mutate } = useSWR<FeedResponse, Error>(
     key,
     async () => {
-      const params = new URLSearchParams({ filter, country });
-      return fetch(`/api/adult/feed?${params.toString()}`).then((r) => {
-        if (!r.ok) throw new Error(`Adult feed failed (HTTP ${r.status})`);
-        return r.json() as Promise<FeedResponse>;
-      });
+      const config = getProfileApiConfig(profileId);
+      return fetchAdultPost<FeedResponse>("/api/adult/feed", { filter, country, keys: config.keys, disabledProviders: config.disabledProviders });
     },
     { ...SWR_OPTIONS, keepPreviousData: true },
   );
@@ -28,15 +38,14 @@ export function useAdultFeed(filter: FeedFilter, category?: string, country = "U
 }
 
 export function useAdultSearch(query: string, enabled = true, country = "US") {
-  const key = enabled && query.length >= 2 ? `/api/adult/search:${query}:${country}` : null;
+  const { activeProfile } = useOmnvid();
+  const profileId = activeProfile.id;
+  const key = enabled && query.length >= 2 ? `/api/adult/search:${query}:${country}:${adultApiFingerprint(profileId)}` : null;
   const { data, error, isLoading } = useSWR<FeedResponse, Error>(
     key,
     async () => {
-      const params = new URLSearchParams({ q: query, country });
-      return fetch(`/api/adult/search?${params.toString()}`).then((r) => {
-        if (!r.ok) throw new Error(`Adult search failed (HTTP ${r.status})`);
-        return r.json() as Promise<FeedResponse>;
-      });
+      const config = getProfileApiConfig(profileId);
+      return fetchAdultPost<FeedResponse>("/api/adult/search", { q: query, country, keys: config.keys, disabledProviders: config.disabledProviders });
     },
     SWR_OPTIONS,
   );

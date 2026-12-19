@@ -20,6 +20,8 @@ export interface MediaItem {
   thumbnail?: string;
   /** Iframe-ready player URL when the platform allows embedding. */
   embedUrl?: string;
+  /** MIME type for publicly exposed direct media with extensionless URLs. */
+  directMime?: string;
   /** Twitch player needs the embedding hostname, so it is resolved on the client. */
   twitchChannel?: string;
   /** Short synopsis/summary of the video. Populated by providers that expose it. */

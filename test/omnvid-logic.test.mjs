@@ -91,6 +91,9 @@ const {
   createNote,
   listNotes,
   toggleFollowPlatform,
+  listFollowed,
+  toggleFollowChannel,
+  listFollowedChannels,
   recordWatch,
   listHistory,
   recordSearch,
@@ -564,6 +567,24 @@ test("Notes, history, search history, followed platforms", () => {
   assert.equal(listSearchHistory(owner).some((s) => s.query === "react tutorial"), true);
   assert.equal(toggleFollowPlatform(owner, "youtube"), true);
   assert.equal(toggleFollowPlatform(owner, "youtube"), false);
+});
+test("Normal and Unrestricted follow data stays isolated", () => {
+  const owner = getAccount().ownerProfileId;
+  toggleFollowPlatform(owner, "youtube", "normal");
+  toggleFollowPlatform(owner, "dailymotion", "adult");
+  assert.deepEqual(listFollowed(owner, "normal"), ["youtube"]);
+  assert.deepEqual(listFollowed(owner, "adult"), ["dailymotion"]);
+  toggleFollowChannel(owner, "Normal Creator", "normal");
+  toggleFollowChannel(owner, "Unrestricted Creator", "adult");
+  assert.deepEqual(listFollowedChannels(owner, "normal"), ["Normal Creator"]);
+  assert.deepEqual(listFollowedChannels(owner, "adult"), ["Unrestricted Creator"]);
+});
+test("Recommendation history and saved signals are isolated by mode", () => {
+  const owner = getAccount().ownerProfileId;
+  const item = { id: "mode-private-item", platformId: "youtube", title: "Private", creator: "", url: "u", isLive: false, kind: "long" };
+  saveVideo(owner, item, "normal");
+  assert.equal(recommendations(owner, [item], [], "normal").length, 0);
+  assert.equal(recommendations(owner, [item], [], "adult").length, 1);
 });
 test("Recommendations are scored and exclude saved", () => {
   const owner = getAccount().ownerProfileId;
