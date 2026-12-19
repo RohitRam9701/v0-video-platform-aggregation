@@ -214,7 +214,7 @@ export async function runSearch(
  *  Pass `adult: true` to report the Adult Mode provider list (adult sites) instead
  *  of the normal video-platform providers. */
 export function listProviderStatus(adult = false): ProviderStatus[] {
-  const providerSet = adult ? ADULT_PROVIDERS : PROVIDERS;
+  const providerSet = adult ? [...PROVIDERS, ...ADULT_PROVIDERS] : PROVIDERS;
   return providerSet.map((provider) => ({
     id: provider.id,
     name: provider.name,
