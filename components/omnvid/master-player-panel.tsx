@@ -37,6 +37,7 @@ export function MasterPlayerPanel() {
         creator: new URL(url).hostname,
         url: result.url,
         embedUrl: result.embedUrl,
+        directMime: result.mimeType,
         isLive: false,
         kind: "long",
         pricing: "free",
