@@ -201,7 +201,7 @@ export function CategoryBrowseView({
   const [longSub, setLongSub] = useState<LongSubFilter>("all");
   const [customMediaKeyword, setCustomMediaKeyword] = useState("");
   // Free / Paid filter (lives at the end of the media-category navigation bar).
-  const [pricing, setPricing] = useState<PricingFilter>("all");
+  const [pricing, setPricing] = useState<PricingFilter>("free");
   const [addOpen, setAddOpen] = useState(false);
   const [moderationVersion, setModerationVersion] = useState(0);
 
