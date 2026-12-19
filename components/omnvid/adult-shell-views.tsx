@@ -433,19 +433,19 @@ export function AdultWorkspaceTab() {
   );
   const applyPricing = (items: MediaItem[]) => pricing === "all" ? items : items.filter((item) => pricing === "paid" ? item.pricing === "paid" : item.pricing !== "paid");
 
-  const followed = listFollowed(activeProfile.id);
+  const followed = listFollowed(activeProfile.id, "adult");
 
   // Recommendations for each video type, filtered to that type.
   const longRecs = useMemo<MediaItem[]>(
-    () => recommendations(activeProfile.id, longRawItems, followed),
+    () => recommendations(activeProfile.id, longRawItems, followed, "adult"),
     [longRawItems, followed, activeProfile.id],
   );
   const shortRecs = useMemo<MediaItem[]>(
-    () => recommendations(activeProfile.id, shortRawItems, followed).filter((i) => i.kind === "short"),
+    () => recommendations(activeProfile.id, shortRawItems, followed, "adult").filter((i) => i.kind === "short"),
     [shortRawItems, followed, activeProfile.id],
   );
   const liveRecs = useMemo<MediaItem[]>(
-    () => recommendations(activeProfile.id, liveRawItems, followed).filter((i) => i.isLive),
+    () => recommendations(activeProfile.id, liveRawItems, followed, "adult").filter((i) => i.isLive),
     [liveRawItems, followed, activeProfile.id],
   );
 
@@ -499,7 +499,7 @@ export function AdultWorkspaceTab() {
     )),
     [nativeItems, longFeed.data, followedSet, sort, pricing],
   );
-  const followedChannels = listFollowedChannels(activeProfile.id);
+  const followedChannels = listFollowedChannels(activeProfile.id, "adult");
   const allItems = useMemo(() => {
     const unique = new Map<string, MediaItem>();
     for (const item of [...longItems, ...shortItems, ...liveItems]) unique.set(item.id, item);
@@ -850,7 +850,7 @@ export function AdultWorkspaceTab() {
                         key={platformId}
                         type="button"
                         onClick={() => {
-                          toggleFollowPlatform(activeProfile.id, platformId);
+                          toggleFollowPlatform(activeProfile.id, platformId, "adult");
                           refresh();
                         }}
                         className="flex items-center gap-1.5 rounded-md border border-border bg-background px-2 py-0.5 text-xs hover:bg-accent"
