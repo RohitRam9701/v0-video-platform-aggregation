@@ -325,8 +325,10 @@ function RegionSelector({
 
   const needle = query.trim().toLowerCase();
   const scope = getCountry(selectedCountry);
-  const globalProviderIds = platformsForScope(GLOBAL_CODE).filter((entry) => entry.access === "api" && entry.platform).map((entry) => entry.platform!.id);
+  const globalProviderIds = platformsForScope(GLOBAL_CODE).map((entry) => entry.platform?.id ?? ("scope-" + entry.name));
   const globalAllOff = globalProviderIds.length > 0 && globalProviderIds.every((id) => disabledProviders.includes(id));
+  const allPlatformIds = [...new Set(CONTINENTS.flatMap((continent) => countriesInContinent(continent.id).flatMap((country) => platformsForScope(country.code).map((entry) => entry.platform?.id ?? ("scope-" + entry.name))).concat(globalProviderIds)))];
+  const allPlatformsOff = allPlatformIds.length > 0 && allPlatformIds.every((id) => disabledProviders.includes(id));
 
   const groups = CONTINENTS.map((continent) => ({
     continent,
@@ -365,11 +367,15 @@ function RegionSelector({
 
       <ScrollArea className="flex-1">
         <div className="px-2 pb-4">
+          <div className="mb-2 flex items-center justify-between rounded-md border border-border bg-background px-2 py-2">
+            <span className="text-xs font-semibold">All platforms</span>
+            <button type="button" disabled={!canManage} aria-pressed={!allPlatformsOff} onClick={() => onToggleScope(allPlatformIds)} className="rounded px-2 py-1 text-[10px] font-bold text-emerald-600 hover:bg-emerald-500/10 disabled:opacity-40">{allPlatformsOff ? "TURN ALL ON" : "TURN ALL OFF"}</button>
+          </div>
           <div className="mb-1 flex items-center gap-1">
             <button type="button" aria-pressed={scope.code === GLOBAL_CODE} onClick={() => onSelectCountry(GLOBAL_CODE)} className={cn(ROW_BASE, "min-w-0 flex-1", scope.code === GLOBAL_CODE ? ROW_ACTIVE : ROW_IDLE)}>
               <Globe className="size-4 shrink-0" aria-hidden="true" /><span>Global</span><span className="ml-auto text-[10px] text-muted-foreground">Worldwide</span>
             </button>
-            <button type="button" disabled={!canManage} title="Toggle all global API platforms" onClick={() => onToggleScope(platformsForScope(GLOBAL_CODE).filter((entry) => entry.access === "api" && entry.platform).map((entry) => entry.platform!.id))} className="rounded px-1.5 py-2 text-[9px] font-semibold text-emerald-600 hover:bg-emerald-500/10">{globalAllOff ? "ALL OFF" : "ALL ON"}</button>
+            <button type="button" disabled={!canManage} title="Toggle all global API platforms" onClick={() => onToggleScope(globalProviderIds)} className="rounded px-1.5 py-2 text-[9px] font-semibold text-emerald-600 hover:bg-emerald-500/10">{globalAllOff ? "ALL OFF" : "ALL ON"}</button>
           </div>
 
           {/* Custom video platforms — a directory entry like Global. Selecting
