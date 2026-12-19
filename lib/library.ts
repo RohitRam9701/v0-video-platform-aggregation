@@ -960,29 +960,29 @@ export function deleteSearchHistory(profileId: string, entryId: string, mode: Li
 
 /* ------------------------------ Followed platforms ------------------------------ */
 
-export function listFollowed(profileId: string): string[] {
-  return load()
+export function listFollowed(profileId: string, mode: LibraryMode = "normal"): string[] {
+  return load(mode)
     .followed.filter((f) => f.profileId === profileId)
     .map((f) => f.platformId);
 }
 
-export function toggleFollowPlatform(profileId: string, platformId: string): boolean {
-  const data = load();
+export function toggleFollowPlatform(profileId: string, platformId: string, mode: LibraryMode = "normal"): boolean {
+  const data = load(mode);
   const index = data.followed.findIndex(
     (f) => f.profileId === profileId && f.platformId === platformId,
   );
   if (index >= 0) {
     data.followed.splice(index, 1);
-    save(data);
+    save(data, mode);
     return false;
   }
   data.followed.push({ profileId, platformId });
-  save(data);
+  save(data, mode);
   return true;
 }
 
-export function isFollowed(profileId: string, platformId: string): boolean {
-  return load().followed.some(
+export function isFollowed(profileId: string, platformId: string, mode: LibraryMode = "normal"): boolean {
+  return load(mode).followed.some(
     (f) => f.profileId === profileId && f.platformId === platformId,
   );
 }
@@ -990,31 +990,31 @@ export function isFollowed(profileId: string, platformId: string): boolean {
 /* --------------------------- Followed channels ------------------------------ */
 
 /** Check if a channel (by creator name) is followed by a profile. */
-export function isFollowedChannel(profileId: string, creator: string): boolean {
+export function isFollowedChannel(profileId: string, creator: string, mode: LibraryMode = "normal"): boolean {
   if (!creator) return false;
-  return load().followedChannels.some(
+  return load(mode).followedChannels.some(
     (f) => f.profileId === profileId && f.creator === creator,
   );
 }
 
 /** Toggle following a channel (by creator name). Returns true if now followed. */
-export function listFollowedChannels(profileId: string): string[] {
-  return load().followedChannels.filter((f) => f.profileId === profileId).map((f) => f.creator);
+export function listFollowedChannels(profileId: string, mode: LibraryMode = "normal"): string[] {
+  return load(mode).followedChannels.filter((f) => f.profileId === profileId).map((f) => f.creator);
 }
 
-export function toggleFollowChannel(profileId: string, creator: string): boolean {
+export function toggleFollowChannel(profileId: string, creator: string, mode: LibraryMode = "normal"): boolean {
   if (!creator) return false;
-  const data = load();
+  const data = load(mode);
   const index = data.followedChannels.findIndex(
     (f) => f.profileId === profileId && f.creator === creator,
   );
   if (index >= 0) {
     data.followedChannels.splice(index, 1);
-    save(data);
+    save(data, mode);
     return false;
   }
   data.followedChannels.push({ profileId, creator });
-  save(data);
+  save(data, mode);
   return true;
 }
 
@@ -1028,9 +1028,10 @@ export function recommendations(
   profileId: string,
   pool: MediaItem[],
   followed: string[],
+  mode: LibraryMode = "normal",
 ): MediaItem[] {
-  const savedIds = new Set(listSaved(profileId).map((v) => v.id));
-  const recent = new Set(listHistory(profileId).map((h) => h.videoId));
+  const savedIds = new Set(listSaved(profileId, mode).map((v) => v.id));
+  const recent = new Set(listHistory(profileId, mode).map((h) => h.videoId));
   const platformSet = new Set(followed);
 
   const scored = pool
