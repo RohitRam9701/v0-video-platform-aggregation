@@ -791,7 +791,6 @@ export function setProfileProviderDisabled(
   save(account);
 }
 
-/** Backward-compat alias: enabled = NOT disabled. */
 /** Update a group of platform access flags in one profile-store write. */
 export function setProfileProvidersDisabled(profileId: string, providerIds: string[], disabled: boolean): void {
   const account = load();
@@ -806,6 +805,7 @@ export function setProfileProvidersDisabled(profileId: string, providerIds: stri
   profile.api.disabledProviders = [...set];
   save(account);
 }
+/** Backward-compat alias: enabled = NOT disabled. */
 export function setProfileProviderEnabled(
   profileId: string,
   providerId: string,
