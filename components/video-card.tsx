@@ -223,15 +223,15 @@ export function VideoCard({ item, onPlay, compact, showWhenBlocked }: VideoCardP
     setNoteError("");
     setNoteDialog(false);
   };
-  const comments = useMemo(() => listVideoComments(pid, item.id), [pid, item.id, commentTick]);
+  const comments = useMemo(() => listVideoComments(pid, item.id, mode), [pid, item.id, commentTick]);
   useEffect(() => {
     const refreshComments = () => setCommentTick((value) => value + 1);
     window.addEventListener("omnivid:comments-changed", refreshComments);
     return () => window.removeEventListener("omnivid:comments-changed", refreshComments);
   }, []);
-  const submitComment = () => { addVideoComment(pid, item.id, commentDraft); setCommentDraft(""); };
-  const submitReply = (commentId: string) => { replyToVideoComment(pid, commentId, replyDraft); setReplyDraft(""); setReplyTarget(null); };
-  const saveEditedComment = (commentId: string) => { updateVideoComment(pid, commentId, editingCommentText); setEditingCommentId(null); setEditingCommentText(""); };
+  const submitComment = () => { addVideoComment(pid, item.id, commentDraft, mode); setCommentDraft(""); };
+  const submitReply = (commentId: string) => { replyToVideoComment(pid, commentId, replyDraft, mode); setReplyDraft(""); setReplyTarget(null); };
+  const saveEditedComment = (commentId: string) => { updateVideoComment(pid, commentId, editingCommentText, mode); setEditingCommentId(null); setEditingCommentText(""); };
 
   // Determine the panel direction from the card's actual rendered position.
   // This remains correct across responsive grid breakpoints and viewport sizes.
@@ -550,10 +550,10 @@ export function VideoCard({ item, onPlay, compact, showWhenBlocked }: VideoCardP
               <div className="flex items-center gap-2 text-xs"><span className="font-semibold">{comment.author}</span><span className="text-muted-foreground">{new Date(comment.createdAt).toLocaleString()}</span></div>
               {editingCommentId === comment.id ? <div className="space-y-2"><Textarea value={editingCommentText} onChange={(event) => setEditingCommentText(event.target.value)} rows={3} /><div className="flex justify-end gap-2"><Button size="sm" variant="ghost" onClick={() => setEditingCommentId(null)}>Cancel</Button><Button size="sm" onClick={() => saveEditedComment(comment.id)}>Save</Button></div></div> : <p className="whitespace-pre-wrap text-sm">{comment.content}</p>}
               <div className="flex flex-wrap items-center gap-1">
-                <Button size="sm" variant="ghost" className="h-7 gap-1 px-2" onClick={() => toggleVideoCommentLike(pid, comment.id)}><ThumbsUp className="size-3.5" />{comment.likes?.length ?? 0}</Button>
+                <Button size="sm" variant="ghost" className="h-7 gap-1 px-2" onClick={() => toggleVideoCommentLike(pid, comment.id, mode)}><ThumbsUp className="size-3.5" />{comment.likes?.length ?? 0}</Button>
                 <Button size="sm" variant="ghost" className="h-7 gap-1 px-2" onClick={() => { setReplyTarget(replyTarget === comment.id ? null : comment.id); setReplyDraft(""); }}><Reply className="size-3.5" />Reply</Button>
                 <Button size="sm" variant="ghost" className="h-7 gap-1 px-2" onClick={() => { setEditingCommentId(comment.id); setEditingCommentText(comment.content); }}><Pencil className="size-3.5" />Edit</Button>
-                <Button size="sm" variant="ghost" className="h-7 gap-1 px-2 text-destructive" onClick={() => deleteVideoComment(pid, comment.id)}><Trash2 className="size-3.5" />Delete</Button>
+                <Button size="sm" variant="ghost" className="h-7 gap-1 px-2 text-destructive" onClick={() => deleteVideoComment(pid, comment.id, mode)}><Trash2 className="size-3.5" />Delete</Button>
               </div>
               {replyTarget === comment.id && <div className="space-y-2 pl-3"><Textarea value={replyDraft} onChange={(event) => setReplyDraft(event.target.value)} placeholder="Write a reply..." rows={2} /><div className="flex justify-end"><Button size="sm" onClick={() => submitReply(comment.id)} disabled={!replyDraft.trim()}>Reply</Button></div></div>}
               {comment.replies?.map((reply) => <div key={reply.id} className="ml-4 border-l-2 border-border pl-3"><div className="text-xs font-semibold">{reply.author} <span className="font-normal text-muted-foreground">{new Date(reply.createdAt).toLocaleString()}</span></div><p className="mt-1 whitespace-pre-wrap text-sm">{reply.content}</p></div>)}
