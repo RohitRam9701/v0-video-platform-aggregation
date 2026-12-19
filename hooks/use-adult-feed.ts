@@ -10,8 +10,8 @@ const SWR_OPTIONS = { revalidateOnFocus: false } as const;
  * normal providers with additional sources without changing Normal Mode.
  */
 
-export function useAdultFeed(filter: FeedFilter, category?: string, country = "US") {
-  const key = `/api/adult/feed:${filter}:${category ?? "all"}:${country}`;
+export function useAdultFeed(filter: FeedFilter, category?: string, country = "US", enabled = true) {
+  const key = enabled ? `/api/adult/feed:${filter}:${category ?? "all"}:${country}` : null;
   const { data, error, isLoading, isValidating, mutate } = useSWR<FeedResponse, Error>(
     key,
     async () => {
