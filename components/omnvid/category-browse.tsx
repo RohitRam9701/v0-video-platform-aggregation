@@ -417,11 +417,11 @@ export function CategoryBrowseView({
       };
       [...longItems, ...shortItems, ...liveItems].forEach(push);
     }
-    if (longSub === "all") return list;
+    if (longSub === "all") return list.filter(byPricing);
     const keywords = longSub === "custom"
       ? (customMediaKeyword ? [customMediaKeyword.toLowerCase()] : [])
       : MEDIA_CATEGORY_KEYWORDS[longSub];
-    return list.filter((item) => matchesKeywords(item, keywords));
+    return list.filter((item) => matchesKeywords(item, keywords)).filter(byPricing);
   }, [isCategorySearch, categoryItems, longItems, shortItems, liveItems, longSub, customMediaKeyword]);
 
   // Subscriptions: content from the platforms this profile follows. Built from
