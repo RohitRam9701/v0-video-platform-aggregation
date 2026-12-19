@@ -111,7 +111,6 @@ interface VideoCardProps {
 
 export function VideoCard({ item, onPlay, compact, showWhenBlocked }: VideoCardProps) {
   const [imageFailed, setImageFailed] = useState(false);
-  const [blocked, setBlocked] = useState(() => isChannelBlocked(item.creator));
   const [reportDialog, setReportDialog] = useState(false);
   const [reportReason, setReportReason] = useState("Misleading or harmful channel content");
   const [reportDetails, setReportDetails] = useState("");
@@ -119,6 +118,7 @@ export function VideoCard({ item, onPlay, compact, showWhenBlocked }: VideoCardP
   const { activeProfile, openInMainframe } = useOmnvid();
   const mode = getActiveMode(activeProfile.id);
   const pid = activeProfile.id;
+  const [blocked, setBlocked] = useState(() => isChannelBlocked(item.creator, mode));
 
   // Local state for instant UI feedback — mirrors library state but updates
   // synchronously on click, so the highlight appears immediately (no delay).
@@ -161,7 +161,7 @@ export function VideoCard({ item, onPlay, compact, showWhenBlocked }: VideoCardP
   };
 
   const handleBlock = () => {
-    blockChannel(item.creator);
+    blockChannel(item.creator, mode);
     setBlocked(true);
   };
   const handleShare = async () => {
@@ -174,7 +174,7 @@ export function VideoCard({ item, onPlay, compact, showWhenBlocked }: VideoCardP
   };
   const handleReport = () => {
     if (reportReason === "Other" && !reportDetails.trim()) return;
-    reportChannel(item, reportReason, reportDetails, reportEvidence);
+    reportChannel(item, reportReason, reportDetails, reportEvidence, mode);
     setReportDialog(false);
     setReportDetails("");
     setReportEvidence([]);
