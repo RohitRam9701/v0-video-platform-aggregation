@@ -124,7 +124,7 @@ export function VideoCard({ item, onPlay, compact, showWhenBlocked }: VideoCardP
   // synchronously on click, so the highlight appears immediately (no delay).
   const [saved, setSaved] = useState(() => isSaved(pid, item.id, mode));
   const [liked, setLiked] = useState(() => isLiked(pid, item.id, mode));
-  const [followed, setFollowed] = useState(() => isFollowedChannel(pid, item.creator));
+  const [followed, setFollowed] = useState(() => isFollowedChannel(pid, item.creator, mode));
 
   // Dialog state
   const [saveDialog, setSaveDialog] = useState(false);
@@ -156,7 +156,7 @@ export function VideoCard({ item, onPlay, compact, showWhenBlocked }: VideoCardP
   };
 
   const handleFollow = () => {
-    const nowFollowed = toggleFollowChannel(pid, item.creator);
+    const nowFollowed = toggleFollowChannel(pid, item.creator, mode);
     setFollowed(nowFollowed);
   };
 
