@@ -27,6 +27,7 @@ import { DiscoveryAgentPanel } from "@/components/discovery-agent-panel";
 import { AdultModePanel } from "@/components/omnvid/adult-mode-panel";
 import {
   AdultPlatformsTab,
+  UnrestrictedPlatformsTab,
   AdultUnlockScreen,
   AdultWorkspaceTab,
 } from "@/components/omnvid/adult-shell-views";
@@ -309,7 +310,7 @@ export function AppShell() {
                   <CommunityVideosPanel />
                 </TabsContent>
                 <TabsContent value="platforms" className="flex-1 overflow-hidden">
-                  <AdultPlatformsTab />
+                  <UnrestrictedPlatformsTab country={country} setCountry={setCountry} platform={browsePlatform} onSelectPlatform={handleSelectPlatform} />
                 </TabsContent>
                 <TabsContent value="discover" className="flex-1 overflow-hidden">
                   <DiscoveryAgentPanel country={country} setCountry={setCountry} />
