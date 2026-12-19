@@ -460,10 +460,13 @@ export function AdultWorkspaceTab() {
 
   // Categorize the long-form list by General / Podcast / Courses / Movies.
   const longFiltered = useMemo(() => {
-    if (longSub === "general") return longItems;
+    if (longSub === "all") return longItems;
     let keywords: string[];
-    if (longSub === "podcast") keywords = PODCAST_KEYWORDS;
+    if (longSub === "music") keywords = MUSIC_KEYWORDS;
+    else if (longSub === "albums") keywords = ALBUM_KEYWORDS;
+    else if (longSub === "podcasts") keywords = PODCAST_KEYWORDS;
     else if (longSub === "courses") keywords = COURSE_KEYWORDS;
+    else if (longSub === "news") keywords = NEWS_KEYWORDS;
     else if (longSub === "custom") keywords = customMediaKeyword.trim() ? [customMediaKeyword.trim().toLowerCase()] : [];
     else keywords = MOVIE_KEYWORDS;
     return longItems.filter((item) => matchesKeywords(item, keywords));
