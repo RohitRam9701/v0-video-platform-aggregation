@@ -111,8 +111,7 @@ export function AdultModeDialog({
             Unrestricted Mode
           </DialogTitle>
           <DialogDescription>
-            Unrestricted Mode is a global, profile-scoped toggle. It requires a date of birth confirming
-            18+ and a separate 4-8 digit PIN. Only eligible (non-child) profiles can enable it.
+            Unrestricted Mode is a global, profile-scoped toggle. It currently uses a self-declared date of birth (not actual age verification) and a separate 4-8 digit PIN. Only eligible (non-child) profiles can enable it.
           </DialogDescription>
         </DialogHeader>
 
