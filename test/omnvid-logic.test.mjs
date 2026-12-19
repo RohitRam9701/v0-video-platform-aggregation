@@ -822,7 +822,7 @@ test("validAdultSites returns all https entries and drops malformed ones", () =>
 });
 
 console.log("\nAdult Mode categories");
-test("Adult categories are a hierarchical taxonomy (not flat)", () => {
+test("Unrestricted categories are a broad hierarchical taxonomy (not flat)", () => {
   const ids = ADULT_CATEGORIES.map((c) => c.id).sort();
   assert.deepEqual(ids, [
     "animals-wildlife-human-encounters",
@@ -845,9 +845,12 @@ test("Adult categories are a hierarchical taxonomy (not flat)", () => {
     "live-cams",
     "medical-forensic-documentation",
     "politics-power-social-conflict",
+    "pornography-explicit-media",
     "religion-belief-ideology",
     "science-research-technology",
     "sex-education-health",
+    "sex-work-adult-industry",
+    "sexuality-relationships-identity",
     "sports-stunts-physical-risk",
     "video-platforms",
     "violence-graphic-documentation",
@@ -883,6 +886,9 @@ test("Unrestricted taxonomy expands mainstream terms into new contextual subject
   assert.ok(adultCategoryById("entertainment-art-cultural-expression"));
   assert.ok(adultCategoryById("environment-industry-ecological-impact"));
   assert.ok(adultCategoryById("education-knowledge-information-access"));
+  assert.ok(adultCategoryById("pornography-explicit-media"));
+  assert.ok(adultCategoryById("sex-work-adult-industry"));
+  assert.ok(adultCategoryById("sexuality-relationships-identity"));
 });
 
 test("adultCategoryById / isAdultCategory resolve top-level ids", () => {
@@ -924,7 +930,7 @@ test("filterSitesByCategory filters by subcategory & top-level, 'all' returns ev
   assert.deepEqual(filterSitesByCategory(sites, "nope"), []);
 });
 
-console.log("\nAdult Mode video loading (embed + scraper)");
+console.log("\nUnrestricted video loading (embed + scraper)");
 test("buildIdRegex extracts video ids from absolute and relative hrefs", () => {
   const idsFrom = (re, html) => {
     const out = [];
