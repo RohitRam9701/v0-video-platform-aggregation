@@ -101,6 +101,8 @@ const {
   recommendations,
 } = await import("@/lib/library");
 
+const { blockChannel, isChannelBlocked } = await import("@/lib/channel-moderation");
+const { addVideoComment, listVideoComments } = await import("@/lib/video-comments");
 const { suggestCustomizations, generateFromPrompt } = await import("@/lib/ai-customize");
 
 const { canEmbed, resolveEmbedSrc, isDirectVideo, directVideoMime } = await import("@/lib/media");
@@ -567,6 +569,16 @@ test("Notes, history, search history, followed platforms", () => {
   assert.equal(listSearchHistory(owner).some((s) => s.query === "react tutorial"), true);
   assert.equal(toggleFollowPlatform(owner, "youtube"), true);
   assert.equal(toggleFollowPlatform(owner, "youtube"), false);
+});
+test("Channel moderation and comments are isolated by content mode", () => {
+  const owner = getAccount().ownerProfileId;
+  blockChannel("Normal Only Creator", "normal");
+  assert.equal(isChannelBlocked("Normal Only Creator", "normal"), true);
+  assert.equal(isChannelBlocked("Normal Only Creator", "adult"), false);
+  addVideoComment(owner, "shared-video-id", "Normal comment", "normal");
+  addVideoComment(owner, "shared-video-id", "Unrestricted comment", "adult");
+  assert.deepEqual(listVideoComments(owner, "shared-video-id", "normal").map((comment) => comment.content), ["Normal comment"]);
+  assert.deepEqual(listVideoComments(owner, "shared-video-id", "adult").map((comment) => comment.content), ["Unrestricted comment"]);
 });
 test("Normal and Unrestricted follow data stays isolated", () => {
   const owner = getAccount().ownerProfileId;
