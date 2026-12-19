@@ -841,6 +841,14 @@ test("Adult categories are a hierarchical taxonomy (not flat)", () => {
     "medical-forensic-documentation",
     "politics-power-social-conflict",
     "sex-education-health",
+    "science-research-technology",
+    "sports-stunts-physical-risk",
+    "business-markets-corporate-power",
+    "religion-belief-ideology",
+    "human-rights-social-issues",
+    "entertainment-art-cultural-expression",
+    "environment-industry-ecological-impact",
+    "education-knowledge-information-access",
     "video-platforms",
     "violence-graphic-documentation",
     "war-conflict-atrocities",
@@ -867,6 +875,14 @@ test("Unrestricted taxonomy expands mainstream terms into new contextual subject
   assert.ok(adultCategoryById("censorship-taboos-controversies"));
   assert.ok(adultCategoryById("animals-wildlife-human-encounters"));
   assert.ok(adultCategoryById("politics-power-social-conflict"));
+  assert.ok(adultCategoryById("science-research-technology"));
+  assert.ok(adultCategoryById("sports-stunts-physical-risk"));
+  assert.ok(adultCategoryById("business-markets-corporate-power"));
+  assert.ok(adultCategoryById("religion-belief-ideology"));
+  assert.ok(adultCategoryById("human-rights-social-issues"));
+  assert.ok(adultCategoryById("entertainment-art-cultural-expression"));
+  assert.ok(adultCategoryById("environment-industry-ecological-impact"));
+  assert.ok(adultCategoryById("education-knowledge-information-access"));
 });
 
 test("adultCategoryById / isAdultCategory resolve top-level ids", () => {
