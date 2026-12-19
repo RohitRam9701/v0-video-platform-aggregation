@@ -792,6 +792,20 @@ export function setProfileProviderDisabled(
 }
 
 /** Backward-compat alias: enabled = NOT disabled. */
+/** Update a group of platform access flags in one profile-store write. */
+export function setProfileProvidersDisabled(profileId: string, providerIds: string[], disabled: boolean): void {
+  const account = load();
+  const profile = account.profiles.find((p) => p.id === profileId);
+  if (!profile) throw new Error("Profile not found.");
+  assertCanManageApiKeys(profile);
+  const set = new Set(profile.api.disabledProviders);
+  for (const providerId of providerIds) {
+    if (disabled) set.add(providerId);
+    else set.delete(providerId);
+  }
+  profile.api.disabledProviders = [...set];
+  save(account);
+}
 export function setProfileProviderEnabled(
   profileId: string,
   providerId: string,
