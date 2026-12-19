@@ -5,6 +5,7 @@ import {
   BookOpen,
   Heart,
   LayoutGrid,
+  PlaySquare,
   Satellite,
   Tv,
   Upload,
@@ -22,6 +23,7 @@ import { ProfileManagerDialog } from "@/components/omnvid/profile-manager-dialog
 import { SearchView } from "@/components/omnvid/search-view";
 import { MyVideosPanel } from "@/components/omnvid/my-videos-panel";
 import { CommunityVideosPanel } from "@/components/omnvid/community-videos-panel";
+import { MasterPlayerPanel } from "@/components/omnvid/master-player-panel";
 import { UploadVideoDialog } from "@/components/omnvid/upload-video-dialog";
 import { DiscoveryAgentPanel } from "@/components/discovery-agent-panel";
 import { AdultModePanel } from "@/components/omnvid/adult-mode-panel";
@@ -48,6 +50,7 @@ const ADULT_TABS: TabDef[] = [
   { value: "watch-later", label: "Library", icon: BookOpen },
   { value: "my-videos", label: "My Videos", icon: Upload },
   { value: "community-videos", label: "Community Videos", icon: Users },
+  { value: "master-player", label: "Master Player", icon: PlaySquare },
   { value: "platforms", label: "Platforms", icon: Tv },
   { value: "discover", label: "Discover", icon: Satellite },
 ];
