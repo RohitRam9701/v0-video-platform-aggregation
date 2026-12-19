@@ -58,6 +58,8 @@ import { nativeVideosToMediaItems } from "@/lib/native-videos";
 import type { MediaItem } from "@/lib/aggregator/types";
 import { VideoCard } from "@/components/video-card";
 import { VideoPlayer } from "@/components/video-player";
+import { StatusStrip } from "@/components/omnvid/status-strip";
+import { GoLiveButton } from "@/components/omnvid/go-live-dialog";
 import { cn } from "@/lib/utils";
 import { listFollowed, listFollowedChannels, recommendations, toggleFollowPlatform } from "@/lib/library";
 import { isChannelBlocked } from "@/lib/channel-moderation";
@@ -818,7 +820,8 @@ export function AdultWorkspaceTab() {
           {/* ---------- Following channels ---------- */}
           {videoType === "following" && (
             <section className="flex flex-col gap-3">
-              <h3 className="text-sm font-semibold">Following</h3>
+              <div className="flex items-center justify-between gap-2"><h3 className="text-sm font-semibold">Following</h3><GoLiveButton /></div>
+              <StatusStrip audience="followers" />
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Followed channels · {followedChannels.length}</span>
                 {followedChannels.map((creator) => <span key={creator} className="rounded-md border border-border px-2 py-1 text-xs">{creator}</span>)}
