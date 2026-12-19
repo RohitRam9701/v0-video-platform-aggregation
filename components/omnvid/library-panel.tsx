@@ -1286,6 +1286,7 @@ function NotesSection({
                   url: savedVideo.url,
                   thumbnail: savedVideo.thumbnail,
                   embedUrl: savedVideo.embedUrl,
+                  directMime: savedVideo.directMime,
                   twitchChannel: savedVideo.twitchChannel,
                   description: savedVideo.description,
                   tags: savedVideo.tags,
