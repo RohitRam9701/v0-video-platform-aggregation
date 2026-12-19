@@ -338,7 +338,7 @@ export function SearchView({ initialQuery = "", adult = false }: SearchViewProps
   const trimmed = query.trim();
   const hasQuery = trimmed.length >= MIN_QUERY_LENGTH;
   // Free / Paid filter. Defaults to Free (matching the segmented toggle).
-  const [pricing, setPricing] = useState<PricingFilter>("all");
+  const [pricing, setPricing] = useState<PricingFilter>("free");
   // In Adult Mode, search adult sites; otherwise search normal platforms.
   const adultSearch = useAdultSearch(trimmed, adult, country);
   const normalSearch = useSearchFeed(trimmed, country, undefined, !adult);
