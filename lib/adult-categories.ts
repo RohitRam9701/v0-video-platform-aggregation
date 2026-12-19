@@ -452,6 +452,18 @@ export const ADULT_CATEGORIES: AdultCategorySubject[] = [
         ["Forensic Pathology", ["Postmortem", "Cause of Death", "Medical Examiner"]],
         ["Toxicology", ["Clinical Toxicology", "Poisoning", "Substance Analysis"]],
       ]],
+
+      ["Health, Fitness & Well-being", [
+        ["Physical Health", ["General Health", "Wellness", "Preventive Care", "Healthcare Awareness"]],
+        ["Mental Health", ["Stress Management", "Emotional Well-being", "Mental Health Awareness"]],
+        ["Fitness", ["Gym Workouts", "Strength Training", "Cardio", "Bodybuilding", "Exercise"]],
+        ["Nutrition", ["Diet Plans", "Food Nutrition", "Vegan Nutrition", "Healthy Eating"]],
+      ]],
+      ["Healthcare & Medicine", [
+        ["Medical Care", ["Healthcare", "Medical Care", "Patient Care"]],
+        ["Nursing & Pharmacy", ["Nursing", "Pharmacy", "Allied Health Professions"]],
+        ["Healthcare Systems", ["Hospitals", "Healthcare Services", "Medical Industry"]],
+      ]],
     ],
   ),
   build(
