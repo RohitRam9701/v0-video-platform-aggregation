@@ -615,6 +615,198 @@ export const ADULT_CATEGORIES: AdultCategorySubject[] = [
     ],
   ),
 
+
+  build(
+    "Science, Research & Technology",
+    "🔬",
+    "#0891b2",
+    "Scientific evidence, disputed research, emerging technology and difficult technical subjects.",
+    [
+      ["Scientific Research & Debate", [
+        ["Contested Research", ["Research Disputes", "Peer Review", "Evidence Evaluation"]],
+        ["Experimental Science", ["Human Studies", "Laboratory Research", "Experimental Methods"]],
+        ["Scientific Misconduct", ["Research Fraud", "Fabricated Data", "Retractions"]],
+      ]],
+      ["Technology & Cyberculture", [
+        ["Cybercrime", ["Digital Fraud", "Ransomware", "Cyber Investigations"]],
+        ["Digital Surveillance", ["Mass Surveillance", "Privacy", "Tracking Technologies"]],
+        ["Leaks & Data Exposure", ["Data Breaches", "Whistleblower Disclosures", "Public Interest Leaks"]],
+        ["Online Subcultures", ["Internet Subcultures", "Underground Communities", "Digital Culture"]],
+      ]],
+      ["Emerging & Controversial Technologies", [
+        ["Artificial Intelligence", ["AI Systems", "Synthetic Media", "Deepfakes"]],
+        ["Biotechnology", ["Genetic Engineering", "Bioethics", "Biotech Research"]],
+        ["Experimental Engineering", ["Prototype Testing", "Engineering Failures", "Technical Demonstrations"]],
+      ]],
+    ],
+  ),
+  build(
+    "Sports, Stunts & Physical Risk",
+    "🏟️",
+    "#0f766e",
+    "Sports, dangerous competitions, severe injuries and high-risk physical performances.",
+    [
+      ["Sports & Competition", [
+        ["Contact Sports", ["Boxing", "Wrestling", "Martial Arts"]],
+        ["Extreme Sports", ["Adventure Sports", "High-risk Sports", "Extreme Competitions"]],
+        ["Motorsports", ["Motor Racing", "Racing Incidents", "Vehicle Safety"]],
+      ]],
+      ["Injuries & Medical Incidents", [
+        ["Sports Injuries", ["Fractures", "Concussions", "Ligament Injuries"]],
+        ["On-field Emergencies", ["Medical Emergencies", "Collapse", "Emergency Response"]],
+        ["Performance Risks", ["Overtraining", "Dehydration", "Heat Illness"]],
+      ]],
+      ["Stunts & Dangerous Performances", [
+        ["Professional Stunts", ["Film Stunts", "Stunt Coordination", "Safety Measures"]],
+        ["Dangerous Challenges", ["Viral Challenges", "Challenge Injuries", "Risky Performances"]],
+        ["Extreme Endurance", ["Endurance Events", "Survival Competitions", "Ultra-distance"]],
+      ]],
+    ],
+  ),
+  build(
+    "Business, Markets & Corporate Power",
+    "🏢",
+    "#4f46e5",
+    "Corporate influence, market incentives, labor practices and commercial control of media.",
+    [
+      ["Corporate Power", [
+        ["Corporate Accountability", ["Corporate Misconduct", "Internal Investigations", "Whistleblowing"]],
+        ["Monopolies & Market Control", ["Market Concentration", "Antitrust", "Competition Policy"]],
+        ["Corporate Lobbying", ["Political Donations", "Lobbying", "Regulatory Influence"]],
+      ]],
+      ["Capitalism & Economic Systems", [
+        ["Capitalism", ["Market Economy", "Private Ownership", "Capital Accumulation"]],
+        ["Labor & Employment", ["Labor Conditions", "Worker Exploitation", "Workplace Safety"]],
+        ["Consumer Markets", ["Consumer Protection", "Advertising Practices", "Market Manipulation"]],
+      ]],
+      ["Media Business & Monetization", [
+        ["Advertiser Influence", ["Brand Safety", "Demonetization", "Advertiser Pressure"]],
+        ["Platform Economics", ["Creator Revenue", "Platform Fees", "Revenue Sharing"]],
+        ["Commercial Censorship", ["Market-driven Removal", "Sponsorship Pressure", "Corporate Content Policies"]],
+      ]],
+    ],
+  ),
+  build(
+    "Religion, Belief & Ideology",
+    "🕊️",
+    "#7c3aed",
+    "Religious history, belief systems, institutional power, criticism and ideological movements.",
+    [
+      ["Religion & Religious History", [
+        ["Religious Practices", ["Rituals", "Ceremonies", "Worship"]],
+        ["Religious Institutions", ["Institutional History", "Leadership", "Accountability"]],
+        ["Religious Conflicts", ["Sectarian Conflict", "Religious Violence", "Historical Conflict"]],
+      ]],
+      ["Belief & Criticism", [
+        ["Religious Criticism", ["Theology Debate", "Secular Criticism", "Institutional Criticism"]],
+        ["Atheism & Secularism", ["Atheism", "Agnosticism", "Secular Humanism"]],
+        ["Freedom of Belief", ["Freedom of Religion", "Conversion", "Persecution"]],
+      ]],
+      ["Ideologies & Movements", [
+        ["Political Ideologies", ["Liberalism", "Socialism", "Conservatism"]],
+        ["Extremist Movements", ["Radicalization", "Extremist Propaganda", "Deradicalization"]],
+        ["Cults & High-control Groups", ["Coercive Control", "Group Psychology", "Survivor Accounts"]],
+      ]],
+    ],
+  ),
+  build(
+    "Human Rights & Social Issues",
+    "🤝",
+    "#0369a1",
+    "Human rights documentation, discrimination, exploitation and difficult social realities.",
+    [
+      ["Human Rights", [
+        ["Human Rights Violations", ["Documented Abuses", "Investigations", "Survivor Testimony"]],
+        ["Discrimination", ["Racism", "Caste Discrimination", "Gender Discrimination"]],
+        ["Civil Liberties", ["Freedom of Expression", "Privacy Rights", "Due Process"]],
+      ]],
+      ["Exploitation & Abuse", [
+        ["Labor Exploitation", ["Forced Labor", "Unsafe Work", "Worker Testimony"]],
+        ["Human Trafficking", ["Trafficking Investigations", "Survivor Support", "Prevention"]],
+        ["Institutional Abuse", ["Abuse of Authority", "Institutional Cover-ups", "Accountability"]],
+      ]],
+      ["Poverty & Inequality", [
+        ["Poverty", ["Extreme Poverty", "Homelessness", "Living Conditions"]],
+        ["Economic Inequality", ["Wealth Inequality", "Social Mobility", "Access to Resources"]],
+        ["Migration & Displacement", ["Refugees", "Forced Migration", "Displacement Camps"]],
+      ]],
+    ],
+  ),
+  build(
+    "Entertainment, Art & Cultural Expression",
+    "🎭",
+    "#c026d3",
+    "Banned media, underground culture, provocative art and unconventional creative expression.",
+    [
+      ["Film & Media Controversies", [
+        ["Banned Films", ["Restricted Films", "Censored Scenes", "Film Classification"]],
+        ["Controversial Productions", ["Provocative Cinema", "Unrated Releases", "Independent Films"]],
+        ["Underground Media", ["Underground Film", "Independent Distribution", "Archive Releases"]],
+      ]],
+      ["Art & Visual Expression", [
+        ["Erotic Art", ["Classical Erotica", "Contemporary Erotic Art", "Figure Studies"]],
+        ["Provocative Art", ["Political Art", "Taboo Art", "Controversial Exhibitions"]],
+        ["Body Art", ["Body Painting", "Performance Art", "Body Modification"]],
+      ]],
+      ["Animation & Digital Art", [
+        ["Adult Animation", ["Mature Animation", "Animated Erotica", "Adult-oriented Anime"]],
+        ["Experimental Animation", ["Experimental Film", "Abstract Animation", "Independent Animation"]],
+        ["Digital Illustration", ["Digital Art", "CGI", "3D Rendering"]],
+      ]],
+      ["Subcultures & Counterculture", [
+        ["Counterculture", ["Alternative Culture", "Underground Scenes", "Nonconformity"]],
+        ["Music Subcultures", ["Punk", "Metal", "Industrial Music"]],
+        ["Performance & Expression", ["Experimental Performance", "Avant-garde", "Alternative Theatre"]],
+      ]],
+    ],
+  ),
+  build(
+    "Environment, Industry & Ecological Impact",
+    "🌍",
+    "#15803d",
+    "Environmental damage, industrial pollution, ecological conflict and investigative documentation.",
+    [
+      ["Environmental Damage", [
+        ["Pollution", ["Air Pollution", "Water Pollution", "Soil Contamination"]],
+        ["Deforestation", ["Forest Loss", "Illegal Logging", "Habitat Destruction"]],
+        ["Climate Impacts", ["Extreme Weather", "Climate Displacement", "Environmental Change"]],
+      ]],
+      ["Industrial Impact", [
+        ["Industrial Pollution", ["Toxic Discharge", "Industrial Waste", "Chemical Exposure"]],
+        ["Resource Extraction", ["Mining", "Oil Extraction", "Resource Conflicts"]],
+        ["Environmental Accidents", ["Chemical Spills", "Oil Spills", "Industrial Disasters"]],
+      ]],
+      ["Environmental Justice", [
+        ["Environmental Activism", ["Protests", "Community Campaigns", "Conservation Movements"]],
+        ["Corporate Environmental Misconduct", ["Environmental Violations", "Regulatory Cases", "Investigations"]],
+        ["Wildlife & Habitat Protection", ["Conservation", "Habitat Restoration", "Biodiversity"]],
+      ]],
+    ],
+  ),
+  build(
+    "Education, Knowledge & Information Access",
+    "📖",
+    "#2563eb",
+    "Academic freedom, restricted knowledge, educational controversies and access to information.",
+    [
+      ["Knowledge Access", [
+        ["Banned Books & Publications", ["Restricted Publications", "Censored Books", "Library Challenges"]],
+        ["Academic Freedom", ["Research Freedom", "University Censorship", "Academic Debate"]],
+        ["Information Restrictions", ["Information Control", "Access to Records", "Public Information"]],
+      ]],
+      ["Education Controversies", [
+        ["Curriculum Disputes", ["School Curriculum", "Historical Curriculum", "Public Debate"]],
+        ["Institutional Misconduct", ["Academic Fraud", "Abuse in Institutions", "Investigations"]],
+        ["Educational Inequality", ["Access to Education", "School Conditions", "Education Policy"]],
+      ]],
+      ["Research & Documentation", [
+        ["Investigative Research", ["Document Analysis", "Open Records", "Evidence Review"]],
+        ["Public Archives", ["Digital Archives", "Historical Records", "Open Data"]],
+        ["Independent Journalism", ["Citizen Journalism", "Investigative Reporting", "Source Verification"]],
+      ]],
+    ],
+  ),
+
 ];
 
 /** The virtual "all" filter id — every site, not a real category. */
