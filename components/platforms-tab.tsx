@@ -1078,6 +1078,7 @@ function PlatformCard({
           <button
             type="button"
             onClick={() => onOpenWebview(platform)}
+            disabled={disabled}
             className={chipClass("primary", true)}
           >
             <Monitor className="size-3" aria-hidden="true" />
@@ -1085,10 +1086,13 @@ function PlatformCard({
           </button>
 
           <a
-            href={platform.url}
+            href={disabled ? undefined : platform.url}
+            aria-disabled={disabled}
+            tabIndex={disabled ? -1 : 0}
+            onClick={(event) => { if (disabled) event.preventDefault(); }}
             target="_blank"
             rel="noopener noreferrer"
-            className={chipClass("muted", true)}
+            className={cn(chipClass("muted", true), disabled && "pointer-events-none opacity-40")}
           >
             Open in new tab
             <ExternalLink className="size-3" aria-hidden="true" />
