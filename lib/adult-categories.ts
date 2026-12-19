@@ -615,6 +615,13 @@ export const ADULT_CATEGORIES: AdultCategorySubject[] = [
         ["Cruelty Investigations", ["Animal Abuse Investigations", "Evidence Documentation", "Legal Cases"]],
         ["Wildlife Conservation", ["Conservation Work", "Poaching Investigations", "Habitat Protection"]],
       ]],
+
+      ["Nature & Animal Science", [
+        ["Zoology", ["Animal Biology", "Animal Behaviour", "Wildlife Studies"]],
+        ["Botany & Plant Life", ["Botany", "Plant Science", "Plant Biology"]],
+        ["Agriculture & Livestock", ["Farming", "Livestock", "Animal Husbandry", "Fisheries"]],
+        ["Animal Care", ["Veterinary Care", "Pet Care", "Animal Welfare"]],
+      ]],
     ],
   ),
   build(
