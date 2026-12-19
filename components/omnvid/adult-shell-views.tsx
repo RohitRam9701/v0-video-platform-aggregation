@@ -959,8 +959,8 @@ export function UnrestrictedPlatformsTab({
   return (
     <div className="flex h-full min-h-0 flex-col overflow-hidden">
       <div className="flex shrink-0 items-center gap-2 border-b border-border px-4 py-2">
-        <Button size="sm" variant={directory === "platforms" ? "default" : "outline"} onClick={() => setDirectory("platforms")}>All video platforms</Button>
-        <Button size="sm" variant={directory === "additional" ? "default" : "outline"} onClick={() => setDirectory("additional")}>Additional sources</Button>
+        <Button size="sm" variant={directory === "platforms" ? "default" : "outline"} className={cn(directory === "platforms" && "border-emerald-600 bg-emerald-600 text-white hover:bg-emerald-700")} onClick={() => setDirectory("platforms")}>All video platforms</Button>
+        <Button size="sm" variant={directory === "additional" ? "default" : "outline"} className={cn(directory === "additional" && "border-emerald-600 bg-emerald-600 text-white hover:bg-emerald-700")} onClick={() => setDirectory("additional")}>Additional sources</Button>
       </div>
       {directory === "platforms" ? (
         <div className="min-h-0 flex-1 overflow-hidden">
