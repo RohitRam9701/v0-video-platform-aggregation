@@ -61,8 +61,8 @@ export async function POST(request: NextRequest) {
     }
     if (!response?.ok) throw new Error(`The website could not be read (HTTP ${response?.status ?? "error"}).`);
     const type = response.headers.get("content-type")?.split(";")[0].trim().toLowerCase() ?? "";
-    if (["video/mp4", "video/webm", "video/ogg", "video/quicktime"].includes(type)) {
-      return NextResponse.json({ kind: "video", url: current.toString(), title: current.hostname });
+    if (["video/mp4", "video/webm", "video/ogg", "video/quicktime", "video/x-matroska"].includes(type)) {
+      return NextResponse.json({ kind: "video", url: current.toString(), title: current.hostname, mimeType: type });
     }
     if (!type.includes("html") && !type.includes("xhtml")) throw new Error("This page does not expose a supported video or HTML page.");
     const reader = response.body?.getReader();
