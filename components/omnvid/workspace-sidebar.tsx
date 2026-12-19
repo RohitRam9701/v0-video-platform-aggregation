@@ -319,12 +319,14 @@ function AdultNavRail({
           </div>
           {/* Navigation */}
           <nav aria-label="Sections" className="flex flex-col gap-0.5 pt-2">
-            {adultNav.map((item) => {
+            {adultNav.map((item, index) => {
               const Icon = item.icon;
               const activeTabMatch = activeTab === item.value;
               return (
+                <div key={item.value} className="contents">
+                  {isOpen && index === 0 && <span className="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Discover</span>}
+                  {isOpen && index === 3 && <span className="mt-3 px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Your space</span>}
                 <button
-                  key={item.value}
                   type="button"
                   aria-current={activeTabMatch ? "page" : undefined}
                   title={t(item.tKey)}
@@ -340,6 +342,7 @@ function AdultNavRail({
                   <Icon className="size-4 shrink-0" aria-hidden="true" />
                   {isOpen && <span className="truncate">{t(item.tKey)}</span>}
                 </button>
+                </div>
               );
             })}
           </nav>
