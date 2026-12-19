@@ -579,6 +579,13 @@ test("Normal and Unrestricted follow data stays isolated", () => {
   assert.deepEqual(listFollowedChannels(owner, "normal"), ["Normal Creator"]);
   assert.deepEqual(listFollowedChannels(owner, "adult"), ["Unrestricted Creator"]);
 });
+test("Recommendation history and saved signals are isolated by mode", () => {
+  const owner = getAccount().ownerProfileId;
+  const item = { id: "mode-private-item", platformId: "youtube", title: "Private", creator: "", url: "u", isLive: false, kind: "long" };
+  saveVideo(owner, item, "normal");
+  assert.equal(recommendations(owner, [item], [], "normal").length, 0);
+  assert.equal(recommendations(owner, [item], [], "adult").length, 1);
+});
 test("Recommendations are scored and exclude saved", () => {
   const owner = getAccount().ownerProfileId;
   const pool = [
