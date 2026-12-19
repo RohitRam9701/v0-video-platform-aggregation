@@ -213,7 +213,7 @@ export function ProfileManagerDialog() {
                 </span>
                 <span className="text-xs text-muted-foreground">
                   {profile.isChild
-                    ? "Restrictions active — adult content and PIN locks enforced"
+                    ? "Restrictions active — Unrestricted content and PIN locks enforced"
                     : "Standard profile"}
                 </span>
               </div>
