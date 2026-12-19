@@ -1,14 +1,15 @@
 import { NextResponse } from "next/server";
 import { runFeed } from "@/lib/aggregator/aggregate";
 import { ADULT_PROVIDERS } from "@/lib/aggregator/adult-providers";
+import { PROVIDERS } from "@/lib/aggregator/providers/index";
 import { isFeedFilter, type FeedFilter } from "@/lib/aggregator/types";
 import { DEFAULT_COUNTRY, isCountryCode, type CountryCode } from "@/lib/countries";
 
 const PLATFORM_ID_PATTERN = /^[a-z0-9-]{1,40}$/;
 
 /**
- * Adult Mode feed — serves ONLY adult-site videos. Kept separate from
- * /api/feed so adult content never appears in the normal OmniVid feeds.
+ * Unrestricted feed — combines mainstream providers and additional sources.
+ * This route is called only from the separately gated Unrestricted experience.
  */
 export async function GET(request: Request) {
   const params = new URL(request.url).searchParams;
@@ -27,7 +28,7 @@ export async function GET(request: Request) {
   }
 
   const feed = await runFeed(filter, country, platform ?? undefined, {
-    providers: ADULT_PROVIDERS,
+    providers: [...PROVIDERS, ...ADULT_PROVIDERS],
   });
   return NextResponse.json(feed);
 }
