@@ -493,21 +493,29 @@ export function AdultWorkspaceTab() {
   // the adult long-form feed (uploads + trending) filtered to followed platforms.
   const followedSet = useMemo(() => new Set(followed), [followed]);
   const subscriptionsItems = useMemo(
-    () =>
-      sortByOption(
-        [...nativeItems, ...(longFeed.data?.items ?? [])].filter(
-          (item) => followedSet.has(item.platformId),
-        ),
-        sort,
-      ),
-    [nativeItems, longFeed.data, followedSet, sort],
+    () => applyPricing(sortByOption(
+      [...nativeItems, ...(longFeed.data?.items ?? [])].filter((item) => followedSet.has(item.platformId)),
+      sort,
+    )),
+    [nativeItems, longFeed.data, followedSet, sort, pricing],
   );
   const followedChannels = listFollowedChannels(activeProfile.id);
   const allItems = useMemo(() => {
     const unique = new Map<string, MediaItem>();
     for (const item of [...longItems, ...shortItems, ...liveItems]) unique.set(item.id, item);
-    return sortByOption([...unique.values()], sort);
-  }, [longItems, shortItems, liveItems, sort]);
+    let result = [...unique.values()];
+    if (longSub !== "all") {
+      const keywords = longSub === "music" ? MUSIC_KEYWORDS
+        : longSub === "albums" ? ALBUM_KEYWORDS
+        : longSub === "podcasts" ? PODCAST_KEYWORDS
+        : longSub === "courses" ? COURSE_KEYWORDS
+        : longSub === "movies" ? MOVIE_KEYWORDS
+        : longSub === "news" ? NEWS_KEYWORDS
+        : customMediaKeyword.trim() ? [customMediaKeyword.trim().toLowerCase()] : [];
+      result = result.filter((item) => matchesKeywords(item, keywords));
+    }
+    return sortByOption(result, sort);
+  }, [longItems, shortItems, liveItems, sort, longSub, customMediaKeyword]);
   const followingItems = useMemo(() => {
     const creators = new Set(followedChannels.map((name) => name.toLowerCase()));
     const unique = new Map<string, MediaItem>();
@@ -664,7 +672,7 @@ export function AdultWorkspaceTab() {
                     <Film className="size-6 text-muted-foreground" aria-hidden="true" />
                     <p className="text-sm font-medium text-foreground">No videos loaded yet</p>
                     <p className="max-w-md text-xs text-muted-foreground">
-                      Feeds combine configured mainstream and additional sources. Use “Play a video by URL” above, or browse a site from the Platforms tab.
+                      Feeds combine configured mainstream and additional sources. Use Master Player to resolve a public website URL, or browse a site from the Platforms tab.
                     </p>
                   </div>
                 ) : (
