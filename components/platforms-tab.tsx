@@ -99,11 +99,13 @@ export function PlatformsTab({
   setCountry,
   platform,
   onSelectPlatform,
+  mode = "normal",
 }: {
   country: string;
   setCountry: (code: string) => void;
   platform: Platform | null;
   onSelectPlatform: (platform: Platform | null) => void;
+  mode?: "normal" | "adult";
 }) {
   const { activeProfile } = useOmnvid();
   const [apiKeysOpen, setApiKeysOpen] = useState(false);
@@ -145,7 +147,7 @@ export function PlatformsTab({
 
   // Provider metadata (id + requiredEnv) fetched client-safe via the API, so
   // we never import the server-only PROVIDERS list into the client bundle.
-  const providerStatus = useProviderStatus();
+  const providerStatus = useProviderStatus(mode);
   const providerMap = useMemo(() => {
     const map = new Map<string, ProviderMeta>();
     for (const p of providerStatus.data?.providers ?? []) {
