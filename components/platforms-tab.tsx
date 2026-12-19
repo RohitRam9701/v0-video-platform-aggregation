@@ -402,21 +402,14 @@ function RegionSelector({
               const continentAllOff = continentIds.length > 0 && continentIds.every((id) => disabledProviders.includes(id));
               return (
                 <div key={continent.id} className="mb-0.5">
-                  <button
-                    type="button"
-                    aria-expanded={expanded}
-                    onClick={() => toggleContinent(continent.id)}
-                    className={cn(ROW_BASE, ROW_IDLE, "font-medium")}
-                  >
-                    {expanded ? (
-                      <ChevronDown className="size-3.5 shrink-0" aria-hidden="true" />
-                    ) : (
-                      <ChevronRight className="size-3.5 shrink-0" aria-hidden="true" />
-                    )}
-                    <span>{continent.name}</span>
-                    <span className="ml-auto text-[10px] text-muted-foreground">{total}</span>
-                    <span role="button" tabIndex={0} title={continentAllOff ? "Turn all platforms in this continent on" : "Turn all platforms in this continent off"} onClick={(event) => { event.stopPropagation(); onToggleScope(continentIds); }} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.stopPropagation(); onToggleScope(continentIds); } }} className="rounded px-1.5 py-0.5 text-[9px] font-semibold text-emerald-600 hover:bg-emerald-500/10">{continentAllOff ? "ALL OFF" : "ALL ON"}</span>
-                  </button>
+                  <div className="flex items-center gap-1">
+                    <button type="button" aria-expanded={expanded} onClick={() => toggleContinent(continent.id)} className={cn(ROW_BASE, ROW_IDLE, "min-w-0 flex-1 font-medium")}>
+                      {expanded ? <ChevronDown className="size-3.5 shrink-0" aria-hidden="true" /> : <ChevronRight className="size-3.5 shrink-0" aria-hidden="true" />}
+                      <span>{continent.name}</span>
+                      <span className="ml-auto text-[10px] text-muted-foreground">{total}</span>
+                    </button>
+                    <button type="button" disabled={!canManage} title={continentAllOff ? "Turn all platforms in this continent on" : "Turn all platforms in this continent off"} onClick={() => onToggleScope(continentIds)} className="rounded px-1.5 py-2 text-[9px] font-semibold text-emerald-600 hover:bg-emerald-500/10 disabled:opacity-40">{continentAllOff ? "ALL OFF" : "ALL ON"}</button>
+                  </div>
                   {expanded &&
                     (total === 0 ? (
                       <p className="ml-6 px-2 py-1 text-xs text-muted-foreground">No sovereign countries</p>
@@ -429,18 +422,13 @@ function RegionSelector({
                           const countryAllOff = countryIds.length > 0 && countryIds.every((id) => disabledProviders.includes(id));
                           return (
                             <li key={c.code}>
-                              <button
-                                type="button"
-                                aria-current={active ? "true" : undefined}
-                                onClick={() => onSelectCountry(c.code)}
-                                className={cn(ROW_BASE, "py-1", active ? ROW_ACTIVE : ROW_IDLE)}
-                              >
-                                <span className="truncate">{c.name}</span>
-                                {count > 0 && (
-                                  <span className="ml-auto shrink-0 text-[10px] text-muted-foreground">{count}</span>
-                                )}
-                                {countryIds.length > 0 && <span role="button" tabIndex={0} title={countryAllOff ? `Turn all ${c.name} platforms on` : `Turn all ${c.name} platforms off`} onClick={(event) => { event.stopPropagation(); onToggleScope(countryIds); }} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.stopPropagation(); onToggleScope(countryIds); } }} className="ml-1 rounded px-1 py-0.5 text-[9px] font-semibold text-emerald-600 hover:bg-emerald-500/10">{countryAllOff ? "OFF" : "ON"}</span>}
-                              </button>
+                              <div className="flex items-center gap-1">
+                                <button type="button" aria-current={active ? "true" : undefined} onClick={() => onSelectCountry(c.code)} className={cn(ROW_BASE, "min-w-0 flex-1 py-1", active ? ROW_ACTIVE : ROW_IDLE)}>
+                                  <span className="truncate">{c.name}</span>
+                                  {count > 0 && <span className="ml-auto shrink-0 text-[10px] text-muted-foreground">{count}</span>}
+                                </button>
+                                {countryIds.length > 0 && <button type="button" disabled={!canManage} title={countryAllOff ? "Turn all " + c.name + " platforms on" : "Turn all " + c.name + " platforms off"} onClick={() => onToggleScope(countryIds)} className="rounded px-1 py-2 text-[9px] font-semibold text-emerald-600 hover:bg-emerald-500/10 disabled:opacity-40">{countryAllOff ? "OFF" : "ON"}</button>}
+                              </div>
                             </li>
                           );
                         })}
