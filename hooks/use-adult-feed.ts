@@ -13,7 +13,13 @@ async function fetchAdultPost<T>(url: string, body: unknown): Promise<T> {
   return response.json() as Promise<T>;
 }
 function adultApiFingerprint(profileId: string): string {
-  try { const config = getProfileApiConfig(profileId); return JSON.stringify({ keys: Object.keys(config.keys).sort(), disabled: [...config.disabledProviders].sort() }); } catch { return "none"; }
+  try {
+    const config = getProfileApiConfig(profileId);
+    const input = JSON.stringify({ keys: Object.entries(config.keys).sort(([a], [b]) => a.localeCompare(b)), disabled: [...config.disabledProviders].sort() });
+    let hash = 2166136261;
+    for (let index = 0; index < input.length; index++) hash = Math.imul(hash ^ input.charCodeAt(index), 16777619);
+    return (hash >>> 0).toString(36);
+  } catch { return "none"; }
 }
 
 /**
