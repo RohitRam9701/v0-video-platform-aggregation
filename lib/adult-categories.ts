@@ -876,6 +876,33 @@ export const ADULT_CATEGORIES: AdultCategorySubject[] = [
     ],
   ),
 
+
+  build(
+    "Travel, Tourism & Places",
+    "🧭",
+    "#0d9488",
+    "Travel, tourism, geography, transportation and real-world places, including difficult or hazardous destinations.",
+    [
+      ["Travel & Tourism", [
+        ["Travel Experiences", ["Travel Vlogs", "Personal Journeys", "Travel Documentaries"]],
+        ["Tourism", ["Tourist Destinations", "Tourism Industry", "Cultural Tourism"]],
+        ["Geography & Places", ["Geography", "Cities", "Regions", "Landmarks"]],
+        ["Transportation", ["Air Travel", "Road Travel", "Rail Travel", "Sea Travel"]],
+      ]],
+      ["High-risk & Restricted Destinations", [
+        ["Conflict Zones", ["War Zones", "Frontline Areas", "Conflict Reporting"]],
+        ["Border & Migration Routes", ["Border Crossings", "Migration Routes", "Border Security"]],
+        ["Remote & Hazardous Places", ["Remote Locations", "Extreme Environments", "Expedition Risks"]],
+        ["Urban Exploration", ["Abandoned Places", "Restricted Sites", "Exploration Safety"]],
+      ]],
+      ["Travel Incidents & Documentation", [
+        ["Tourism Accidents", ["Tourist Accidents", "Travel Emergencies", "Rescue Operations"]],
+        ["Local Conditions", ["Living Conditions", "Public Infrastructure", "Regional Issues"]],
+        ["Travel Investigations", ["Tourism Scams", "Travel Safety", "Transport Investigations"]],
+      ]],
+    ],
+  ),
+
 ];
 
 /** The virtual "all" filter id — every site, not a real category. */
