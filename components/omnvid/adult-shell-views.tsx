@@ -162,7 +162,7 @@ export function CategoryChips({
               className={
                 "flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors " +
                 (active
-                  ? "border-foreground bg-foreground text-background"
+                  ? "border-emerald-600 bg-emerald-600 text-white"
                   : "border-border bg-background text-muted-foreground hover:text-foreground")
               }
             >
@@ -587,7 +587,7 @@ export function AdultWorkspaceTab() {
           <div className="mb-3 flex flex-wrap items-center gap-2 border-b border-border pb-2" role="group" aria-label="Access filter">
             <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Access</span>
             {(["all", "free", "paid"] as const).map((value) => (
-              <Button key={value} type="button" size="sm" variant={pricing === value ? "default" : "outline"} className="h-7 text-[10px]" aria-pressed={pricing === value} onClick={() => setPricing(value)}>
+              <Button key={value} type="button" size="sm" variant={pricing === value ? "default" : "outline"} className={cn("h-7 text-[10px]", pricing === value && "border-emerald-600 bg-emerald-600 text-white hover:bg-emerald-700")} aria-pressed={pricing === value} onClick={() => setPricing(value)}>
                 {value === "all" ? "All" : value === "free" ? "Free" : "Paid"}
               </Button>
             ))}
