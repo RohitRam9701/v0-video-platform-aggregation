@@ -913,6 +913,13 @@ export const ADULT_CATEGORIES: AdultCategorySubject[] = [
         ["Corporate Environmental Misconduct", ["Environmental Violations", "Regulatory Cases", "Investigations"]],
         ["Wildlife & Habitat Protection", ["Conservation", "Habitat Restoration", "Biodiversity"]],
       ]],
+
+      ["Manufacturing & Industry", [
+        ["Manufacturing", ["Factory Production", "Industrial Production", "Manufacturing Technology"]],
+        ["Industrial Processes", ["Production Processes", "Factory Operations", "Industrial Equipment"]],
+        ["Workplace Conditions", ["Factory Conditions", "Occupational Safety", "Industrial Labor"]],
+        ["Industrial Incidents", ["Factory Accidents", "Machine Incidents", "Industrial Failures"]],
+      ]],
     ],
   ),
   build(
