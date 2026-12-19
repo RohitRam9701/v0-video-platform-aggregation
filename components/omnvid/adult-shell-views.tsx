@@ -493,6 +493,20 @@ export function AdultWorkspaceTab() {
       ),
     [nativeItems, longFeed.data, followedSet, sort],
   );
+  const followedChannels = listFollowedChannels(activeProfile.id);
+  const allItems = useMemo(() => {
+    const unique = new Map<string, MediaItem>();
+    for (const item of [...longItems, ...shortItems, ...liveItems]) unique.set(item.id, item);
+    return sortByOption([...unique.values()], sort);
+  }, [longItems, shortItems, liveItems, sort]);
+  const followingItems = useMemo(() => {
+    const creators = new Set(followedChannels.map((name) => name.toLowerCase()));
+    const unique = new Map<string, MediaItem>();
+    for (const item of [...nativeItems, ...longRawItems, ...shortRawItems, ...liveRawItems]) {
+      if (!isChannelBlocked(item.creator) && creators.has(item.creator.toLowerCase())) unique.set(item.id, item);
+    }
+    return sortByOption(applyPricing([...unique.values()]), sort);
+  }, [followedChannels, nativeItems, longRawItems, shortRawItems, liveRawItems, sort, pricing]);
 
   return (
     <div className="flex h-full flex-col">
