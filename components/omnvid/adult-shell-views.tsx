@@ -193,7 +193,7 @@ export function CategoryChips({
                 className={
                   "flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors " +
                   (active
-                    ? "border-foreground bg-foreground text-background"
+                    ? "border-emerald-600 bg-emerald-600 text-white"
                     : "border-border bg-background text-muted-foreground hover:text-foreground")
                 }
               >
@@ -530,7 +530,7 @@ export function AdultWorkspaceTab() {
                   type="button"
                   size="sm"
                   variant={active ? "default" : "outline"}
-                  className="gap-1.5"
+                  className={cn("gap-1.5", active && "border-emerald-600 bg-emerald-600 text-white hover:bg-emerald-700")}
                   aria-pressed={active}
                   onClick={() => setVideoType(type.value)}
                 >
@@ -608,7 +608,7 @@ export function AdultWorkspaceTab() {
                       type="button"
                       size="sm"
                       variant={active ? "default" : "outline"}
-                      className="gap-1.5"
+                      className={cn("gap-1.5", active && "border-emerald-600 bg-emerald-600 text-white hover:bg-emerald-700")}
                       aria-pressed={active}
                       onClick={() => setLongSub(sub.value)}
                     >
@@ -627,7 +627,7 @@ export function AdultWorkspaceTab() {
                       type="button"
                       size="sm"
                       variant={active ? "default" : "outline"}
-                      className="gap-1.5"
+                      className={cn("gap-1.5", active && "border-emerald-600 bg-emerald-600 text-white hover:bg-emerald-700")}
                       aria-pressed={active}
                       onClick={() => setSort(option.value)}
                     >
