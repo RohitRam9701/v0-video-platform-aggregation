@@ -825,13 +825,25 @@ console.log("\nAdult Mode categories");
 test("Adult categories are a hierarchical taxonomy (not flat)", () => {
   const ids = ADULT_CATEGORIES.map((c) => c.id).sort();
   assert.deepEqual(ids, [
+    "animals-wildlife-human-encounters",
+    "censorship-taboos-controversies",
     "content-themes",
     "creator-platforms",
+    "crime-criminal-justice",
+    "disasters-accidents",
+    "drugs-substance-use",
     "erotic-media",
+    "extreme-dangerous-activities",
     "fetish-bdsm",
+    "food-eating-unusual-practices",
+    "history-suppressed-records",
     "live-cams",
+    "medical-forensic-documentation",
+    "politics-power-social-conflict",
     "sex-education-health",
     "video-platforms",
+    "violence-graphic-documentation",
+    "war-conflict-atrocities",
   ]);
   // Every top-level category has nested subcategories with topics.
   for (const c of ADULT_CATEGORIES) {
@@ -842,6 +854,21 @@ test("Adult categories are a hierarchical taxonomy (not flat)", () => {
     }
   }
 });
+test("Unrestricted taxonomy expands mainstream terms into new contextual subjects", () => {
+  const food = adultCategoryById("food-eating-unusual-practices");
+  assert.ok(food, "Food is reused as a cross-domain subject");
+  const foodTopics = food.subcategories.flatMap((sub) => sub.topics.map((topic) => topic.name));
+  assert.ok(foodTopics.includes("Food Fetish"));
+  assert.ok(foodTopics.includes("Food Contamination"));
+  assert.ok(adultCategoryById("violence-graphic-documentation"));
+  assert.ok(adultCategoryById("war-conflict-atrocities"));
+  assert.ok(adultCategoryById("crime-criminal-justice"));
+  assert.ok(adultCategoryById("medical-forensic-documentation"));
+  assert.ok(adultCategoryById("censorship-taboos-controversies"));
+  assert.ok(adultCategoryById("animals-wildlife-human-encounters"));
+  assert.ok(adultCategoryById("politics-power-social-conflict"));
+});
+
 test("adultCategoryById / isAdultCategory resolve top-level ids", () => {
   assert.equal(adultCategoryById("video-platforms")?.name, "Video Platforms");
   assert.equal(adultCategoryById("creator-platforms")?.name, "Creator Platforms");
