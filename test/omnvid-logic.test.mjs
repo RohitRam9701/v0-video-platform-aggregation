@@ -852,6 +852,7 @@ test("Unrestricted categories are a broad hierarchical taxonomy (not flat)", () 
     "sex-work-adult-industry",
     "sexuality-relationships-identity",
     "sports-stunts-physical-risk",
+    "travel-tourism-places",
     "video-platforms",
     "violence-graphic-documentation",
     "war-conflict-atrocities",
@@ -889,6 +890,15 @@ test("Unrestricted taxonomy expands mainstream terms into new contextual subject
   assert.ok(adultCategoryById("pornography-explicit-media"));
   assert.ok(adultCategoryById("sex-work-adult-industry"));
   assert.ok(adultCategoryById("sexuality-relationships-identity"));
+  assert.ok(adultCategoryById("travel-tourism-places"));
+  const science = adultCategoryById("science-research-technology");
+  assert.ok(science?.subcategories.some((sub) => sub.name === "Core Sciences"));
+  const foodCategory = adultCategoryById("food-eating-unusual-practices");
+  assert.ok(foodCategory?.subcategories.some((sub) => sub.name === "Food & Cooking"));
+  const business = adultCategoryById("business-markets-corporate-power");
+  assert.ok(business?.subcategories.some((sub) => sub.name === "Finance & Economics"));
+  const disasters = adultCategoryById("disasters-accidents");
+  assert.ok(disasters?.subcategories.some((sub) => sub.name === "Automotive & Vehicles"));
 });
 
 test("adultCategoryById / isAdultCategory resolve top-level ids", () => {
