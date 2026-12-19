@@ -636,6 +636,26 @@ export const ADULT_CATEGORIES: AdultCategorySubject[] = [
         ["Biotechnology", ["Genetic Engineering", "Bioethics", "Biotech Research"]],
         ["Experimental Engineering", ["Prototype Testing", "Engineering Failures", "Technical Demonstrations"]],
       ]],
+
+      ["Core Sciences", [
+        ["Physics", ["Mechanics", "Thermodynamics", "Quantum Physics"]],
+        ["Chemistry", ["Organic Chemistry", "Inorganic Chemistry", "Chemical Processes"]],
+        ["Biology", ["Zoology", "Botany", "Genetics"]],
+        ["Mathematics", ["Algebra", "Geometry", "Statistics"]],
+        ["Astronomy & Geology", ["Space Science", "Cosmology", "Earth Science", "Rocks & Minerals"]],
+      ]],
+      ["Computing & Engineering", [
+        ["Programming", ["Coding", "Programming Languages"]],
+        ["Software Development", ["App Development", "Software Engineering", "Web Development"]],
+        ["Data Science", ["Data Analysis", "Data Visualization"]],
+        ["Computer Systems", ["Computer Hardware", "Operating Systems", "System Administration"]],
+        ["Engineering", ["Mechanical Engineering", "Civil Engineering", "Electrical Engineering", "Aerospace Engineering"]],
+      ]],
+      ["Research & Academia", [
+        ["Academic Research", ["Scholarly Research", "Academic Papers", "Research Papers"]],
+        ["Case Studies", ["Business Cases", "Case Analysis", "Clinical Case Studies"]],
+        ["Educational Documentaries", ["Learning Documentaries", "Educational Films", "Research Documentaries"]],
+      ]],
     ],
   ),
   build(
