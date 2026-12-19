@@ -290,7 +290,7 @@ export function AppShell() {
           >
             {adultActive && adultUnlocked ? (
               <>
-                {/* Unrestricted Mode: same framework, Unrestricted sources + adult categories.
+                {/* Unrestricted Mode: same framework, Unrestricted sources + expanded subject categories.
                     The library tabs (History/Playlists/Library/Liked) use the
                     mode-scoped library so adult data stays separate from normal. */}
                 <TabsContent value="browse" className="flex-1 overflow-auto">
