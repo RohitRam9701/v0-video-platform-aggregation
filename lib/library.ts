@@ -24,6 +24,7 @@ export interface SavedVideo {
   thumbnail?: string;
   /** Iframe-ready player URL for native playback (same as MediaItem.embedUrl). */
   embedUrl?: string;
+  directMime?: string;
   /** Twitch embedding hostname, if applicable. */
   twitchChannel?: string;
   description?: string;
@@ -290,6 +291,7 @@ function fromMedia(profileId: string, item: MediaItem, visibility: Visibility = 
     platformId: item.platformId,
     thumbnail: item.thumbnail,
     embedUrl: item.embedUrl,
+    directMime: item.directMime,
     twitchChannel: item.twitchChannel,
     description: item.description,
     tags: item.tags,
@@ -877,6 +879,7 @@ export function recordWatch(
       creator: item.creator,
       thumbnail: item.thumbnail,
       embedUrl: item.embedUrl,
+      directMime: item.directMime,
       twitchChannel: item.twitchChannel,
       description: item.description,
       tags: item.tags,
@@ -906,6 +909,7 @@ export function historyEntryToMediaItem(entry: WatchHistoryEntry): MediaItem {
     url: entry.url,
     thumbnail: entry.thumbnail,
     embedUrl: entry.embedUrl,
+    directMime: entry.directMime,
     twitchChannel: entry.twitchChannel,
     description: entry.description,
     tags: entry.tags,
