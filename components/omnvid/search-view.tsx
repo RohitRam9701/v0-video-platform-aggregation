@@ -199,7 +199,7 @@ export function SearchResults({
     }
   }, [trimmed, activeProfile.id, mode]);
 
-  const followed = useMemo(() => listFollowed(activeProfile.id, mode), [activeProfile.id]);
+  const followed = useMemo(() => listFollowed(activeProfile.id, mode), [activeProfile.id, mode]);
   const followedSet = useMemo(() => new Set(followed), [followed]);
 
   const items = useMemo(() => [...nativeItems, ...(data?.items ?? [])], [nativeItems, data?.items]);
