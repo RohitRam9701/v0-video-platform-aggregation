@@ -352,7 +352,7 @@ export function ProfileManagerDialog() {
                 Set PIN for {pinTarget?.name}
               </h2>
               <p className="text-muted-foreground text-sm">
-                The PIN protects this profile and is required for Adult Mode activation.
+                The PIN protects this profile and is required for Unrestricted Mode activation.
               </p>
             </DialogHeader>
             <div className="flex flex-col gap-3">
