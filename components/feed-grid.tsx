@@ -125,7 +125,7 @@ export function FeedGrid({
   const sources = data?.sources ?? [];
   const items = data?.items ?? [];
   const visible = (sourceId ? items.filter((item) => item.platformId === sourceId) : items)
-    .filter((item) => !isChannelBlocked(item.creator));
+    .filter((item) => !isChannelBlocked(item.creator, mode));
 
   // Pagination — same pattern as search results: numbered pages at the bottom.
   const total = externalItems !== undefined ? externalItems.length : visible.length;
