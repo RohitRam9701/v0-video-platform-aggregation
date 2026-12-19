@@ -377,7 +377,7 @@ export function SearchView({ initialQuery = "", adult = false }: SearchViewProps
     // Free / Paid filter: Free shows free videos (and unpriced public items);
     // Paid shows only videos marked paid.
     const priced =
-      pricing === "paid"
+      pricing === "all" ? items : pricing === "paid"
         ? items.filter((i) => i.pricing === "paid")
         : items.filter((i) => i.pricing !== "paid");
     if (filter === "all") return priced;
