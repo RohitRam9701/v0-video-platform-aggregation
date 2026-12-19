@@ -702,6 +702,33 @@ export const ADULT_CATEGORIES: AdultCategorySubject[] = [
         ["Platform Economics", ["Creator Revenue", "Platform Fees", "Revenue Sharing"]],
         ["Commercial Censorship", ["Market-driven Removal", "Sponsorship Pressure", "Corporate Content Policies"]],
       ]],
+
+      ["Finance & Economics", [
+        ["Personal Finance", ["Personal Money", "Financial Planning", "Budgeting"]],
+        ["Banking", ["Banking Basics", "Bank Services", "Financial Institutions"]],
+        ["Investment & Stock Markets", ["Investing", "Investment Strategy", "Stock Trading", "Market Investment"]],
+        ["Insurance", ["Insurance Basics", "Insurance Guides", "Risk Coverage"]],
+        ["Cryptocurrency", ["Crypto", "Digital Currency", "Blockchain Markets"]],
+        ["Economic Policy", ["Microeconomics", "Macroeconomics", "Global Economy", "Economic Policies"]],
+      ]],
+      ["Retail & Commerce", [
+        ["Retail", ["Retail Trade", "Retail Business", "Consumer Markets"]],
+        ["Wholesale & Trade", ["Wholesale", "Commercial Trade", "Supply Chains"]],
+        ["E-commerce", ["Online Business", "E-commerce Tips", "Digital Commerce"]],
+        ["Sales & Marketing", ["Sales Techniques", "Digital Marketing", "Marketing Strategy"]],
+      ]],
+      ["Careers & Employment", [
+        ["Job Search", ["Finding Jobs", "Job Hunting", "Recruitment"]],
+        ["Interviews", ["Interview Tips", "Interview Preparation", "Hiring Processes"]],
+        ["Career Guidance", ["Career Advice", "Career Planning", "Professional Development"]],
+        ["Workplace Skills", ["Office Skills", "Remote Work", "Workplace Communication"]],
+      ]],
+      ["Professional & Corporate", [
+        ["Corporate Culture", ["Workplace Culture", "Office Culture", "Corporate Life"]],
+        ["Leadership & Management", ["Leadership Skills", "Managing Teams", "Team Leadership"]],
+        ["Human Resources", ["HR Basics", "HR Management", "Employment Relations"]],
+        ["Industry Knowledge", ["IT Industry", "Manufacturing", "Banking Industry", "Healthcare Industry"]],
+      ]],
     ],
   ),
   build(
