@@ -294,8 +294,8 @@ export function CategoryBrowseView({
     const channelVideoIds = new Set(ownedVideos.filter(video => video.channelId === activeChannel?.id || (!video.channelId && activeChannel?.id === firstChannelId)).map(video => video.id));
     return nativeVideosToMediaItems(activeProfile.id, mode).filter(item => channelVideoIds.has(item.id));
   }, [activeProfile.id, mode, activeChannel?.id, longFeed.data?.fetchedAt]);
-  const followed = listFollowed(activeProfile.id);
-  const followedChannels = listFollowedChannels(activeProfile.id);
+  const followed = listFollowed(activeProfile.id, mode);
+  const followedChannels = listFollowedChannels(activeProfile.id, mode);
 
   // Raw long-form items (uploads + trending feed), filtered to long-form.
   const longRawItems = useMemo(
@@ -332,14 +332,14 @@ export function CategoryBrowseView({
   // Recommendations for each video type, filtered to that type.
   const longRecs = useMemo<MediaItem[]>(
     () =>
-      recommendations(activeProfile.id, longFeed.data?.items ?? [], followed).filter(
+      recommendations(activeProfile.id, longFeed.data?.items ?? [], followed, mode).filter(
         (item) => !item.isLive && item.kind !== "short",
       ),
     [longFeed.data?.items, followed, activeProfile.id],
   );
   const shortRecs = useMemo<MediaItem[]>(
     () =>
-      recommendations(activeProfile.id, shortRawItems, followed).filter(
+      recommendations(activeProfile.id, shortRawItems, followed, mode).filter(
         (item) => item.kind === "short",
       ),
     [shortRawItems, followed, activeProfile.id],
@@ -872,7 +872,7 @@ export function CategoryBrowseView({
                         key={platformId}
                         type="button"
                         onClick={() => {
-                          toggleFollowPlatform(activeProfile.id, platformId);
+                          toggleFollowPlatform(activeProfile.id, platformId, mode);
                           refresh();
                         }}
                         className="flex items-center gap-1.5 rounded-md border border-border bg-background px-2 py-0.5 text-xs hover:bg-accent"
