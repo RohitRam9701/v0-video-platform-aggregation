@@ -133,7 +133,7 @@ export function AdultModeDialog({
               <div className="flex flex-col">
                 <p className="text-sm font-medium">Unrestricted Mode is active for this profile.</p>
                 <p className="text-xs text-muted-foreground">
-                  Adult content is visible for this profile only, across the whole app.
+                  Unrestricted content is visible for this profile only, across the whole app.
                 </p>
               </div>
             </div>
