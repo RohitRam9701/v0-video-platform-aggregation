@@ -248,6 +248,7 @@ export function PlatformsTab({
           canManage={canManageApiKeys(activeProfile)}
           disabledProviders={apiConfig.disabledProviders}
           onToggleScope={(ids) => {
+            if (!canManageApiKeys(activeProfile)) return;
             const shouldDisable = ids.some((id) => !apiConfig.disabledProviders.includes(id));
             for (const id of ids) setProfileProviderDisabled(activeProfile.id, id, shouldDisable);
             setKeyTick((tick) => tick + 1);
