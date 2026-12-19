@@ -6,14 +6,16 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 function isPrivateAddress(address: string): boolean {
-  if (address.includes(":")) {
-    const value = address.toLowerCase();
-    return value === "::1" || value === "::" || value.startsWith("fc") || value.startsWith("fd") || value.startsWith("fe80:") || value.startsWith("::ffff:127.") || value.startsWith("::ffff:10.") || value.startsWith("::ffff:192.168.");
+  const value = address.toLowerCase();
+  if (value.includes(":")) {
+    const mapped = value.match(/^::ffff:(\\d+\\.\\d+\\.\\d+\\.\\d+)$/);
+    if (mapped) return isPrivateAddress(mapped[1]);
+    return value === "::" || value === "::1" || value.startsWith("fc") || value.startsWith("fd") || value.startsWith("fe8") || value.startsWith("fe9") || value.startsWith("fea") || value.startsWith("feb") || value.startsWith("ff") || value.startsWith("2001:db8:") || value.startsWith("100:");
   }
-  const parts = address.split(".").map(Number);
+  const parts = value.split(".").map(Number);
   if (parts.length !== 4 || parts.some((part) => !Number.isInteger(part) || part < 0 || part > 255)) return true;
-  const [a, b] = parts;
-  return a === 0 || a === 10 || a === 127 || a >= 224 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127);
+  const [a, b, c] = parts;
+  return a === 0 || a === 10 || a === 127 || a >= 224 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && (b === 168 || b === 0 || (b === 0 && c === 2))) || (a === 100 && b >= 64 && b <= 127) || (a === 198 && (b === 18 || b === 19 || b === 51 && c === 100)) || (a === 203 && b === 0 && c === 113);
 }
 
 async function assertPublicUrl(value: string): Promise<URL> {
