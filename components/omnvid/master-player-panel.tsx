@@ -1,0 +1,73 @@
+"use client";
+
+import { useState } from "react";
+import { Globe, Loader2, Play, ShieldCheck } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { VideoPlayer } from "@/components/video-player";
+import { useOmnvid } from "@/hooks/use-omnvid-state";
+import { getActiveMode } from "@/lib/adult-mode";
+import type { MediaItem } from "@/lib/aggregator/types";
+
+export function MasterPlayerPanel() {
+  const { activeProfile } = useOmnvid();
+  const mode = getActiveMode(activeProfile.id);
+  const [url, setUrl] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [item, setItem] = useState<MediaItem | null>(null);
+
+  async function resolve() {
+    setError("");
+    setLoading(true);
+    setItem(null);
+    try {
+      const response = await fetch("/api/master-player/resolve", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Could not find playable media.");
+      const platformId = mode === "adult" ? "spectrum" : "prism";
+      setItem({
+        id: `master-player:${Date.now()}`,
+        platformId,
+        title: result.title || new URL(url).hostname,
+        creator: new URL(url).hostname,
+        url: result.url,
+        embedUrl: result.embedUrl,
+        isLive: false,
+        kind: "long",
+        pricing: "free",
+        note: "Resolved from a public website URL.",
+      });
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not resolve this website.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <div className="flex h-full flex-col overflow-auto">
+      <div className="mx-auto flex w-full max-w-4xl flex-col gap-5 p-4 lg:p-8">
+        <div className="flex items-center gap-3">
+          <span className="flex size-10 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600"><Play className="size-5" /></span>
+          <div><h1 className="text-lg font-semibold">Master Player</h1><p className="text-xs text-muted-foreground">Play publicly accessible videos from supported websites in OmniVid.</p></div>
+        </div>
+        <form className="flex gap-2" onSubmit={(event) => { event.preventDefault(); void resolve(); }}>
+          <Input value={url} onChange={(event) => setUrl(event.target.value)} type="url" placeholder="Paste any website or video URL" aria-label="Website URL" />
+          <Button type="submit" disabled={!url.trim() || loading} className="shrink-0">{loading ? <Loader2 className="size-4 animate-spin" /> : <Play className="size-4" />} Play</Button>
+        </form>
+        {error && <p role="alert" className="rounded-lg border border-destructive/30 p-3 text-sm text-destructive">{error}</p>}
+        <div className="rounded-xl border border-border bg-card/40 p-4">
+          <div className="flex items-center gap-2 text-sm font-medium"><Globe className="size-4" /> Website detection</div>
+          <p className="mt-2 text-xs leading-relaxed text-muted-foreground">OmniVid checks public page metadata and exposed video sources, then opens the detected stream or supported embed in the mode's player. Playback depends on the website allowing public access and embedding. DRM, paywalls, sign-in restrictions, and other access controls are not bypassed.</p>
+          <p className="mt-3 flex items-center gap-2 text-[11px] text-muted-foreground"><ShieldCheck className="size-3.5 text-emerald-600" /> Private network and local device URLs are blocked.</p>
+        </div>
+      </div>
+      <VideoPlayer item={item} onOpenChange={(open) => !open && setItem(null)} />
+    </div>
+  );
+}
