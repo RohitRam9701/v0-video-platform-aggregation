@@ -320,6 +320,7 @@ function fromMediaLiked(profileId: string, item: MediaItem): LikedVideo {
     platformId: item.platformId,
     thumbnail: item.thumbnail,
     embedUrl: item.embedUrl,
+    directMime: item.directMime,
     twitchChannel: item.twitchChannel,
     description: item.description,
     tags: item.tags,
