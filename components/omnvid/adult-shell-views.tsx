@@ -354,7 +354,7 @@ function SiteCard({ site, query }: { site: AdultSite; query: string }) {
 /* -------------------------------- Workspace tab ------------------------------ */
 
 export function AdultWorkspaceTab() {
-  const { activeProfile, adultCategory, setAdultCategory, refresh, country } = useOmnvid();
+  const { activeProfile, adultCategory, setAdultCategory, refresh, country, globalPopular, setGlobalPopular } = useOmnvid();
   const [sort, setSort] = useState<SortOption>("trending");
   const [videoType, setVideoType] = useState<"long" | "short" | "live" | "subscriptions">("long");
   const [longSub, setLongSub] = useState<LongSubFilter>("general");
@@ -365,7 +365,6 @@ export function AdultWorkspaceTab() {
   const [categoryQuery, setCategoryQuery] = useState("");
   const [pricing, setPricing] = useState<"all" | "free" | "paid">("all");
   const [customMediaKeyword, setCustomMediaKeyword] = useState("");
-  const { globalPopular, setGlobalPopular } = useOmnvid();
 
   // Open the Short-videos > My-clips view when the sidebar's "Clips" item is
   // clicked (the shell dispatches this event).
@@ -394,7 +393,7 @@ export function AdultWorkspaceTab() {
   const longFeed = useAdultFeed("trending", adultCategory, country);
   const shortsFeed = useAdultFeed("shorts", adultCategory, country);
   const liveFeed = useAdultFeed("live", adultCategory, country);
-  const globalFeed = useAdultFeed("trending", undefined, GLOBAL_CODE);
+  const globalFeed = useAdultFeed("trending", undefined, GLOBAL_CODE, globalPopular && country !== GLOBAL_CODE);
   const categorySearch = useAdultSearch(categoryQuery, categoryQuery.trim().length >= 2, country);
 
   // Merge Spectrum (adult-mode uploaded) videos into the long feed so they
