@@ -27,12 +27,12 @@ export function useAdultFeed(filter: FeedFilter, category?: string, country = "U
   return { data, error, isLoading, isValidating, refresh: () => mutate() };
 }
 
-export function useAdultSearch(query: string, enabled = true) {
-  const key = enabled && query.length >= 2 ? `/api/adult/search:${query}` : null;
+export function useAdultSearch(query: string, enabled = true, country = "US") {
+  const key = enabled && query.length >= 2 ? `/api/adult/search:${query}:${country}` : null;
   const { data, error, isLoading } = useSWR<FeedResponse, Error>(
     key,
     async () => {
-      const params = new URLSearchParams({ q: query });
+      const params = new URLSearchParams({ q: query, country });
       return fetch(`/api/adult/search?${params.toString()}`).then((r) => {
         if (!r.ok) throw new Error(`Adult search failed (HTTP ${r.status})`);
         return r.json() as Promise<FeedResponse>;
