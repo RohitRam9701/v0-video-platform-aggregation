@@ -60,6 +60,7 @@ import {
   getProfileApiConfig,
   canManageApiKeys,
   setProfileProviderDisabled,
+  setProfileProvidersDisabled,
   setProfileApiKey,
   deleteProfileApiKey,
   listCustomPlatforms,
@@ -250,7 +251,7 @@ export function PlatformsTab({
           onToggleScope={(ids) => {
             if (!canManageApiKeys(activeProfile)) return;
             const shouldDisable = ids.some((id) => !apiConfig.disabledProviders.includes(id));
-            for (const id of ids) setProfileProviderDisabled(activeProfile.id, id, shouldDisable);
+            setProfileProvidersDisabled(activeProfile.id, ids, shouldDisable);
             setKeyTick((tick) => tick + 1);
           }}
         />
