@@ -69,8 +69,8 @@ export function AdultModeDialog({
       await enableAdultMode(activeProfile.id, birthDate, pin);
       setStep("success");
       refresh();
-      // Let the shell re-read the Adult Mode status so the main frame
-      // switches to the Adult Mode layout immediately.
+      // Let the shell re-read the Unrestricted Mode status so the main frame
+      // switches to the Unrestricted Mode layout immediately.
       window.dispatchEvent(new Event("omnvid:adult-status-change"));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Activation failed.");
@@ -98,8 +98,8 @@ export function AdultModeDialog({
   };
 
   const notAllowedReason = () => {
-    if (activeProfile.isChild) return "Child profiles cannot access Adult Mode.";
-    return "Adult Mode is not available for this profile.";
+    if (activeProfile.isChild) return "Child profiles cannot access Unrestricted Mode.";
+    return "Unrestricted Mode is not available for this profile.";
   };
 
   return (
@@ -108,10 +108,10 @@ export function AdultModeDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <ShieldAlert className="size-5 text-destructive" />
-            Adult Mode
+            Unrestricted Mode
           </DialogTitle>
           <DialogDescription>
-            Adult Mode is a global, profile-scoped toggle. It requires a date of birth confirming
+            Unrestricted Mode is a global, profile-scoped toggle. It requires a date of birth confirming
             18+ and a separate 4-8 digit PIN. Only eligible (non-child) profiles can enable it.
           </DialogDescription>
         </DialogHeader>
@@ -131,7 +131,7 @@ export function AdultModeDialog({
             <div className="flex items-start gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3">
               <ShieldCheck className="size-4 mt-0.5 shrink-0 text-emerald-500" />
               <div className="flex flex-col">
-                <p className="text-sm font-medium">Adult Mode is active for this profile.</p>
+                <p className="text-sm font-medium">Unrestricted Mode is active for this profile.</p>
                 <p className="text-xs text-muted-foreground">
                   Adult content is visible for this profile only, across the whole app.
                 </p>
@@ -143,7 +143,7 @@ export function AdultModeDialog({
               onClick={handleDisable}
             >
               <ShieldOff className="size-4" />
-              Turn off Adult Mode
+              Turn off Unrestricted Mode
             </Button>
             <Button variant="outline" onClick={() => onOpenChange(false)}>
               Close
@@ -156,7 +156,7 @@ export function AdultModeDialog({
                 <div className="flex items-start gap-2 rounded-lg border border-border bg-card/40 p-3">
                   <Eye className="size-4 mt-0.5 shrink-0 text-muted-foreground" />
                   <p className="text-sm text-muted-foreground">
-                    Enabling Adult Mode reveals an adult content directory for{" "}
+                    Enabling Unrestricted Mode reveals an Unrestricted content area for{" "}
                     <strong>{activeProfile.name}</strong> across the whole app. This is
                     profile-scoped and must be deliberate.
                   </p>
@@ -185,7 +185,7 @@ export function AdultModeDialog({
                   />
                 </div>
                 <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="adult-pin">Adult Mode PIN (4-8 digits)</Label>
+                  <Label htmlFor="adult-pin">Unrestricted Mode PIN (4-8 digits)</Label>
                   <Input
                     id="adult-pin"
                     type="password"
@@ -201,7 +201,7 @@ export function AdultModeDialog({
                     onChange={(e) => setConfirmed(e.target.checked)}
                     className="size-4 mt-0.5 rounded"
                   />
-                  I confirm I am 18 or older and want to enable Adult Mode for this profile.
+                  I confirm I am 18 or older and want to enable Unrestricted Mode for this profile.
                 </label>
                 {error && <p className="text-sm text-destructive">{error}</p>}
                 <div className="flex justify-end gap-2">
@@ -221,12 +221,12 @@ export function AdultModeDialog({
                 <div className="flex items-start gap-2 rounded-lg border border-border bg-card/40 p-3">
                   <EyeOff className="size-4 mt-0.5 shrink-0 text-muted-foreground" />
                   <p className="text-sm text-muted-foreground">
-                    Adult Mode is turned off but your date of birth and PIN are saved. Enter your PIN
+                    Unrestricted Mode is turned off but your date of birth and PIN are saved. Enter your PIN
                     to re-enable it.
                   </p>
                 </div>
                 <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="adult-repin">Adult Mode PIN</Label>
+                  <Label htmlFor="adult-repin">Unrestricted Mode PIN</Label>
                   <Input
                     id="adult-repin"
                     type="password"
@@ -252,7 +252,7 @@ export function AdultModeDialog({
               <div className="flex flex-col gap-3">
                 <div className="flex items-start gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3">
                   <ShieldCheck className="size-4 mt-0.5 shrink-0 text-emerald-500" />
-                  <p className="text-sm font-medium">Adult Mode is now active.</p>
+                  <p className="text-sm font-medium">Unrestricted Mode is now active.</p>
                 </div>
                 <Button onClick={() => onOpenChange(false)}>Done</Button>
               </div>
