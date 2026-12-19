@@ -577,8 +577,8 @@ function VideosView() {
         <Input
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="Search adult videos"
-          aria-label="Search adult videos"
+          placeholder="Search Unrestricted videos"
+          aria-label="Search Unrestricted videos"
           className="h-10 pl-9"
         />
       </div>
