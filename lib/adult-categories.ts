@@ -807,6 +807,77 @@ export const ADULT_CATEGORIES: AdultCategorySubject[] = [
     ],
   ),
 
+
+  build(
+    "Sexuality, Relationships & Identity",
+    "💬",
+    "#db2777",
+    "Adult sexuality, relationships, intimacy, identity, consent and social perspectives.",
+    [
+      ["Sexuality & Identity", [
+        ["Sexual Orientation", ["Sexual Identity", "Orientation", "LGBTQ+ Perspectives"]],
+        ["Gender & Expression", ["Gender Identity", "Gender Expression", "Identity Discussion"]],
+        ["Sexual Culture", ["Sexual Norms", "Sexual Stigma", "Sexuality in Society"]],
+      ]],
+      ["Relationships & Intimacy", [
+        ["Dating & Relationships", ["Dating Culture", "Partnership", "Relationship Dynamics"]],
+        ["Relationship Structures", ["Monogamy", "Non-monogamy", "Open Relationships"]],
+        ["Intimacy", ["Emotional Intimacy", "Physical Intimacy", "Communication"]],
+      ]],
+      ["Consent & Boundaries", [
+        ["Consent", ["Informed Consent", "Enthusiastic Consent", "Consent Education"]],
+        ["Boundaries", ["Personal Boundaries", "Negotiation", "Respect"]],
+        ["Sexual Communication", ["Partner Communication", "Desire", "Sexual Expectations"]],
+      ]],
+    ],
+  ),
+  build(
+    "Pornography & Explicit Media",
+    "🎞️",
+    "#be185d",
+    "Adult-only explicit media, pornography production, genres, distribution and criticism.",
+    [
+      ["Pornographic Video & Film", [
+        ["Pornography", ["Explicit Adult Video", "Adult Film", "Pornographic Media"]],
+        ["Professional Productions", ["Studio Production", "Feature-length Adult Film", "Professional Performers"]],
+        ["Independent Productions", ["Independent Adult Film", "Creator-produced Video", "Self-published Media"]],
+      ]],
+      ["Adult Media Formats", [
+        ["Amateur & User-created", ["Amateur Adult Video", "Couples-created Media", "Independent Uploads"]],
+        ["Live Adult Media", ["Adult Live Streams", "Interactive Adult Media", "Recorded Live Sessions"]],
+        ["Animated Explicit Media", ["Hentai", "Adult Animation", "Explicit CGI"]],
+      ]],
+      ["Pornography Studies & Criticism", [
+        ["Pornography Studies", ["Media Studies", "Audience Research", "Cultural Analysis"]],
+        ["Representation & Ethics", ["Representation", "Performer Consent", "Production Ethics"]],
+        ["Regulation & Distribution", ["Age Restrictions", "Content Classification", "Distribution Policies"]],
+      ]],
+    ],
+  ),
+  build(
+    "Sex Work & Adult Industry",
+    "🎥",
+    "#9d174d",
+    "Adult-industry work, creator livelihoods, labor rights, regulation and worker safety.",
+    [
+      ["Adult Industry Work", [
+        ["Adult Performers", ["Performer Careers", "Professional Work", "Performer Interviews"]],
+        ["Independent Adult Creators", ["Independent Creators", "Creator Businesses", "Self-publishing"]],
+        ["Production & Crew", ["Production Work", "Directors", "Crew and Set Work"]],
+      ]],
+      ["Worker Rights & Safety", [
+        ["Performer Rights", ["Workplace Rights", "Contracts", "Informed Consent"]],
+        ["Health & Safety", ["Occupational Health", "Testing Policies", "Workplace Safety"]],
+        ["Labor Conditions", ["Working Conditions", "Pay and Contracts", "Industry Standards"]],
+      ]],
+      ["Law, Policy & Economics", [
+        ["Sex Work Law", ["Legal Frameworks", "Regulation", "Decriminalization Debate"]],
+        ["Adult Industry Economics", ["Creator Revenue", "Platform Fees", "Payment Systems"]],
+        ["Exploitation & Trafficking", ["Trafficking Investigations", "Coercion Prevention", "Worker Support"]],
+      ]],
+    ],
+  ),
+
 ];
 
 /** The virtual "all" filter id — every site, not a real category. */
