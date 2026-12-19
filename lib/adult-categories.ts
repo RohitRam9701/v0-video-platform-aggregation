@@ -311,6 +311,310 @@ export const ADULT_CATEGORIES: AdultCategorySubject[] = [
       ],
     ],
   ),
+
+  build(
+    "Violence & Graphic Documentation",
+    "🩸",
+    "#dc2626",
+    "Real-world documentation of violence, injuries, death and forensic evidence.",
+    [
+      ["Graphic Violence & Injuries", [
+        ["Graphic Violence", ["Real-world Violence", "Documentary Footage", "Incident Recording"]],
+        ["Severe Injuries", ["Traumatic Injuries", "Critical Injuries", "Emergency Medicine"]],
+        ["Wounds & Burns", ["Open Wounds", "Burn Injuries", "Injury Documentation"]],
+        ["Amputation & Mutilation", ["Traumatic Amputation", "Mutilation", "Forensic Documentation"]],
+        ["Blood & Gore", ["Graphic Imagery", "Gory Footage", "Disturbing Images"]],
+      ]],
+      ["Death & Mortality", [
+        ["Fatal Incidents", ["Accidental Deaths", "Violent Deaths", "Incident Footage"]],
+        ["Death Documentation", ["Mortality", "Death Records", "Documentary Evidence"]],
+        ["Autopsy & Postmortem", ["Postmortem Examination", "Forensic Autopsy", "Pathology"]],
+        ["End-of-life", ["Palliative Care", "Hospice", "Death and Dying"]],
+      ]],
+      ["Forensic Documentation", [
+        ["Forensic Medicine", ["Forensic Pathology", "Medical Examiner", "Clinical Forensics"]],
+        ["Crime Scene Documentation", ["Crime Scene Photography", "Evidence Recording", "Scene Investigation"]],
+        ["Forensic Science", ["Trace Evidence", "DNA Evidence", "Laboratory Analysis"]],
+      ]],
+    ],
+  ),
+  build(
+    "War, Conflict & Atrocities",
+    "⚔️",
+    "#b91c1c",
+    "Armed conflict, frontline reporting, atrocities and humanitarian consequences.",
+    [
+      ["Armed Conflicts", [
+        ["Wars", ["International Wars", "Civil Wars", "Historical Conflicts"]],
+        ["Military Operations", ["Military Campaigns", "Peacekeeping", "Combat Operations"]],
+        ["Frontline Documentation", ["Combat Footage", "Eyewitness Recording", "War Correspondents"]],
+      ]],
+      ["War Crimes & Atrocities", [
+        ["War Crimes", ["International Humanitarian Law", "Investigations", "Tribunals"]],
+        ["Genocide & Mass Atrocities", ["Genocide Documentation", "Mass Atrocities", "Survivor Testimony"]],
+        ["Civilian Harm", ["Civilian Casualties", "Displacement", "Humanitarian Impact"]],
+      ]],
+      ["Civil & Political Violence", [
+        ["Civil Unrest", ["Riots", "Protests", "Political Clashes"]],
+        ["State Violence", ["State Repression", "Police Violence", "Human Rights Documentation"]],
+        ["Insurgencies", ["Rebellions", "Armed Movements", "Conflict Reporting"]],
+      ]],
+    ],
+  ),
+  build(
+    "Crime & Criminal Justice",
+    "⚖️",
+    "#7c2d12",
+    "Crime reporting, investigations, criminal justice and institutional documentation.",
+    [
+      ["Criminal Investigations", [
+        ["Case Files", ["Investigative Reporting", "Evidence Review", "Cold Cases"]],
+        ["Forensic Investigations", ["Digital Forensics", "Crime Scene Analysis", "Forensic Evidence"]],
+        ["Unsolved Cases", ["Unsolved Crimes", "Missing Persons", "Historical Cases"]],
+      ]],
+      ["Organized & Underground Crime", [
+        ["Organized Crime", ["Criminal Networks", "Syndicates", "Gang Activity"]],
+        ["Black Markets", ["Illicit Trade", "Contraband", "Smuggling Documentation"]],
+        ["Human Trafficking", ["Trafficking Investigations", "Survivor Accounts", "Prevention"]],
+      ]],
+      ["Criminal Justice", [
+        ["Prisons & Incarceration", ["Prison Conditions", "Prison Life", "Incarceration"]],
+        ["Courts & Trials", ["Criminal Trials", "Courtroom Footage", "Legal Proceedings"]],
+        ["Policing", ["Police Procedures", "Law Enforcement", "Police Accountability"]],
+      ]],
+    ],
+  ),
+  build(
+    "Disasters & Accidents",
+    "🚨",
+    "#ea580c",
+    "Natural disasters, industrial failures, accidents, rescue and aftermath documentation.",
+    [
+      ["Natural Disasters", [
+        ["Earthquakes", ["Seismic Events", "Earthquake Aftermath", "Rescue Operations"]],
+        ["Floods & Storms", ["Flooding", "Cyclones", "Hurricanes", "Storm Damage"]],
+        ["Wildfires & Extreme Weather", ["Wildfires", "Heatwaves", "Extreme Weather Events"]],
+      ]],
+      ["Industrial & Infrastructure Accidents", [
+        ["Industrial Disasters", ["Factory Accidents", "Chemical Incidents", "Workplace Disasters"]],
+        ["Structural Failures", ["Building Collapse", "Bridge Failure", "Engineering Investigation"]],
+        ["Power & Utility Failures", ["Blackouts", "Grid Failures", "Infrastructure Disruption"]],
+      ]],
+      ["Transportation Accidents", [
+        ["Aviation Accidents", ["Aircraft Incidents", "Crash Investigation", "Flight Safety"]],
+        ["Road & Rail Accidents", ["Road Collisions", "Railway Accidents", "Accident Reconstruction"]],
+        ["Maritime Accidents", ["Shipwrecks", "Maritime Disasters", "Rescue at Sea"]],
+      ]],
+      ["Emergency Response", [
+        ["Rescue Operations", ["Search and Rescue", "Emergency Response", "First Responders"]],
+        ["Disaster Aftermath", ["Recovery", "Reconstruction", "Relief Operations"]],
+      ]],
+    ],
+  ),
+  build(
+    "Medical & Forensic Documentation",
+    "🩺",
+    "#0f766e",
+    "Clinical procedures, anatomy, medical complications and evidence-based forensic material.",
+    [
+      ["Medical Procedures", [
+        ["Surgery", ["Surgical Procedures", "Operating Theatre", "Surgical Education"]],
+        ["Clinical Procedures", ["Medical Procedures", "Patient Care", "Clinical Demonstrations"]],
+        ["Emergency Medicine", ["Trauma Care", "Resuscitation", "Emergency Treatment"]],
+      ]],
+      ["Anatomy & Pathology", [
+        ["Human Anatomy", ["Body Anatomy", "Human Body", "Anatomical Studies"]],
+        ["Pathology", ["Disease Processes", "Tissue Samples", "Pathological Findings"]],
+        ["Medical Imaging", ["X-ray", "MRI", "CT Scan", "Diagnostic Imaging"]],
+      ]],
+      ["Medical Complications", [
+        ["Surgical Complications", ["Postoperative Complications", "Medical Errors", "Patient Safety"]],
+        ["Diseases & Conditions", ["Illnesses", "Medical Conditions", "Clinical Cases"]],
+        ["Medical Case Studies", ["Case Reports", "Clinical Research", "Patient Outcomes"]],
+      ]],
+      ["Forensic Medicine", [
+        ["Forensic Pathology", ["Postmortem", "Cause of Death", "Medical Examiner"]],
+        ["Toxicology", ["Clinical Toxicology", "Poisoning", "Substance Analysis"]],
+      ]],
+    ],
+  ),
+  build(
+    "Drugs & Substance Use",
+    "🧪",
+    "#9333ea",
+    "Substance culture, effects, addiction, toxicology, public health and harm reduction.",
+    [
+      ["Substances & Effects", [
+        ["Psychoactive Substances", ["Stimulants", "Depressants", "Psychedelics"]],
+        ["Alcohol & Intoxicants", ["Alcohol Use", "Intoxication", "Substance Effects"]],
+        ["Pharmacology", ["Drug Classes", "Drug Interactions", "Pharmacology Education"]],
+      ]],
+      ["Drug Culture & Society", [
+        ["Drug Culture", ["Counterculture", "Social Attitudes", "Cultural History"]],
+        ["Drug Policy", ["Prohibition", "Decriminalization", "Public Policy"]],
+        ["Drug Markets", ["Illegal Markets", "Trafficking Investigations", "Law Enforcement Reporting"]],
+      ]],
+      ["Addiction & Recovery", [
+        ["Substance Use Disorders", ["Dependency", "Addiction", "Clinical Treatment"]],
+        ["Recovery", ["Rehabilitation", "Recovery Stories", "Peer Support"]],
+        ["Harm Reduction", ["Overdose Prevention", "Safer-use Education", "Public Health"]],
+      ]],
+      ["Toxicology & Incidents", [
+        ["Overdose", ["Overdose Awareness", "Emergency Response", "Survivor Accounts"]],
+        ["Poisoning", ["Toxic Exposure", "Accidental Poisoning", "Toxicology"]],
+        ["Drug Testing", ["Toxicology Screening", "Laboratory Testing", "Detection Methods"]],
+      ]],
+    ],
+  ),
+  build(
+    "Food, Eating & Unusual Practices",
+    "🍽️",
+    "#ca8a04",
+    "Food-related adult interests, unusual practices, dangerous incidents and food-safety documentation.",
+    [
+      ["Food-related Kinks & Fetishes", [
+        ["Food Fetish", ["Food-related Fetish", "Food Sensory Interests", "Food-themed Adult Content"]],
+        ["Food Play", ["Messy Food Activities", "Sensory Food Play", "Food-themed Roleplay"]],
+        ["Eating-related Fetishes", ["Eating-themed Fetish", "Food Presentation", "Adult Food Performance"]],
+      ]],
+      ["Eating Challenges & Extremes", [
+        ["Extreme Eating", ["Competitive Eating", "Large-quantity Eating", "Eating Performance"]],
+        ["Dangerous Eating Challenges", ["Viral Challenges", "Risky Eating", "Challenge Aftermath"]],
+        ["Unusual Eating Practices", ["Unconventional Eating", "Food Experiments", "Eating Habits"]],
+      ]],
+      ["Food Safety & Incidents", [
+        ["Food Contamination", ["Contaminated Food", "Food Safety", "Food Testing"]],
+        ["Food Poisoning", ["Foodborne Illness", "Outbreak Investigation", "Public Health"]],
+        ["Choking & Eating Accidents", ["Choking Incidents", "Eating Injuries", "Emergency Response"]],
+      ]],
+      ["Food Culture & Documentation", [
+        ["Cuisine & Food Traditions", ["Cuisine", "Traditional Food", "Cultural Practices"]],
+        ["Ingredients & Preparation", ["Ingredients", "Cooking Methods", "Food Preparation"]],
+        ["Food Science", ["Nutrition", "Food Chemistry", "Food Research"]],
+      ]],
+    ],
+  ),
+  build(
+    "Extreme & Dangerous Activities",
+    "🧗",
+    "#be123c",
+    "Extreme sports, risky stunts, dangerous challenges and survival documentation.",
+    [
+      ["Extreme Sports", [
+        ["Extreme Sports", ["Adventure Sports", "High-risk Sports", "Competitive Extremes"]],
+        ["Motorsports", ["Racing Accidents", "Motorsport Safety", "Crash Documentation"]],
+        ["Combat Sports", ["Martial Arts", "Boxing", "Injury Documentation"]],
+      ]],
+      ["Stunts & Risky Challenges", [
+        ["Stunt Performance", ["Professional Stunts", "Film Stunts", "Safety Practices"]],
+        ["Viral Challenges", ["Dangerous Challenges", "Challenge Injuries", "Online Trends"]],
+        ["Urban Exploration", ["Abandoned Places", "Rooftopping", "Exploration Risks"]],
+      ]],
+      ["Survival & Exposure", [
+        ["Survival Situations", ["Wilderness Survival", "Rescue", "Survival Stories"]],
+        ["Extreme Environments", ["Extreme Heat", "Extreme Cold", "High Altitude"]],
+        ["Occupational Hazards", ["Dangerous Work", "Industrial Safety", "Workplace Incidents"]],
+      ]],
+    ],
+  ),
+  build(
+    "Censorship, Taboos & Controversies",
+    "📡",
+    "#4f46e5",
+    "Censorship, restricted media, social taboos and contested public discourse.",
+    [
+      ["Censorship & Restricted Media", [
+        ["Banned Films & Videos", ["Banned Media", "Restricted Films", "Censored Footage"]],
+        ["Internet Censorship", ["Platform Restrictions", "Content Removal", "Online Blocking"]],
+        ["Government Censorship", ["State Censorship", "Media Suppression", "Press Freedom"]],
+      ]],
+      ["Social & Cultural Taboos", [
+        ["Social Taboos", ["Cultural Taboos", "Forbidden Subjects", "Changing Social Norms"]],
+        ["Controversial Practices", ["Cultural Controversies", "Unconventional Practices", "Social Debate"]],
+        ["Sexual Taboos", ["Sexual Norms", "Sexual Stigma", "Adult Social Discourse"]],
+      ]],
+      ["Platform Power & Moderation", [
+        ["Content Moderation", ["Platform Policies", "Demonetization", "Age Restrictions"]],
+        ["Deplatforming", ["Account Removal", "Channel Bans", "Platform Appeals"]],
+        ["Commercial Pressure", ["Advertiser Influence", "Market Incentives", "Corporate Policies"]],
+      ]],
+      ["Contested Ideas & Claims", [
+        ["Political Controversies", ["Public Debate", "Dissent", "Political Disagreement"]],
+        ["Scientific Controversies", ["Scientific Debate", "Research Disputes", "Evidence Review"]],
+        ["Conspiracy Claims", ["Conspiracy Theories", "Claim Verification", "Misinformation Analysis"]],
+      ]],
+    ],
+  ),
+  build(
+    "Animals, Wildlife & Human Encounters",
+    "🐾",
+    "#15803d",
+    "Wildlife encounters, animal injuries, veterinary care and human-animal conflict.",
+    [
+      ["Wildlife Encounters", [
+        ["Animal Attacks", ["Wildlife Conflict", "Human-Animal Encounters", "Attack Documentation"]],
+        ["Dangerous Wildlife", ["Predators", "Venomous Animals", "Wildlife Safety"]],
+        ["Habitat Conflict", ["Human-Wildlife Conflict", "Habitat Loss", "Conservation"]],
+      ]],
+      ["Animal Injuries & Veterinary Care", [
+        ["Animal Injuries", ["Wildlife Injuries", "Domestic Animal Injuries", "Rescue Cases"]],
+        ["Veterinary Procedures", ["Veterinary Surgery", "Animal Anatomy", "Clinical Veterinary Care"]],
+        ["Animal Disease", ["Veterinary Pathology", "Infectious Disease", "Animal Health"]],
+      ]],
+      ["Animal Welfare Documentation", [
+        ["Animal Welfare", ["Animal Protection", "Welfare Standards", "Rescue Documentation"]],
+        ["Cruelty Investigations", ["Animal Abuse Investigations", "Evidence Documentation", "Legal Cases"]],
+        ["Wildlife Conservation", ["Conservation Work", "Poaching Investigations", "Habitat Protection"]],
+      ]],
+    ],
+  ),
+  build(
+    "History & Suppressed Records",
+    "🏛️",
+    "#475569",
+    "Historical evidence, archival footage, declassified records and contested histories.",
+    [
+      ["Historical Atrocities", [
+        ["Historical Mass Violence", ["Atrocity Documentation", "Survivor Testimony", "Archival Records"]],
+        ["Genocide History", ["Historical Genocide", "Memorial Documentation", "Historical Research"]],
+        ["Colonial Violence", ["Colonial History", "Historical Injustice", "Resistance Movements"]],
+      ]],
+      ["Archives & Declassified Material", [
+        ["Declassified Records", ["Government Archives", "Declassified Documents", "Public Records"]],
+        ["Leaked Records", ["Investigative Archives", "Whistleblower Material", "Document Analysis"]],
+        ["Archival Footage", ["Historical Video", "Newsreels", "Preserved Recordings"]],
+      ]],
+      ["Contested History", [
+        ["Historical Revision", ["Historical Debate", "Source Criticism", "Evidence Review"]],
+        ["Suppressed Histories", ["Marginalized Histories", "Censored History", "Oral History"]],
+        ["Historical Testimony", ["Witness Accounts", "Oral Testimony", "Personal Records"]],
+      ]],
+    ],
+  ),
+  build(
+    "Politics, Power & Social Conflict",
+    "🏛️",
+    "#1d4ed8",
+    "Political power, institutional accountability, protest movements and social conflict.",
+    [
+      ["Political Power & Institutions", [
+        ["Government Accountability", ["Public Accountability", "Institutional Oversight", "Investigations"]],
+        ["Political Corruption", ["Corruption Cases", "Bribery Investigations", "Public Records"]],
+        ["State Institutions", ["Police", "Military", "Intelligence Agencies"]],
+      ]],
+      ["Protests & Social Movements", [
+        ["Protest Movements", ["Demonstrations", "Civil Resistance", "Activism"]],
+        ["Social Conflict", ["Communal Conflict", "Ethnic Conflict", "Class Conflict"]],
+        ["Labor & Public Demonstrations", ["Labor Protests", "Strikes", "Workers' Rights"]],
+      ]],
+      ["Political Communication", [
+        ["Political Propaganda", ["State Media", "Persuasion", "Information Campaigns"]],
+        ["Political Dissent", ["Dissenting Voices", "Opposition", "Freedom of Expression"]],
+        ["Media Bias", ["News Analysis", "Editorial Influence", "Media Ownership"]],
+      ]],
+    ],
+  ),
+
 ];
 
 /** The virtual "all" filter id — every site, not a real category. */
