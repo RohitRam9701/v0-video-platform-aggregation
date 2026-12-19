@@ -968,6 +968,15 @@ export const ADULT_CATEGORIES: AdultCategorySubject[] = [
         ["Boundaries", ["Personal Boundaries", "Negotiation", "Respect"]],
         ["Sexual Communication", ["Partner Communication", "Desire", "Sexual Expectations"]],
       ]],
+
+      ["Psychology & Personal Development", [
+        ["Human Behaviour", ["Behavioural Science", "Human Behavior", "Behaviour Studies"]],
+        ["Cognitive Psychology", ["Cognitive Science", "Thinking Skills", "Decision-making"]],
+        ["Emotional Intelligence", ["EQ", "Emotional Skills", "Emotional Awareness"]],
+        ["Mental Well-being", ["Mental Health", "Wellness", "Emotional Well-being"]],
+        ["Personal Development", ["Self-improvement", "Self-Help", "Personal Growth", "Self-Development"]],
+        ["Communication", ["Communication Skills", "Verbal Skills", "Interpersonal Skills"]],
+      ]],
     ],
   ),
   build(
