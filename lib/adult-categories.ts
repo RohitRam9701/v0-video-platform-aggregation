@@ -854,6 +854,24 @@ export const ADULT_CATEGORIES: AdultCategorySubject[] = [
         ["Music Subcultures", ["Punk", "Metal", "Industrial Music"]],
         ["Performance & Expression", ["Experimental Performance", "Avant-garde", "Alternative Theatre"]],
       ]],
+
+      ["Movies & Television", [
+        ["Film Genres", ["Action Movies", "Comedy Films", "Drama Films", "Romance", "Thriller", "Horror", "Science Fiction", "Fantasy"]],
+        ["Documentaries", ["Documentary Films", "Doc Films", "Educational Documentaries"]],
+        ["Television", ["TV Shows", "TV Series", "Web Series", "Reality Shows", "Talk Shows", "TV Episodes"]],
+      ]],
+      ["Music & Performance", [
+        ["Music", ["Songs", "Music Tracks", "Vocal Music", "Instrumental Music"]],
+        ["Music Videos", ["MVs", "Song Videos", "Animated Music Videos"]],
+        ["Live Performances", ["Live Music", "Concerts", "Stage Performances"]],
+        ["Comedy", ["Stand-up Comedy", "Sketch Comedy", "Roasting", "Parody"]],
+      ]],
+      ["Creators, Vlogs & Online Communities", [
+        ["Vlogs", ["Creator Vlogs", "Daily Vlogs", "Personal Journeys"]],
+        ["Online Communities", ["Internet Communities", "Fan Communities", "Creator Communities"]],
+        ["Internet Culture", ["Memes", "Online Trends", "Digital Subcultures"]],
+        ["Celebrity & Pop Culture", ["Celebrity Interviews", "Fan Content", "Entertainment News", "Pop Culture Trends"]],
+      ]],
     ],
   ),
   build(
