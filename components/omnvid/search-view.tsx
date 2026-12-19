@@ -431,7 +431,7 @@ export function SearchView({ initialQuery = "", adult = false }: SearchViewProps
         {/* Access type: All / Free / Paid. */}
         <div className="ml-1 inline-flex gap-1 rounded-lg border border-border bg-card/40 p-1" role="group" aria-label="Access type">
           {(["all", "free", "paid"] as const).map((value) => (
-            <Button key={value} type="button" size="sm" variant={pricing === value ? "default" : "ghost"} className="min-w-16 gap-1.5" aria-pressed={pricing === value} onClick={() => setPricing(value)}>
+            <Button key={value} type="button" size="sm" variant={pricing === value ? "default" : "ghost"} className={`min-w-16 gap-1.5 ${pricing === value ? "border-emerald-600 bg-emerald-600 text-white hover:bg-emerald-700" : ""}`} aria-pressed={pricing === value} onClick={() => setPricing(value)}>
               {value === "all" ? "All" : value === "free" ? "Free" : "Paid"}
             </Button>
           ))}
