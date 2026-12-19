@@ -311,7 +311,7 @@ export function CategoryBrowseView({
     const seen = new Set<string>();
     const list: MediaItem[] = [];
     const push = (item?: MediaItem) => {
-      if (item && !isChannelBlocked(item.creator) && !seen.has(item.id)) {
+      if (item && !isChannelBlocked(item.creator, mode) && !seen.has(item.id)) {
         seen.add(item.id);
         list.push(item);
       }
@@ -325,7 +325,7 @@ export function CategoryBrowseView({
 
   // Raw live items.
   const liveRawItems = useMemo(
-    () => (liveFeed.data?.items ?? []).filter((item) => !isChannelBlocked(item.creator)),
+    () => (liveFeed.data?.items ?? []).filter((item) => !isChannelBlocked(item.creator, mode)),
     [liveFeed.data, moderationVersion],
   );
 
@@ -379,8 +379,8 @@ export function CategoryBrowseView({
     if (isCategorySearch) return sortByOption(
       categoryItems.filter((item) => item.kind === "short"),
       sort,
-    ).filter((item) => !isChannelBlocked(item.creator)).filter(byPricing);
-    if (showRecs) return shortRecs.filter((item) => !isChannelBlocked(item.creator)).filter(byPricing);
+    ).filter((item) => !isChannelBlocked(item.creator, mode)).filter(byPricing);
+    if (showRecs) return shortRecs.filter((item) => !isChannelBlocked(item.creator, mode)).filter(byPricing);
     return sortByOption(shortRawItems, sort).filter(byPricing);
   }, [isCategorySearch, categoryItems, showRecs, shortRecs, shortRawItems, sort, pricing]);
 
@@ -449,7 +449,7 @@ export function CategoryBrowseView({
     const creators = new Set(followedChannels.map(name => name.toLowerCase()));
     const unique = new Map<string, MediaItem>();
     for (const item of [...nativeItems, ...longRawItems, ...shortRawItems, ...liveRawItems]) {
-      if (!isChannelBlocked(item.creator) && creators.has(item.creator.toLowerCase())) unique.set(item.id, item);
+      if (!isChannelBlocked(item.creator, mode) && creators.has(item.creator.toLowerCase())) unique.set(item.id, item);
     }
     return sortByOption([...unique.values()].filter(byPricing), sort);
   }, [followedChannels, nativeItems, longRawItems, shortRawItems, liveRawItems, sort, pricing, moderationVersion]);
