@@ -363,7 +363,7 @@ function RegionSelector({
             <button type="button" aria-pressed={scope.code === GLOBAL_CODE} onClick={() => onSelectCountry(GLOBAL_CODE)} className={cn(ROW_BASE, "min-w-0 flex-1", scope.code === GLOBAL_CODE ? ROW_ACTIVE : ROW_IDLE)}>
               <Globe className="size-4 shrink-0" aria-hidden="true" /><span>Global</span><span className="ml-auto text-[10px] text-muted-foreground">Worldwide</span>
             </button>
-            <button type="button" title="Toggle all global API platforms" onClick={() => onToggleScope(platformsForScope(GLOBAL_CODE).map((entry) => entry.platform?.id ?? `scope-${entry.name}`))} className="rounded px-1.5 py-2 text-[9px] font-semibold text-emerald-600 hover:bg-emerald-500/10">ALL</button>
+            <button type="button" title="Toggle all global API platforms" onClick={() => onToggleScope(platformsForScope(GLOBAL_CODE).filter((entry) => entry.access === "api" && entry.platform).map((entry) => entry.platform!.id))} className="rounded px-1.5 py-2 text-[9px] font-semibold text-emerald-600 hover:bg-emerald-500/10">ON/OFF</button>
           </div>
 
           {/* Custom video platforms — a directory entry like Global. Selecting
@@ -385,7 +385,7 @@ function RegionSelector({
             </p>
             {groups.map(({ continent, total, countries }) => {
               const expanded = needle ? true : openContinents.has(continent.id);
-              const continentIds = [...new Set(countriesInContinent(continent.id).flatMap((c) => platformsForScope(c.code).map((entry) => entry.platform?.id ?? `scope-${entry.name}`)))];
+              const continentIds = [...new Set(countriesInContinent(continent.id).flatMap((c) => platformsForScope(c.code).filter((entry) => entry.access === "api" && entry.platform).map((entry) => entry.platform!.id)))];
               const continentAllOff = continentIds.length > 0 && continentIds.every((id) => disabledProviders.includes(id));
               return (
                 <div key={continent.id} className="mb-0.5">
@@ -412,7 +412,7 @@ function RegionSelector({
                         {countries.map((c) => {
                           const active = c.code === selectedCountry;
                           const count = countryPlatformCount(c.code);
-                          const countryIds = [...new Set(platformsForScope(c.code).map((entry) => entry.platform?.id ?? `scope-${entry.name}`))];
+                          const countryIds = [...new Set(platformsForScope(c.code).filter((entry) => entry.access === "api" && entry.platform).map((entry) => entry.platform!.id))];
                           const countryAllOff = countryIds.length > 0 && countryIds.every((id) => disabledProviders.includes(id));
                           return (
                             <li key={c.code}>
