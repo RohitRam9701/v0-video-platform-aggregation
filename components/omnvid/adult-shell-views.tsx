@@ -563,7 +563,7 @@ export function AdultWorkspaceTab() {
               onClick={() => setAdultCategory("all")}
               className={cn(
                 "ml-auto rounded-md px-2 py-0.5 text-xs font-medium",
-                adultCategory === "all" ? "bg-emerald-600/10 text-emerald-700 dark:text-emerald-400" : "text-muted-foreground hover:bg-accent",
+                adultCategory === "all" ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-accent",
               )}
             >
               {activeCat.label}
@@ -712,7 +712,7 @@ export function AdultWorkspaceTab() {
                       type="button"
                       size="sm"
                       variant={active ? "default" : "outline"}
-                      className={cn("gap-1.5", active && "border-emerald-600 bg-emerald-600 text-white hover:bg-emerald-700")}
+                      className="gap-1.5"
                       aria-pressed={active}
                       onClick={() => setShortTab(tab.value)}
                     >
