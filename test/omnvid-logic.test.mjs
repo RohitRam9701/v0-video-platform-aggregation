@@ -1006,34 +1006,24 @@ test("ADULT_PROVIDERS are built from video sites and kept separate", () => {
     assert.equal(normalIds.has(p.id), false, `${p.id} stays out of normal feeds`);
   }
 });
-test("listProviderStatus is mode-separated (normal vs adult platforms)", () => {
+test("listProviderStatus separates Normal Mode and combines all Unrestricted sources", () => {
   const normal = listProviderStatus(false);
-  const adult = listProviderStatus(true);
+  const unrestricted = listProviderStatus(true);
 
-  // Normal status lists the normal video-platform providers (YouTube, etc.).
   assert.ok(normal.length > 0);
-  assert.ok(normal.some((p) => p.id === "youtube"), "normal status includes YouTube");
-  assert.ok(
-    normal.some((p) => p.requiredEnv.length > 0),
-    "normal status includes key-requiring platforms",
-  );
+  assert.ok(normal.some((p) => p.id === "youtube"), "Normal Mode includes YouTube");
+  assert.ok(normal.some((p) => p.requiredEnv.length > 0), "Normal Mode includes key-requiring providers");
 
-  // Adult status lists adult-site providers only — never the normal platforms.
-  assert.ok(adult.length > 0);
-  const adultIds = new Set(adult.map((p) => p.id));
-  const allNormalIds = new Set(normal.map((p) => p.id));
-  for (const normalId of allNormalIds) {
-    assert.equal(adultIds.has(normalId), false, `${normalId} must not appear in adult status`);
+  const unrestrictedIds = new Set(unrestricted.map((p) => p.id));
+  for (const provider of normal) {
+    assert.ok(unrestrictedIds.has(provider.id), `${provider.id} remains available in Unrestricted`);
   }
-  // All adult platforms are keyless (no API key to configure).
-  for (const p of adult) {
-    assert.equal(p.requiredEnv.length, 0, `${p.id} has no API key requirements`);
-  }
+  assert.ok(unrestrictedIds.has(ADULT_PROVIDERS[0].id), "Unrestricted includes additional sources");
+  assert.ok(unrestricted.length > normal.length, "Unrestricted adds providers without removing Normal sources");
 
-  // Dailymotion carries an optional (non-required) setting for embeds.
-  const dm = normal.find((p) => p.id === "dailymotion");
-  assert.ok(dm, "dailymotion is in normal status");
-  assert.deepEqual(dm.requiredEnv, [], "dailymotion needs no required keys");
+  const dm = unrestricted.find((p) => p.id === "dailymotion");
+  assert.ok(dm, "Dailymotion is available in Unrestricted");
+  assert.deepEqual(dm.requiredEnv, [], "Dailymotion needs no required keys");
   assert.deepEqual(dm.optionalEnv, ["DAILYMOTION_PLAYER_ID"]);
 });
 
