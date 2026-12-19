@@ -30,6 +30,15 @@ async function assertPublicUrl(value: string): Promise<URL> {
   return url;
 }
 
+function inferDirectMime(value: string): string | null {
+  const path = new URL(value).pathname.toLowerCase();
+  if (path.endsWith(".mp4") || path.endsWith(".m4v")) return "video/mp4";
+  if (path.endsWith(".webm")) return "video/webm";
+  if (path.endsWith(".ogg") || path.endsWith(".ogv")) return "video/ogg";
+  if (path.endsWith(".mov")) return "video/quicktime";
+  if (path.endsWith(".mkv")) return "video/x-matroska";
+  return null;
+}
 function absolute(value: string, base: string): string | null {
   try {
     const result = new URL(value.replace(/&amp;/g, "&").replace(/&#x2F;/g, "/"), base);
@@ -61,9 +70,10 @@ export async function POST(request: NextRequest) {
     }
     if (!response?.ok) throw new Error(`The website could not be read (HTTP ${response?.status ?? "error"}).`);
     const type = response.headers.get("content-type")?.split(";")[0].trim().toLowerCase() ?? "";
-    if (["video/mp4", "video/webm", "video/ogg", "video/quicktime", "video/x-matroska"].includes(type)) {
-      return NextResponse.json({ kind: "video", url: current.toString(), title: current.hostname, mimeType: type });
-    }
+    const directMime = ["video/mp4", "video/webm", "video/ogg", "video/quicktime", "video/x-matroska"].includes(type)
+      ? type
+      : (!type.includes("html") && !type.includes("xhtml") ? inferDirectMime(current.toString()) : null);
+    if (directMime) return NextResponse.json({ kind: "video", url: current.toString(), title: current.hostname, mimeType: directMime });
     if (!type.includes("html") && !type.includes("xhtml")) throw new Error("This page does not expose a supported video or HTML page.");
     const reader = response.body?.getReader();
     if (!reader) throw new Error("The page returned no readable content.");
