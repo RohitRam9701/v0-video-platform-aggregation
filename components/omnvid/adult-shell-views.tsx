@@ -388,7 +388,7 @@ export function AdultWorkspaceTab() {
   const longFeed = useAdultFeed("trending", adultCategory, country);
   const shortsFeed = useAdultFeed("shorts", adultCategory, country);
   const liveFeed = useAdultFeed("live", adultCategory, country);
-  const categorySearch = useAdultSearch(categoryQuery, categoryQuery.trim().length >= 2);
+  const categorySearch = useAdultSearch(categoryQuery, categoryQuery.trim().length >= 2, country);
 
   // Merge Spectrum (adult-mode uploaded) videos into the long feed so they
   // appear as an independent provider alongside the adult sites.
