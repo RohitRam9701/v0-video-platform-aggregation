@@ -326,9 +326,9 @@ function RegionSelector({
 
   const needle = query.trim().toLowerCase();
   const scope = getCountry(selectedCountry);
-  const globalProviderIds = platformsForScope(GLOBAL_CODE).map((entry) => entry.platform?.id ?? ("scope-" + entry.name));
+  const globalProviderIds = useMemo(() => platformsForScope(GLOBAL_CODE).map((entry) => entry.platform?.id ?? ("scope-" + entry.name)), []);
   const globalAllOff = globalProviderIds.length > 0 && globalProviderIds.every((id) => disabledProviders.includes(id));
-  const allPlatformIds = [...new Set(CONTINENTS.flatMap((continent) => countriesInContinent(continent.id).flatMap((country) => platformsForScope(country.code).map((entry) => entry.platform?.id ?? ("scope-" + entry.name))).concat(globalProviderIds)))];
+  const allPlatformIds = useMemo(() => [...new Set(CONTINENTS.flatMap((continent) => countriesInContinent(continent.id).flatMap((country) => platformsForScope(country.code).map((entry) => entry.platform?.id ?? ("scope-" + entry.name))).concat(globalProviderIds)))], [globalProviderIds]);
   const allPlatformsOff = allPlatformIds.length > 0 && allPlatformIds.every((id) => disabledProviders.includes(id));
 
   const groups = CONTINENTS.map((continent) => ({
