@@ -8,8 +8,7 @@ export const dynamic = "force-dynamic";
 function isPrivateAddress(address: string): boolean {
   const value = address.toLowerCase();
   if (value.includes(":")) {
-    const mapped = value.match(/^::ffff:(\\d+\\.\\d+\\.\\d+\\.\\d+)$/);
-    if (mapped) return isPrivateAddress(mapped[1]);
+    if (value.startsWith("::ffff:") || (value.startsWith("::") && value.includes("."))) return true;
     return value === "::" || value === "::1" || value.startsWith("fc") || value.startsWith("fd") || value.startsWith("fe8") || value.startsWith("fe9") || value.startsWith("fea") || value.startsWith("feb") || value.startsWith("ff") || value.startsWith("2001:db8:") || value.startsWith("100:");
   }
   const parts = value.split(".").map(Number);
