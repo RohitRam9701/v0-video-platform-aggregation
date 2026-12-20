@@ -98,24 +98,23 @@ export async function requestPinnedPublicUrl(target: PublicUrlTarget): Promise<R
   return new Promise((resolve, reject) => {
     const { url, address, family } = target;
     const secure = url.protocol === "https:";
-    const transport = secure ? httpsRequest : httpRequest;
     const hostname = url.hostname.replace(/^\[|\]$/g, "");
-    const request = transport({
+    const options = {
       protocol: url.protocol,
       hostname: address,
       family,
       port: url.port ? Number(url.port) : secure ? 443 : 80,
       path: `${url.pathname}${url.search}`,
-      method: "GET",
+      method: "GET" as const,
       headers: {
         Host: url.host,
         "User-Agent": "OmniVid-MasterPlayer/1.0",
         Accept: "text/html,video/*,application/vnd.apple.mpegurl,application/dash+xml;q=0.9,*/*;q=0.5",
       },
-      ...(secure && isIP(hostname) === 0 ? { servername: hostname } : {}),
       timeout: 12_000,
       maxHeaderSize: 16 * 1024,
-    }, (incoming) => {
+    };
+    const onResponse = (incoming: import("node:http").IncomingMessage) => {
       const headers = new Headers();
       for (const [name, value] of Object.entries(incoming.headers)) {
         if (typeof value === "string") headers.set(name, value);
@@ -125,7 +124,10 @@ export async function requestPinnedPublicUrl(target: PublicUrlTarget): Promise<R
         status: incoming.statusCode ?? 502,
         headers,
       }));
-    });
+    };
+    const request = secure
+      ? httpsRequest({ ...options, ...(isIP(hostname) === 0 ? { servername: hostname } : {}) }, onResponse)
+      : httpRequest(options, onResponse);
     request.on("timeout", () => request.destroy(new Error("The website request timed out.")));
     request.on("error", reject);
     request.end();
