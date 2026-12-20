@@ -60,6 +60,7 @@ import {
   getProfileApiConfig,
   canManageApiKeys,
   setProfileProviderDisabled,
+  setProfileProvidersDisabled,
   setProfileApiKey,
   deleteProfileApiKey,
   listCustomPlatforms,
@@ -245,6 +246,14 @@ export function PlatformsTab({
           onSelectCustom={() => setCustomView(true)}
           customActive={customView}
           customCount={customCount}
+          canManage={canManageApiKeys(activeProfile)}
+          disabledProviders={apiConfig.disabledProviders}
+          onToggleScope={(ids) => {
+            if (!canManageApiKeys(activeProfile)) return;
+            const shouldDisable = ids.some((id) => !apiConfig.disabledProviders.includes(id));
+            setProfileProvidersDisabled(activeProfile.id, ids, shouldDisable);
+            setKeyTick((tick) => tick + 1);
+          }}
         />
 
         <div className="min-w-0 flex-1 overflow-auto p-4">
@@ -296,12 +305,18 @@ function RegionSelector({
   onSelectCustom,
   customActive,
   customCount,
+  canManage,
+  disabledProviders,
+  onToggleScope,
 }: {
   selectedCountry: string;
   onSelectCountry: (code: string) => void;
   onSelectCustom: () => void;
   customActive: boolean;
   customCount: number;
+  canManage: boolean;
+  disabledProviders: string[];
+  onToggleScope: (ids: string[]) => void;
 }) {
   const [query, setQuery] = useState("");
   const [openContinents, setOpenContinents] = useState<Set<ContinentId>>(() => {
@@ -311,6 +326,10 @@ function RegionSelector({
 
   const needle = query.trim().toLowerCase();
   const scope = getCountry(selectedCountry);
+  const globalProviderIds = useMemo(() => platformsForScope(GLOBAL_CODE).map((entry) => entry.platform?.id ?? ("scope-" + entry.name)), []);
+  const globalAllOff = globalProviderIds.length > 0 && globalProviderIds.every((id) => disabledProviders.includes(id));
+  const allPlatformIds = useMemo(() => [...new Set(CONTINENTS.flatMap((continent) => countriesInContinent(continent.id).flatMap((country) => platformsForScope(country.code).map((entry) => entry.platform?.id ?? ("scope-" + entry.name))).concat(globalProviderIds)))], [globalProviderIds]);
+  const allPlatformsOff = allPlatformIds.length > 0 && allPlatformIds.every((id) => disabledProviders.includes(id));
 
   const groups = CONTINENTS.map((continent) => ({
     continent,
@@ -349,16 +368,16 @@ function RegionSelector({
 
       <ScrollArea className="flex-1">
         <div className="px-2 pb-4">
-          <button
-            type="button"
-            aria-pressed={scope.code === GLOBAL_CODE}
-            onClick={() => onSelectCountry(GLOBAL_CODE)}
-            className={cn(ROW_BASE, "mb-1", scope.code === GLOBAL_CODE ? ROW_ACTIVE : ROW_IDLE)}
-          >
-            <Globe className="size-4 shrink-0" aria-hidden="true" />
-            <span>Global</span>
-            <span className="ml-auto text-[10px] text-muted-foreground">Worldwide</span>
-          </button>
+          <div className="mb-2 flex items-center justify-between rounded-md border border-border bg-background px-2 py-2">
+            <span className="text-xs font-semibold">All platforms</span>
+            <button type="button" disabled={!canManage} aria-pressed={!allPlatformsOff} onClick={() => onToggleScope(allPlatformIds)} className="rounded px-2 py-1 text-[10px] font-bold text-emerald-600 hover:bg-emerald-500/10 disabled:opacity-40">{allPlatformsOff ? "TURN ALL ON" : "TURN ALL OFF"}</button>
+          </div>
+          <div className="mb-1 flex items-center gap-1">
+            <button type="button" aria-pressed={scope.code === GLOBAL_CODE} onClick={() => onSelectCountry(GLOBAL_CODE)} className={cn(ROW_BASE, "min-w-0 flex-1", scope.code === GLOBAL_CODE ? ROW_ACTIVE : ROW_IDLE)}>
+              <Globe className="size-4 shrink-0" aria-hidden="true" /><span>Global</span><span className="ml-auto text-[10px] text-muted-foreground">Worldwide</span>
+            </button>
+            <button type="button" disabled={!canManage} title="Toggle all global API platforms" onClick={() => onToggleScope(globalProviderIds)} className="rounded px-1.5 py-2 text-[9px] font-semibold text-emerald-600 hover:bg-emerald-500/10">{globalAllOff ? "ALL OFF" : "ALL ON"}</button>
+          </div>
 
           {/* Custom video platforms — a directory entry like Global. Selecting
               it shows the user's own custom platforms in the main frame. */}
@@ -379,22 +398,18 @@ function RegionSelector({
             </p>
             {groups.map(({ continent, total, countries }) => {
               const expanded = needle ? true : openContinents.has(continent.id);
+              const continentIds = [...new Set(countriesInContinent(continent.id).flatMap((c) => platformsForScope(c.code).map((entry) => entry.platform?.id ?? `scope-${entry.name}`)))];
+              const continentAllOff = continentIds.length > 0 && continentIds.every((id) => disabledProviders.includes(id));
               return (
                 <div key={continent.id} className="mb-0.5">
-                  <button
-                    type="button"
-                    aria-expanded={expanded}
-                    onClick={() => toggleContinent(continent.id)}
-                    className={cn(ROW_BASE, ROW_IDLE, "font-medium")}
-                  >
-                    {expanded ? (
-                      <ChevronDown className="size-3.5 shrink-0" aria-hidden="true" />
-                    ) : (
-                      <ChevronRight className="size-3.5 shrink-0" aria-hidden="true" />
-                    )}
-                    <span>{continent.name}</span>
-                    <span className="ml-auto text-[10px] text-muted-foreground">{total}</span>
-                  </button>
+                  <div className="flex items-center gap-1">
+                    <button type="button" aria-expanded={expanded} onClick={() => toggleContinent(continent.id)} className={cn(ROW_BASE, ROW_IDLE, "min-w-0 flex-1 font-medium")}>
+                      {expanded ? <ChevronDown className="size-3.5 shrink-0" aria-hidden="true" /> : <ChevronRight className="size-3.5 shrink-0" aria-hidden="true" />}
+                      <span>{continent.name}</span>
+                      <span className="ml-auto text-[10px] text-muted-foreground">{total}</span>
+                    </button>
+                    <button type="button" disabled={!canManage} title={continentAllOff ? "Turn all platforms in this continent on" : "Turn all platforms in this continent off"} onClick={() => onToggleScope(continentIds)} className="rounded px-1.5 py-2 text-[9px] font-semibold text-emerald-600 hover:bg-emerald-500/10 disabled:opacity-40">{continentAllOff ? "ALL OFF" : "ALL ON"}</button>
+                  </div>
                   {expanded &&
                     (total === 0 ? (
                       <p className="ml-6 px-2 py-1 text-xs text-muted-foreground">No sovereign countries</p>
@@ -403,19 +418,17 @@ function RegionSelector({
                         {countries.map((c) => {
                           const active = c.code === selectedCountry;
                           const count = countryPlatformCount(c.code);
+                          const countryIds = [...new Set(platformsForScope(c.code).map((entry) => entry.platform?.id ?? `scope-${entry.name}`))];
+                          const countryAllOff = countryIds.length > 0 && countryIds.every((id) => disabledProviders.includes(id));
                           return (
                             <li key={c.code}>
-                              <button
-                                type="button"
-                                aria-current={active ? "true" : undefined}
-                                onClick={() => onSelectCountry(c.code)}
-                                className={cn(ROW_BASE, "py-1", active ? ROW_ACTIVE : ROW_IDLE)}
-                              >
-                                <span className="truncate">{c.name}</span>
-                                {count > 0 && (
-                                  <span className="ml-auto shrink-0 text-[10px] text-muted-foreground">{count}</span>
-                                )}
-                              </button>
+                              <div className="flex items-center gap-1">
+                                <button type="button" aria-current={active ? "true" : undefined} onClick={() => onSelectCountry(c.code)} className={cn(ROW_BASE, "min-w-0 flex-1 py-1", active ? ROW_ACTIVE : ROW_IDLE)}>
+                                  <span className="truncate">{c.name}</span>
+                                  {count > 0 && <span className="ml-auto shrink-0 text-[10px] text-muted-foreground">{count}</span>}
+                                </button>
+                                {countryIds.length > 0 && <button type="button" disabled={!canManage} title={countryAllOff ? "Turn all " + c.name + " platforms on" : "Turn all " + c.name + " platforms off"} onClick={() => onToggleScope(countryIds)} className="rounded px-1 py-2 text-[9px] font-semibold text-emerald-600 hover:bg-emerald-500/10 disabled:opacity-40">{countryAllOff ? "OFF" : "ON"}</button>}
+                              </div>
                             </li>
                           );
                         })}
@@ -1009,7 +1022,9 @@ function PlatformCard({
         <button
           type="button"
           onClick={() => onSelect(platform)}
-          className="flex w-full items-start gap-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          disabled={disabled}
+          title={disabled ? "Platform access is turned off" : undefined}
+          className="flex w-full items-start gap-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed"
         >
           <span
             className="flex size-10 shrink-0 items-center justify-center rounded-lg text-xs font-bold"
@@ -1034,6 +1049,7 @@ function PlatformCard({
             <button
               type="button"
               onClick={() => onSelect(platform)}
+              disabled={disabled}
               className={chipClass("primary", true)}
             >
               feed
@@ -1062,6 +1078,7 @@ function PlatformCard({
           <button
             type="button"
             onClick={() => onOpenWebview(platform)}
+            disabled={disabled}
             className={chipClass("primary", true)}
           >
             <Monitor className="size-3" aria-hidden="true" />
@@ -1069,10 +1086,13 @@ function PlatformCard({
           </button>
 
           <a
-            href={platform.url}
+            href={disabled ? undefined : platform.url}
+            aria-disabled={disabled}
+            tabIndex={disabled ? -1 : 0}
+            onClick={(event) => { if (disabled) event.preventDefault(); }}
             target="_blank"
             rel="noopener noreferrer"
-            className={chipClass("muted", true)}
+            className={cn(chipClass("muted", true), disabled && "pointer-events-none opacity-40")}
           >
             Open in new tab
             <ExternalLink className="size-3" aria-hidden="true" />

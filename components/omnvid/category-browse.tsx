@@ -265,7 +265,7 @@ export function CategoryBrowseView({
   // Free / Paid filter predicate: Paid shows only paid videos; Free shows
   // everything that is not paid (free + unpriced public items).
   const byPricing = (item: MediaItem) =>
-    pricing === "paid" ? item.pricing === "paid" : item.pricing !== "paid";
+    pricing === "all" ? true : pricing === "paid" ? item.pricing === "paid" : item.pricing !== "paid";
 
   // Base feeds per content type. Long draws from the trending feed (all
   // providers' trending items); Short and Live use their own content feeds.
@@ -294,8 +294,8 @@ export function CategoryBrowseView({
     const channelVideoIds = new Set(ownedVideos.filter(video => video.channelId === activeChannel?.id || (!video.channelId && activeChannel?.id === firstChannelId)).map(video => video.id));
     return nativeVideosToMediaItems(activeProfile.id, mode).filter(item => channelVideoIds.has(item.id));
   }, [activeProfile.id, mode, activeChannel?.id, longFeed.data?.fetchedAt]);
-  const followed = listFollowed(activeProfile.id);
-  const followedChannels = listFollowedChannels(activeProfile.id);
+  const followed = listFollowed(activeProfile.id, mode);
+  const followedChannels = listFollowedChannels(activeProfile.id, mode);
 
   // Raw long-form items (uploads + trending feed), filtered to long-form.
   const longRawItems = useMemo(
@@ -311,7 +311,7 @@ export function CategoryBrowseView({
     const seen = new Set<string>();
     const list: MediaItem[] = [];
     const push = (item?: MediaItem) => {
-      if (item && !isChannelBlocked(item.creator) && !seen.has(item.id)) {
+      if (item && !isChannelBlocked(item.creator, mode) && !seen.has(item.id)) {
         seen.add(item.id);
         list.push(item);
       }
@@ -325,24 +325,24 @@ export function CategoryBrowseView({
 
   // Raw live items.
   const liveRawItems = useMemo(
-    () => (liveFeed.data?.items ?? []).filter((item) => !isChannelBlocked(item.creator)),
+    () => (liveFeed.data?.items ?? []).filter((item) => !isChannelBlocked(item.creator, mode)),
     [liveFeed.data, moderationVersion],
   );
 
   // Recommendations for each video type, filtered to that type.
   const longRecs = useMemo<MediaItem[]>(
     () =>
-      recommendations(activeProfile.id, longFeed.data?.items ?? [], followed).filter(
+      recommendations(activeProfile.id, longFeed.data?.items ?? [], followed, mode).filter(
         (item) => !item.isLive && item.kind !== "short",
       ),
-    [longFeed.data?.items, followed, activeProfile.id],
+    [longFeed.data?.items, followed, activeProfile.id, mode],
   );
   const shortRecs = useMemo<MediaItem[]>(
     () =>
-      recommendations(activeProfile.id, shortRawItems, followed).filter(
+      recommendations(activeProfile.id, shortRawItems, followed, mode).filter(
         (item) => item.kind === "short",
       ),
-    [shortRawItems, followed, activeProfile.id],
+    [shortRawItems, followed, activeProfile.id, mode],
   );
   const liveRecs = useMemo<MediaItem[]>(
     () =>
@@ -379,8 +379,8 @@ export function CategoryBrowseView({
     if (isCategorySearch) return sortByOption(
       categoryItems.filter((item) => item.kind === "short"),
       sort,
-    ).filter((item) => !isChannelBlocked(item.creator)).filter(byPricing);
-    if (showRecs) return shortRecs.filter((item) => !isChannelBlocked(item.creator)).filter(byPricing);
+    ).filter((item) => !isChannelBlocked(item.creator, mode)).filter(byPricing);
+    if (showRecs) return shortRecs.filter((item) => !isChannelBlocked(item.creator, mode)).filter(byPricing);
     return sortByOption(shortRawItems, sort).filter(byPricing);
   }, [isCategorySearch, categoryItems, showRecs, shortRecs, shortRawItems, sort, pricing]);
 
@@ -417,11 +417,11 @@ export function CategoryBrowseView({
       };
       [...longItems, ...shortItems, ...liveItems].forEach(push);
     }
-    if (longSub === "all") return list;
+    if (longSub === "all") return list.filter(byPricing);
     const keywords = longSub === "custom"
       ? (customMediaKeyword ? [customMediaKeyword.toLowerCase()] : [])
       : MEDIA_CATEGORY_KEYWORDS[longSub];
-    return list.filter((item) => matchesKeywords(item, keywords));
+    return list.filter((item) => matchesKeywords(item, keywords)).filter(byPricing);
   }, [isCategorySearch, categoryItems, longItems, shortItems, liveItems, longSub, customMediaKeyword]);
 
   // Subscriptions: content from the platforms this profile follows. Built from
@@ -449,7 +449,7 @@ export function CategoryBrowseView({
     const creators = new Set(followedChannels.map(name => name.toLowerCase()));
     const unique = new Map<string, MediaItem>();
     for (const item of [...nativeItems, ...longRawItems, ...shortRawItems, ...liveRawItems]) {
-      if (!isChannelBlocked(item.creator) && creators.has(item.creator.toLowerCase())) unique.set(item.id, item);
+      if (!isChannelBlocked(item.creator, mode) && creators.has(item.creator.toLowerCase())) unique.set(item.id, item);
     }
     return sortByOption([...unique.values()].filter(byPricing), sort);
   }, [followedChannels, nativeItems, longRawItems, shortRawItems, liveRawItems, sort, pricing, moderationVersion]);
@@ -610,45 +610,21 @@ export function CategoryBrowseView({
                 <SlidersHorizontal className="mr-1 size-3.5" />+ Custom filter
               </Button>
             </div>
-            {/* Free / Paid — a clean segmented toggle,
-                enclosed by thick highlighted vertical bars that span the full
-                height so they sit flush against the nav-bar separator lines,
-                with proper spacing on both sides. */}
-            <div className="ml-auto flex items-stretch" role="group" aria-label="Free or paid">
-              <span aria-hidden="true" className="w-1 self-stretch bg-primary/50" />
-              <div className="flex items-center gap-2 px-3">
-                <div className="relative inline-flex h-7 w-32 select-none overflow-hidden rounded-lg border border-border bg-muted/40 p-0.5">
-                  <span
-                    aria-hidden="true"
-                    className={cn(
-                      "absolute top-0.5 bottom-0.5 left-0.5 w-1/2 rounded-md bg-background shadow-sm transition-all duration-200",
-                      pricing === "paid" && "left-[calc(50%+0.125rem)]",
-                    )}
-                  />
-                  <button
-                    type="button"
-                    aria-pressed={pricing === "free"}
-                    onClick={() => setPricing("free")}
-                    className="relative z-10 flex flex-1 items-center justify-center rounded-md text-[11px] font-bold transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0"
-                  >
-                    <span className={cn(pricing === "free" ? "text-foreground" : "text-muted-foreground/60")}>
-                      Free
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    aria-pressed={pricing === "paid"}
-                    onClick={() => setPricing("paid")}
-                    className="relative z-10 flex flex-1 items-center justify-center rounded-md text-[11px] font-bold transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0"
-                  >
-                    <span className={cn(pricing === "paid" ? "text-foreground" : "text-muted-foreground/60")}>
-                      Paid
-                    </span>
-                  </button>
-                </div>
+            {/* Access type: All / Free / Paid. Green selection matches Normal Mode. */}
+            <div className="ml-auto flex items-stretch" role="group" aria-label="Access type">
+              <span aria-hidden="true" className="w-1 self-stretch bg-emerald-500/60" />
+              <div className="flex items-center gap-1 px-3">
+                {(["all", "free", "paid"] as const).map((value) => (
+                  <Button key={value} type="button" size="sm" variant={pricing === value ? "default" : "outline"}
+                    className={cn("h-7 min-w-14 text-[11px]", pricing === value && "border-emerald-600 bg-emerald-600 text-white hover:bg-emerald-700")}
+                    aria-pressed={pricing === value} onClick={() => setPricing(value)}>
+                    {value === "all" ? "All" : value === "free" ? "Free" : "Paid"}
+                  </Button>
+                ))}
               </div>
-              <span aria-hidden="true" className="w-1 self-stretch bg-primary/50" />
+              <span aria-hidden="true" className="w-1 self-stretch bg-emerald-500/60" />
             </div>
+
           </div>
 
           {/* Keep selected platforms in their own full-width navigation row. */}
@@ -896,7 +872,7 @@ export function CategoryBrowseView({
                         key={platformId}
                         type="button"
                         onClick={() => {
-                          toggleFollowPlatform(activeProfile.id, platformId);
+                          toggleFollowPlatform(activeProfile.id, platformId, mode);
                           refresh();
                         }}
                         className="flex items-center gap-1.5 rounded-md border border-border bg-background px-2 py-0.5 text-xs hover:bg-accent"

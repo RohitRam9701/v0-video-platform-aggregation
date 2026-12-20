@@ -138,7 +138,7 @@ export type SearchVideoType =
   | "following"
   | "channels"
   | "playlist";
-export type PricingFilter = "free" | "paid";
+export type PricingFilter = "all" | "free" | "paid";
 
 function publishedTime(item: MediaItem): number {
   return Date.parse(item.publishedAt ?? "") || 0;
@@ -199,7 +199,7 @@ export function SearchResults({
     }
   }, [trimmed, activeProfile.id, mode]);
 
-  const followed = useMemo(() => listFollowed(activeProfile.id), [activeProfile.id]);
+  const followed = useMemo(() => listFollowed(activeProfile.id, mode), [activeProfile.id, mode]);
   const followedSet = useMemo(() => new Set(followed), [followed]);
 
   const items = useMemo(() => [...nativeItems, ...(data?.items ?? [])], [nativeItems, data?.items]);
@@ -207,7 +207,7 @@ export function SearchResults({
   // Apply the video-type filter and the Free / Paid filter.
   const filtered = useMemo(() => {
     const priced =
-      pricing === "paid"
+      pricing === "all" ? items : pricing === "paid"
         ? items.filter((i) => i.pricing === "paid")
         : items.filter((i) => i.pricing !== "paid");
     if (!hasQuery) return priced;
@@ -338,7 +338,7 @@ export function SearchView({ initialQuery = "", adult = false }: SearchViewProps
   const trimmed = query.trim();
   const hasQuery = trimmed.length >= MIN_QUERY_LENGTH;
   // Free / Paid filter. Defaults to Free (matching the segmented toggle).
-  const [pricing, setPricing] = useState<"free" | "paid">("free");
+  const [pricing, setPricing] = useState<PricingFilter>("free");
   // In Adult Mode, search adult sites; otherwise search normal platforms.
   const adultSearch = useAdultSearch(trimmed, adult, country);
   const normalSearch = useSearchFeed(trimmed, country, undefined, !adult);
@@ -377,7 +377,7 @@ export function SearchView({ initialQuery = "", adult = false }: SearchViewProps
     // Free / Paid filter: Free shows free videos (and unpriced public items);
     // Paid shows only videos marked paid.
     const priced =
-      pricing === "paid"
+      pricing === "all" ? items : pricing === "paid"
         ? items.filter((i) => i.pricing === "paid")
         : items.filter((i) => i.pricing !== "paid");
     if (filter === "all") return priced;
@@ -428,32 +428,13 @@ export function SearchView({ initialQuery = "", adult = false }: SearchViewProps
             </Button>
           );
         })}
-        {/* Free / Paid segmented toggle — sits beside the type filters. */}
-        <div
-          className="ml-1 inline-flex gap-1 rounded-lg border border-border bg-card/40 p-1"
-          role="group"
-          aria-label="Free or paid"
-        >
-          <Button
-            type="button"
-            size="sm"
-            variant={pricing === "free" ? "default" : "ghost"}
-            className="min-w-20 gap-1.5"
-            aria-pressed={pricing === "free"}
-            onClick={() => setPricing("free")}
-          >
-            Free
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant={pricing === "paid" ? "default" : "ghost"}
-            className="min-w-20 gap-1.5"
-            aria-pressed={pricing === "paid"}
-            onClick={() => setPricing("paid")}
-          >
-            Paid
-          </Button>
+        {/* Access type: All / Free / Paid. */}
+        <div className="ml-1 inline-flex gap-1 rounded-lg border border-border bg-card/40 p-1" role="group" aria-label="Access type">
+          {(["all", "free", "paid"] as const).map((value) => (
+            <Button key={value} type="button" size="sm" variant={pricing === value ? "default" : "ghost"} className={`min-w-16 gap-1.5 ${pricing === value ? "border-emerald-600 bg-emerald-600 text-white hover:bg-emerald-700" : ""}`} aria-pressed={pricing === value} onClick={() => setPricing(value)}>
+              {value === "all" ? "All" : value === "free" ? "Free" : "Paid"}
+            </Button>
+          ))}
         </div>
         {filter !== "all" && (
           <Button

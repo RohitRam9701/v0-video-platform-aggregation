@@ -30,6 +30,7 @@ import {
   ShieldCheck,
   ShieldX,
   TrendingUp,
+  Users,
   type LucideIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -49,7 +50,6 @@ import { ADULT_CATEGORIES, ADULT_CATEGORY_ALL, adultCategoryById, adultSubcatego
 import {
   adultSiteById,
   filterSitesByCategory,
-  resolveVideoFromUrl,
   siteLink,
   validAdultSites,
   type AdultSite,
@@ -58,8 +58,11 @@ import { nativeVideosToMediaItems } from "@/lib/native-videos";
 import type { MediaItem } from "@/lib/aggregator/types";
 import { VideoCard } from "@/components/video-card";
 import { VideoPlayer } from "@/components/video-player";
+import { StatusStrip } from "@/components/omnvid/status-strip";
+import { GoLiveButton } from "@/components/omnvid/go-live-dialog";
 import { cn } from "@/lib/utils";
-import { listFollowed, recommendations, toggleFollowPlatform } from "@/lib/library";
+import { listFollowed, listFollowedChannels, recommendations, toggleFollowPlatform } from "@/lib/library";
+import { isChannelBlocked } from "@/lib/channel-moderation";
 import { platformById } from "@/lib/platforms";
 import { GLOBAL_CODE } from "@/lib/countries";
 import { PlatformsTab } from "@/components/platforms-tab";
@@ -93,24 +96,32 @@ function sortByOption(items: MediaItem[], sort: SortOption): MediaItem[] {
 /** The video types shown under the Adult Browse tab's navigation bar —
     same framework as the normal Browse tab. Subscriptions sits beside Live
     videos and surfaces content from the platforms the profile follows. */
-const VIDEO_TYPES: { value: "long" | "short" | "live" | "subscriptions"; label: string; icon: LucideIcon }[] = [
+const VIDEO_TYPES: { value: "all" | "long" | "short" | "live" | "subscriptions" | "following"; label: string; icon: LucideIcon }[] = [
+  { value: "all", label: "All videos", icon: Film },
   { value: "long", label: "Long videos", icon: Clapperboard },
   { value: "short", label: "Short videos", icon: Play },
   { value: "live", label: "Live videos", icon: Radio },
   { value: "subscriptions", label: "Subscriptions", icon: Bell },
+  { value: "following", label: "Following", icon: Users },
 ];
 
 /** Categorization under Long videos: General, Podcast, Courses and Movies (same as normal mode). */
-type LongSubFilter = "general" | "podcast" | "courses" | "movies" | "custom";
+type LongSubFilter = "all" | "music" | "albums" | "podcasts" | "courses" | "movies" | "news" | "custom";
 const LONG_SUB_FILTERS: { value: LongSubFilter; label: string }[] = [
-  { value: "general", label: "General" },
-  { value: "podcast", label: "Podcast" },
+  { value: "all", label: "All" },
+  { value: "music", label: "Music" },
+  { value: "albums", label: "Albums" },
+  { value: "podcasts", label: "Podcasts" },
   { value: "courses", label: "Courses" },
   { value: "movies", label: "Movies" },
+  { value: "news", label: "News" },
   { value: "custom", label: "Custom" },
 ];
 
+const MUSIC_KEYWORDS = ["music", "song", "audio", "track", "singer"];
+const ALBUM_KEYWORDS = ["album", "discography", "music collection"];
 const PODCAST_KEYWORDS = ["podcast", "audio", "talk show", "interview show"];
+const NEWS_KEYWORDS = ["news", "breaking", "headline", "report"];
 const COURSE_KEYWORDS = ["course", "tutorial", "lesson", "learn", "masterclass", "guide"];
 const MOVIE_KEYWORDS = ["movie", "film", "full movie", "cinema", "feature film", "watch movie"];
 const REEL_KEYWORDS = ["reel", "reels"];
@@ -162,7 +173,7 @@ export function CategoryChips({
               className={
                 "flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors " +
                 (active
-                  ? "border-foreground bg-foreground text-background"
+                  ? "border-emerald-600 bg-emerald-600 text-white"
                   : "border-border bg-background text-muted-foreground hover:text-foreground")
               }
             >
@@ -190,7 +201,7 @@ export function CategoryChips({
                 className={
                   "flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors " +
                   (active
-                    ? "border-foreground bg-foreground text-background"
+                    ? "border-emerald-600 bg-emerald-600 text-white"
                     : "border-border bg-background text-muted-foreground hover:text-foreground")
                 }
               >
@@ -358,12 +369,10 @@ function SiteCard({ site, query }: { site: AdultSite; query: string }) {
 export function AdultWorkspaceTab() {
   const { activeProfile, adultCategory, setAdultCategory, refresh, country, globalPopular, setGlobalPopular } = useOmnvid();
   const [sort, setSort] = useState<SortOption>("trending");
-  const [videoType, setVideoType] = useState<"long" | "short" | "live" | "subscriptions">("long");
-  const [longSub, setLongSub] = useState<LongSubFilter>("general");
+  const [videoType, setVideoType] = useState<"all" | "long" | "short" | "live" | "subscriptions" | "following">("all");
+  const [longSub, setLongSub] = useState<LongSubFilter>("all");
   const [shortTab, setShortTab] = useState<"my-clips" | "reels" | "shorts">("shorts");
   const [playing, setPlaying] = useState<MediaItem | null>(null);
-  const [urlInput, setUrlInput] = useState("");
-  const [urlError, setUrlError] = useState<string | null>(null);
   const [categoryQuery, setCategoryQuery] = useState("");
   const [pricing, setPricing] = useState<"all" | "free" | "paid">("all");
   const [customMediaKeyword, setCustomMediaKeyword] = useState("");
@@ -426,19 +435,19 @@ export function AdultWorkspaceTab() {
   );
   const applyPricing = (items: MediaItem[]) => pricing === "all" ? items : items.filter((item) => pricing === "paid" ? item.pricing === "paid" : item.pricing !== "paid");
 
-  const followed = listFollowed(activeProfile.id);
+  const followed = listFollowed(activeProfile.id, "adult");
 
   // Recommendations for each video type, filtered to that type.
   const longRecs = useMemo<MediaItem[]>(
-    () => recommendations(activeProfile.id, longRawItems, followed),
+    () => recommendations(activeProfile.id, longRawItems, followed, "adult"),
     [longRawItems, followed, activeProfile.id],
   );
   const shortRecs = useMemo<MediaItem[]>(
-    () => recommendations(activeProfile.id, shortRawItems, followed).filter((i) => i.kind === "short"),
+    () => recommendations(activeProfile.id, shortRawItems, followed, "adult").filter((i) => i.kind === "short"),
     [shortRawItems, followed, activeProfile.id],
   );
   const liveRecs = useMemo<MediaItem[]>(
-    () => recommendations(activeProfile.id, liveRawItems, followed).filter((i) => i.isLive),
+    () => recommendations(activeProfile.id, liveRawItems, followed, "adult").filter((i) => i.isLive),
     [liveRawItems, followed, activeProfile.id],
   );
 
@@ -453,10 +462,13 @@ export function AdultWorkspaceTab() {
 
   // Categorize the long-form list by General / Podcast / Courses / Movies.
   const longFiltered = useMemo(() => {
-    if (longSub === "general") return longItems;
+    if (longSub === "all") return longItems;
     let keywords: string[];
-    if (longSub === "podcast") keywords = PODCAST_KEYWORDS;
+    if (longSub === "music") keywords = MUSIC_KEYWORDS;
+    else if (longSub === "albums") keywords = ALBUM_KEYWORDS;
+    else if (longSub === "podcasts") keywords = PODCAST_KEYWORDS;
     else if (longSub === "courses") keywords = COURSE_KEYWORDS;
+    else if (longSub === "news") keywords = NEWS_KEYWORDS;
     else if (longSub === "custom") keywords = customMediaKeyword.trim() ? [customMediaKeyword.trim().toLowerCase()] : [];
     else keywords = MOVIE_KEYWORDS;
     return longItems.filter((item) => matchesKeywords(item, keywords));
@@ -483,73 +495,47 @@ export function AdultWorkspaceTab() {
   // the adult long-form feed (uploads + trending) filtered to followed platforms.
   const followedSet = useMemo(() => new Set(followed), [followed]);
   const subscriptionsItems = useMemo(
-    () =>
-      sortByOption(
-        [...nativeItems, ...(longFeed.data?.items ?? [])].filter(
-          (item) => followedSet.has(item.platformId),
-        ),
-        sort,
-      ),
-    [nativeItems, longFeed.data, followedSet, sort],
+    () => applyPricing(sortByOption(
+      [...nativeItems, ...(longFeed.data?.items ?? [])].filter((item) => followedSet.has(item.platformId)),
+      sort,
+    )),
+    [nativeItems, longFeed.data, followedSet, sort, pricing],
   );
-
-  const playFromUrl = () => {
-    setUrlError(null);
-    const item = resolveVideoFromUrl(urlInput);
-    if (!item) {
-      setUrlError("Couldn't recognise that URL. Paste a video page URL from a configured site.");
-      return;
+  const followedChannels = listFollowedChannels(activeProfile.id, "adult");
+  const allItems = useMemo(() => {
+    const unique = new Map<string, MediaItem>();
+    for (const item of [...longItems, ...shortItems, ...liveItems]) unique.set(item.id, item);
+    let result = [...unique.values()];
+    if (longSub !== "all") {
+      const keywords = longSub === "music" ? MUSIC_KEYWORDS
+        : longSub === "albums" ? ALBUM_KEYWORDS
+        : longSub === "podcasts" ? PODCAST_KEYWORDS
+        : longSub === "courses" ? COURSE_KEYWORDS
+        : longSub === "movies" ? MOVIE_KEYWORDS
+        : longSub === "news" ? NEWS_KEYWORDS
+        : customMediaKeyword.trim() ? [customMediaKeyword.trim().toLowerCase()] : [];
+      result = result.filter((item) => matchesKeywords(item, keywords));
     }
-    setPlaying(item);
-    setUrlInput("");
-  };
+    return sortByOption(result, sort);
+  }, [longItems, shortItems, liveItems, sort, longSub, customMediaKeyword]);
+  const followingItems = useMemo(() => {
+    const creators = new Set(followedChannels.map((name) => name.toLowerCase()));
+    const unique = new Map<string, MediaItem>();
+    for (const item of [...nativeItems, ...longRawItems, ...shortRawItems, ...liveRawItems]) {
+      if (!isChannelBlocked(item.creator, "adult") && creators.has(item.creator.toLowerCase())) unique.set(item.id, item);
+    }
+    return sortByOption(applyPricing([...unique.values()]), sort);
+  }, [followedChannels, nativeItems, longRawItems, shortRawItems, liveRawItems, sort, pricing]);
 
   return (
     <div className="flex h-full flex-col">
       <div className="min-h-0 flex-1 overflow-auto">
         <UnrestrictedCategoryNavigation onQueryChange={setCategoryQuery} />
         <div className="mx-auto w-full max-w-6xl p-4 lg:p-6">
-          {/* Compact context header — identity + play-by-URL control. */}
-          <div className="mb-4 flex flex-col gap-2 rounded-lg border border-border bg-card/40 p-3">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex min-w-0 items-center gap-2">
-                <span
-                  className="flex size-6 shrink-0 items-center justify-center rounded-md"
-                  style={{ backgroundColor: "#E11D4826", color: "#E11D48" }}
-                  aria-hidden="true"
-                >
-                  <ShieldCheck className="size-3.5" />
-                </span>
-                <h2 className="truncate text-sm font-bold text-foreground">
-                  Unrestricted Mode
-                </h2>
-                <span
-                  className="size-2.5 shrink-0 rounded-full"
-                  style={{ backgroundColor: activeCat.color }}
-                  aria-hidden="true"
-                />
-                <span className="truncate text-sm font-semibold text-foreground">
-                  {activeCat.label}
-                </span>
-              </div>
-            </div>
-
-            {/* Play a video directly from a URL */}
-            <div className="flex items-center gap-2">
-              <Input
-                value={urlInput}
-                onChange={(event) => setUrlInput(event.target.value)}
-                placeholder="https://… video page URL from a configured site"
-                aria-label="Video URL"
-                className="h-8 text-xs"
-                onKeyDown={(event) => event.key === "Enter" && playFromUrl()}
-              />
-              <Button size="sm" onClick={playFromUrl} disabled={!urlInput.trim()} className="h-8 shrink-0">
-                <Play className="size-3.5" aria-hidden="true" />
-                Play
-              </Button>
-            </div>
-            {urlError && <p className="text-xs text-destructive">{urlError}</p>}
+          <div className="mb-3 flex items-center gap-2 border-b border-border pb-2">
+            <span className="flex size-6 items-center justify-center rounded-md bg-emerald-500/10 text-emerald-600"><ShieldCheck className="size-3.5" /></span>
+            <h2 className="text-sm font-semibold">Unrestricted Mode</h2>
+            <span className="text-xs text-muted-foreground">Broader discovery and sources</span>
           </div>
 
           {/* Shared media-type and sorting controls, matching Normal Mode. */}
@@ -563,7 +549,7 @@ export function AdultWorkspaceTab() {
                   type="button"
                   size="sm"
                   variant={active ? "default" : "outline"}
-                  className="gap-1.5"
+                  className={cn("gap-1.5", active && "border-emerald-600 bg-emerald-600 text-white hover:bg-emerald-700")}
                   aria-pressed={active}
                   onClick={() => setVideoType(type.value)}
                 >
@@ -587,7 +573,7 @@ export function AdultWorkspaceTab() {
           <div className="mb-3 flex flex-wrap items-center gap-2 border-b border-border pb-2" role="group" aria-label="Access filter">
             <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Access</span>
             {(["all", "free", "paid"] as const).map((value) => (
-              <Button key={value} type="button" size="sm" variant={pricing === value ? "default" : "outline"} className="h-7 text-[10px]" aria-pressed={pricing === value} onClick={() => setPricing(value)}>
+              <Button key={value} type="button" size="sm" variant={pricing === value ? "default" : "outline"} className={cn("h-7 text-[10px]", pricing === value && "border-emerald-600 bg-emerald-600 text-white hover:bg-emerald-700")} aria-pressed={pricing === value} onClick={() => setPricing(value)}>
                 {value === "all" ? "All" : value === "free" ? "Free" : "Paid"}
               </Button>
             ))}
@@ -617,6 +603,17 @@ export function AdultWorkspaceTab() {
               </Button>
             )}
           </div>
+          {/* ---------- All videos ---------- */}
+          {videoType === "all" && (
+            <section className="flex flex-col gap-3">
+              <h3 className="text-sm font-semibold">All videos</h3>
+              {allItems.length === 0 ? <p className="py-8 text-center text-xs text-muted-foreground">No videos available for the current filters.</p> : (
+                <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                  {allItems.map((item) => <li key={item.id}><VideoCard item={item} onPlay={setPlaying} compact /></li>)}
+                </ul>
+              )}
+            </section>
+          )}
           {/* ---------- Long videos ---------- */}
           {videoType === "long" && (
             <section className="flex flex-col gap-4">
@@ -630,7 +627,7 @@ export function AdultWorkspaceTab() {
                       type="button"
                       size="sm"
                       variant={active ? "default" : "outline"}
-                      className="gap-1.5"
+                      className={cn("gap-1.5", active && "border-emerald-600 bg-emerald-600 text-white hover:bg-emerald-700")}
                       aria-pressed={active}
                       onClick={() => setLongSub(sub.value)}
                     >
@@ -649,7 +646,7 @@ export function AdultWorkspaceTab() {
                       type="button"
                       size="sm"
                       variant={active ? "default" : "outline"}
-                      className="gap-1.5"
+                      className={cn("gap-1.5", active && "border-emerald-600 bg-emerald-600 text-white hover:bg-emerald-700")}
                       aria-pressed={active}
                       onClick={() => setSort(option.value)}
                     >
@@ -677,7 +674,7 @@ export function AdultWorkspaceTab() {
                     <Film className="size-6 text-muted-foreground" aria-hidden="true" />
                     <p className="text-sm font-medium text-foreground">No videos loaded yet</p>
                     <p className="max-w-md text-xs text-muted-foreground">
-                      Feeds combine configured mainstream and additional sources. Use “Play a video by URL” above, or browse a site from the Platforms tab.
+                      Feeds combine configured mainstream and additional sources. Use Master Player to resolve a public website URL, or browse a site from the Platforms tab.
                     </p>
                   </div>
                 ) : (
@@ -820,6 +817,22 @@ export function AdultWorkspaceTab() {
             </section>
           )}
 
+          {/* ---------- Following channels ---------- */}
+          {videoType === "following" && (
+            <section className="flex flex-col gap-3">
+              <div className="flex items-center justify-between gap-2"><h3 className="text-sm font-semibold">Following</h3><GoLiveButton /></div>
+              <StatusStrip audience="followers" />
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Followed channels · {followedChannels.length}</span>
+                {followedChannels.map((creator) => <span key={creator} className="rounded-md border border-border px-2 py-1 text-xs">{creator}</span>)}
+              </div>
+              {followingItems.length === 0 ? <p className="py-8 text-center text-xs text-muted-foreground">{followedChannels.length ? "No videos from followed channels are available in the current feeds." : "Follow channels from a video card to see their videos here."}</p> : (
+                <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                  {followingItems.map((item) => <li key={item.id}><VideoCard item={item} onPlay={setPlaying} compact /></li>)}
+                </ul>
+              )}
+            </section>
+          )}
           {/* ---------- Subscriptions ---------- */}
           {videoType === "subscriptions" && (
             <section className="flex flex-col gap-4">
@@ -840,7 +853,7 @@ export function AdultWorkspaceTab() {
                         key={platformId}
                         type="button"
                         onClick={() => {
-                          toggleFollowPlatform(activeProfile.id, platformId);
+                          toggleFollowPlatform(activeProfile.id, platformId, "adult");
                           refresh();
                         }}
                         className="flex items-center gap-1.5 rounded-md border border-border bg-background px-2 py-0.5 text-xs hover:bg-accent"
@@ -946,8 +959,8 @@ export function UnrestrictedPlatformsTab({
   return (
     <div className="flex h-full min-h-0 flex-col overflow-hidden">
       <div className="flex shrink-0 items-center gap-2 border-b border-border px-4 py-2">
-        <Button size="sm" variant={directory === "platforms" ? "default" : "outline"} onClick={() => setDirectory("platforms")}>All video platforms</Button>
-        <Button size="sm" variant={directory === "additional" ? "default" : "outline"} onClick={() => setDirectory("additional")}>Additional sources</Button>
+        <Button size="sm" variant={directory === "platforms" ? "default" : "outline"} className={cn(directory === "platforms" && "border-emerald-600 bg-emerald-600 text-white hover:bg-emerald-700")} onClick={() => setDirectory("platforms")}>All video platforms</Button>
+        <Button size="sm" variant={directory === "additional" ? "default" : "outline"} className={cn(directory === "additional" && "border-emerald-600 bg-emerald-600 text-white hover:bg-emerald-700")} onClick={() => setDirectory("additional")}>Additional sources</Button>
       </div>
       {directory === "platforms" ? (
         <div className="min-h-0 flex-1 overflow-hidden">

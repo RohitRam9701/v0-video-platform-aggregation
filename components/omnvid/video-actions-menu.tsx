@@ -65,7 +65,7 @@ export function VideoActionsMenu({ profile, item, onChange }: VideoActionsMenuPr
   const mode = getActiveMode(pid);
   const saved = isSaved(pid, item.id, mode);
   const liked = isLiked(pid, item.id, mode);
-  const followed = isFollowed(pid, item.platformId);
+  const followed = isFollowed(pid, item.platformId, mode);
 
   const handleSave = () => {
     toggleSave(pid, item, mode);
@@ -78,7 +78,7 @@ export function VideoActionsMenu({ profile, item, onChange }: VideoActionsMenuPr
   };
 
   const handleFollow = () => {
-    toggleFollowPlatform(pid, item.platformId);
+    toggleFollowPlatform(pid, item.platformId, mode);
     onChange?.();
   };
 

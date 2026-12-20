@@ -12,6 +12,8 @@ import { Pagination } from "@/components/omnvid/search-view";
 import type { FeedFilter, MediaItem } from "@/lib/aggregator/types";
 import { cn } from "@/lib/utils";
 import { isChannelBlocked } from "@/lib/channel-moderation";
+import { useOmnvid } from "@/hooks/use-omnvid-state";
+import { getActiveMode } from "@/lib/adult-mode";
 
 const PAGE_SIZE = 48;
 
@@ -65,9 +67,11 @@ export function StaticFeedGrid({
   loading?: boolean;
   error?: Error | null;
 }) {
+  const { activeProfile } = useOmnvid();
+  const mode = getActiveMode(activeProfile.id);
   const [selected, setSelected] = useState<MediaItem | null>(null);
   useBlockedChannelVersion();
-  const visibleItems = items.filter((item) => !isChannelBlocked(item.creator));
+  const visibleItems = items.filter((item) => !isChannelBlocked(item.creator, mode));
 
   if (error && items.length === 0) {
     return (
@@ -105,6 +109,8 @@ export function FeedGrid({
   loading: externalLoading,
   error: externalError,
 }: FeedGridProps) {
+  const { activeProfile } = useOmnvid();
+  const mode = getActiveMode(activeProfile.id);
   const [sourceId, setSourceId] = useState<string | null>(null);
   const [selected, setSelected] = useState<MediaItem | null>(null);
   const [page, setPage] = useState(1);
@@ -119,7 +125,7 @@ export function FeedGrid({
   const sources = data?.sources ?? [];
   const items = data?.items ?? [];
   const visible = (sourceId ? items.filter((item) => item.platformId === sourceId) : items)
-    .filter((item) => !isChannelBlocked(item.creator));
+    .filter((item) => !isChannelBlocked(item.creator, mode));
 
   // Pagination — same pattern as search results: numbered pages at the bottom.
   const total = externalItems !== undefined ? externalItems.length : visible.length;

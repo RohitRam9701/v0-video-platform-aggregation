@@ -96,7 +96,7 @@ export function UnrestrictedCategoryNavigation({
           className={cn(
             "flex shrink-0 items-center gap-1.5 rounded-lg border px-3 py-1 text-xs font-semibold transition-colors",
             adultCategory === ADULT_CATEGORY_ALL
-              ? "border-primary/40 bg-primary/10 text-primary"
+              ? "border-emerald-600 bg-emerald-600/10 text-emerald-700 dark:text-emerald-400"
               : "border-transparent text-muted-foreground hover:bg-accent hover:text-foreground",
           )}
         >

@@ -26,6 +26,7 @@ function toPlayable(item: MediaItem, platformName?: string): PlayableVideo {
     creator: item.creator,
     url: item.url,
     embedUrl: item.embedUrl,
+    directMime: item.directMime,
     twitchChannel: item.twitchChannel,
     platformId: item.platformId,
     platformName,
