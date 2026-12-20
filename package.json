@@ -7,7 +7,7 @@
     "build": "next build --webpack",
     "start": "next start",
     "lint": "eslint .",
-    "test": "node --experimental-strip-types test/omnvid-logic.test.mjs",
+    "test": "node --experimental-strip-types test/omnvid-logic.test.mjs && node --experimental-strip-types test/master-player-security.test.mjs",
     "test:render": "tsx test/scoped-api-keys-dialog.test.tsx",
     "test:render-cascade": "tsx test/cascading-sliders.test.tsx",
     "test:render-nav": "tsx test/browse-nav-search.test.tsx",
