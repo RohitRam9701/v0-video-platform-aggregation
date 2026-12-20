@@ -67,7 +67,7 @@ export function scoreRelevance(item: MediaItem, terms: string[]): number {
   const title = textOf(item.title);
   const creator = textOf(item.creator);
   const description = textOf(item.description);
-  const tags = (item.tags ?? []).map(textOf).join(" ");
+  const tags = (Array.isArray(item.tags) ? item.tags : []).map(textOf).join(" ");
 
   let score = 0;
   let matchedTitleTerms = 0;
@@ -109,13 +109,14 @@ export function scoreRelevance(item: MediaItem, terms: string[]): number {
  * Tie-breaking is deterministic (platform then id) so ordering is stable.
  */
 export function rankSearchResults(items: MediaItem[], query: string): MediaItem[] {
+  const normalizedItems = items.map(normalizeSearchMetadata);
   const terms = tokenize(query);
-  if (terms.length === 0) return [...items];
+  if (terms.length === 0) return normalizedItems;
 
-  const scored = items.map((rawItem) => {
-    const item = normalizeSearchMetadata(rawItem);
-    return { item, score: scoreRelevance(item, terms) };
-  });
+  const scored = normalizedItems.map((item) => ({
+    item,
+    score: scoreRelevance(item, terms),
+  }));
   scored.sort((a, b) => {
     if (b.score !== a.score) return b.score - a.score;
     if (a.item.platformId !== b.item.platformId) {
