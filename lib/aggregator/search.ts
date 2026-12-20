@@ -34,8 +34,27 @@ function wordMatch(term: string, text: string): boolean {
   return new RegExp(`\\b${escapeRegex(term)}\\b`).test(text);
 }
 
-function textOf(value?: string): string {
-  return (value ?? "").toLowerCase();
+function textOf(value: unknown): string {
+  return typeof value === "string" ? value.toLowerCase() : "";
+}
+
+/**
+ * Provider APIs are external and occasionally return malformed metadata despite
+ * their documented schemas. Normalize the text fields at the aggregation
+ * boundary so one unexpected value cannot crash ranking or leak non-text
+ * metadata into the search response.
+ */
+export function normalizeSearchMetadata(item: MediaItem): MediaItem {
+  const record = item as MediaItem & Record<string, unknown>;
+  return {
+    ...item,
+    title: typeof record.title === "string" ? record.title : "",
+    creator: typeof record.creator === "string" ? record.creator : "",
+    description: typeof record.description === "string" ? record.description : undefined,
+    tags: Array.isArray(record.tags)
+      ? record.tags.filter((tag): tag is string => typeof tag === "string")
+      : undefined,
+  };
 }
 
 /**
@@ -48,7 +67,7 @@ export function scoreRelevance(item: MediaItem, terms: string[]): number {
   const title = textOf(item.title);
   const creator = textOf(item.creator);
   const description = textOf(item.description);
-  const tags = (item.tags ?? []).map(textOf).join(" ");
+  const tags = (Array.isArray(item.tags) ? item.tags : []).map(textOf).join(" ");
 
   let score = 0;
   let matchedTitleTerms = 0;
@@ -90,10 +109,14 @@ export function scoreRelevance(item: MediaItem, terms: string[]): number {
  * Tie-breaking is deterministic (platform then id) so ordering is stable.
  */
 export function rankSearchResults(items: MediaItem[], query: string): MediaItem[] {
+  const normalizedItems = items.map(normalizeSearchMetadata);
   const terms = tokenize(query);
-  if (terms.length === 0) return [...items];
+  if (terms.length === 0) return normalizedItems;
 
-  const scored = items.map((item) => ({ item, score: scoreRelevance(item, terms) }));
+  const scored = normalizedItems.map((item) => ({
+    item,
+    score: scoreRelevance(item, terms),
+  }));
   scored.sort((a, b) => {
     if (b.score !== a.score) return b.score - a.score;
     if (a.item.platformId !== b.item.platformId) {
