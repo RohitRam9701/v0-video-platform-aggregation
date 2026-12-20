@@ -35,7 +35,7 @@ function ipv6Value(address: string): bigint {
 }
 
 function inIpv6Range(address: string, network: string, prefix: number): boolean {
-  const mask = ((1n << BigInt(prefix)) - 1n) << BigInt(128 - prefix);
+  const mask = ((BigInt(1) << BigInt(prefix)) - BigInt(1)) << BigInt(128 - prefix);
   return (ipv6Value(address) & mask) === (ipv6Value(network) & mask);
 }
 
