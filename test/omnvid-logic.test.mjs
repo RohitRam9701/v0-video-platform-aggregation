@@ -125,7 +125,7 @@ const { scrapeHtml } = await import("@/lib/aggregator/providers/adult-tube");
 const { resolveVideoFromUrl } = await import("@/lib/adult-sites");
 const { ADULT_PROVIDERS } = await import("@/lib/aggregator/adult-providers");
 const { listProviderStatus } = await import("@/lib/aggregator/aggregate");
-const { rankSearchResults, scoreRelevance, tokenize } = await import("@/lib/aggregator/search");
+const { rankSearchResults, scoreRelevance, tokenize, normalizeSearchMetadata } = await import("@/lib/aggregator/search");
 const { platformById } = await import("@/lib/platforms");
 const { redditProvider, redditEmbedUrl, REDDIT_EMBED_NOTE } = await import("@/lib/aggregator/providers/reddit");
 const { thumbUrl } = await import("@/lib/aggregator/providers/peertube");
@@ -1173,6 +1173,42 @@ test("rankSearchResults matches via tags and description", () => {
   assert.equal(ranked[0].id, "t", "tag match ranks above description match");
   assert.equal(ranked[1].id, "d", "description match ranks above no match");
   assert.equal(ranked[2].id, "n", "no match last");
+});
+
+test("search ranking safely normalizes malformed provider metadata", () => {
+  const malformed = {
+    id: "malformed",
+    platformId: "provider",
+    title: 42,
+    creator: { name: "unexpected object" },
+    description: ["not", "text"],
+    tags: ["technology", 7, null, { label: "video" }],
+    isLive: false,
+    kind: "long",
+  };
+  assert.doesNotThrow(() => scoreRelevance(malformed, tokenize("technology")));
+  const normalized = normalizeSearchMetadata(malformed);
+  assert.equal(normalized.title, "");
+  assert.equal(normalized.creator, "");
+  assert.equal(normalized.description, undefined);
+  assert.deepEqual(normalized.tags, ["technology"]);
+  assert.doesNotThrow(() => rankSearchResults([malformed], "technology"));
+});
+
+test("search ranking preserves valid metadata while filtering malformed tag entries", () => {
+  const item = {
+    id: "valid",
+    platformId: "provider",
+    title: "Technology explained",
+    creator: "A creator",
+    description: "A useful guide",
+    tags: ["technology", 123, "education"],
+    isLive: false,
+    kind: "long",
+  };
+  const ranked = rankSearchResults([item], "technology");
+  assert.equal(ranked[0].title, "Technology explained");
+  assert.deepEqual(ranked[0].tags, ["technology", "education"]);
 });
 
 test("scrapeHtml extracts duration, views, tags and description", () => {
