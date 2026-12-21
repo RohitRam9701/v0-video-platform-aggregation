@@ -895,6 +895,7 @@ test("Unrestricted categories are a broad hierarchical taxonomy (not flat)", () 
   const ids = ADULT_CATEGORIES.map((c) => c.id).sort();
   assert.deepEqual(ids, [
     "animals-wildlife-human-encounters",
+    "animation",
     "business-markets-corporate-power",
     "censorship-taboos-controversies",
     "content-themes",
