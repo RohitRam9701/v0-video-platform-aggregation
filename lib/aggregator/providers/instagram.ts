@@ -50,8 +50,9 @@ async function fetchVideos(): Promise<MediaItem[]> {
   return (response.data ?? []).map(toMediaItem).filter((item): item is MediaItem => Boolean(item));
 }
 
-async function feed(_filter: FeedFilter, _country: CountryConfig): Promise<MediaItem[]> {
-  return fetchVideos();
+async function feed(filter: FeedFilter, _country: CountryConfig): Promise<MediaItem[]> {
+  const items = await fetchVideos();
+  return filter === "shorts" ? items.filter((item) => item.kind === "short") : items.filter((item) => item.kind === "long");
 }
 async function search(query: string, _country: CountryConfig): Promise<MediaItem[]> {
   const needle = query.trim().toLowerCase();
