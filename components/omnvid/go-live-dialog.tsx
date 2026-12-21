@@ -10,14 +10,14 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { getAllPlatforms } from "@/lib/platforms";
+import { getAllPlatforms, getPlatformType } from "@/lib/platforms";
 
 export function GoLiveButton({ mode = "normal" }: { mode?: string }) {
   const [open, setOpen] = useState(false);
   const [destination, setDestination] = useState(mode === "adult" ? "spectrum" : "prism");
   const [error, setError] = useState("");
   const platforms = useMemo(
-    () => getAllPlatforms().filter((platform) => platform.id !== "prism" && platform.id !== "spectrum"),
+    () => getAllPlatforms().filter((platform) => platform.id !== "prism" && platform.id !== "spectrum" && getPlatformType(platform) === "creator" && platform.category.includes("live")),
     [],
   );
   const inAppDestination = destination === "prism" || destination === "spectrum";
@@ -82,7 +82,7 @@ export function GoLiveButton({ mode = "normal" }: { mode?: string }) {
             >
               <option value="prism">Prism · in-app (normal mode)</option>
               <option value="spectrum">Spectrum · in-app (Unrestricted Mode)</option>
-              <optgroup label="External platforms">
+              <optgroup label="Creator platforms with live streaming">
                 {platforms.map((platform) => (
                   <option key={platform.id} value={platform.id}>
                     {platform.name}
