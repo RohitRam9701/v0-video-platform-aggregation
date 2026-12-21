@@ -53,6 +53,9 @@ import {
 import {
   categories,
   readableColor,
+  getPlatformType,
+  PLATFORM_TYPE_LABELS,
+  platformTypeForName,
   type Platform,
   type PlatformCategory,
 } from "@/lib/platforms";
@@ -832,29 +835,40 @@ function PlatformDirectory({
               </p>
             </div>
           ) : (
-            <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {visible.map((platform) => (
-                <PlatformCard
-                  key={platform.id}
-                  platform={platform}
-                  provider={providerMap.get(platform.id)}
-                  apiConfig={apiConfig}
-                  disabled={disabledProviders.includes(platform.id)}
-                  canManage={canManage}
-                  onSelect={onSelect}
-                  onOpenApiKeys={onOpenApiKeys}
-                  onToggleProvider={onToggleProvider}
-                  onOpenWebview={onOpenWebview}
-                  profileId={profileId}
-                  onChange={onChange}
-                  onDelete={
-                    customIds.has(platform.id)
-                      ? () => handleDeleteCustom(platform.id)
-                      : undefined
-                  }
-                />
-              ))}
-            </ul>
+            <div className="flex flex-col gap-7">
+              {(["creator", "ott", "tv"] as const).map((type) => {
+                const entries = visible.filter((item) => getPlatformType(item) === type);
+                if (!entries.length) return null;
+                const section = PLATFORM_TYPE_LABELS[type];
+                return (
+                  <section key={type} className="flex flex-col gap-3" aria-labelledby={`platform-group-${type}`}>
+                    <div className="border-b border-border pb-2">
+                      <h3 id={`platform-group-${type}`} className="text-sm font-semibold text-foreground">{section.title}</h3>
+                      <p className="mt-0.5 text-xs text-muted-foreground">{section.description}</p>
+                    </div>
+                    <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                      {entries.map((platform) => (
+                        <PlatformCard
+                          key={platform.id}
+                          platform={platform}
+                          provider={providerMap.get(platform.id)}
+                          apiConfig={apiConfig}
+                          disabled={disabledProviders.includes(platform.id)}
+                          canManage={canManage}
+                          onSelect={onSelect}
+                          onOpenApiKeys={onOpenApiKeys}
+                          onToggleProvider={onToggleProvider}
+                          onOpenWebview={onOpenWebview}
+                          profileId={profileId}
+                          onChange={onChange}
+                          onDelete={customIds.has(platform.id) ? () => handleDeleteCustom(platform.id) : undefined}
+                        />
+                      ))}
+                    </ul>
+                  </section>
+                );
+              })}
+            </div>
           )}
         </>
       )}
@@ -877,6 +891,7 @@ function makeScopePlatform(entry: ScopePlatform, countryCode: string): Platform 
       entry.access === "api" ? "API-connected platform." : "Opens on its own website.",
     access: entry.access === "api" ? "api" : "link",
     accessNote: entry.access === "api" ? "Browse in-app." : "Opens in a new tab.",
+    type: platformTypeForName(entry.name),
   };
 }
 
