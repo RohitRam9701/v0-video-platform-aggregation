@@ -81,7 +81,7 @@ export const ADULT_CATEGORIES: AdultCategorySubject[] = [
     "Video Platforms",
     "🎬",
     "#ec4899",
-    "Free tube sites, premium studios and the in-app Spectrum platform.",
+    "Platforms where individuals can publish videos, tube libraries, and studio-operated premium catalogues.",
     [
       [
         "Free Tube Sites",
@@ -108,11 +108,11 @@ export const ADULT_CATEGORIES: AdultCategorySubject[] = [
         ],
       ],
       [
-        "In-App Platform",
+        "Video-sharing Platforms",
         [
-          ["Spectrum", ["Spectrum App", "In-app Spectrum", "Built-in"]],
-          ["Own Uploads", ["User Uploads", "Personal Uploads", "Own Content"]],
-          ["Private Collection", ["Private Vault", "Saved Content", "Personal Library"]],
+          ["Individual Uploads", ["User Uploads", "Creator Uploads", "Personal Videos"]],
+          ["Creator Accounts", ["Creator Profiles", "Verified Uploaders", "Personal Channels"]],
+          ["In-App Platform", ["Spectrum App", "OmniVid Uploads", "Built-in Platform"]],
         ],
       ],
     ],
