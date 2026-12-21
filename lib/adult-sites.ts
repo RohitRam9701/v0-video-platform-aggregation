@@ -113,23 +113,30 @@ export function adultSiteById(id: string): AdultSite | undefined {
  * upload model. Article-only resources and live-only services are not forced
  * into a video-provider class.
  */
+const INDIVIDUAL_UPLOAD_SITE_IDS = new Set([
+  "pornhub", "xvideos", "xnxx", "xhamster", "spankbang", "erome", "chaturbate", "livejasmin",
+  "youtube", "reddit-video", "dailymotion", "vimeo", "peertube",
+]);
+const ADULT_OTT_SITE_IDS = new Set([
+  "ullu", "kooku", "primeshots", "rabbit-original", "dorcel-vision", "dorcel-club", "xillimite",
+]);
+const ADULT_TV_SITE_IDS = new Set(["dorcel-tv", "dorcel-xxx", "playboy-tv"]);
+const ADULT_EDUCATION_SITE_IDS = new Set(["amaze", "planned-parenthood"]);
+
+/** Source type is independent of subject tags; creator publishing takes precedence. */
 export function adultSiteType(site: AdultSite | undefined): AdultSiteType | undefined {
   if (!site) return undefined;
   const cats = site.categories ?? [];
-  const individualUploadIds = new Set([
-    "pornhub", "xvideos", "xnxx", "xhamster", "spankbang", "erome", "chaturbate", "livejasmin",
-    "youtube", "reddit-video", "dailymotion", "vimeo", "peertube",
-  ]);
   if (
     cats.includes("video-platforms-in-app-platform") ||
     cats.some((id) => id.startsWith("creator-platforms-")) ||
-    individualUploadIds.has(site.id)
+    INDIVIDUAL_UPLOAD_SITE_IDS.has(site.id)
   ) return "video-sharing";
   if (cats.includes("video-platforms-free-tube-sites")) return "tube";
   if (cats.includes("video-platforms-premium-studios")) return "studio";
-  if (new Set(["ullu", "kooku", "primeshots", "rabbit-original"]).has(site.id)) return "ott";
-  if (new Set(["dorcel-tv", "dorcel-xxx", "playboy-tv"]).has(site.id)) return "tv";
-  if (new Set(["amaze", "planned-parenthood"]).has(site.id)) return "education";
+  if (ADULT_OTT_SITE_IDS.has(site.id)) return "ott";
+  if (ADULT_TV_SITE_IDS.has(site.id)) return "tv";
+  if (ADULT_EDUCATION_SITE_IDS.has(site.id)) return "education";
   return undefined;
 }
 
@@ -140,11 +147,11 @@ export const ADULT_SITES: AdultSite[] = [
   { id: "spectrum", name: "Spectrum", url: "https://spectrum.omnvid.local", categories: ["video-platforms-in-app-platform"], kind: "video" },
   // General video-sharing networks retained because their policies still allow
   // relevant age-restricted, educational, documentary, artistic or community video.
-  { id: "youtube", name: "YouTube", url: "https://www.youtube.com", categories: ["sex-education-health-sex-education"] },
-  { id: "reddit-video", name: "Reddit Video", url: "https://www.reddit.com", categories: ["sex-education-health-sex-education"] },
-  { id: "dailymotion", name: "Dailymotion", url: "https://www.dailymotion.com", categories: ["sex-education-health-sex-education"] },
-  { id: "vimeo", name: "Vimeo", url: "https://vimeo.com", categories: ["sex-education-health-sex-education"] },
-  { id: "peertube", name: "PeerTube", url: "https://joinpeertube.org/instances", categories: ["sex-education-health-sex-education"] },
+  { id: "youtube", name: "YouTube", url: "https://www.youtube.com" },
+  { id: "reddit-video", name: "Reddit Video", url: "https://www.reddit.com" },
+  { id: "dailymotion", name: "Dailymotion", url: "https://www.dailymotion.com" },
+  { id: "vimeo", name: "Vimeo", url: "https://vimeo.com" },
+  { id: "peertube", name: "PeerTube", url: "https://joinpeertube.org/instances" },
   { id: "pornhub", name: "Pornhub", url: "https://www.pornhub.com", categories: ["video-platforms-free-tube-sites"], kind: "video", searchUrl: "https://www.pornhub.com/search?q={q}", watchUrl: "https://www.pornhub.com/view_video.php?viewkey={id}", embedUrl: "https://www.pornhub.com/embed/{id}", thumbPattern: "https://ci.phncdn.com/videos/{id}/" },
   { id: "xvideos", name: "XVideos", url: "https://www.xvideos.com", categories: ["video-platforms-free-tube-sites"], kind: "video", searchUrl: "https://www.xvideos.com/?q={q}&stype=relevance", watchUrl: "https://www.xvideos.com/video{id}/", embedUrl: "https://www.xvideos.com/embedframe/{id}" },
   { id: "xnxx", name: "XNXX", url: "https://www.xnxx.com", categories: ["video-platforms-free-tube-sites"], kind: "video", searchUrl: "https://www.xnxx.com/search?q={q}", watchUrl: "https://www.xnxx.com/video-{id}/" },
@@ -182,6 +189,9 @@ export const ADULT_SITES: AdultSite[] = [
   { id: "kooku", name: "Kooku", url: "https://www.kooku.net", categories: ["erotic-media-erotic-stories"] },
   { id: "primeshots", name: "PrimeShots", url: "https://www.primeshots.app", categories: ["erotic-media-erotic-stories"] },
   { id: "rabbit-original", name: "Rabbit Original", url: "https://www.rabbitoriginal.com", categories: ["erotic-media-erotic-stories"] },
+  { id: "dorcel-vision", name: "DORCEL Vision", url: "https://www.dorcelvision.com/en" },
+  { id: "dorcel-club", name: "DORCEL Club", url: "https://www.dorcelclub.com" },
+  { id: "xillimite", name: "XILLIMITÉ", url: "https://www.xillimite.com" },
 
   // Dedicated adult TV channels and broadcasters.
   { id: "dorcel-tv", name: "DORCEL TV", url: "https://www.dorcel.com/group/en/tv-channels/", categories: ["erotic-media-erotic-stories"] },
