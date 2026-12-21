@@ -18,11 +18,15 @@ interface InstagramMedia {
 }
 interface InstagramMediaResponse { data?: InstagramMedia[]; paging?: { next?: string }; }
 
+export function instagramEmbedUrl(shortcode: string): string {
+  return `https://www.instagram.com/reel/${shortcode}/embed`;
+}
+
 function toMediaItem(media: InstagramMedia): MediaItem | null {
   if (media.media_type !== "VIDEO") return null;
   const permalink = media.permalink ?? "";
   const pathMatch = permalink.match(/instagram\.com\/(reel|p|tv)\/([^/?#]+)/i);
-  const embedUrl = pathMatch ? `https://www.instagram.com/${pathMatch[1]}/${pathMatch[2]}/embed` : undefined;
+  const embedUrl = pathMatch ? (pathMatch[1] === "reel" ? instagramEmbedUrl(pathMatch[2]) : `https://www.instagram.com/${pathMatch[1]}/${pathMatch[2]}/embed`) : undefined;
   const isReel = media.media_product_type === "REELS" || /\/reel\//i.test(permalink);
   return {
     id: `instagram:${media.id}`,
