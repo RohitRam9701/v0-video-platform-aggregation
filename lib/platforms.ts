@@ -6,7 +6,7 @@ export type PlatformRegion = "india" | "global" | "asia" | "americas" | "europe"
  * "link": the platform exposes no discovery API to third-party apps, so it opens on its own site.
  */
 export type PlatformAccess = "api" | "link";
-export type PlatformType = "creator" | "ott" | "tv";
+export type PlatformType = "creator" | "ott" | "tv" | "education";
 
 export interface Platform {
   id: string;
@@ -61,8 +61,10 @@ const TV_PLATFORM_NAMES = new Set([
   "fsm broadcasting", "nauru tv", "pbs palau", "tuvalu broadcasting"
 ]);
 const CREATOR_PLATFORM_NAMES = new Set(["youtube", "facebook videos", "instagram videos & reels", "pinterest video", "snapchat spotlight", "naver tv", "kakaotv", "afreecatv", "chzzk", "showroom", "openrec.tv"]);
+const EDUCATION_PLATFORM_NAMES = new Set(["coursera", "edx", "khan academy", "mit opencourseware", "nptel", "swayam"]);
 export function platformTypeForName(name: string): PlatformType {
   const normalized = name.trim().toLowerCase().replace(/\s+/g, " ");
+  if (EDUCATION_PLATFORM_NAMES.has(normalized)) return "education";
   if (CREATOR_PLATFORM_NAMES.has(normalized)) return "creator";
   if (OTT_PLATFORM_NAMES.has(normalized)) return "ott";
   if (TV_PLATFORM_NAMES.has(normalized) || /\b(tv|broadcasting|television|channel|network)\b/i.test(name)) return "tv";
@@ -75,6 +77,7 @@ export const PLATFORM_TYPE_LABELS = {
   creator: { title: "Video-sharing platforms", description: "Creator accounts, user uploads, channels and supported live streams." },
   ott: { title: "OTT streaming services", description: "Professionally distributed films, series, sports and on-demand catalogues." },
   tv: { title: "TV channels & broadcasters", description: "Television networks and broadcasters distributing scheduled or catch-up programming." },
+  education: { title: "Educational video platforms", description: "Learning providers with actual video lessons, recorded lectures or course-video libraries. Article-only resources are excluded." },
 } as const;
 
 export const regions: { value: PlatformRegion; label: string }[] = [
