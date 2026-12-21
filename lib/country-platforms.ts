@@ -18,7 +18,7 @@ export interface ScopePlatform {
 /** Platform names per country (ISO code). Countries without an entry have no listed platforms. */
 const COUNTRY_PLATFORM_NAMES: Readonly<Record<string, readonly string[]>> = {
   // Asia
-  IN: ["YouTube", "Facebook Videos", "Facebook Reels", "Instagram Videos & Reels", "Pinterest Video", "Snapchat Spotlight", "JioHotstar", "ZEE5", "SonyLIV", "Amazon Prime Video", "Moj", "Josh", "ShareChat", "Chingari", "Stage", "Sun NXT", "Aha", "Hoichoi", "ManoramaMAX", "Addatimes", "Chaupal"],
+  IN: ["YouTube", "Facebook Videos", "Facebook Reels", "Instagram Videos & Reels", "Pinterest Video", "Snapchat Spotlight", "NPTEL", "SWAYAM", "JioHotstar", "ZEE5", "SonyLIV", "Amazon Prime Video", "Moj", "Josh", "ShareChat", "Chingari", "Stage", "Sun NXT", "Aha", "Hoichoi", "ManoramaMAX", "Addatimes", "Chaupal"],
   PK: ["Tamasha", "Tapmad", "ARY ZAP", "BOL Network", "Begin Watch", "UrduFlix", "SeePrime"],
   BD: ["Bongo", "Chorki", "Bioscope", "DeeptoPlay", "Toffee", "Binge"],
   LK: ["LankaFlix", "Dialog ViU", "PEO TV"],
