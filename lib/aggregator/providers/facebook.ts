@@ -23,7 +23,7 @@ interface FacebookFeedResponse { data?: FacebookPost[]; paging?: { next?: string
 
 function collectVideoAttachments(attachments: FacebookAttachment[] = []): FacebookAttachment[] {
   return attachments.flatMap((attachment) => [
-    ...(attachment.media_type === "video" || attachment.media_type === "reel" ? [attachment] : []),
+    ...(/video|reel/i.test(attachment.media_type ?? "") ? [attachment] : []),
     ...collectVideoAttachments(attachment.subattachments?.data ?? []),
   ]);
 }
@@ -54,9 +54,8 @@ async function fetchVideos(): Promise<MediaItem[]> {
   const url = buildUrl(`${API_BASE}/${encodeURIComponent(pageId)}/feed`, {
     fields: "id,message,created_time,permalink_url,attachments{media_type,media,url,target,subattachments}",
     limit: "50",
-    access_token: token,
   });
-  const response = await requestJson<FacebookFeedResponse>(url, { revalidate: 300 });
+  const response = await requestJson<FacebookFeedResponse>(url, { headers: { Authorization: "Bearer " + token }, revalidate: 300 });
   return (response.data ?? []).flatMap(toMediaItems);
 }
 
@@ -74,7 +73,7 @@ export const facebookProvider: Provider = {
   id: "facebook-page-videos",
   name: "Facebook Videos",
   requiredEnv: ["FACEBOOK_PAGE_ID", "FACEBOOK_PAGE_ACCESS_TOKEN"],
-  feeds: ["trending", "latest", "popular", "shorts", "live"],
+  feeds: ["trending", "latest", "popular", "shorts"],
   countries: "all",
   fetchFeed: feed,
   fetchSearch: search,
