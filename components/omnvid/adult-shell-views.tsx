@@ -415,7 +415,7 @@ export function AdultWorkspaceTab({ searchQuery = "", onClearSearch }: { searchQ
     [activeProfile.id, longFeed.data?.fetchedAt],
   );
 
-  const categoryTokens = activeSearchQuery.toLowerCase().split(/\\s+/).filter((token) => token.length > 3);
+  const categoryTokens = activeSearchQuery.toLowerCase().split(/\s+/).filter((token) => token.length > 3);
   const nativeCategoryItems = useMemo(() => nativeItems.filter((item) => {
     const haystack = `${item.title} ${item.creator} ${(item.tags ?? []).join(" ")}`.toLowerCase();
     return categoryTokens.length > 0 && categoryTokens.some((token) => haystack.includes(token));
@@ -559,7 +559,18 @@ export function AdultWorkspaceTab({ searchQuery = "", onClearSearch }: { searchQ
                 </Button>
               );
             })}
-            
+            <div className="ml-auto flex items-center gap-1 border-l border-border pl-3" role="group" aria-label="Sort videos">
+              {SORT_OPTIONS.map((option) => {
+                const active = sort === option.value;
+                const Icon = option.icon;
+                return (
+                  <Button key={option.value} type="button" size="sm" variant={active ? "default" : "outline"} className="gap-1.5" aria-pressed={active} onClick={() => setSort(option.value)}>
+                    <Icon className="size-3.5" aria-hidden="true" />
+                    {option.label}
+                  </Button>
+                );
+              })}
+            </div>
           </div>
 
           <div className="mb-3 flex flex-wrap items-center gap-2 border-b border-border pb-2" role="group" aria-label="Access filter">
@@ -695,7 +706,7 @@ export function AdultWorkspaceTab({ searchQuery = "", onClearSearch }: { searchQ
                 })}
               </div>
 
-              {/* Sort bar — same Top Picks / Latest / Most Viewed / Recommended */}
+              
               
 
               {shortItems.length === 0 ? (
