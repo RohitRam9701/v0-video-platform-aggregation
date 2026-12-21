@@ -113,12 +113,11 @@ export function adultSiteType(site: AdultSite | undefined): AdultSiteType | unde
   if (!site) return undefined;
   const cats = site.categories ?? [];
   const individualUploadIds = new Set([
-    "pornhub", "xvideos", "xnxx", "xhamster", "spankbang", "erome", "chaturbate", "camsoda", "livejasmin",
+    "pornhub", "xvideos", "xnxx", "xhamster", "spankbang", "erome", "chaturbate", "livejasmin",
   ]);
   if (
     cats.includes("video-platforms-video-sharing-platforms") ||
     cats.some((id) => id.startsWith("creator-platforms-")) ||
-    cats.some((id) => id.startsWith("live-cams-live-video-cams")) ||
     individualUploadIds.has(site.id)
   ) return "video-sharing";
   if (cats.includes("video-platforms-free-tube-sites")) return "tube";
