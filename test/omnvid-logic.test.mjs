@@ -2100,7 +2100,7 @@ test("classifies creator video platforms, OTT services and TV broadcasters separ
 test("global and Indian platform directories include social video sources", () => {
   const global = platformsForScope("WORLD").map((entry) => entry.name);
   const india = platformsForScope("IN").map((entry) => entry.name);
-  for (const name of ["Facebook Videos", "Instagram Videos & Reels", "Pinterest Video", "Snapchat Spotlight"]) {
+  for (const name of ["Facebook Videos", "Facebook Reels", "Instagram Videos & Reels", "Pinterest Video", "Snapchat Spotlight"]) {
     assert.ok(global.includes(name), name + " missing from Global");
     assert.ok(india.includes(name), name + " missing from India");
   }
