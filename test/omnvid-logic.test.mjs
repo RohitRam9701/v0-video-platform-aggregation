@@ -837,8 +837,8 @@ test("disableAdultMode clears the config", () => {
   assert.equal(getAdultStatus(owner).enabled, false);
   assert.equal(isAdultUnlocked(owner), false);
 });
-test("Unrestricted sources use six relevant video-provider classifications", () => {
-  assert.deepEqual(ADULT_SITE_TYPES.map((type) => type.id), ["video-sharing", "tube", "studio", "ott", "tv", "education"]);
+test("Unrestricted sources use seven relevant video-provider classifications", () => {
+  assert.deepEqual(ADULT_SITE_TYPES.map((type) => type.id), ["video-sharing", "tube", "studio", "ott", "tv", "education", "animation"]);
   const byId = (id) => ADULT_SITES.find((site) => site.id === id);
   for (const id of ["spectrum", "youtube", "reddit-video", "dailymotion", "vimeo", "peertube", "pornhub", "xvideos", "xnxx", "xhamster", "spankbang", "erome", "onlyfans", "fansly", "manyvids", "clips4sale", "chaturbate", "livejasmin"]) {
     assert.equal(adultSiteType(byId(id)), "video-sharing", id + " supports individual creator publishing or user uploads");
@@ -863,6 +863,9 @@ test("Unrestricted sources use six relevant video-provider classifications", () 
   }
   for (const id of ["amaze", "planned-parenthood"]) {
     assert.equal(adultSiteType(byId(id)), "education", id + " has an actual sex-education video library");
+  }
+  for (const id of ["crunchyroll", "bilibili-tv", "super-cartoons"]) {
+    assert.equal(adultSiteType(byId(id)), "animation", id + " has an actual anime/cartoon video catalogue");
   }
   assert.equal(adultSiteType(byId("literotica")), undefined, "article/story resources are not forced into video source tabs");
   assert.equal(adultSiteType(byId("scarleteen")), undefined, "article-first education resources are not classified as video platforms");
@@ -2118,13 +2121,16 @@ const { platformsForScope, platformsForContinent } = await import("@/lib/country
 const { pinterestProvider } = await import("@/lib/aggregator/providers/pinterest");
 const { facebookProvider } = await import("@/lib/aggregator/providers/facebook");
 
-test("classifies creator video platforms, OTT services and TV broadcasters separately", () => {
+test("classifies creator, OTT, TV, education and animation providers separately", () => {
   assert.equal(platformTypeForName("YouTube"), "creator");
   assert.equal(platformTypeForName("Facebook Videos"), "creator");
   assert.equal(platformTypeForName("Instagram Videos & Reels"), "creator");
   assert.equal(platformTypeForName("Pinterest Video"), "creator");
   assert.equal(platformTypeForName("Snapchat Spotlight"), "creator");
   assert.equal(platformTypeForName("Netflix"), "ott");
+  assert.equal(platformTypeForName("Crunchyroll"), "animation");
+  assert.equal(platformTypeForName("Bilibili"), "animation");
+  assert.equal(platformTypeForName("Super Cartoons"), "animation");
   assert.equal(platformTypeForName("JioHotstar"), "ott");
   assert.equal(platformTypeForName("Armenia TV"), "tv");
   assert.equal(platformTypeForName("BBC News"), "tv");
