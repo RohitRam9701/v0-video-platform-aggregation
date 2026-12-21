@@ -837,8 +837,8 @@ test("disableAdultMode clears the config", () => {
   assert.equal(getAdultStatus(owner).enabled, false);
   assert.equal(isAdultUnlocked(owner), false);
 });
-test("Unrestricted video sources use only the three upload-model classes", () => {
-  assert.deepEqual(ADULT_SITE_TYPES.map((type) => type.id), ["video-sharing", "tube", "studio"]);
+test("Unrestricted sources use six relevant video-provider classifications", () => {
+  assert.deepEqual(ADULT_SITE_TYPES.map((type) => type.id), ["video-sharing", "tube", "studio", "ott", "tv", "education"]);
   const byId = (id) => ADULT_SITES.find((site) => site.id === id);
   for (const id of ["spectrum", "pornhub", "xvideos", "xnxx", "xhamster", "spankbang", "erome", "onlyfans", "fansly", "manyvids", "clips4sale", "chaturbate", "livejasmin"]) {
     assert.equal(adultSiteType(byId(id)), "video-sharing", id + " supports individual creator publishing");
@@ -849,7 +849,17 @@ test("Unrestricted video sources use only the three upload-model classes", () =>
   for (const id of ["brazzers", "evil-angel", "vixen", "bellesa", "adult-time", "bangbros", "reality-kings", "pure-taboo", "tushy", "deeper", "blacked", "girlsway", "team-skeet", "naughty-america", "digital-playground", "private"]) {
     assert.equal(adultSiteType(byId(id)), "studio", id + " is a studio catalogue");
   }
-  assert.equal(adultSiteType(byId("literotica")), undefined, "non-video resources are not forced into video source tabs");
+  for (const id of ["ullu", "kooku", "primeshots", "rabbit-original"]) {
+    assert.equal(adultSiteType(byId(id)), "ott", id + " is an adult-oriented OTT service");
+  }
+  for (const id of ["dorcel-tv", "dorcel-xxx", "playboy-tv"]) {
+    assert.equal(adultSiteType(byId(id)), "tv", id + " is a dedicated adult TV channel");
+  }
+  for (const id of ["amaze", "planned-parenthood"]) {
+    assert.equal(adultSiteType(byId(id)), "education", id + " has an actual sex-education video library");
+  }
+  assert.equal(adultSiteType(byId("literotica")), undefined, "article/story resources are not forced into video source tabs");
+  assert.equal(adultSiteType(byId("scarleteen")), undefined, "article-first education resources are not classified as video platforms");
 });
 
 test("validAdultSites returns all https entries and drops malformed ones", () => {
