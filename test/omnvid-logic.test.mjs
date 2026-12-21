@@ -841,7 +841,10 @@ test("Unrestricted sources use six relevant video-provider classifications", () 
   assert.deepEqual(ADULT_SITE_TYPES.map((type) => type.id), ["video-sharing", "tube", "studio", "ott", "tv", "education"]);
   const byId = (id) => ADULT_SITES.find((site) => site.id === id);
   for (const id of ["spectrum", "youtube", "reddit-video", "dailymotion", "vimeo", "peertube", "pornhub", "xvideos", "xnxx", "xhamster", "spankbang", "erome", "onlyfans", "fansly", "manyvids", "clips4sale", "chaturbate", "livejasmin"]) {
-    assert.equal(adultSiteType(byId(id)), "video-sharing", id + " supports individual creator publishing");
+    assert.equal(adultSiteType(byId(id)), "video-sharing", id + " supports individual creator publishing or user uploads");
+  }
+  for (const id of ["youtube", "reddit-video", "dailymotion", "vimeo", "peertube"]) {
+    assert.deepEqual(byId(id).categories ?? [], [], id + " is not inaccurately tagged as a sex-education subject");
   }
   for (const id of ["redtube", "youporn", "eporner", "tnaflix", "porn300", "beeg", "tube8", "pornone", "hqporner"]) {
     assert.equal(adultSiteType(byId(id)), "tube", id + " is a tube/library source without a general individual upload path");
@@ -849,7 +852,7 @@ test("Unrestricted sources use six relevant video-provider classifications", () 
   for (const id of ["brazzers", "evil-angel", "vixen", "bellesa", "adult-time", "bangbros", "reality-kings", "pure-taboo", "tushy", "deeper", "blacked", "girlsway", "team-skeet", "naughty-america", "digital-playground", "private"]) {
     assert.equal(adultSiteType(byId(id)), "studio", id + " is a studio catalogue");
   }
-  for (const id of ["ullu", "kooku", "primeshots", "rabbit-original"]) {
+  for (const id of ["ullu", "kooku", "primeshots", "rabbit-original", "dorcel-vision", "dorcel-club", "xillimite"]) {
     assert.equal(adultSiteType(byId(id)), "ott", id + " is an adult-oriented OTT service");
   }
   for (const id of ["dorcel-tv", "dorcel-xxx", "playboy-tv"]) {
