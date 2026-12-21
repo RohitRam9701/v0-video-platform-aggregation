@@ -20,7 +20,6 @@ import { CategoryBrowseView } from "@/components/omnvid/category-browse";
 import { LibraryPanel } from "@/components/omnvid/library-panel";
 import { LikedView } from "@/components/omnvid/library-views";
 import { ProfileManagerDialog } from "@/components/omnvid/profile-manager-dialog";
-import { SearchView } from "@/components/omnvid/search-view";
 import { MyVideosPanel } from "@/components/omnvid/my-videos-panel";
 import { CommunityVideosPanel } from "@/components/omnvid/community-videos-panel";
 import { MasterPlayerPanel } from "@/components/omnvid/master-player-panel";
