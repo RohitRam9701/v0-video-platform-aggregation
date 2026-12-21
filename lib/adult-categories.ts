@@ -118,6 +118,65 @@ export const ADULT_CATEGORIES: AdultCategorySubject[] = [
     ],
   ),
   build(
+    "Animation",
+    "🎞️",
+    "#0ea5e9",
+    "Anime, cartoons and animated video across regions, techniques, genres and formats.",
+    [
+      [
+        "Animation by Origin",
+        [
+          ["Japanese Animation (Anime)", ["Japanese anime", "TV anime", "Anime films"]],
+          ["Chinese Animation (Donghua)", ["Donghua", "Chinese animation"]],
+          ["Korean Animation (Aeni)", ["Aeni", "Korean animation"]],
+          ["Western Animation (Cartoons)", ["Western animation", "Cartoon series"]],
+          ["Indian Animation", ["Indian animation", "Indian cartoons"]],
+          ["Other Regional Animation", ["Global animation", "International cartoons"]],
+        ],
+      ],
+      [
+        "Animation Technique",
+        [
+          ["Traditional 2D", ["2D animation", "Hand-drawn animation"]],
+          ["3D CGI", ["3D animation", "CGI", "Computer animation"]],
+          ["Stop Motion", ["Stop motion", "Claymation", "Puppetry"]],
+          ["Motion Graphics", ["Motion design", "Animated graphics"]],
+          ["Experimental Animation", ["Abstract animation", "Experimental film"]],
+        ],
+      ],
+      [
+        "Animation Content",
+        [
+          ["Children's Animation", ["Children's cartoons", "Preschool animation"]],
+          ["Family Animation", ["Family animation", "All-ages animation"]],
+          ["Teen & Adult Animation", ["Teen animation", "Adult animation"]],
+          ["Educational Animation", ["Educational cartoons", "Animated lessons"]],
+          ["Documentary Animation", ["Animated documentary", "Historical animation"]],
+        ],
+      ],
+      [
+        "Animation Genre",
+        [
+          ["Action & Adventure", ["Action anime", "Adventure cartoons"]],
+          ["Comedy", ["Comedy anime", "Animated comedy"]],
+          ["Fantasy & Science Fiction", ["Fantasy animation", "Sci-fi anime"]],
+          ["Drama & Romance", ["Animated drama", "Romance anime"]],
+          ["Slice of Life", ["Slice-of-life anime", "Everyday stories"]],
+          ["Mecha & Isekai", ["Mecha anime", "Isekai"]],
+        ],
+      ],
+      [
+        "Animation Format",
+        [
+          ["Animated Feature Films", ["Animated movies", "Feature animation"]],
+          ["Animated Series", ["Anime series", "Cartoon series"]],
+          ["Short Films", ["Animated shorts", "Cartoon shorts"]],
+          ["OVA & ONA", ["Original Video Animation", "Original Net Animation"]],
+        ],
+      ],
+    ],
+  ),
+  build(
     "Creator Platforms",
     "🎥",
     "#8b5cf6",
@@ -263,17 +322,6 @@ export const ADULT_CATEGORIES: AdultCategorySubject[] = [
           ["Roleplay", ["Character Play", "Scenario", "Role-play"]],
           ["Taboo", ["Taboo Theme", "Forbidden Theme", "Taboo Fantasy"]],
           ["Hypnosis", ["Hypnotic Theme", "Mind Play", "Hypnotic Content"]],
-        ],
-      ],
-      [
-        "Anime & Animation",
-        [
-          ["Hentai", ["Hentai Content", "Anime Erotica", "Animated Erotica"]],
-          ["Anime", ["Anime Style", "Japanese Animation", "Anime Genre"]],
-          ["Furry", ["Furry Content", "Fursuit", "Anthropomorphic"]],
-          ["Cartoon", ["Cartoon Style", "Animated Cartoon", "Stylized"]],
-          ["3D Animation", ["3D Animated", "CGI Erotica", "3D Rendered"]],
-          ["Illustration", ["Illustration", "Artwork", "Static Art"]],
         ],
       ],
     ],
