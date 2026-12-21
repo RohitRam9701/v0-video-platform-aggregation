@@ -846,6 +846,9 @@ test("Unrestricted sources use six relevant video-provider classifications", () 
   for (const id of ["youtube", "reddit-video", "dailymotion", "vimeo", "peertube"]) {
     assert.deepEqual(byId(id).categories ?? [], [], id + " is not inaccurately tagged as a sex-education subject");
   }
+  for (const id of ["ullu", "kooku", "primeshots", "rabbit-original", "dorcel-vision", "dorcel-club", "xillimite", "dorcel-tv", "dorcel-xxx", "playboy-tv"]) {
+    assert.deepEqual(byId(id).categories ?? [], [], id + " is classified by provider type, not an assumed subject");
+  }
   for (const id of ["redtube", "youporn", "eporner", "tnaflix", "porn300", "beeg", "tube8", "pornone", "hqporner"]) {
     assert.equal(adultSiteType(byId(id)), "tube", id + " is a tube/library source without a general individual upload path");
   }
