@@ -241,6 +241,7 @@ function resolvePlatform(name: string): ScopePlatform {
 export function platformsForScope(code: string): ScopePlatform[] {
   if (code === GLOBAL_CODE) {
     return platforms
+      .filter((platform) => platform.region === "global" && platform.id !== "prism")
       .map((platform) => ({ name: platform.name, url: platform.url, access: platform.access === "api" ? "api" : "site", platform }));
   }
   return (COUNTRY_PLATFORM_NAMES[code] ?? []).map(resolvePlatform);
