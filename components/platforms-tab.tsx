@@ -644,6 +644,9 @@ function PlatformDirectory({
   onCustomChange: () => void;
 }) {
   const [category, setCategory] = useState<PlatformCategory>("all");
+  const [activeType, setActiveType] = useState<PlatformType>("creator");
+  const [platformSearch, setPlatformSearch] = useState("");
+  const platformTypes = ["creator", "ott", "tv", "education"] as const;
 
   const continentId = mode === "country" && country.startsWith("CONTINENT:") ? country.slice("CONTINENT:".length) as ContinentId : null;
   const scope = mode === "custom" || continentId ? null : getCountry(country);
@@ -720,7 +723,9 @@ function PlatformDirectory({
   };
 
   const visible = scopePlatforms.filter((platform) => {
+    if (getPlatformType(platform) !== activeType) return false;
     if (category !== "all" && !platform.category.includes(category)) return false;
+    if (platformSearch.trim() && !`${platform.name} ${platform.description} ${platform.country}`.toLowerCase().includes(platformSearch.trim().toLowerCase())) return false;
     return true;
   });
 
@@ -731,7 +736,7 @@ function PlatformDirectory({
   }).length;
 
   const customIds = new Set(allCustom.map((c) => c.id));
-  const typeGroups = (["creator", "ott", "tv", "education"] as const).map((type) => {
+  const typeGroups = platformTypes.map((type) => {
     const entries = scopePlatforms.filter((item) => getPlatformType(item) === type);
     const ids = [...new Set(entries.map((item) => item.id))];
     const allOff = ids.length > 0 && ids.every((id) => disabledProviders.includes(id));
