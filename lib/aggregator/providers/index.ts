@@ -1,4 +1,6 @@
 import { bilibiliProvider } from "./bilibili";
+import { facebookProvider } from "./facebook";
+import { pinterestProvider } from "./pinterest";
 import { dailymotionProvider } from "./dailymotion";
 import { internetArchiveProvider } from "./internet-archive";
 import { instagramProvider } from "./instagram";
@@ -27,4 +29,6 @@ export const PROVIDERS: readonly Provider[] = [
   niconicoProvider,
   tiktokProvider,
   instagramProvider,
+  facebookProvider,
+  pinterestProvider,
 ];

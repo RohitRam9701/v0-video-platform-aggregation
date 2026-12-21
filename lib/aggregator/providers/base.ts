@@ -16,6 +16,8 @@ export interface Provider {
   countries: "all" | readonly CountryCode[];
   /** True when the API filters results by country, so country feeds are real regional results. */
   countryAware?: boolean;
+  /** Account-owned feeds are available regardless of the Browse country filter. */
+  countryIndependent?: boolean;
   fetchFeed?: (filter: FeedFilter, country: CountryConfig) => Promise<MediaItem[]>;
   fetchSearch?: (query: string, country: CountryConfig) => Promise<MediaItem[]>;
 }

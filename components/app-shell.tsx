@@ -20,7 +20,6 @@ import { CategoryBrowseView } from "@/components/omnvid/category-browse";
 import { LibraryPanel } from "@/components/omnvid/library-panel";
 import { LikedView } from "@/components/omnvid/library-views";
 import { ProfileManagerDialog } from "@/components/omnvid/profile-manager-dialog";
-import { SearchView } from "@/components/omnvid/search-view";
 import { MyVideosPanel } from "@/components/omnvid/my-videos-panel";
 import { CommunityVideosPanel } from "@/components/omnvid/community-videos-panel";
 import { MasterPlayerPanel } from "@/components/omnvid/master-player-panel";
@@ -274,19 +273,8 @@ export function AppShell() {
           </div>
         ) : (
         <>
-        {/* Search: in Unrestricted Mode this opens a dedicated search page; in normal
-            mode search results render inline in the Browse mainframe (no new
-            page) via the searchQuery passed to CategoryBrowseView. */}
-        {adultActive && adultUnlocked && searchMode ? (
-          <div className="flex flex-1 flex-col overflow-hidden">
-            <SearchView
-              initialQuery={searchQuery}
-              onQueryChange={setSearchQuery}
-              adult={true}
-            />
-          </div>
-        ) : (
-          <Tabs
+        {/* Search results stay inside Browse in both modes, matching the same mainframe layout. */}
+        <Tabs
             value={adultActive && adultUnlocked && !isValidAdultTab(activeTab) ? "browse" : activeTab}
             onValueChange={handleTabSelect}
             className="flex min-h-0 flex-1 flex-col overflow-hidden"
@@ -297,7 +285,7 @@ export function AppShell() {
                     The library tabs (History/Playlists/Library/Liked) use the
                     mode-scoped library so adult data stays separate from normal. */}
                 <TabsContent value="browse" className="flex-1 overflow-auto">
-                  <AdultWorkspaceTab />
+                  <AdultWorkspaceTab searchQuery={searchMode ? searchQuery : ""} onClearSearch={handleClearSearch} />
                 </TabsContent>
                 <TabsContent value="liked" className="flex-1 overflow-hidden">
                   <LikedView />
@@ -366,7 +354,6 @@ export function AppShell() {
               </>
             )}
           </Tabs>
-        )}
         </>
         )}
       </div>

@@ -47,8 +47,6 @@ import { getActiveChannel, listChannels, setActiveChannel } from "@/lib/profile-
 import { useTranslation } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import type { Platform } from "@/lib/platforms";
-import { ADULT_CATEGORIES, ADULT_CATEGORY_ALL, adultCategoryById, adultSubcategoryById, adultParentOfSubcategory } from "@/lib/adult-categories";
-import { filterSitesByCategory, validAdultSites, type AdultSite } from "@/lib/adult-sites";
 interface WorkspaceSidebarProps {
   isOpen: boolean;
   activeTab: string;
@@ -248,17 +246,8 @@ function AdultNavRail({
   onSelectTab: (value: string) => void;
   onOpenClips: () => void;
 }) {
-  const { activeProfile, adultCategory, setAdultCategory, refresh } = useOmnvid();
+  const { activeProfile, refresh } = useOmnvid();
   const { t } = useTranslation(activeProfile.language);
-  const active = (() => {
-    if (!adultCategory || adultCategory === "all") return { id: "all", label: "All", color: "#888" };
-    const cat = adultCategoryById(adultCategory);
-    if (cat) return { id: cat.id, label: cat.name, color: cat.color };
-    const parent = adultParentOfSubcategory(adultCategory);
-    const sub = adultSubcategoryById(adultCategory);
-    return { id: adultCategory, label: sub?.name ?? adultCategory, color: parent?.color ?? "#888" };
-  })();
-  const sites = filterSitesByCategory(validAdultSites(), adultCategory);
   const [activeAdultChannel, setActiveAdultChannel] = useState(() => getActiveChannel(activeProfile.id, "adult"));
   useEffect(() => {
     const sync = () => setActiveAdultChannel(getActiveChannel(activeProfile.id, "adult"));
@@ -346,124 +335,6 @@ function AdultNavRail({
               );
             })}
           </nav>
-
-          {/* Browse detail — Unrestricted categories + sites (only when expanded) */}
-          {isOpen && activeTab === "browse" && (
-            <div className="mt-3 flex flex-col gap-3 border-t border-border pt-3">
-              <div className="flex flex-col gap-1.5">
-                <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                  Unrestricted categories
-                </span>
-                <div className="flex flex-col gap-1">
-                  {/* Virtual "All" filter */}
-                  {(() => {
-                    const isActive = adultCategory === ADULT_CATEGORY_ALL || !adultCategory;
-                    return (
-                      <button
-                        type="button"
-                        aria-pressed={isActive}
-                        onClick={() => setAdultCategory(ADULT_CATEGORY_ALL)}
-                        className={cn(
-                          "flex items-center gap-1.5 truncate rounded-md border px-1.5 py-1 text-left text-[11px] font-medium transition-colors",
-                          isActive
-                            ? "border-emerald-600 bg-emerald-600/10 text-emerald-700 dark:text-emerald-400"
-                            : "border-border bg-background text-muted-foreground hover:bg-accent",
-                        )}
-                      >
-                        <span
-                          className="size-1.5 shrink-0 rounded-full"
-                          style={{ backgroundColor: "#888" }}
-                          aria-hidden="true"
-                        />
-                        <span className="truncate">All</span>
-                      </button>
-                    );
-                  })()}
-                  {ADULT_CATEGORIES.map((cat) => {
-                    const isActive = adultCategory === cat.id;
-                    const parentColor = cat.color;
-                    return (
-                      <div key={cat.id} className="flex flex-col gap-1">
-                        <button
-                          type="button"
-                          aria-pressed={isActive}
-                          onClick={() => setAdultCategory(cat.id)}
-                          className={cn(
-                            "flex items-center gap-1.5 truncate rounded-md border px-1.5 py-1 text-left text-[11px] font-medium transition-colors",
-                            isActive
-                              ? "border-primary/40 bg-primary/10 text-primary"
-                              : "border-border bg-background text-muted-foreground hover:bg-accent",
-                          )}
-                        >
-                          <span
-                            className="size-1.5 shrink-0 rounded-full"
-                            style={{ backgroundColor: parentColor }}
-                            aria-hidden="true"
-                          />
-                          <span className="truncate">{cat.name}</span>
-                        </button>
-                        {/* Subcategories of the active top-level (or of the parent of a selected subcategory) */}
-                        {(adultParentOfSubcategory(adultCategory)?.id ?? adultCategoryById(adultCategory)?.id) === cat.id &&
-                          cat.subcategories.map((sub) => {
-                            const subActive = adultCategory === sub.id;
-                            return (
-                              <button
-                                key={sub.id}
-                                type="button"
-                                aria-pressed={subActive}
-                                onClick={() => setAdultCategory(sub.id)}
-                                className={cn(
-                                  "flex items-center gap-1.5 truncate rounded-md border px-1.5 py-1 pl-4 text-left text-[11px] font-medium transition-colors",
-                                  subActive
-                                    ? "border-primary/40 bg-primary/10 text-primary"
-                                    : "border-border bg-background text-muted-foreground hover:bg-accent",
-                                )}
-                              >
-                                <span
-                                  className="size-1 shrink-0 rounded-full"
-                                  style={{ backgroundColor: parentColor }}
-                                  aria-hidden="true"
-                                />
-                                <span className="truncate">{sub.name}</span>
-                              </button>
-                            );
-                          })}
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="flex flex-col gap-1.5">
-                <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                  Sites · {sites.length}
-                </span>
-                <div className="flex flex-col gap-1">
-                  {sites.length === 0 ? (
-                    <span className="text-[11px] text-muted-foreground">
-                      No sites in this category.
-                    </span>
-                  ) : (
-                    sites.map((site: AdultSite) => (
-                      <button
-                        key={site.id}
-                        type="button"
-                        onClick={() => {
-                          if (typeof window !== "undefined") {
-                            window.open(site.url, "_blank", "noopener,noreferrer");
-                          }
-                        }}
-                        className="flex items-center gap-1.5 truncate rounded-md border border-border bg-background px-1.5 py-1 text-left text-[11px] text-muted-foreground hover:bg-accent"
-                      >
-                        <ExternalLink className="size-3 shrink-0" />
-                        <span className="truncate">{site.name}</span>
-                      </button>
-                    ))
-                  )}
-                </div>
-              </div>
-            </div>
-          )}
 
           {/* Manage */}
           <nav aria-label="Management" className="flex flex-col gap-0.5 pt-3">

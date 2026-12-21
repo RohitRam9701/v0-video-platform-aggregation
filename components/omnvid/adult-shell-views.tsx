@@ -366,7 +366,7 @@ function SiteCard({ site, query }: { site: AdultSite; query: string }) {
 
 /* -------------------------------- Workspace tab ------------------------------ */
 
-export function AdultWorkspaceTab() {
+export function AdultWorkspaceTab({ searchQuery = "", onClearSearch }: { searchQuery?: string; onClearSearch?: () => void }) {
   const { activeProfile, adultCategory, setAdultCategory, refresh, country, globalPopular, setGlobalPopular } = useOmnvid();
   const [sort, setSort] = useState<SortOption>("trending");
   const [videoType, setVideoType] = useState<"all" | "long" | "short" | "live" | "subscriptions" | "following">("all");
@@ -405,7 +405,8 @@ export function AdultWorkspaceTab() {
   const shortsFeed = useAdultFeed("shorts", adultCategory, country);
   const liveFeed = useAdultFeed("live", adultCategory, country);
   const globalFeed = useAdultFeed("trending", undefined, GLOBAL_CODE, globalPopular && country !== GLOBAL_CODE);
-  const categorySearch = useAdultSearch(categoryQuery, categoryQuery.trim().length >= 2, country);
+  const activeSearchQuery = searchQuery.trim() || categoryQuery;
+  const categorySearch = useAdultSearch(activeSearchQuery, activeSearchQuery.trim().length >= 2, country);
 
   // Merge Spectrum (adult-mode uploaded) videos into the long feed so they
   // appear as an independent provider alongside the additional sources.
@@ -414,13 +415,13 @@ export function AdultWorkspaceTab() {
     [activeProfile.id, longFeed.data?.fetchedAt],
   );
 
-  const categoryTokens = categoryQuery.toLowerCase().split(/\\s+/).filter((token) => token.length > 3);
+  const categoryTokens = activeSearchQuery.toLowerCase().split(/\s+/).filter((token) => token.length > 3);
   const nativeCategoryItems = useMemo(() => nativeItems.filter((item) => {
     const haystack = `${item.title} ${item.creator} ${(item.tags ?? []).join(" ")}`.toLowerCase();
     return categoryTokens.length > 0 && categoryTokens.some((token) => haystack.includes(token));
-  }), [nativeItems, categoryQuery]);
+  }), [nativeItems, activeSearchQuery]);
   const categoryResults = [...nativeCategoryItems, ...(categorySearch.data?.items ?? [])];
-  const hasCategorySearch = categoryQuery.trim().length >= 2;
+  const hasCategorySearch = activeSearchQuery.trim().length >= 2;
   const longRawItems = useMemo(
     () => hasCategorySearch ? categoryResults.filter((item) => item.kind !== "short" && !item.isLive) : [...nativeItems, ...(longFeed.data?.items ?? [])],
     [hasCategorySearch, categoryResults, nativeItems, longFeed.data],
@@ -531,14 +532,14 @@ export function AdultWorkspaceTab() {
     <div className="flex h-full flex-col">
       <div className="min-h-0 flex-1 overflow-auto">
         <UnrestrictedCategoryNavigation onQueryChange={setCategoryQuery} />
-        <div className="mx-auto w-full max-w-6xl p-4 lg:p-6">
-          <div className="mb-3 flex items-center gap-2 border-b border-border pb-2">
-            <span className="flex size-6 items-center justify-center rounded-md bg-emerald-500/10 text-emerald-600"><ShieldCheck className="size-3.5" /></span>
-            <h2 className="text-sm font-semibold">Unrestricted Mode</h2>
-            <span className="text-xs text-muted-foreground">Broader discovery and sources</span>
-          </div>
-
-          {/* Shared media-type and sorting controls, matching Normal Mode. */}
+        <div className="w-full px-3 pt-2 pb-3 lg:px-4 lg:pb-4">
+          {searchQuery.trim().length >= 2 && (
+            <div className="mb-3 flex items-center justify-between gap-3 rounded-lg border border-border bg-card/50 px-3 py-2">
+              <p className="min-w-0 truncate text-xs text-muted-foreground">Search results for <span className="font-medium text-foreground">“{searchQuery.trim()}”</span></p>
+              <Button type="button" size="sm" variant="ghost" className="h-7 shrink-0 text-xs" onClick={onClearSearch}>Clear search</Button>
+            </div>
+          )}
+          {/* Match Normal Mode: media-type tabs and shared sorting stay on one navigation row. */}
           <div className="mb-4 flex items-center gap-2 border-b border-border pb-2" role="group" aria-label="Video type">
             {VIDEO_TYPES.map((type) => {
               const active = videoType === type.value;
@@ -558,16 +559,18 @@ export function AdultWorkspaceTab() {
                 </Button>
               );
             })}
-            <button
-              type="button"
-              onClick={() => setAdultCategory("all")}
-              className={cn(
-                "ml-auto rounded-md px-2 py-0.5 text-xs font-medium",
-                adultCategory === "all" ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-accent",
-              )}
-            >
-              {activeCat.label}
-            </button>
+            <div className="ml-auto flex items-center gap-1 border-l border-border pl-3" role="group" aria-label="Sort videos">
+              {SORT_OPTIONS.map((option) => {
+                const active = sort === option.value;
+                const Icon = option.icon;
+                return (
+                  <Button key={option.value} type="button" size="sm" variant={active ? "default" : "outline"} className="gap-1.5" aria-pressed={active} onClick={() => setSort(option.value)}>
+                    <Icon className="size-3.5" aria-hidden="true" />
+                    {option.label}
+                  </Button>
+                );
+              })}
+            </div>
           </div>
 
           <div className="mb-3 flex flex-wrap items-center gap-2 border-b border-border pb-2" role="group" aria-label="Access filter">
@@ -636,26 +639,7 @@ export function AdultWorkspaceTab() {
                   );
                 })}
               </div>
-              <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Sort videos">
-                {SORT_OPTIONS.map((option) => {
-                  const active = sort === option.value;
-                  const Icon = option.icon;
-                  return (
-                    <Button
-                      key={option.value}
-                      type="button"
-                      size="sm"
-                      variant={active ? "default" : "outline"}
-                      className={cn("gap-1.5", active && "border-emerald-600 bg-emerald-600 text-white hover:bg-emerald-700")}
-                      aria-pressed={active}
-                      onClick={() => setSort(option.value)}
-                    >
-                      <Icon className="size-3.5" aria-hidden="true" />
-                      {option.label}
-                    </Button>
-                  );
-                })}
-              </div>
+              
 
               <div className="flex flex-col gap-3">
                 <div className="flex items-center justify-between">
@@ -722,27 +706,8 @@ export function AdultWorkspaceTab() {
                 })}
               </div>
 
-              {/* Sort bar — same Top Picks / Latest / Most Viewed / Recommended */}
-              <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Sort short videos">
-                {SORT_OPTIONS.map((option) => {
-                  const active = sort === option.value;
-                  const Icon = option.icon;
-                  return (
-                    <Button
-                      key={option.value}
-                      type="button"
-                      size="sm"
-                      variant={active ? "default" : "outline"}
-                      className="gap-1.5"
-                      aria-pressed={active}
-                      onClick={() => setSort(option.value)}
-                    >
-                      <Icon className="size-3.5" aria-hidden="true" />
-                      {option.label}
-                    </Button>
-                  );
-                })}
-              </div>
+              
+              
 
               {shortItems.length === 0 ? (
                 <p className="py-10 text-center text-sm text-muted-foreground">
@@ -772,27 +737,8 @@ export function AdultWorkspaceTab() {
           {/* ---------- Live videos ---------- */}
           {videoType === "live" && (
             <section className="flex flex-col gap-4">
-              {/* Sort bar — same Top Picks / Latest / Most Viewed / Recommended */}
-              <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Sort live videos">
-                {SORT_OPTIONS.map((option) => {
-                  const active = sort === option.value;
-                  const Icon = option.icon;
-                  return (
-                    <Button
-                      key={option.value}
-                      type="button"
-                      size="sm"
-                      variant={active ? "default" : "outline"}
-                      className="gap-1.5"
-                      aria-pressed={active}
-                      onClick={() => setSort(option.value)}
-                    >
-                      <Icon className="size-3.5" aria-hidden="true" />
-                      {option.label}
-                    </Button>
-                  );
-                })}
-              </div>
+              
+              
 
               {liveItems.length === 0 ? (
                 <p className="py-10 text-center text-sm text-muted-foreground">
@@ -872,26 +818,7 @@ export function AdultWorkspaceTab() {
               </div>
 
               {/* Sort bar — same Top Picks / Latest / Most Viewed / Recommended */}
-              <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Sort subscriptions">
-                {SORT_OPTIONS.map((option) => {
-                  const active = sort === option.value;
-                  const Icon = option.icon;
-                  return (
-                    <Button
-                      key={option.value}
-                      type="button"
-                      size="sm"
-                      variant={active ? "default" : "outline"}
-                      className="gap-1.5"
-                      aria-pressed={active}
-                      onClick={() => setSort(option.value)}
-                    >
-                      <Icon className="size-3.5" aria-hidden="true" />
-                      {option.label}
-                    </Button>
-                  );
-                })}
-              </div>
+              
 
               {subscriptionsItems.length === 0 ? (
                 <p className="py-10 text-center text-sm text-muted-foreground">
@@ -919,7 +846,7 @@ export function AdultWorkspaceTab() {
       </div>
 
         {globalPopular && country !== GLOBAL_CODE && (
-          <section className="mx-auto w-full max-w-6xl px-4 pb-6 lg:px-6">
+          <section className="w-full px-3 pb-6 lg:px-4">
             <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold">
               <Globe className="size-4" /> Globally popular
             </h3>

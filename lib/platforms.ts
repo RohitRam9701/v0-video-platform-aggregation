@@ -6,6 +6,7 @@ export type PlatformRegion = "india" | "global" | "asia" | "americas" | "europe"
  * "link": the platform exposes no discovery API to third-party apps, so it opens on its own site.
  */
 export type PlatformAccess = "api" | "link";
+export type PlatformType = "creator" | "ott" | "tv";
 
 export interface Platform {
   id: string;
@@ -19,6 +20,7 @@ export interface Platform {
   description: string;
   access: PlatformAccess;
   accessNote: string;
+  type?: PlatformType;
 }
 
 type PlatformDetails = Omit<Platform, "access" | "accessNote">;
@@ -32,6 +34,48 @@ function apiPlatform(details: PlatformDetails, accessNote: string): Platform {
 function linkPlatform(details: PlatformDetails): Platform {
   return { ...details, access: "link", accessNote: LINK_NOTE };
 }
+
+const OTT_PLATFORM_NAMES = new Set([
+  "amazon prime video", "netflix", "hulu", "disney+", "max", "paramount+", "peacock", "tubi", "pluto tv", "roku channel",
+  "jiohotstar", "zee5", "sonyliv", "nebula", "crunchyroll", "iqiyi", "tencent video", "youku", "vidio", "shahid",
+  "globoplay", "joyn", "rtl+", "itvx", "bbc iplayer", "mycanal", "molotov", "tver", "u-next", "dmm tv", "abema",
+  "tving", "wavve", "coupang play", "sooka", "astro go", "me watch", "trueid", "viu", "we tv", "stan", "binge",
+  "kayo sports", "foxtel now", "tvnz+", "neon", "sbs on demand", "7plus", "9now", "10 play", "canela.tv", "vix",
+  "crave", "stacktv", "osn+", "starzplay", "tod", "bein connect", "maxstream", "vision+", "rcti+", "filmin",
+  "rtve play", "atresplayer", "mitele", "movistar plus+", "rtp play", "ertflix", "cosmote tv", "megogo", "wink",
+  "kion", "ivi", "okko", "sweet.tv", "tonton", "ais play", "monomax", "fpt play", "vieon", "vtv go", "iwant",
+  "cignal play", "vivamax", "mango tv", "sohu video", "pptv", "migu video", "puhu tv", "tabii", "gain", "exxen",
+  "watch it", "weyyak", "dstv stream", "evod", "telkomone"
+]);
+const TV_PLATFORM_NAMES = new Set([
+  "bbc", "bbc news", "itv", "channel 4", "my5", "freely", "ard mediathek", "zdf mediathek", "servustv", "atv",
+  "puls 4", "goplay", "tv5", "tvm", "sabc+", "nbc plus", "bbs bhutan", "rtb brunei", "cybc", "sigma tv",
+  "omega tv", "aztv", "ictimai tv", "lider tv", "tv safina", "korean central television", "palestine tv", "syria tv",
+  "yemen tv", "al-saeeda tv", "tolo tv", "ariana tv", "afghanistan tv", "tvge", "eritv", "grts", "liberia tv",
+  "tvm maldives", "psm maldives", "mnb", "tv9 mongolia", "rttl", "altyn asyr", "turkmen tv", "ortm", "bf1 tv",
+  "nci", "rti play", "kbc channel", "pearl magic", "ntv uganda", "kana tv", "ebs tv", "rba", "crtv", "zbc tv",
+  "znbc", "tpa", "ortb", "canal 3 benin", "btv", "rtc cabo verde", "rtca", "tele tchad", "ortc", "tele congo",
+  "rtd", "gabon 1ere", "rtgb", "ltv", "tvj", "cvm tv", "ttt", "zns bahamas", "cbc tv barbados", "channel 5 belize",
+  "dbs", "gbn", "ziz tv", "nbc saint lucia", "svg tv", "caribbean communications network",
+  "tonga broadcasting commission", "solomon islands broadcasting corporation", "vbtc", "tvk", "v7 tv",
+  "fsm broadcasting", "nauru tv", "pbs palau", "tuvalu broadcasting"
+]);
+const CREATOR_PLATFORM_NAMES = new Set(["youtube", "facebook videos", "instagram videos & reels", "pinterest video", "snapchat spotlight", "naver tv", "kakaotv", "afreecatv", "chzzk", "showroom", "openrec.tv"]);
+export function platformTypeForName(name: string): PlatformType {
+  const normalized = name.trim().toLowerCase().replace(/\s+/g, " ");
+  if (CREATOR_PLATFORM_NAMES.has(normalized)) return "creator";
+  if (OTT_PLATFORM_NAMES.has(normalized)) return "ott";
+  if (TV_PLATFORM_NAMES.has(normalized) || /\b(tv|broadcasting|television|channel|network)\b/i.test(name)) return "tv";
+  return "creator";
+}
+export function getPlatformType(platform: Pick<Platform, "name" | "type">): PlatformType {
+  return platform.type ?? platformTypeForName(platform.name);
+}
+export const PLATFORM_TYPE_LABELS = {
+  creator: { title: "Video-sharing platforms", description: "Creator accounts, user uploads, channels and supported live streams." },
+  ott: { title: "OTT streaming services", description: "Professionally distributed films, series, sports and on-demand catalogues." },
+  tv: { title: "TV channels & broadcasters", description: "Television networks and broadcasters distributing scheduled or catch-up programming." },
+} as const;
 
 export const regions: { value: PlatformRegion; label: string }[] = [
   { value: "india", label: "India" },
@@ -79,14 +123,14 @@ export const platforms: Platform[] = [
   linkPlatform({ id: "nebula", name: "Nebula", url: "https://nebula.tv", icon: "NB", color: "#4B3EFF", country: "United States", region: "global", category: ["long-form"], description: "Creator-owned video streaming service." }),
   linkPlatform({ id: "crunchyroll", name: "Crunchyroll", url: "https://www.crunchyroll.com", icon: "CR", color: "#F47521", country: "United States", region: "global", category: ["long-form"], description: "Anime and Asian drama streaming." }),
   linkPlatform({ id: "linkedin-video", name: "LinkedIn Video", url: "https://www.linkedin.com/feed/", icon: "LI", color: "#0A66C2", country: "United States", region: "global", category: ["long-form"], description: "Professional video posts and live events." }),
-  linkPlatform({ id: "facebook-watch", name: "Facebook Watch", url: "https://www.facebook.com/watch/", icon: "FW", color: "#1877F2", country: "United States", region: "global", category: ["long-form", "live"], description: "Long-form and live video on Facebook." }),
-  linkPlatform({ id: "facebook-reels", name: "Facebook Reels", url: "https://www.facebook.com/reel/", icon: "FR", color: "#1877F2", country: "United States", region: "global", category: ["short-form"], description: "Vertical short videos on Facebook." }),
+  apiPlatform({ id: "facebook-page-videos", name: "Facebook Videos", url: "https://www.facebook.com/watch/", icon: "FB", color: "#1877F2", country: "United States", region: "global", category: ["long-form", "live"], description: "Video posts published by a Facebook Page connected by the account owner." }, "Meta Graph API Page Feed. Requires a Page admin token, pages_read_engagement and pages_read_user_content; app review may be required. Video post access is limited to Pages the token holder administers."),
+  linkPlatform({ id: "facebook-reels", name: "Facebook Reels", url: "https://www.facebook.com/reel/", icon: "FR", color: "#1877F2", country: "United States", region: "global", category: ["short-form"], description: "Short-form Reels on Facebook. Opens on Facebook because the Page Reels read edge is not available." }),
 
   // Global: short-form
-  apiPlatform({ id: "instagram-reels", name: "Instagram Reels", url: "https://www.instagram.com/reels/", icon: "IG", color: "#E1306C", country: "United States", region: "global", category: ["short-form"], description: "Vertical short videos on Instagram." }, "Instagram Reels via Instagram's internal web_profile_info endpoint (popular accounts' public reels). No key needed. Unofficial; may change without notice."),
+  apiPlatform({ id: "instagram-reels", name: "Instagram Videos & Reels", url: "https://www.instagram.com/reels/", icon: "IG", color: "#E1306C", country: "United States", region: "global", category: ["long-form", "short-form", "live"], description: "Video posts and Reels from the connected Instagram professional account." }, "Official Instagram API with Instagram Login. Requires INSTAGRAM_USER_ID and INSTAGRAM_ACCESS_TOKEN with instagram_business_basic permission; content is limited to the connected professional account."),
   apiPlatform({ id: "tiktok", name: "TikTok", url: "https://www.tiktok.com", icon: "TT", color: "#010101", country: "Global", region: "global", category: ["short-form"], description: "Short-form video platform for creators worldwide." }, "TikTok trending via TikTok Creative Center's public Top Contents endpoint. No key needed. Unofficial; may change without notice."),
   linkPlatform({ id: "snapchat-spotlight", name: "Snapchat Spotlight", url: "https://www.snapchat.com/spotlight", icon: "SS", color: "#FFFC00", country: "United States", region: "global", category: ["short-form"], description: "Public short videos from Snapchat." }),
-  linkPlatform({ id: "pinterest-video", name: "Pinterest Video", url: "https://www.pinterest.com/videos/", icon: "PV", color: "#E60023", country: "United States", region: "global", category: ["short-form"], description: "Video pins and idea clips." }),
+  apiPlatform({ id: "pinterest-video", name: "Pinterest Video", url: "https://www.pinterest.com/videos/", icon: "PV", color: "#E60023", country: "United States", region: "global", category: ["short-form"], description: "Video Pins published by the connected Pinterest account." }, "Official Pinterest API v5. Requires PINTEREST_ACCESS_TOKEN with pins:read. Reads Pins owned by the connected account; video file URLs may require additional Pinterest approval, so playback uses the Pin embed."),
 
   // Live
   apiPlatform({ id: "twitch", name: "Twitch", url: "https://www.twitch.tv", icon: "TV", color: "#9146FF", country: "United States", region: "global", category: ["live"], description: "Live game, music and talk streams." }, "Twitch Helix API. Needs TWITCH_CLIENT_ID and TWITCH_CLIENT_SECRET. Live streams filtered by language."),

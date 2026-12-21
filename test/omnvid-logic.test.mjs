@@ -1324,7 +1324,7 @@ test("TikTok and Instagram providers expose embed-capable feeds", () => {
   assert.ok(instagramProvider.feeds.includes("trending"));
   assert.ok(instagramProvider.feeds.includes("shorts"));
   assert.deepEqual(tiktokProvider.requiredEnv, []);
-  assert.deepEqual(instagramProvider.requiredEnv, []);
+  assert.deepEqual(instagramProvider.requiredEnv, ["INSTAGRAM_USER_ID", "INSTAGRAM_ACCESS_TOKEN"]);
 });
 
 test("Niconico provider has a feed (not search-only)", () => {
@@ -1361,17 +1361,15 @@ test("TikTok provider uses the Creative Center endpoint (not the signed discover
   assert.match(src, /agw-js-conv/);
 });
 
-test("Instagram provider uses web_profile_info (not the login-gated explore grid)", async () => {
-  // Instagram's /explore/grid endpoint is login-gated and cannot be called
-  // keyless from a server. The provider must use the web_profile_info
-  // endpoint with the x-ig-app-id header instead. Verify the data-source URL
-  // constant points to web_profile_info and NOT to the explore grid endpoint.
+test("Instagram provider uses the official Instagram API with Instagram Login", async () => {
   const src = await import("node:fs/promises").then((fs) =>
     fs.readFile("lib/aggregator/providers/instagram.ts", "utf8"),
   );
-  assert.match(src, /web_profile_info/);
-  assert.match(src, /x-ig-app-id/);
-  // The actual endpoint URL must not be the explore grid.
+  assert.match(src, /graph\.instagram\.com\/v27\.0/);
+  assert.match(src, /INSTAGRAM_USER_ID/);
+  assert.match(src, /INSTAGRAM_ACCESS_TOKEN/);
+  assert.match(src, /Authorization: "Bearer "/);
+  assert.doesNotMatch(src, /web_profile_info/);
   assert.doesNotMatch(src, /instagram\.com\/explore\/grid/);
 });
 
@@ -2080,6 +2078,52 @@ test("Cancellation after 24 hours preserves access until the calendar month ends
   assert.equal(result.within24Hours, false);
   assert.ok(result.record.accessUntil);
   assert.ok(getChannelAccessHolder("viewer", "cancel-later", "community"));
+});
+
+const { platformTypeForName } = await import("@/lib/platforms");
+const { platformsForScope, platformsForContinent } = await import("@/lib/country-platforms");
+const { pinterestProvider } = await import("@/lib/aggregator/providers/pinterest");
+const { facebookProvider } = await import("@/lib/aggregator/providers/facebook");
+
+test("classifies creator video platforms, OTT services and TV broadcasters separately", () => {
+  assert.equal(platformTypeForName("YouTube"), "creator");
+  assert.equal(platformTypeForName("Facebook Videos"), "creator");
+  assert.equal(platformTypeForName("Instagram Videos & Reels"), "creator");
+  assert.equal(platformTypeForName("Pinterest Video"), "creator");
+  assert.equal(platformTypeForName("Snapchat Spotlight"), "creator");
+  assert.equal(platformTypeForName("Netflix"), "ott");
+  assert.equal(platformTypeForName("JioHotstar"), "ott");
+  assert.equal(platformTypeForName("Armenia TV"), "tv");
+  assert.equal(platformTypeForName("BBC News"), "tv");
+});
+
+test("global and Indian platform directories include social video sources", () => {
+  const global = platformsForScope("WORLD").map((entry) => entry.name);
+  const india = platformsForScope("IN").map((entry) => entry.name);
+  for (const name of ["Facebook Videos", "Facebook Reels", "Instagram Videos & Reels", "Pinterest Video", "Snapchat Spotlight"]) {
+    assert.ok(global.includes(name), name + " missing from Global");
+    assert.ok(india.includes(name), name + " missing from India");
+  }
+});
+
+test("continent directory aggregates video platforms across its countries", () => {
+  const asia = platformsForContinent("asia").map((entry) => entry.name);
+  assert.ok(asia.includes("YouTube"));
+  assert.ok(asia.includes("JioHotstar"));
+  assert.ok(asia.includes("Armenia TV"));
+});
+
+test("Pinterest provider reads only connected-account video Pins with the official API", () => {
+  assert.deepEqual(pinterestProvider.requiredEnv, ["PINTEREST_ACCESS_TOKEN"]);
+  assert.ok(pinterestProvider.feeds.includes("shorts"));
+  assert.equal(pinterestProvider.countryIndependent, true);
+});
+
+test("Facebook provider reads Page video posts with Page credentials", () => {
+  assert.deepEqual(facebookProvider.requiredEnv, ["FACEBOOK_PAGE_ID", "FACEBOOK_PAGE_ACCESS_TOKEN"]);
+  assert.equal(facebookProvider.countryIndependent, true);
+  assert.ok(facebookProvider.feeds.includes("latest"));
+  assert.equal(facebookProvider.feeds.includes("shorts"), false);
 });
 
 console.log(`\n${passed} passed, ${failed} failed`);
