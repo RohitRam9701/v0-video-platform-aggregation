@@ -783,25 +783,40 @@ function PlatformDirectory({
               </p>
             </div>
           ) : (
-            <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {allCustom.map((c) => (
-                <PlatformCard
-                  key={c.id}
-                  platform={customToPlatform(c)}
-                  provider={providerMap.get(c.id)}
-                  apiConfig={apiConfig}
-                  disabled={disabledProviders.includes(c.id)}
-                  canManage={canManage}
-                  onSelect={onSelect}
-                  onOpenApiKeys={onOpenApiKeys}
-                  onToggleProvider={onToggleProvider}
-                  onOpenWebview={onOpenWebview}
-                  profileId={profileId}
-                  onChange={onChange}
-                  onDelete={() => handleDeleteCustom(c.id)}
-                />
-              ))}
-            </ul>
+            <div className="flex flex-col gap-6">
+              {(["creator", "ott", "tv"] as const).map((type) => {
+                const entries = allCustom.filter((item) => (item.type ?? "creator") === type);
+                if (!entries.length) return null;
+                const section = PLATFORM_TYPE_LABELS[type];
+                return (
+                  <section key={type} className="flex flex-col gap-3">
+                    <div className="border-b border-border pb-2">
+                      <h3 className="text-sm font-semibold text-foreground">{section.title}</h3>
+                      <p className="mt-0.5 text-xs text-muted-foreground">{section.description}</p>
+                    </div>
+                    <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                      {entries.map((c) => (
+                        <PlatformCard
+                          key={c.id}
+                          platform={customToPlatform(c)}
+                          provider={providerMap.get(c.id)}
+                          apiConfig={apiConfig}
+                          disabled={disabledProviders.includes(c.id)}
+                          canManage={canManage}
+                          onSelect={onSelect}
+                          onOpenApiKeys={onOpenApiKeys}
+                          onToggleProvider={onToggleProvider}
+                          onOpenWebview={onOpenWebview}
+                          profileId={profileId}
+                          onChange={onChange}
+                          onDelete={() => handleDeleteCustom(c.id)}
+                        />
+                      ))}
+                    </ul>
+                  </section>
+                );
+              })}
+            </div>
           )}
         </>
       ) : (
