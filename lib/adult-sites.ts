@@ -113,7 +113,7 @@ export function adultSiteType(site: AdultSite | undefined): AdultSiteType | unde
   if (!site) return undefined;
   const cats = site.categories ?? [];
   const individualUploadIds = new Set([
-    "pornhub", "xvideos", "xnxx", "xhamster", "spankbang", "erome", "chaturbate",
+    "pornhub", "xvideos", "xnxx", "xhamster", "spankbang", "erome", "chaturbate", "camsoda", "livejasmin",
   ]);
   if (
     cats.includes("video-platforms-video-sharing-platforms") ||
