@@ -419,7 +419,7 @@ export function AdultWorkspaceTab({ searchQuery = "", onClearSearch }: { searchQ
   const nativeCategoryItems = useMemo(() => nativeItems.filter((item) => {
     const haystack = `${item.title} ${item.creator} ${(item.tags ?? []).join(" ")}`.toLowerCase();
     return categoryTokens.length > 0 && categoryTokens.some((token) => haystack.includes(token));
-  }), [nativeItems, categoryQuery]);
+  }), [nativeItems, activeSearchQuery]);
   const categoryResults = [...nativeCategoryItems, ...(categorySearch.data?.items ?? [])];
   const hasCategorySearch = activeSearchQuery.trim().length >= 2;
   const longRawItems = useMemo(
@@ -737,7 +737,7 @@ export function AdultWorkspaceTab({ searchQuery = "", onClearSearch }: { searchQ
           {/* ---------- Live videos ---------- */}
           {videoType === "live" && (
             <section className="flex flex-col gap-4">
-              {/* Sort bar — same Top Picks / Latest / Most Viewed / Recommended */}
+              
               
 
               {liveItems.length === 0 ? (
