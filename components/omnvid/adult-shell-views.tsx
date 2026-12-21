@@ -621,26 +621,7 @@ export function AdultWorkspaceTab() {
                   );
                 })}
               </div>
-              <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Sort videos">
-                {SORT_OPTIONS.map((option) => {
-                  const active = sort === option.value;
-                  const Icon = option.icon;
-                  return (
-                    <Button
-                      key={option.value}
-                      type="button"
-                      size="sm"
-                      variant={active ? "default" : "outline"}
-                      className={cn("gap-1.5", active && "border-emerald-600 bg-emerald-600 text-white hover:bg-emerald-700")}
-                      aria-pressed={active}
-                      onClick={() => setSort(option.value)}
-                    >
-                      <Icon className="size-3.5" aria-hidden="true" />
-                      {option.label}
-                    </Button>
-                  );
-                })}
-              </div>
+              
 
               <div className="flex flex-col gap-3">
                 <div className="flex items-center justify-between">
