@@ -31,12 +31,15 @@ import { adultSubcategoriesOf } from "@/lib/adult-categories";
  */
 export type AdultSiteKind = "video" | "live" | "link";
 
-export type AdultSiteType = "video-sharing" | "tube" | "studio";
+export type AdultSiteType = "video-sharing" | "tube" | "studio" | "ott" | "tv" | "education";
 
 export const ADULT_SITE_TYPES: { id: AdultSiteType; label: string; description: string }[] = [
   { id: "video-sharing", label: "Video-sharing platforms", description: "Platforms where an individual creator can register and publish their own videos." },
   { id: "tube", label: "Tube sites", description: "Video libraries that do not provide a general individual video-upload pathway." },
   { id: "studio", label: "Studios & premium video sites", description: "Publisher-operated catalogues where videos are supplied by the studio or its contracted partners." },
+  { id: "ott", label: "OTT streaming services", description: "Adult-oriented on-demand services distributing original films and series." },
+  { id: "tv", label: "TV channels & broadcasters", description: "Dedicated adult television channels and broadcasters." },
+  { id: "education", label: "Educational video platforms", description: "Sexual-health and relationship education providers with actual video libraries." },
 ];
 
 export interface AdultSite {
@@ -106,8 +109,9 @@ export function adultSiteById(id: string): AdultSite | undefined {
  * Classifies only actual video-publishing sources. Individual creator upload
  * programs belong to video-sharing even when the site brands itself as a tube
  * or premium service. Viewer-only tube libraries and studio catalogues remain
- * separate. Non-video resources and live-only services are not forced into a
- * misleading video-source class.
+ * separate. OTT, TV and education are classified independently from the
+ * upload model. Article-only resources and live-only services are not forced
+ * into a video-provider class.
  */
 export function adultSiteType(site: AdultSite | undefined): AdultSiteType | undefined {
   if (!site) return undefined;
@@ -122,6 +126,9 @@ export function adultSiteType(site: AdultSite | undefined): AdultSiteType | unde
   ) return "video-sharing";
   if (cats.includes("video-platforms-free-tube-sites")) return "tube";
   if (cats.includes("video-platforms-premium-studios")) return "studio";
+  if (new Set(["ullu", "kooku", "primeshots", "rabbit-original"]).has(site.id)) return "ott";
+  if (new Set(["dorcel-tv", "dorcel-xxx", "playboy-tv"]).has(site.id)) return "tv";
+  if (new Set(["amaze", "planned-parenthood"]).has(site.id)) return "education";
   return undefined;
 }
 
@@ -161,6 +168,17 @@ export const ADULT_SITES: AdultSite[] = [
   { id: "naughty-america", name: "Naughty America", url: "https://www.naughtyamerica.com", categories: ["video-platforms-premium-studios"] },
   { id: "digital-playground", name: "Digital Playground", url: "https://www.digitalplayground.com", categories: ["video-platforms-premium-studios"] },
   { id: "private", name: "Private", url: "https://www.private.com", categories: ["video-platforms-premium-studios"] },
+  // OTT services with adult-oriented original series and on-demand catalogues.
+  // ULLU is retained as requested; availability in India may be affected by government blocking orders.
+  { id: "ullu", name: "ULLU", url: "https://www.ullu.app", categories: ["erotic-media-erotic-stories"] },
+  { id: "kooku", name: "Kooku", url: "https://www.kooku.net", categories: ["erotic-media-erotic-stories"] },
+  { id: "primeshots", name: "PrimeShots", url: "https://www.primeshots.app", categories: ["erotic-media-erotic-stories"] },
+  { id: "rabbit-original", name: "Rabbit Original", url: "https://www.rabbitoriginal.com", categories: ["erotic-media-erotic-stories"] },
+
+  // Dedicated adult TV channels and broadcasters.
+  { id: "dorcel-tv", name: "DORCEL TV", url: "https://www.dorcel.com/group/en/tv-channels/", categories: ["video-platforms-premium-studios"] },
+  { id: "dorcel-xxx", name: "DORCEL XXX", url: "https://www.dorcel.com/group/en/tv-channels/", categories: ["video-platforms-premium-studios"] },
+  { id: "playboy-tv", name: "Playboy TV", url: "https://www.primevideo.com/channel/57adbea6-2ff6-beee-2cea-41f320d6e84b", categories: ["video-platforms-premium-studios"] },
   { id: "onlyfans", name: "OnlyFans", url: "https://onlyfans.com", categories: ["creator-platforms-subscription-platforms"] },
   { id: "fansly", name: "Fansly", url: "https://fansly.com", categories: ["creator-platforms-subscription-platforms"] },
   { id: "manyvids", name: "ManyVids", url: "https://www.manyvids.com", categories: ["creator-platforms-subscription-platforms"] },
