@@ -2083,6 +2083,7 @@ test("Cancellation after 24 hours preserves access until the calendar month ends
 const { platformTypeForName } = await import("@/lib/platforms");
 const { platformsForScope, platformsForContinent } = await import("@/lib/country-platforms");
 const { pinterestProvider } = await import("@/lib/aggregator/providers/pinterest");
+const { facebookProvider } = await import("@/lib/aggregator/providers/facebook");
 
 test("classifies creator video platforms, OTT services and TV broadcasters separately", () => {
   assert.equal(platformTypeForName("YouTube"), "creator");
@@ -2116,6 +2117,13 @@ test("Pinterest provider reads only connected-account video Pins with the offici
   assert.deepEqual(pinterestProvider.requiredEnv, ["PINTEREST_ACCESS_TOKEN"]);
   assert.ok(pinterestProvider.feeds.includes("shorts"));
   assert.equal(pinterestProvider.countryIndependent, true);
+});
+
+test("Facebook provider reads Page video posts with Page credentials", () => {
+  assert.deepEqual(facebookProvider.requiredEnv, ["FACEBOOK_PAGE_ID", "FACEBOOK_PAGE_ACCESS_TOKEN"]);
+  assert.equal(facebookProvider.countryIndependent, true);
+  assert.ok(facebookProvider.feeds.includes("latest"));
+  assert.equal(facebookProvider.feeds.includes("shorts"), false);
 });
 
 console.log(`\n${passed} passed, ${failed} failed`);
