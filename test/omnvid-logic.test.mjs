@@ -2106,6 +2106,16 @@ test("global and Indian platform directories include social video sources", () =
   }
 });
 
+test("Global directory excludes India-only platforms and services", () => {
+  const global = platformsForScope("WORLD").map((entry) => entry.name);
+  const india = platformsForScope("IN").map((entry) => entry.name);
+  for (const name of ["Moj", "Josh", "Chingari", "ShareChat", "JioHotstar", "ZEE5", "SonyLIV"]) {
+    assert.ok(!global.includes(name), name + " must not appear in Global");
+    assert.ok(india.includes(name), name + " must remain in India");
+  }
+  assert.ok(global.includes("YouTube"));
+});
+
 test("continent directory aggregates video platforms across its countries", () => {
   const asia = platformsForContinent("asia").map((entry) => entry.name);
   assert.ok(asia.includes("YouTube"));
