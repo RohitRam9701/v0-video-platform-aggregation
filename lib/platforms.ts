@@ -6,7 +6,7 @@ export type PlatformRegion = "india" | "global" | "asia" | "americas" | "europe"
  * "link": the platform exposes no discovery API to third-party apps, so it opens on its own site.
  */
 export type PlatformAccess = "api" | "link";
-export type PlatformType = "creator" | "ott" | "tv" | "education";
+export type PlatformType = "creator" | "ott" | "tv" | "education" | "animation";
 
 export interface Platform {
   id: string;
@@ -37,7 +37,7 @@ function linkPlatform(details: PlatformDetails): Platform {
 
 const OTT_PLATFORM_NAMES = new Set([
   "amazon prime video", "netflix", "hulu", "disney+", "max", "paramount+", "peacock", "tubi", "pluto tv", "roku channel",
-  "jiohotstar", "zee5", "sonyliv", "nebula", "crunchyroll", "iqiyi", "tencent video", "youku", "vidio", "shahid",
+  "jiohotstar", "zee5", "sonyliv", "nebula", "iqiyi", "tencent video", "youku", "vidio", "shahid",
   "globoplay", "joyn", "rtl+", "itvx", "bbc iplayer", "mycanal", "molotov", "tver", "u-next", "dmm tv", "abema",
   "tving", "wavve", "coupang play", "sooka", "astro go", "me watch", "trueid", "viu", "we tv", "stan", "binge",
   "kayo sports", "foxtel now", "tvnz+", "neon", "sbs on demand", "7plus", "9now", "10 play", "canela.tv", "vix",
@@ -61,9 +61,11 @@ const TV_PLATFORM_NAMES = new Set([
   "fsm broadcasting", "nauru tv", "pbs palau", "tuvalu broadcasting"
 ]);
 const CREATOR_PLATFORM_NAMES = new Set(["youtube", "facebook videos", "instagram videos & reels", "pinterest video", "snapchat spotlight", "naver tv", "kakaotv", "afreecatv", "chzzk", "showroom", "openrec.tv"]);
+const ANIMATION_PLATFORM_NAMES = new Set(["crunchyroll", "bilibili", "super cartoons"]);
 const EDUCATION_PLATFORM_NAMES = new Set(["coursera", "edx", "khan academy", "mit opencourseware", "ted-ed", "nptel", "swayam", "diksha", "epathshala", "cec", "smart education of china", "utokyo ocw", "kocw", "fun-mooc", "openhpi", "uned abierta", "ulesson", "inspire", "hello tutor", "e-aulas usp", "clickview", "freeschool", "etv"]);
 export function platformTypeForName(name: string): PlatformType {
   const normalized = name.trim().toLowerCase().replace(/\s+/g, " ");
+  if (ANIMATION_PLATFORM_NAMES.has(normalized)) return "animation";
   if (EDUCATION_PLATFORM_NAMES.has(normalized)) return "education";
   if (CREATOR_PLATFORM_NAMES.has(normalized)) return "creator";
   if (OTT_PLATFORM_NAMES.has(normalized)) return "ott";
@@ -78,6 +80,7 @@ export const PLATFORM_TYPE_LABELS = {
   ott: { title: "OTT streaming services", description: "Professionally distributed films, series, sports and on-demand catalogues." },
   tv: { title: "TV channels & broadcasters", description: "Television networks and broadcasters distributing scheduled or catch-up programming." },
   education: { title: "Educational video platforms", description: "Learning providers with actual video lessons, recorded lectures or course-video libraries. Article-only resources are excluded." },
+  animation: { title: "Animation platforms", description: "Dedicated anime and animation services with actual animated video catalogues. Directories and metadata-only databases are excluded." },
 } as const;
 
 export const regions: { value: PlatformRegion; label: string }[] = [
@@ -161,7 +164,8 @@ export const platforms: Platform[] = [
   linkPlatform({ id: "rumble", name: "Rumble", url: "https://rumble.com", icon: "RB", color: "#85C742", country: "Canada", region: "global", category: ["long-form", "live"], description: "Video platform for news, commentary and creators." }),
   linkPlatform({ id: "bitchute", name: "BitChute", url: "https://www.bitchute.com", icon: "BC", color: "#EE6E1D", country: "Global", region: "global", category: ["long-form"], description: "Creator video platform." }),
   linkPlatform({ id: "nebula", name: "Nebula", url: "https://nebula.tv", icon: "NB", color: "#4B3EFF", country: "United States", region: "global", category: ["long-form"], description: "Creator-owned video streaming service." }),
-  linkPlatform({ id: "crunchyroll", name: "Crunchyroll", url: "https://www.crunchyroll.com", icon: "CR", color: "#F47521", country: "United States", region: "global", category: ["long-form"], description: "Anime and Asian drama streaming." }),
+  linkPlatform({ id: "crunchyroll", name: "Crunchyroll", url: "https://www.crunchyroll.com", icon: "CR", color: "#F47521", country: "United States", region: "global", category: ["long-form"], type: "animation", description: "Dedicated anime streaming service with a catalogue of animated series and films." }),
+  linkPlatform({ id: "super-cartoons", name: "Super Cartoons", url: "https://www.supercartoons.net", icon: "SC", color: "#F59E0B", country: "United States", region: "global", category: ["long-form"], type: "animation", description: "Free online cartoon video library featuring classic animated shorts and series." }),
   linkPlatform({ id: "linkedin-video", name: "LinkedIn Video", url: "https://www.linkedin.com/feed/", icon: "LI", color: "#0A66C2", country: "United States", region: "global", category: ["long-form"], description: "Professional video posts and live events." }),
   apiPlatform({ id: "facebook-page-videos", name: "Facebook Videos", url: "https://www.facebook.com/watch/", icon: "FB", color: "#1877F2", country: "United States", region: "global", category: ["long-form", "live"], description: "Video posts published by a Facebook Page connected by the account owner." }, "Meta Graph API Page Feed. Requires a Page admin token, pages_read_engagement and pages_read_user_content; app review may be required. Video post access is limited to Pages the token holder administers."),
   linkPlatform({ id: "facebook-reels", name: "Facebook Reels", url: "https://www.facebook.com/reel/", icon: "FR", color: "#1877F2", country: "United States", region: "global", category: ["short-form"], description: "Short-form Reels on Facebook. Opens on Facebook because the Page Reels read edge is not available." }),
@@ -179,7 +183,7 @@ export const platforms: Platform[] = [
   linkPlatform({ id: "bigo-live", name: "BIGO LIVE", url: "https://www.bigo.tv", icon: "BG", color: "#F7B500", country: "Singapore", region: "asia", category: ["live"], description: "Live video streaming app." }),
 
   // Asia
-  apiPlatform({ id: "bilibili", name: "Bilibili", url: "https://www.bilibili.com", icon: "BL", color: "#00A1D6", country: "China", region: "asia", category: ["long-form", "short-form"], description: "Chinese video platform with an official worldwide ranking." }, "Bilibili public ranking API. No key needed. Worldwide ranking, mostly Chinese-language."),
+  apiPlatform({ id: "bilibili", name: "Bilibili", url: "https://www.bilibili.com", icon: "BL", color: "#00A1D6", country: "China", region: "asia", category: ["long-form", "short-form"], type: "animation", description: "Chinese video platform with a substantial anime and animation catalogue." }, "Bilibili public ranking API. No key needed. Worldwide ranking, mostly Chinese-language."),
   apiPlatform({ id: "niconico", name: "Niconico", url: "https://www.nicovideo.jp", icon: "NC", color: "#252525", country: "Japan", region: "asia", category: ["long-form"], description: "Japanese video platform with timed comments." }, "Niconico Snapshot Search API. No key needed. Popular feed via keyword-less view-count search. May be blocked on some networks."),
   linkPlatform({ id: "douyin", name: "Douyin", url: "https://www.douyin.com", icon: "DY", color: "#161823", country: "China", region: "asia", category: ["short-form"], description: "China's short-video app and TikTok's sister app." }),
   linkPlatform({ id: "kuaishou", name: "Kuaishou", url: "https://www.kuaishou.com", icon: "KS", color: "#FF5000", country: "China", region: "asia", category: ["short-form", "live"], description: "Short videos and live streaming." }),
