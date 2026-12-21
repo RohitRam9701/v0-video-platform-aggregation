@@ -76,6 +76,7 @@ export const facebookProvider: Provider = {
   requiredEnv: ["FACEBOOK_PAGE_ID", "FACEBOOK_PAGE_ACCESS_TOKEN"],
   feeds: ["trending", "latest", "popular", "shorts"],
   countries: "all",
+  countryIndependent: true,
   fetchFeed: feed,
   fetchSearch: search,
 };
