@@ -112,13 +112,13 @@ export function adultSiteById(id: string): AdultSite | undefined {
 export function adultSiteType(site: AdultSite | undefined): AdultSiteType | undefined {
   if (!site) return undefined;
   const cats = site.categories ?? [];
-  const individualUploadTubeIds = new Set([
-    "pornhub", "xvideos", "xnxx", "xhamster", "spankbang", "erome",
+  const individualUploadIds = new Set([
+    "pornhub", "xvideos", "xnxx", "xhamster", "spankbang", "erome", "chaturbate",
   ]);
   if (
     cats.includes("video-platforms-in-app-platform") ||
     cats.some((id) => id.startsWith("creator-platforms-")) ||
-    individualUploadTubeIds.has(site.id)
+    individualUploadIds.has(site.id)
   ) return "video-sharing";
   if (cats.includes("video-platforms-free-tube-sites")) return "tube";
   if (cats.includes("video-platforms-premium-studios")) return "studio";
