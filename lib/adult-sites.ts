@@ -176,9 +176,9 @@ export const ADULT_SITES: AdultSite[] = [
   { id: "rabbit-original", name: "Rabbit Original", url: "https://www.rabbitoriginal.com", categories: ["erotic-media-erotic-stories"] },
 
   // Dedicated adult TV channels and broadcasters.
-  { id: "dorcel-tv", name: "DORCEL TV", url: "https://www.dorcel.com/group/en/tv-channels/", categories: ["video-platforms-premium-studios"] },
-  { id: "dorcel-xxx", name: "DORCEL XXX", url: "https://www.dorcel.com/group/en/tv-channels/", categories: ["video-platforms-premium-studios"] },
-  { id: "playboy-tv", name: "Playboy TV", url: "https://www.primevideo.com/channel/57adbea6-2ff6-beee-2cea-41f320d6e84b", categories: ["video-platforms-premium-studios"] },
+  { id: "dorcel-tv", name: "DORCEL TV", url: "https://www.dorcel.com/group/en/tv-channels/", categories: ["erotic-media-erotic-stories"] },
+  { id: "dorcel-xxx", name: "DORCEL XXX", url: "https://www.dorcel.com/group/en/tv-channels/", categories: ["erotic-media-erotic-stories"] },
+  { id: "playboy-tv", name: "Playboy TV", url: "https://www.primevideo.com/channel/57adbea6-2ff6-beee-2cea-41f320d6e84b", categories: ["erotic-media-erotic-stories"] },
   { id: "onlyfans", name: "OnlyFans", url: "https://onlyfans.com", categories: ["creator-platforms-subscription-platforms"] },
   { id: "fansly", name: "Fansly", url: "https://fansly.com", categories: ["creator-platforms-subscription-platforms"] },
   { id: "manyvids", name: "ManyVids", url: "https://www.manyvids.com", categories: ["creator-platforms-subscription-platforms"] },
