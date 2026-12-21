@@ -60,8 +60,10 @@ const TV_PLATFORM_NAMES = new Set([
   "tonga broadcasting commission", "solomon islands broadcasting corporation", "vbtc", "tvk", "v7 tv",
   "fsm broadcasting", "nauru tv", "pbs palau", "tuvalu broadcasting"
 ]);
+const CREATOR_PLATFORM_NAMES = new Set(["youtube", "facebook videos", "instagram videos & reels", "pinterest video", "snapchat spotlight", "naver tv", "kakaotv", "afreecatv", "chzzk", "showroom", "openrec.tv"]);
 export function platformTypeForName(name: string): PlatformType {
   const normalized = name.trim().toLowerCase().replace(/\s+/g, " ");
+  if (CREATOR_PLATFORM_NAMES.has(normalized)) return "creator";
   if (OTT_PLATFORM_NAMES.has(normalized)) return "ott";
   if (TV_PLATFORM_NAMES.has(normalized) || /\b(tv|broadcasting|television|channel|network)\b/i.test(name)) return "tv";
   return "creator";
