@@ -6,6 +6,7 @@ export type PlatformRegion = "india" | "global" | "asia" | "americas" | "europe"
  * "link": the platform exposes no discovery API to third-party apps, so it opens on its own site.
  */
 export type PlatformAccess = "api" | "link";
+export type PlatformType = "creator" | "ott" | "tv";
 
 export interface Platform {
   id: string;
@@ -19,6 +20,7 @@ export interface Platform {
   description: string;
   access: PlatformAccess;
   accessNote: string;
+  type?: PlatformType;
 }
 
 type PlatformDetails = Omit<Platform, "access" | "accessNote">;
@@ -32,6 +34,46 @@ function apiPlatform(details: PlatformDetails, accessNote: string): Platform {
 function linkPlatform(details: PlatformDetails): Platform {
   return { ...details, access: "link", accessNote: LINK_NOTE };
 }
+
+const OTT_PLATFORM_NAMES = new Set([
+  "amazon prime video", "netflix", "hulu", "disney+", "max", "paramount+", "peacock", "tubi", "pluto tv", "roku channel",
+  "jiohotstar", "zee5", "sonyliv", "nebula", "crunchyroll", "iqiyi", "tencent video", "youku", "vidio", "shahid",
+  "globoplay", "joyn", "rtl+", "itvx", "bbc iplayer", "mycanal", "molotov", "tver", "u-next", "dmm tv", "abema",
+  "tving", "wavve", "coupang play", "sooka", "astro go", "me watch", "trueid", "viu", "we tv", "stan", "binge",
+  "kayo sports", "foxtel now", "tvnz+", "neon", "sbs on demand", "7plus", "9now", "10 play", "canela.tv", "vix",
+  "crave", "stacktv", "osn+", "starzplay", "tod", "bein connect", "maxstream", "vision+", "rcti+", "filmin",
+  "rtve play", "atresplayer", "mitele", "movistar plus+", "rtp play", "ertflix", "cosmote tv", "megogo", "wink",
+  "kion", "ivi", "okko", "sweet.tv", "tonton", "ais play", "monomax", "fpt play", "vieon", "vtv go", "iwant",
+  "cignal play", "vivamax", "mango tv", "sohu video", "pptv", "migu video", "puhu tv", "tabii", "gain", "exxen",
+  "watch it", "weyyak", "dstv stream", "evod", "telkomone"
+]);
+const TV_PLATFORM_NAMES = new Set([
+  "bbc", "bbc news", "itv", "channel 4", "my5", "freely", "ard mediathek", "zdf mediathek", "servustv", "atv",
+  "puls 4", "goplay", "tv5", "tvm", "sabc+", "nbc plus", "bbs bhutan", "rtb brunei", "cybc", "sigma tv",
+  "omega tv", "aztv", "ictimai tv", "lider tv", "tv safina", "korean central television", "palestine tv", "syria tv",
+  "yemen tv", "al-saeeda tv", "tolo tv", "ariana tv", "afghanistan tv", "tvge", "eritv", "grts", "liberia tv",
+  "tvm maldives", "psm maldives", "mnb", "tv9 mongolia", "rttl", "altyn asyr", "turkmen tv", "ortm", "bf1 tv",
+  "nci", "rti play", "kbc channel", "pearl magic", "ntv uganda", "kana tv", "ebs tv", "rba", "crtv", "zbc tv",
+  "znbc", "tpa", "ortb", "canal 3 benin", "btv", "rtc cabo verde", "rtca", "tele tchad", "ortc", "tele congo",
+  "rtd", "gabon 1ere", "rtgb", "ltv", "tvj", "cvm tv", "ttt", "zns bahamas", "cbc tv barbados", "channel 5 belize",
+  "dbs", "gbn", "ziz tv", "nbc saint lucia", "svg tv", "caribbean communications network",
+  "tonga broadcasting commission", "solomon islands broadcasting corporation", "vbtc", "tvk", "v7 tv",
+  "fsm broadcasting", "nauru tv", "pbs palau", "tuvalu broadcasting"
+]);
+export function platformTypeForName(name: string): PlatformType {
+  const normalized = name.trim().toLowerCase().replace(/\\s+/g, " ");
+  if (OTT_PLATFORM_NAMES.has(normalized)) return "ott";
+  if (TV_PLATFORM_NAMES.has(normalized) || /\\b(broadcasting|television|tv channel|tv network)\\b/i.test(name)) return "tv";
+  return "creator";
+}
+export function getPlatformType(platform: Pick<Platform, "name" | "type">): PlatformType {
+  return platform.type ?? platformTypeForName(platform.name);
+}
+export const PLATFORM_TYPE_LABELS = {
+  creator: { title: "Video-sharing platforms", description: "Creator accounts, user uploads, channels and supported live streams." },
+  ott: { title: "OTT streaming services", description: "Professionally distributed films, series, sports and on-demand catalogues." },
+  tv: { title: "TV channels & broadcasters", description: "Television networks and broadcasters distributing scheduled or catch-up programming." },
+} as const;
 
 export const regions: { value: PlatformRegion; label: string }[] = [
   { value: "india", label: "India" },
