@@ -860,6 +860,8 @@ test("Unrestricted sources use six relevant video-provider classifications", () 
   }
   assert.equal(adultSiteType(byId("literotica")), undefined, "article/story resources are not forced into video source tabs");
   assert.equal(adultSiteType(byId("scarleteen")), undefined, "article-first education resources are not classified as video platforms");
+  assert.equal(byId("jiohotstar"), undefined, "general OTT services from Normal Mode are not copied into Unrestricted Mode");
+  assert.equal(byId("altt"), undefined, "ALTT is not listed as an active adult OTT provider");
 });
 
 test("validAdultSites returns all https entries and drops malformed ones", () => {
