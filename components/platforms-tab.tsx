@@ -553,6 +553,7 @@ function CustomAddForm({
           <option value="creator">Video-sharing platforms</option>
           <option value="ott">OTT streaming services</option>
           <option value="tv">TV channels & broadcasters</option>
+          <option value="education">Educational video platforms</option>
         </select>
       </div>
       <div className="flex flex-col gap-2">
@@ -730,7 +731,7 @@ function PlatformDirectory({
   }).length;
 
   const customIds = new Set(allCustom.map((c) => c.id));
-  const typeGroups = (["creator", "ott", "tv"] as const).map((type) => {
+  const typeGroups = (["creator", "ott", "tv", "education"] as const).map((type) => {
     const entries = scopePlatforms.filter((item) => getPlatformType(item) === type);
     const ids = [...new Set(entries.map((item) => item.id))];
     const allOff = ids.length > 0 && ids.every((id) => disabledProviders.includes(id));
