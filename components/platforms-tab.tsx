@@ -780,6 +780,18 @@ function PlatformDirectory({
             setPlatformType={setCustomType}
           />
 
+          <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Custom platform categories">
+            {platformTypes.map((type) => (
+              <Button key={type} role="tab" aria-selected={activeType === type} size="sm" variant={activeType === type ? "default" : "outline"} onClick={() => setActiveType(type)}>
+                {PLATFORM_TYPE_LABELS[type].title} <span className="ml-1 opacity-70">({allCustom.filter((item) => (item.type ?? "creator") === type).length})</span>
+              </Button>
+            ))}
+          </div>
+          <div className="relative max-w-md">
+            <Search className="absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+            <input value={platformSearch} onChange={(e) => setPlatformSearch(e.target.value)} placeholder={`Search ${PLATFORM_TYPE_LABELS[activeType].title.toLowerCase()}…`} aria-label="Search custom platforms" className="h-9 w-full rounded-md border border-border bg-background pl-8 pr-8 text-sm" />
+            {platformSearch && <button type="button" aria-label="Clear search" onClick={() => setPlatformSearch("")} className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground"><X className="size-3.5" /></button>}
+          </div>
           {allCustom.length === 0 ? (
             <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-border p-10 text-center">
               <Plus className="size-6 text-muted-foreground" />
@@ -789,40 +801,11 @@ function PlatformDirectory({
               </p>
             </div>
           ) : (
-            <div className="flex flex-col gap-6">
-              {(["creator", "ott", "tv", "education"] as const).map((type) => {
-                const entries = allCustom.filter((item) => (item.type ?? "creator") === type);
-                if (!entries.length) return null;
-                const section = PLATFORM_TYPE_LABELS[type];
-                return (
-                  <section key={type} className="flex flex-col gap-3">
-                    <div className="border-b border-border pb-2">
-                      <h3 className="text-sm font-semibold text-foreground">{section.title}</h3>
-                      <p className="mt-0.5 text-xs text-muted-foreground">{section.description}</p>
-                    </div>
-                    <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                      {entries.map((c) => (
-                        <PlatformCard
-                          key={c.id}
-                          platform={customToPlatform(c)}
-                          provider={providerMap.get(c.id)}
-                          apiConfig={apiConfig}
-                          disabled={disabledProviders.includes(c.id)}
-                          canManage={canManage}
-                          onSelect={onSelect}
-                          onOpenApiKeys={onOpenApiKeys}
-                          onToggleProvider={onToggleProvider}
-                          onOpenWebview={onOpenWebview}
-                          profileId={profileId}
-                          onChange={onChange}
-                          onDelete={() => handleDeleteCustom(c.id)}
-                        />
-                      ))}
-                    </ul>
-                  </section>
-                );
-              })}
-            </div>
+            <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              {allCustom.filter((item) => (item.type ?? "creator") === activeType && `${item.name} ${item.description ?? ""} ${item.country}`.toLowerCase().includes(platformSearch.trim().toLowerCase())).map((c) => (
+                <PlatformCard key={c.id} platform={customToPlatform(c)} provider={providerMap.get(c.id)} apiConfig={apiConfig} disabled={disabledProviders.includes(c.id)} canManage={canManage} onSelect={onSelect} onOpenApiKeys={onOpenApiKeys} onToggleProvider={onToggleProvider} onOpenWebview={onOpenWebview} profileId={profileId} onChange={onChange} onDelete={() => handleDeleteCustom(c.id)} />
+              ))}
+            </ul>
           )}
         </>
       ) : (
