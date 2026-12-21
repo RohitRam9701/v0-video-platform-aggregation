@@ -67,6 +67,7 @@ export const instagramProvider: Provider = {
   requiredEnv: ["INSTAGRAM_USER_ID", "INSTAGRAM_ACCESS_TOKEN"],
   feeds: ["trending", "latest", "popular", "shorts"],
   countries: "all",
+  countryIndependent: true,
   fetchFeed: feed,
   fetchSearch: search,
 };
