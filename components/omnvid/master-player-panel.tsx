@@ -52,7 +52,7 @@ export function MasterPlayerPanel() {
 
   return (
     <div className="flex h-full flex-col overflow-auto">
-      <div className="mx-auto flex w-full max-w-4xl flex-col gap-5 p-4 lg:p-8">
+      <div className="mx-auto flex w-full max-w-6xl flex-col gap-3 px-2 py-2 sm:px-3 lg:px-4 lg:py-3">
         <div className="flex items-center gap-3">
           <span className="flex size-10 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600"><Play className="size-5" /></span>
           <div><h1 className="text-lg font-semibold">Master Player</h1><p className="text-xs text-muted-foreground">Play publicly accessible videos from supported websites in OmniVid.</p></div>
@@ -62,9 +62,9 @@ export function MasterPlayerPanel() {
           <Button type="submit" disabled={!url.trim() || loading} className="shrink-0">{loading ? <Loader2 className="size-4 animate-spin" /> : <Play className="size-4" />} Play</Button>
         </form>
         {error && <p role="alert" className="rounded-lg border border-destructive/30 p-3 text-sm text-destructive">{error}</p>}
-        <div className="rounded-xl border border-border bg-card/40 p-4">
+        <div className="rounded-xl border border-border bg-card/40 p-3 sm:p-3.5">
           <div className="flex items-center gap-2 text-sm font-medium"><Globe className="size-4" /> Website detection</div>
-          <p className="mt-2 text-xs leading-relaxed text-muted-foreground">OmniVid checks public page metadata and exposed video sources, then opens the detected stream or supported embed in the mode's player. Playback depends on the website allowing public access and embedding. DRM, paywalls, sign-in restrictions, and other access controls are not bypassed.</p>
+          <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">OmniVid checks public page metadata and exposed video sources, then opens the detected stream or supported embed in the mode's player. Playback depends on the website allowing public access and embedding. DRM, paywalls, sign-in restrictions, and other access controls are not bypassed.</p>
           <p className="mt-3 flex items-center gap-2 text-[11px] text-muted-foreground"><ShieldCheck className="size-3.5 text-emerald-600" /> Private network and local device URLs are blocked.</p>
         </div>
       </div>
