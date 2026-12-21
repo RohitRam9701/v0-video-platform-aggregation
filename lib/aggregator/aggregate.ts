@@ -43,6 +43,7 @@ function describeError(error: unknown): string {
 /** A country feed only runs on APIs that filter by country or list that country explicitly. */
 function coversCountry(provider: Provider, country: CountryConfig): boolean {
   if (country.code === GLOBAL_CODE) return supportsCountry(provider, GLOBAL_CODE);
+  if (provider.countryIndependent) return true;
   if (provider.countryAware) return true;
   return provider.countries !== "all" && provider.countries.includes(country.code);
 }
