@@ -840,7 +840,7 @@ test("disableAdultMode clears the config", () => {
 test("Unrestricted sources use six relevant video-provider classifications", () => {
   assert.deepEqual(ADULT_SITE_TYPES.map((type) => type.id), ["video-sharing", "tube", "studio", "ott", "tv", "education"]);
   const byId = (id) => ADULT_SITES.find((site) => site.id === id);
-  for (const id of ["spectrum", "pornhub", "xvideos", "xnxx", "xhamster", "spankbang", "erome", "onlyfans", "fansly", "manyvids", "clips4sale", "chaturbate", "livejasmin"]) {
+  for (const id of ["spectrum", "youtube", "reddit-video", "dailymotion", "vimeo", "peertube", "pornhub", "xvideos", "xnxx", "xhamster", "spankbang", "erome", "onlyfans", "fansly", "manyvids", "clips4sale", "chaturbate", "livejasmin"]) {
     assert.equal(adultSiteType(byId(id)), "video-sharing", id + " supports individual creator publishing");
   }
   for (const id of ["redtube", "youporn", "eporner", "tnaflix", "porn300", "beeg", "tube8", "pornone", "hqporner"]) {
