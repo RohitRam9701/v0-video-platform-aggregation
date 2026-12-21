@@ -2099,6 +2099,9 @@ test("classifies creator video platforms, OTT services and TV broadcasters separ
   assert.equal(platformTypeForName("Khan Academy"), "education");
   assert.equal(platformTypeForName("NPTEL"), "education");
   assert.equal(platformTypeForName("SWAYAM"), "education");
+  for (const name of ["DIKSHA", "ePathshala", "CEC", "Smart Education of China", "UTokyo OCW", "KOCW", "FUN-MOOC", "openHPI", "UNED Abierta", "uLesson", "Inspire", "Hello Tutor", "e-Aulas USP", "ClickView", "FreeSchool", "ETV", "TED-Ed"]) {
+    assert.equal(platformTypeForName(name), "education", name);
+  }
 });
 
 test("global and Indian platform directories include social video sources", () => {
@@ -2121,9 +2124,10 @@ test("Global directory excludes India-only platforms and services", () => {
   for (const name of ["Coursera", "edX", "Khan Academy", "MIT OpenCourseWare"]) {
     assert.ok(global.includes(name), name + " must appear in Global");
   }
-  for (const name of ["NPTEL", "SWAYAM"]) {
+  for (const name of ["NPTEL", "SWAYAM", "DIKSHA", "ePathshala", "CEC"]) {
     assert.ok(india.includes(name), name + " must appear in India");
   }
+  for (const name of ["Smart Education of China", "UTokyo OCW", "KOCW"]) assert.ok(platformsForScope("CN").some((entry) => entry.name === name) || platformsForScope("JP").some((entry) => entry.name === name) || platformsForScope("KR").some((entry) => entry.name === name), name + " must appear in its country directory");
 });
 
 test("continent directory aggregates video platforms across its countries", () => {
@@ -2131,6 +2135,15 @@ test("continent directory aggregates video platforms across its countries", () =
   assert.ok(asia.includes("YouTube"));
   assert.ok(asia.includes("JioHotstar"));
   assert.ok(asia.includes("Armenia TV"));
+  for (const name of ["Smart Education of China", "UTokyo OCW", "KOCW", "NPTEL", "SWAYAM", "DIKSHA"]) assert.ok(asia.includes(name), name + " must appear in Asia");
+  const europe = platformsForContinent("europe").map((entry) => entry.name);
+  for (const name of ["FUN-MOOC", "openHPI", "UNED Abierta"]) assert.ok(europe.includes(name), name + " must appear in Europe");
+  const africa = platformsForContinent("africa").map((entry) => entry.name);
+  for (const name of ["uLesson", "Inspire", "Hello Tutor"]) assert.ok(africa.includes(name), name + " must appear in Africa");
+  const southAmerica = platformsForContinent("south-america").map((entry) => entry.name);
+  assert.ok(southAmerica.includes("e-Aulas USP"));
+  const oceania = platformsForContinent("oceania").map((entry) => entry.name);
+  for (const name of ["ClickView", "FreeSchool", "ETV"]) assert.ok(oceania.includes(name), name + " must appear in Oceania");
 });
 
 test("Pinterest provider reads only connected-account video Pins with the official API", () => {
