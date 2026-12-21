@@ -230,18 +230,6 @@ export function PlatformsTab({
             Regions, platforms and API sources — all in one place.
           </p>
         </div>
-        {canManageApiKeys(activeProfile) && (
-          <Button
-            size="sm"
-            onClick={() => {
-              setApiKeysProvider(null);
-              setApiKeysOpen(true);
-            }}
-          >
-            <KeyRound className="size-4" />
-            Manage API Keys
-          </Button>
-        )}
       </header>
 
       <div className="flex min-h-0 flex-1 overflow-hidden">
@@ -554,6 +542,7 @@ function CustomAddForm({
           <option value="ott">OTT streaming services</option>
           <option value="tv">TV channels & broadcasters</option>
           <option value="education">Educational video platforms</option>
+          <option value="animation">Animation platforms</option>
         </select>
       </div>
       <div className="flex flex-col gap-2">
@@ -839,6 +828,17 @@ function PlatformDirectory({
               </Button>
             ))}
           </div>
+          {mode === "country" && activeType === "creator" && canManage && (
+            <div className="flex justify-end">
+              <Button size="sm" variant="outline" onClick={() => {
+                setApiKeysProvider(null);
+                setApiKeysOpen(true);
+              }}>
+                <KeyRound className="size-4" />
+                Manage API Keys
+              </Button>
+            </div>
+          )}
           <div className="relative max-w-md">
             <Search className="absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
             <input value={platformSearch} onChange={(e) => setPlatformSearch(e.target.value)} placeholder={`Search ${PLATFORM_TYPE_LABELS[activeType].title.toLowerCase()}…`} aria-label="Search platforms in category" className="h-9 w-full rounded-md border border-border bg-background pl-8 pr-8 text-sm" />
