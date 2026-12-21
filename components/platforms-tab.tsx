@@ -650,7 +650,7 @@ function PlatformDirectory({
   const scopePlatforms = useMemo(() => {
     const builtIn = scopeEntries.map((entry) => {
       if (entry.platform) return entry.platform;
-      return makeScopePlatform(entry, country, countryName);
+      return makeScopePlatform(entry, countryName);
     });
     const custom: Platform[] = scopeCustom.map(customToPlatform);
     return [...builtIn, ...custom];
@@ -887,7 +887,7 @@ function PlatformDirectory({
   );
 }
 
-function makeScopePlatform(entry: ScopePlatform, countryCode: string, scopeName: string): Platform {
+function makeScopePlatform(entry: ScopePlatform, scopeName: string): Platform {
   const countryName = scopeName;
   return {
     id: `scope-${entry.name}`,
