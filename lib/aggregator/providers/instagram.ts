@@ -36,7 +36,7 @@ function toMediaItem(media: InstagramMedia): MediaItem | null {
     description: media.caption,
     publishedAt: media.timestamp,
     isLive: false,
-    kind: kindFor(undefined),
+    kind: isReel ? "short" : kindFor(undefined),
   };
 }
 
