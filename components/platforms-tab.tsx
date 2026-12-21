@@ -832,6 +832,18 @@ function PlatformDirectory({
             </p>
           )}
 
+          <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Platform categories">
+            {platformTypes.map((type) => (
+              <Button key={type} role="tab" aria-selected={activeType === type} size="sm" variant={activeType === type ? "default" : "outline"} onClick={() => setActiveType(type)}>
+                {PLATFORM_TYPE_LABELS[type].title} <span className="ml-1 opacity-70">({scopePlatforms.filter((item) => getPlatformType(item) === type).length})</span>
+              </Button>
+            ))}
+          </div>
+          <div className="relative max-w-md">
+            <Search className="absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+            <input value={platformSearch} onChange={(e) => setPlatformSearch(e.target.value)} placeholder={`Search ${PLATFORM_TYPE_LABELS[activeType].title.toLowerCase()}…`} aria-label="Search platforms in category" className="h-9 w-full rounded-md border border-border bg-background pl-8 pr-8 text-sm" />
+            {platformSearch && <button type="button" aria-label="Clear search" onClick={() => setPlatformSearch("")} className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground"><X className="size-3.5" /></button>}
+          </div>
           {/* Form filter — All / Long-form / Short-form / Live */}
           <div className="flex flex-wrap items-center gap-1.5">
             {categories.map((option) => (
@@ -891,46 +903,34 @@ function PlatformDirectory({
           {visible.length === 0 ? (
             <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-border p-10 text-center">
               <Globe className="size-6 text-muted-foreground" />
-              <p className="text-sm font-medium text-foreground">No platforms for {scopeName}</p>
+              <p className="text-sm font-medium text-foreground">No {PLATFORM_TYPE_LABELS[activeType].title.toLowerCase()} platforms found</p>
               <p className="text-xs text-muted-foreground">
                 Try a different country or a different form filter.
               </p>
             </div>
           ) : (
-            <div className="flex flex-col gap-7">
-              {(["creator", "ott", "tv", "education"] as const).map((type) => {
-                const entries = visible.filter((item) => getPlatformType(item) === type);
-                if (!entries.length) return null;
-                const section = PLATFORM_TYPE_LABELS[type];
-                return (
-                  <section key={type} className="flex flex-col gap-3" aria-labelledby={`platform-group-${type}`}>
-                    <div className="border-b border-border pb-2">
-                      <h3 id={`platform-group-${type}`} className="text-sm font-semibold text-foreground">{section.title}</h3>
-                      <p className="mt-0.5 text-xs text-muted-foreground">{section.description}</p>
-                    </div>
-                    <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                      {entries.map((platform) => (
-                        <PlatformCard
-                          key={platform.id}
-                          platform={platform}
-                          provider={providerMap.get(platform.id)}
-                          apiConfig={apiConfig}
-                          disabled={disabledProviders.includes(platform.id)}
-                          canManage={canManage}
-                          onSelect={onSelect}
-                          onOpenApiKeys={onOpenApiKeys}
-                          onToggleProvider={onToggleProvider}
-                          onOpenWebview={onOpenWebview}
-                          profileId={profileId}
-                          onChange={onChange}
-                          onDelete={customIds.has(platform.id) ? () => handleDeleteCustom(platform.id) : undefined}
-                        />
-                      ))}
-                    </ul>
-                  </section>
-                );
-              })}
-            </div>
+            <div className="flex flex-col gap-3">
+              <p className="text-xs text-muted-foreground">{PLATFORM_TYPE_LABELS[activeType].description}</p>
+              <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                {visible.map((platform) => (
+                  <PlatformCard
+                    key={platform.id}
+                    platform={platform}
+                    provider={providerMap.get(platform.id)}
+                    apiConfig={apiConfig}
+                    disabled={disabledProviders.includes(platform.id)}
+                    canManage={canManage}
+                    onSelect={onSelect}
+                    onOpenApiKeys={onOpenApiKeys}
+                    onToggleProvider={onToggleProvider}
+                    onOpenWebview={onOpenWebview}
+                    profileId={profileId}
+                    onChange={onChange}
+                    onDelete={customIds.has(platform.id) ? () => handleDeleteCustom(platform.id) : undefined}
+                  />
+                ))}
+              </ul>
+      </div>
           )}
         </>
       )}
