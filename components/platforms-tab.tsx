@@ -264,6 +264,10 @@ export function PlatformsTab({
               setApiKeysProvider(p.id);
               setApiKeysOpen(true);
             }}
+            onManageApiKeys={() => {
+              setApiKeysProvider(null);
+              setApiKeysOpen(true);
+            }}
             onOpenWebview={(p) => setWebview(p)}
             onToggleProvider={(providerId, disabled) => {
               setProfileProviderDisabled(activeProfile.id, providerId, disabled);
@@ -599,6 +603,7 @@ function PlatformDirectory({
   providerMap,
   onSelect,
   onOpenApiKeys,
+  onManageApiKeys,
   onToggleProvider,
   onToggleGroup,
   onOpenWebview,
@@ -619,6 +624,7 @@ function PlatformDirectory({
   providerMap: Map<string, ProviderMeta>;
   onSelect: (platform: Platform) => void;
   onOpenApiKeys: (platform: Platform) => void;
+  onManageApiKeys: () => void;
   onToggleProvider: (providerId: string, disabled: boolean) => void;
   onToggleGroup: (providerIds: string[], disabled: boolean) => void;
   onOpenWebview: (platform: Platform) => void;
@@ -830,10 +836,7 @@ function PlatformDirectory({
           </div>
           {mode === "country" && activeType === "creator" && canManage && (
             <div className="flex justify-end">
-              <Button size="sm" variant="outline" onClick={() => {
-                setApiKeysProvider(null);
-                setApiKeysOpen(true);
-              }}>
+              <Button size="sm" variant="outline" onClick={onManageApiKeys}>
                 <KeyRound className="size-4" />
                 Manage API Keys
               </Button>
