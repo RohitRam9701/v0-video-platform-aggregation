@@ -1,4 +1,4 @@
-import { GLOBAL_CODE } from "@/lib/countries";
+import { GLOBAL_CODE, countriesInContinent, type ContinentId } from "@/lib/countries";
 import { platforms, type Platform } from "@/lib/platforms";
 
 /**
@@ -244,6 +244,18 @@ export function platformsForScope(code: string): ScopePlatform[] {
       .map((platform) => ({ name: platform.name, url: platform.url, access: platform.access === "api" ? "api" : "site", platform }));
   }
   return (COUNTRY_PLATFORM_NAMES[code] ?? []).map(resolvePlatform);
+}
+
+/** Aggregate and de-duplicate every listed platform across a continent. */
+export function platformsForContinent(id: ContinentId): ScopePlatform[] {
+  const unique = new Map<string, ScopePlatform>();
+  for (const country of countriesInContinent(id)) {
+    for (const entry of platformsForScope(country.code)) {
+      const key = entry.platform?.id ?? entry.name.trim().toLowerCase();
+      if (!unique.has(key)) unique.set(key, entry);
+    }
+  }
+  return [...unique.values()];
 }
 
 export function countryPlatformCount(code: string): number {
