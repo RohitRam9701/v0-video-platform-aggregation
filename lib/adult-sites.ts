@@ -31,6 +31,17 @@ import { adultSubcategoriesOf } from "@/lib/adult-categories";
  */
 export type AdultSiteKind = "video" | "live" | "link";
 
+export type AdultSiteType = "video-sharing" | "tube" | "studio" | "creator" | "live" | "other";
+
+export const ADULT_SITE_TYPES: { id: AdultSiteType; label: string; description: string }[] = [
+  { id: "video-sharing", label: "Video-sharing platforms", description: "Platforms where members or creators can upload videos." },
+  { id: "tube", label: "Video tube sites", description: "Video libraries and tube sites where users browse hosted videos, without a general upload platform." },
+  { id: "studio", label: "Studios & premium video sites", description: "Publisher- and studio-operated video catalogues." },
+  { id: "creator", label: "Creator platforms", description: "Creator-led pages, subscriptions and clip marketplaces." },
+  { id: "live", label: "Live platforms", description: "Live video and interactive streaming services." },
+  { id: "other", label: "Other sources", description: "Other sites and resources that do not fit the video source types above." },
+];
+
 export interface AdultSite {
   id: string;
   name: string;
@@ -92,6 +103,18 @@ export function adultPlatformById(id: string): AdultPlatformInfo | undefined {
 /** Looks up a full adult-site entry (categories, video config, etc.) by id. */
 export function adultSiteById(id: string): AdultSite | undefined {
   return ADULT_SITES.find((s) => s.id === id);
+}
+
+/** Classifies a source by how it publishes video, independently of subject tags. */
+export function adultSiteType(site: AdultSite | undefined): AdultSiteType {
+  if (!site) return "other";
+  const cats = site.categories ?? [];
+  if (cats.includes("video-platforms-in-app-platform")) return "video-sharing";
+  if (cats.includes("video-platforms-free-tube-sites")) return "tube";
+  if (cats.includes("video-platforms-premium-studios")) return "studio";
+  if (cats.some((id) => id.startsWith("creator-platforms-"))) return "creator";
+  if (cats.some((id) => id.startsWith("live-cams-"))) return "live";
+  return "other";
 }
 
 export const ADULT_SITES: AdultSite[] = [
