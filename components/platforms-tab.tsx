@@ -646,7 +646,7 @@ function PlatformDirectory({
   const [category, setCategory] = useState<PlatformCategory>("all");
   const [activeType, setActiveType] = useState<PlatformType>("creator");
   const [platformSearch, setPlatformSearch] = useState("");
-  const platformTypes = ["creator", "ott", "tv", "education"] as const;
+  const platformTypes = ["creator", "ott", "tv", "education", "animation"] as const;
 
   const continentId = mode === "country" && country.startsWith("CONTINENT:") ? country.slice("CONTINENT:".length) as ContinentId : null;
   const scope = mode === "custom" || continentId ? null : getCountry(country);
