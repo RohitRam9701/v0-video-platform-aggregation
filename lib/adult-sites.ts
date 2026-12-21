@@ -31,7 +31,7 @@ import { adultSubcategoriesOf } from "@/lib/adult-categories";
  */
 export type AdultSiteKind = "video" | "live" | "link";
 
-export type AdultSiteType = "video-sharing" | "tube" | "studio" | "ott" | "tv" | "education";
+export type AdultSiteType = "video-sharing" | "tube" | "studio" | "ott" | "tv" | "education" | "animation";
 
 export const ADULT_SITE_TYPES: { id: AdultSiteType; label: string; description: string }[] = [
   { id: "video-sharing", label: "Video-sharing platforms", description: "Platforms where an individual creator can register and publish their own videos." },
@@ -40,6 +40,7 @@ export const ADULT_SITE_TYPES: { id: AdultSiteType; label: string; description: 
   { id: "ott", label: "OTT streaming services", description: "Adult-oriented on-demand services distributing original films and series." },
   { id: "tv", label: "TV channels & broadcasters", description: "Dedicated adult television channels and broadcasters." },
   { id: "education", label: "Educational video platforms", description: "Sexual-health and relationship education providers with actual video libraries." },
+  { id: "animation", label: "Animation platforms", description: "Dedicated anime and cartoon services with actual animated video catalogues." },
 ];
 
 export interface AdultSite {
@@ -122,6 +123,7 @@ const ADULT_OTT_SITE_IDS = new Set([
 ]);
 const ADULT_TV_SITE_IDS = new Set(["dorcel-tv", "dorcel-xxx", "playboy-tv"]);
 const ADULT_EDUCATION_SITE_IDS = new Set(["amaze", "planned-parenthood"]);
+const ANIMATION_SITE_IDS = new Set(["crunchyroll", "bilibili-tv", "super-cartoons"]);
 
 /** Source type is independent of subject tags; creator publishing takes precedence. */
 export function adultSiteType(site: AdultSite | undefined): AdultSiteType | undefined {
@@ -137,6 +139,7 @@ export function adultSiteType(site: AdultSite | undefined): AdultSiteType | unde
   if (ADULT_OTT_SITE_IDS.has(site.id)) return "ott";
   if (ADULT_TV_SITE_IDS.has(site.id)) return "tv";
   if (ADULT_EDUCATION_SITE_IDS.has(site.id)) return "education";
+  if (ANIMATION_SITE_IDS.has(site.id)) return "animation";
   return undefined;
 }
 
@@ -192,6 +195,12 @@ export const ADULT_SITES: AdultSite[] = [
   { id: "dorcel-vision", name: "DORCEL Vision", url: "https://www.dorcelvision.com/en" },
   { id: "dorcel-club", name: "DORCEL Club", url: "https://www.dorcelclub.com" },
   { id: "xillimite", name: "XILLIMITÉ", url: "https://www.xillimite.com" },
+
+  // Animation providers retained as a distinct source type in Unrestricted Mode.
+  // These are video catalogues, not anime metadata-only directories.
+  { id: "crunchyroll", name: "Crunchyroll", url: "https://www.crunchyroll.com" },
+  { id: "bilibili-tv", name: "Bilibili", url: "https://www.bilibili.tv/en" },
+  { id: "super-cartoons", name: "Super Cartoons", url: "https://www.supercartoons.net" },
 
   // Dedicated adult TV channels and broadcasters.
   { id: "dorcel-tv", name: "DORCEL TV", url: "https://www.dorcel.com/group/en/tv-channels/" },
