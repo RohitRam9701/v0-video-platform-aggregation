@@ -2083,7 +2083,7 @@ test("Cancellation after 24 hours preserves access until the calendar month ends
 });
 
 const { platformTypeForName } = await import("@/lib/platforms");
-const { platformsForScope } = await import("@/lib/country-platforms");
+const { platformsForScope, platformsForContinent } = await import("@/lib/country-platforms");
 
 test("classifies creator video platforms, OTT services and TV broadcasters separately", () => {
   assert.equal(platformTypeForName("YouTube"), "creator");
@@ -2104,6 +2104,13 @@ test("global and Indian platform directories include social video sources", () =
     assert.ok(global.includes(name), name + " missing from Global");
     assert.ok(india.includes(name), name + " missing from India");
   }
+});
+
+test("continent directory aggregates video platforms across its countries", () => {
+  const asia = platformsForContinent("asia").map((entry) => entry.name);
+  assert.ok(asia.includes("YouTube"));
+  assert.ok(asia.includes("JioHotstar"));
+  assert.ok(asia.includes("Armenia TV"));
 });
 
 console.log(`\n${passed} passed, ${failed} failed`);
