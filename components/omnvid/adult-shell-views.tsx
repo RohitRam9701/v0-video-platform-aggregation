@@ -366,7 +366,7 @@ function SiteCard({ site, query }: { site: AdultSite; query: string }) {
 
 /* -------------------------------- Workspace tab ------------------------------ */
 
-export function AdultWorkspaceTab() {
+export function AdultWorkspaceTab({ searchQuery = "", onClearSearch }: { searchQuery?: string; onClearSearch?: () => void }) {
   const { activeProfile, adultCategory, setAdultCategory, refresh, country, globalPopular, setGlobalPopular } = useOmnvid();
   const [sort, setSort] = useState<SortOption>("trending");
   const [videoType, setVideoType] = useState<"all" | "long" | "short" | "live" | "subscriptions" | "following">("all");
@@ -405,7 +405,8 @@ export function AdultWorkspaceTab() {
   const shortsFeed = useAdultFeed("shorts", adultCategory, country);
   const liveFeed = useAdultFeed("live", adultCategory, country);
   const globalFeed = useAdultFeed("trending", undefined, GLOBAL_CODE, globalPopular && country !== GLOBAL_CODE);
-  const categorySearch = useAdultSearch(categoryQuery, categoryQuery.trim().length >= 2, country);
+  const activeSearchQuery = searchQuery.trim() || categoryQuery;
+  const categorySearch = useAdultSearch(activeSearchQuery, activeSearchQuery.trim().length >= 2, country);
 
   // Merge Spectrum (adult-mode uploaded) videos into the long feed so they
   // appear as an independent provider alongside the additional sources.
@@ -414,13 +415,13 @@ export function AdultWorkspaceTab() {
     [activeProfile.id, longFeed.data?.fetchedAt],
   );
 
-  const categoryTokens = categoryQuery.toLowerCase().split(/\\s+/).filter((token) => token.length > 3);
+  const categoryTokens = activeSearchQuery.toLowerCase().split(/\\s+/).filter((token) => token.length > 3);
   const nativeCategoryItems = useMemo(() => nativeItems.filter((item) => {
     const haystack = `${item.title} ${item.creator} ${(item.tags ?? []).join(" ")}`.toLowerCase();
     return categoryTokens.length > 0 && categoryTokens.some((token) => haystack.includes(token));
   }), [nativeItems, categoryQuery]);
   const categoryResults = [...nativeCategoryItems, ...(categorySearch.data?.items ?? [])];
-  const hasCategorySearch = categoryQuery.trim().length >= 2;
+  const hasCategorySearch = activeSearchQuery.trim().length >= 2;
   const longRawItems = useMemo(
     () => hasCategorySearch ? categoryResults.filter((item) => item.kind !== "short" && !item.isLive) : [...nativeItems, ...(longFeed.data?.items ?? [])],
     [hasCategorySearch, categoryResults, nativeItems, longFeed.data],
@@ -532,6 +533,12 @@ export function AdultWorkspaceTab() {
       <div className="min-h-0 flex-1 overflow-auto">
         <UnrestrictedCategoryNavigation onQueryChange={setCategoryQuery} />
         <div className="w-full px-3 pt-2 pb-3 lg:px-4 lg:pb-4">
+          {searchQuery.trim().length >= 2 && (
+            <div className="mb-3 flex items-center justify-between gap-3 rounded-lg border border-border bg-card/50 px-3 py-2">
+              <p className="min-w-0 truncate text-xs text-muted-foreground">Search results for <span className="font-medium text-foreground">“{searchQuery.trim()}”</span></p>
+              <Button type="button" size="sm" variant="ghost" className="h-7 shrink-0 text-xs" onClick={onClearSearch}>Clear search</Button>
+            </div>
+          )}
           {/* Match Normal Mode: media-type tabs and shared sorting stay on one navigation row. */}
           <div className="mb-4 flex items-center gap-2 border-b border-border pb-2" role="group" aria-label="Video type">
             {VIDEO_TYPES.map((type) => {
