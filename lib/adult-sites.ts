@@ -196,7 +196,7 @@ export const ADULT_SITES: AdultSite[] = [
   // Dedicated adult TV channels and broadcasters.
   { id: "dorcel-tv", name: "DORCEL TV", url: "https://www.dorcel.com/group/en/tv-channels/" },
   { id: "dorcel-xxx", name: "DORCEL XXX", url: "https://www.dorcel.com/group/en/tv-channels/" },
-  { id: "playboy-tv", name: "Playboy TV", url: "https://www.primevideo.com/channel/57adbea6-2ff6-beee-2cea-41f320d6e84b" },
+  { id: "playboy-tv", name: "Playboy TV Europe", url: "https://www.primevideo.com/channel/57adbea6-2ff6-beee-2cea-41f320d6e84b" },
   { id: "onlyfans", name: "OnlyFans", url: "https://onlyfans.com", categories: ["creator-platforms-subscription-platforms"] },
   { id: "fansly", name: "Fansly", url: "https://fansly.com", categories: ["creator-platforms-subscription-platforms"] },
   { id: "manyvids", name: "ManyVids", url: "https://www.manyvids.com", categories: ["creator-platforms-subscription-platforms"] },
