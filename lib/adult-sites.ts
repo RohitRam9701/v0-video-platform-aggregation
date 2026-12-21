@@ -185,18 +185,18 @@ export const ADULT_SITES: AdultSite[] = [
   { id: "private", name: "Private", url: "https://www.private.com", categories: ["video-platforms-premium-studios"] },
   // OTT services with adult-oriented original series and on-demand catalogues.
   // ULLU is retained as requested; availability in India may be affected by government blocking orders.
-  { id: "ullu", name: "ULLU", url: "https://www.ullu.app", categories: ["erotic-media-erotic-stories"] },
-  { id: "kooku", name: "Kooku", url: "https://www.kooku.net", categories: ["erotic-media-erotic-stories"] },
-  { id: "primeshots", name: "PrimeShots", url: "https://www.primeshots.app", categories: ["erotic-media-erotic-stories"] },
-  { id: "rabbit-original", name: "Rabbit Original", url: "https://www.rabbitoriginal.com", categories: ["erotic-media-erotic-stories"] },
+  { id: "ullu", name: "ULLU", url: "https://www.ullu.app" },
+  { id: "kooku", name: "Kooku", url: "https://www.kooku.net" },
+  { id: "primeshots", name: "PrimeShots", url: "https://www.primeshots.app" },
+  { id: "rabbit-original", name: "Rabbit Original", url: "https://www.rabbitoriginal.com" },
   { id: "dorcel-vision", name: "DORCEL Vision", url: "https://www.dorcelvision.com/en" },
   { id: "dorcel-club", name: "DORCEL Club", url: "https://www.dorcelclub.com" },
   { id: "xillimite", name: "XILLIMITÉ", url: "https://www.xillimite.com" },
 
   // Dedicated adult TV channels and broadcasters.
-  { id: "dorcel-tv", name: "DORCEL TV", url: "https://www.dorcel.com/group/en/tv-channels/", categories: ["erotic-media-erotic-stories"] },
-  { id: "dorcel-xxx", name: "DORCEL XXX", url: "https://www.dorcel.com/group/en/tv-channels/", categories: ["erotic-media-erotic-stories"] },
-  { id: "playboy-tv", name: "Playboy TV", url: "https://www.primevideo.com/channel/57adbea6-2ff6-beee-2cea-41f320d6e84b", categories: ["erotic-media-erotic-stories"] },
+  { id: "dorcel-tv", name: "DORCEL TV", url: "https://www.dorcel.com/group/en/tv-channels/" },
+  { id: "dorcel-xxx", name: "DORCEL XXX", url: "https://www.dorcel.com/group/en/tv-channels/" },
+  { id: "playboy-tv", name: "Playboy TV", url: "https://www.primevideo.com/channel/57adbea6-2ff6-beee-2cea-41f320d6e84b" },
   { id: "onlyfans", name: "OnlyFans", url: "https://onlyfans.com", categories: ["creator-platforms-subscription-platforms"] },
   { id: "fansly", name: "Fansly", url: "https://fansly.com", categories: ["creator-platforms-subscription-platforms"] },
   { id: "manyvids", name: "ManyVids", url: "https://www.manyvids.com", categories: ["creator-platforms-subscription-platforms"] },
