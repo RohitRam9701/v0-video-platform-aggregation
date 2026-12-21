@@ -237,7 +237,7 @@ function resolvePlatform(name: string): ScopePlatform {
   };
 }
 
-/** Platforms for a scope: the all catalogue platforms for WORLD, or a country's listed platforms. */
+/** Platforms for a scope: all catalogue platforms for WORLD, or a country's listed platforms. */
 export function platformsForScope(code: string): ScopePlatform[] {
   if (code === GLOBAL_CODE) {
     return platforms
