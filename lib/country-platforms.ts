@@ -18,7 +18,7 @@ export interface ScopePlatform {
 /** Platform names per country (ISO code). Countries without an entry have no listed platforms. */
 const COUNTRY_PLATFORM_NAMES: Readonly<Record<string, readonly string[]>> = {
   // Asia
-  IN: ["YouTube", "Facebook Videos", "Instagram Videos & Reels", "Pinterest Video", "Snapchat Spotlight", "JioHotstar", "ZEE5", "SonyLIV", "Amazon Prime Video", "Moj", "Josh", "ShareChat", "Chingari", "Stage", "Sun NXT", "Aha", "Hoichoi", "ManoramaMAX", "Addatimes", "Chaupal"],
+  IN: ["YouTube", "Facebook Videos", "Facebook Reels", "Instagram Videos & Reels", "Pinterest Video", "Snapchat Spotlight", "JioHotstar", "ZEE5", "SonyLIV", "Amazon Prime Video", "Moj", "Josh", "ShareChat", "Chingari", "Stage", "Sun NXT", "Aha", "Hoichoi", "ManoramaMAX", "Addatimes", "Chaupal"],
   PK: ["Tamasha", "Tapmad", "ARY ZAP", "BOL Network", "Begin Watch", "UrduFlix", "SeePrime"],
   BD: ["Bongo", "Chorki", "Bioscope", "DeeptoPlay", "Toffee", "Binge"],
   LK: ["LankaFlix", "Dialog ViU", "PEO TV"],
@@ -167,7 +167,7 @@ const COUNTRY_PLATFORM_NAMES: Readonly<Record<string, readonly string[]>> = {
   SS: ["SSBC", "YouTube"],
   TG: ["TVT Togo", "YouTube"],
   // North America
-  US: ["YouTube", "Facebook Videos", "Instagram Videos & Reels", "Pinterest Video", "Snapchat Spotlight", "Vimeo", "Dailymotion", "Twitch", "Rumble", "Kick", "Odysee", "PeerTube", "BitChute", "DTube", "Nebula", "Wistia", "Brightcove", "TikTok", "Netflix", "Hulu", "Disney+", "Amazon Prime Video", "Max", "Paramount+", "Peacock", "Tubi", "Pluto TV", "Roku Channel"],
+  US: ["YouTube", "Facebook Videos", "Facebook Reels", "Instagram Videos & Reels", "Pinterest Video", "Snapchat Spotlight", "Vimeo", "Dailymotion", "Twitch", "Rumble", "Kick", "Odysee", "PeerTube", "BitChute", "DTube", "Nebula", "Wistia", "Brightcove", "TikTok", "Netflix", "Hulu", "Disney+", "Amazon Prime Video", "Max", "Paramount+", "Peacock", "Tubi", "Pluto TV", "Roku Channel"],
   CA: ["Crave", "CBC Gem", "STACKTV", "Tubi", "Vimeo"],
   MX: ["ViX", "Claro video", "Canela.TV", "Mercado Play"],
   GT: ["Guatevisión"],
