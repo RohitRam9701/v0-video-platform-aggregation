@@ -116,7 +116,7 @@ export function adultSiteType(site: AdultSite | undefined): AdultSiteType | unde
     "pornhub", "xvideos", "xnxx", "xhamster", "spankbang", "erome", "chaturbate", "livejasmin",
   ]);
   if (
-    cats.includes("video-platforms-video-sharing-platforms") ||
+    cats.includes("video-platforms-in-app-platform") ||
     cats.some((id) => id.startsWith("creator-platforms-")) ||
     individualUploadIds.has(site.id)
   ) return "video-sharing";
@@ -129,7 +129,7 @@ export const ADULT_SITES: AdultSite[] = [
   // In-app own platform — adult-mode uploaded videos appear here as an
   // independent provider (Spectrum). It is not an external site; the adult
   // platform browser / feed show the profile's adult-mode uploads for it.
-  { id: "spectrum", name: "Spectrum", url: "https://spectrum.omnvid.local", categories: ["video-platforms-video-sharing-platforms"], kind: "video" },
+  { id: "spectrum", name: "Spectrum", url: "https://spectrum.omnvid.local", categories: ["video-platforms-in-app-platform"], kind: "video" },
   { id: "pornhub", name: "Pornhub", url: "https://www.pornhub.com", categories: ["video-platforms-free-tube-sites"], kind: "video", searchUrl: "https://www.pornhub.com/search?q={q}", watchUrl: "https://www.pornhub.com/view_video.php?viewkey={id}", embedUrl: "https://www.pornhub.com/embed/{id}", thumbPattern: "https://ci.phncdn.com/videos/{id}/" },
   { id: "xvideos", name: "XVideos", url: "https://www.xvideos.com", categories: ["video-platforms-free-tube-sites"], kind: "video", searchUrl: "https://www.xvideos.com/?q={q}&stype=relevance", watchUrl: "https://www.xvideos.com/video{id}/", embedUrl: "https://www.xvideos.com/embedframe/{id}" },
   { id: "xnxx", name: "XNXX", url: "https://www.xnxx.com", categories: ["video-platforms-free-tube-sites"], kind: "video", searchUrl: "https://www.xnxx.com/search?q={q}", watchUrl: "https://www.xnxx.com/video-{id}/" },
