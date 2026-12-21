@@ -2082,6 +2082,7 @@ test("Cancellation after 24 hours preserves access until the calendar month ends
 
 const { platformTypeForName } = await import("@/lib/platforms");
 const { platformsForScope, platformsForContinent } = await import("@/lib/country-platforms");
+const { pinterestProvider } = await import("@/lib/aggregator/providers/pinterest");
 
 test("classifies creator video platforms, OTT services and TV broadcasters separately", () => {
   assert.equal(platformTypeForName("YouTube"), "creator");
@@ -2109,6 +2110,12 @@ test("continent directory aggregates video platforms across its countries", () =
   assert.ok(asia.includes("YouTube"));
   assert.ok(asia.includes("JioHotstar"));
   assert.ok(asia.includes("Armenia TV"));
+});
+
+test("Pinterest provider reads only connected-account video Pins with the official API", () => {
+  assert.deepEqual(pinterestProvider.requiredEnv, ["PINTEREST_ACCESS_TOKEN"]);
+  assert.ok(pinterestProvider.feeds.includes("shorts"));
+  assert.equal(pinterestProvider.countryIndependent, true);
 });
 
 console.log(`\n${passed} passed, ${failed} failed`);
