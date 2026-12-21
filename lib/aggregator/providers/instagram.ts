@@ -15,7 +15,6 @@ interface InstagramMedia {
   thumbnail_url?: string;
   permalink?: string;
   timestamp?: string;
-  username?: string;
 }
 interface InstagramMediaResponse { data?: InstagramMedia[]; paging?: { next?: string }; }
 
@@ -29,7 +28,7 @@ function toMediaItem(media: InstagramMedia): MediaItem | null {
     id: `instagram:${media.id}`,
     platformId: "instagram-reels",
     title: media.caption?.split("\n")[0]?.slice(0, 140) || (isReel ? "Instagram Reel" : "Instagram video"),
-    creator: media.username ? `@${media.username}` : "Connected Instagram account",
+    creator: "Connected Instagram account",
     url: permalink || `https://www.instagram.com/`,
     embedUrl,
     thumbnail: media.thumbnail_url ?? media.media_url,
@@ -44,11 +43,10 @@ async function fetchVideos(): Promise<MediaItem[]> {
   const userId = requireEnv("INSTAGRAM_USER_ID");
   const token = requireEnv("INSTAGRAM_ACCESS_TOKEN");
   const url = buildUrl(`${API_BASE}/${encodeURIComponent(userId)}/media`, {
-    fields: "id,caption,media_type,media_product_type,media_url,thumbnail_url,permalink,timestamp,username",
+    fields: "id,caption,media_type,media_product_type,media_url,thumbnail_url,permalink,timestamp",
     limit: "50",
-    access_token: token,
   });
-  const response = await requestJson<InstagramMediaResponse>(url, { revalidate: 300 });
+  const response = await requestJson<InstagramMediaResponse>(url, { headers: { Authorization: "Bearer " + token }, revalidate: 300 });
   return (response.data ?? []).map(toMediaItem).filter((item): item is MediaItem => Boolean(item));
 }
 
