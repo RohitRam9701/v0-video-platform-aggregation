@@ -2082,5 +2082,29 @@ test("Cancellation after 24 hours preserves access until the calendar month ends
   assert.ok(getChannelAccessHolder("viewer", "cancel-later", "community"));
 });
 
+const { platformTypeForName } = await import("@/lib/platforms");
+const { platformsForScope } = await import("@/lib/country-platforms");
+
+test("classifies creator video platforms, OTT services and TV broadcasters separately", () => {
+  assert.equal(platformTypeForName("YouTube"), "creator");
+  assert.equal(platformTypeForName("Facebook Videos"), "creator");
+  assert.equal(platformTypeForName("Instagram Videos & Reels"), "creator");
+  assert.equal(platformTypeForName("Pinterest Video"), "creator");
+  assert.equal(platformTypeForName("Snapchat Spotlight"), "creator");
+  assert.equal(platformTypeForName("Netflix"), "ott");
+  assert.equal(platformTypeForName("JioHotstar"), "ott");
+  assert.equal(platformTypeForName("Armenia TV"), "tv");
+  assert.equal(platformTypeForName("BBC News"), "tv");
+});
+
+test("global and Indian platform directories include social video sources", () => {
+  const global = platformsForScope("WORLD").map((entry) => entry.name);
+  const india = platformsForScope("IN").map((entry) => entry.name);
+  for (const name of ["Facebook Videos", "Instagram Videos & Reels", "Pinterest Video", "Snapchat Spotlight"]) {
+    assert.ok(global.includes(name), name + " missing from Global");
+    assert.ok(india.includes(name), name + " missing from India");
+  }
+});
+
 console.log(`\n${passed} passed, ${failed} failed`);
 if (failed > 0) process.exit(1);
