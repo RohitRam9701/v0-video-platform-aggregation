@@ -785,7 +785,7 @@ function PlatformDirectory({
             </div>
           ) : (
             <div className="flex flex-col gap-6">
-              {(["creator", "ott", "tv"] as const).map((type) => {
+              {(["creator", "ott", "tv", "education"] as const).map((type) => {
                 const entries = allCustom.filter((item) => (item.type ?? "creator") === type);
                 if (!entries.length) return null;
                 const section = PLATFORM_TYPE_LABELS[type];
@@ -910,7 +910,7 @@ function PlatformDirectory({
             </div>
           ) : (
             <div className="flex flex-col gap-7">
-              {(["creator", "ott", "tv"] as const).map((type) => {
+              {(["creator", "ott", "tv", "education"] as const).map((type) => {
                 const entries = visible.filter((item) => getPlatformType(item) === type);
                 if (!entries.length) return null;
                 const section = PLATFORM_TYPE_LABELS[type];
