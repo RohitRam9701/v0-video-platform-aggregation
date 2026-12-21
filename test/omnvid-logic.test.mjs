@@ -117,7 +117,7 @@ const {
   isAdultUnlocked,
   getAdultStatus,
 } = await import("@/lib/adult-mode");
-const { validAdultSites, ADULT_SITES } = await import("@/lib/adult-sites");
+const { validAdultSites, ADULT_SITES, adultSiteType, ADULT_SITE_TYPES } = await import("@/lib/adult-sites");
 const { ADULT_CATEGORIES, ADULT_CATEGORY_ALL, adultCategoryById, isAdultCategory, adultSubcategoryById, adultSubcategoriesOf, isAdultSubcategory } = await import("@/lib/adult-categories");
 const { filterSitesByCategory, videoAdultSites, adultSiteById } = await import("@/lib/adult-sites");
 const { buildIdRegex } = await import("@/lib/adult-sites");
@@ -837,6 +837,21 @@ test("disableAdultMode clears the config", () => {
   assert.equal(getAdultStatus(owner).enabled, false);
   assert.equal(isAdultUnlocked(owner), false);
 });
+test("Unrestricted video sources use only the three upload-model classes", () => {
+  assert.deepEqual(ADULT_SITE_TYPES.map((type) => type.id), ["video-sharing", "tube", "studio"]);
+  const byId = (id) => ADULT_SITES.find((site) => site.id === id);
+  for (const id of ["spectrum", "pornhub", "xvideos", "xnxx", "xhamster", "spankbang", "erome", "onlyfans", "fansly", "manyvids", "clips4sale", "chaturbate"]) {
+    assert.equal(adultSiteType(byId(id)), "video-sharing", id + " supports individual creator publishing");
+  }
+  for (const id of ["redtube", "youporn", "eporner", "tnaflix", "porn300", "beeg", "tube8", "pornone", "hqporner"]) {
+    assert.equal(adultSiteType(byId(id)), "tube", id + " is a tube/library source without a general individual upload path");
+  }
+  for (const id of ["brazzers", "evil-angel", "vixen", "bellesa", "adult-time", "bangbros", "reality-kings", "pure-taboo", "tushy", "deeper", "blacked", "girlsway", "team-skeet", "naughty-america", "digital-playground", "private"]) {
+    assert.equal(adultSiteType(byId(id)), "studio", id + " is a studio catalogue");
+  }
+  assert.equal(adultSiteType(byId("literotica")), undefined, "non-video resources are not forced into video source tabs");
+});
+
 test("validAdultSites returns all https entries and drops malformed ones", () => {
   const sites = validAdultSites();
   assert.ok(sites.length > 0, "the curated site list is populated");
