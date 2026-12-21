@@ -28,6 +28,7 @@ import {
   Search,
   Trash2,
   Plus,
+  X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -59,6 +60,7 @@ import {
   platformTypeForName,
   type Platform,
   type PlatformCategory,
+  type PlatformType,
 } from "@/lib/platforms";
 import {
   getProfileApiConfig,
@@ -279,6 +281,10 @@ export function PlatformsTab({
               setProfileProviderDisabled(activeProfile.id, providerId, disabled);
               setKeyTick((t) => t + 1);
             }}
+            onToggleGroup={(ids, disabled) => {
+              setProfileProvidersDisabled(activeProfile.id, ids, disabled);
+              setKeyTick((t) => t + 1);
+            }}
             canManage={canManageApiKeys(activeProfile)}
             profileId={activeProfile.id}
             onChange={() => setKeyTick((t) => t + 1)}
@@ -367,8 +373,9 @@ function RegionSelector({
             placeholder="Search countries…"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            className="h-8 pl-8 text-sm"
+            className="h-8 pl-8 pr-8 text-sm"
           />
+          {query && <button type="button" aria-label="Clear platform search" onClick={() => setQuery("")} className="absolute top-1/2 right-2 -translate-y-1/2 rounded p-0.5 text-muted-foreground hover:bg-accent hover:text-foreground"><X className="size-3.5" /></button>}
         </div>
       </div>
 
@@ -471,6 +478,7 @@ function customToPlatform(c: CustomPlatform): Platform {
     region: "global",
     category: c.category as Exclude<PlatformCategory, "all">[],
     description: c.description,
+    type: c.type ?? "creator",
     access: "link" as const,
     accessNote: "Opens in a new tab.",
   };
@@ -493,6 +501,8 @@ function CustomAddForm({
   defaultCountry,
   onAdd,
   countries,
+  platformType,
+  setPlatformType,
 }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
@@ -507,6 +517,8 @@ function CustomAddForm({
   defaultCountry: string;
   onAdd: () => void;
   countries: { code: string; name: string }[];
+  platformType: PlatformType;
+  setPlatformType: (v: PlatformType) => void;
 }) {
   if (!open) return null;
   return (
@@ -532,6 +544,16 @@ function CustomAddForm({
           placeholder="https://example.com"
           className="h-8 text-xs"
         />
+      </div>
+      <div className="flex flex-col gap-2">
+        <Label className="text-[10px] font-medium text-muted-foreground">
+          Platform category
+        </Label>
+        <select value={platformType} onChange={(e) => setPlatformType(e.target.value as PlatformType)} className="h-8 rounded-md border border-border bg-background px-2 text-xs">
+          <option value="creator">Video-sharing platforms</option>
+          <option value="ott">OTT streaming services</option>
+          <option value="tv">TV channels & broadcasters</option>
+        </select>
       </div>
       <div className="flex flex-col gap-2">
         <Label className="text-[10px] font-medium text-muted-foreground">
@@ -588,6 +610,7 @@ function PlatformDirectory({
   onSelect,
   onOpenApiKeys,
   onToggleProvider,
+  onToggleGroup,
   onOpenWebview,
   canManage,
   profileId,
@@ -607,6 +630,7 @@ function PlatformDirectory({
   onSelect: (platform: Platform) => void;
   onOpenApiKeys: (platform: Platform) => void;
   onToggleProvider: (providerId: string, disabled: boolean) => void;
+  onToggleGroup: (providerIds: string[], disabled: boolean) => void;
   onOpenWebview: (platform: Platform) => void;
   canManage: boolean;
   profileId: string;
@@ -662,6 +686,7 @@ function PlatformDirectory({
   const [customUrl, setCustomUrl] = useState("");
   const [customDesc, setCustomDesc] = useState("");
   const [customCountry, setCustomCountry] = useState("");
+  const [customType, setCustomType] = useState<PlatformType>("creator");
 
   // Default the country field to the current scope when the form opens.
   useEffect(() => {
@@ -677,11 +702,13 @@ function PlatformDirectory({
       url: customUrl,
       description: customDesc.trim() || undefined,
       country: customCountry || undefined,
+      type: customType,
     });
     setCustomName("");
     setCustomUrl("");
     setCustomDesc("");
     setCustomCountry("");
+    setCustomType("creator");
     setCustomOpen(false);
     onCustomChange();
   };
@@ -703,6 +730,12 @@ function PlatformDirectory({
   }).length;
 
   const customIds = new Set(allCustom.map((c) => c.id));
+  const typeGroups = (["creator", "ott", "tv"] as const).map((type) => {
+    const entries = scopePlatforms.filter((item) => getPlatformType(item) === type);
+    const ids = [...new Set(entries.map((item) => item.id))];
+    const allOff = ids.length > 0 && ids.every((id) => disabledProviders.includes(id));
+    return { type, entries, ids, allOff, label: PLATFORM_TYPE_LABELS[type].title };
+  });
 
   return (
     <div className="flex flex-col gap-4">
@@ -737,6 +770,8 @@ function PlatformDirectory({
             defaultCountry="Custom"
             onAdd={handleAddCustom}
             countries={countries}
+            platformType={customType}
+            setPlatformType={setCustomType}
           />
 
           {allCustom.length === 0 ? (
@@ -837,6 +872,16 @@ function PlatformDirectory({
             countries={countries}
           />
 
+          <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-card/40 px-3 py-2">
+            <span className="mr-1 text-xs font-semibold text-muted-foreground">Category access</span>
+            {typeGroups.map(({ type, ids, allOff, label }) => (
+              <button key={type} type="button" disabled={!canManage || ids.length === 0} aria-pressed={!allOff} onClick={() => onToggleGroup(ids, !allOff)}
+                className={cn("rounded-md border px-2.5 py-1.5 text-[11px] font-semibold transition-colors disabled:opacity-40",
+                  allOff ? "border-border text-muted-foreground hover:bg-accent" : "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400")}>
+                {label}: {allOff ? "Off" : "On"}
+              </button>
+            ))}
+          </div>
           {visible.length === 0 ? (
             <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-border p-10 text-center">
               <Globe className="size-6 text-muted-foreground" />
