@@ -48,6 +48,7 @@ import {
 import {
   countryPlatformCount,
   platformsForScope,
+  platformsForContinent,
   type ScopePlatform,
 } from "@/lib/country-platforms";
 import {
@@ -212,7 +213,9 @@ export function PlatformsTab({
     );
   }
 
-  const scope = getCountry(localCountry);
+  const selectedContinentId = localCountry.startsWith("CONTINENT:") ? localCountry.slice("CONTINENT:".length) as ContinentId : null;
+  const scope = selectedContinentId ? null : getCountry(localCountry);
+  const scopeName = customView ? "Custom" : selectedContinentId ? CONTINENTS.find((item) => item.id === selectedContinentId)?.name ?? "Continent" : scope?.name ?? "Global";
   const isBrowseCountry = localCountry === country;
 
   return (
@@ -281,7 +284,7 @@ export function PlatformsTab({
             onChange={() => setKeyTick((t) => t + 1)}
             onSetForBrowse={() => setCountry(localCountry)}
             isBrowseCountry={isBrowseCountry}
-            scopeName={customView ? "Custom" : scope.name}
+            scopeName={scopeName}
             mode={customView ? "custom" : "country"}
             customTick={customTick}
             onCustomChange={onCustomChange}
@@ -322,13 +325,13 @@ function RegionSelector({
   onToggleScope: (ids: string[]) => void;
 }) {
   const [query, setQuery] = useState("");
+  const selectedContinentId = selectedCountry.startsWith("CONTINENT:") ? selectedCountry.slice("CONTINENT:".length) as ContinentId : null;
   const [openContinents, setOpenContinents] = useState<Set<ContinentId>>(() => {
-    const initial = getCountry(selectedCountry).continent;
+    const initial = selectedContinentId ?? getCountry(selectedCountry).continent;
     return new Set(initial ? [initial] : []);
   });
 
   const needle = query.trim().toLowerCase();
-  const scope = getCountry(selectedCountry);
   const globalProviderIds = useMemo(() => platformsForScope(GLOBAL_CODE).map((entry) => entry.platform?.id ?? ("scope-" + entry.name)), []);
   const globalAllOff = globalProviderIds.length > 0 && globalProviderIds.every((id) => disabledProviders.includes(id));
   const allPlatformIds = useMemo(() => [...new Set(CONTINENTS.flatMap((continent) => countriesInContinent(continent.id).flatMap((country) => platformsForScope(country.code).map((entry) => entry.platform?.id ?? ("scope-" + entry.name))).concat(globalProviderIds)))], [globalProviderIds]);
@@ -376,7 +379,7 @@ function RegionSelector({
             <button type="button" disabled={!canManage} aria-pressed={!allPlatformsOff} onClick={() => onToggleScope(allPlatformIds)} className="rounded px-2 py-1 text-[10px] font-bold text-emerald-600 hover:bg-emerald-500/10 disabled:opacity-40">{allPlatformsOff ? "TURN ALL ON" : "TURN ALL OFF"}</button>
           </div>
           <div className="mb-1 flex items-center gap-1">
-            <button type="button" aria-pressed={scope.code === GLOBAL_CODE} onClick={() => onSelectCountry(GLOBAL_CODE)} className={cn(ROW_BASE, "min-w-0 flex-1", scope.code === GLOBAL_CODE ? ROW_ACTIVE : ROW_IDLE)}>
+            <button type="button" aria-pressed={selectedCountry === GLOBAL_CODE} onClick={() => onSelectCountry(GLOBAL_CODE)} className={cn(ROW_BASE, "min-w-0 flex-1", selectedCountry === GLOBAL_CODE ? ROW_ACTIVE : ROW_IDLE)}>
               <Globe className="size-4 shrink-0" aria-hidden="true" /><span>Global</span><span className="ml-auto text-[10px] text-muted-foreground">Worldwide</span>
             </button>
             <button type="button" disabled={!canManage} title="Toggle all global API platforms" onClick={() => onToggleScope(globalProviderIds)} className="rounded px-1.5 py-2 text-[9px] font-semibold text-emerald-600 hover:bg-emerald-500/10">{globalAllOff ? "ALL OFF" : "ALL ON"}</button>
@@ -417,7 +420,13 @@ function RegionSelector({
                     (total === 0 ? (
                       <p className="ml-6 px-2 py-1 text-xs text-muted-foreground">No sovereign countries</p>
                     ) : (
-                      <ul className="ml-4 max-h-[280px] space-y-px overflow-y-auto border-l border-border pl-2">
+                      <ul className="ml-4 max-h-[320px] space-y-px overflow-y-auto border-l border-border pl-2">
+                        <li>
+                          <button type="button" aria-pressed={selectedContinentId === continent.id} onClick={() => onSelectCountry(`CONTINENT:${continent.id}`)} className={cn(ROW_BASE, "w-full py-1", selectedContinentId === continent.id ? ROW_ACTIVE : ROW_IDLE)}>
+                            <Globe className="size-3.5 shrink-0" aria-hidden="true" />
+                            <span>All {continent.name} platforms</span>
+                          </button>
+                        </li>
                         {countries.map((c) => {
                           const active = c.code === selectedCountry;
                           const count = countryPlatformCount(c.code);
@@ -611,9 +620,10 @@ function PlatformDirectory({
 }) {
   const [category, setCategory] = useState<PlatformCategory>("all");
 
-  const scope = mode === "custom" ? null : getCountry(country);
-  const scopeEntries = scope ? platformsForScope(scope.code) : [];
-  const countryName = scope ? scope.name : "Custom";
+  const continentId = mode === "country" && country.startsWith("CONTINENT:") ? country.slice("CONTINENT:".length) as ContinentId : null;
+  const scope = mode === "custom" || continentId ? null : getCountry(country);
+  const scopeEntries = mode === "custom" ? [] : continentId ? platformsForContinent(continentId) : scope ? platformsForScope(scope.code) : [];
+  const countryName = scope?.name ?? (continentId ? scopeName : "Custom");
 
   // Flat country list for the add-form's country selector.
   const countries = useMemo(
@@ -629,9 +639,10 @@ function PlatformDirectory({
 
   // Custom platforms to merge into this country's grid: those scoped to this
   // country (country-wise) plus legacy "Custom" entries.
+  const scopeCountryNames = continentId ? countriesInContinent(continentId).map((item) => item.name) : [countryName];
   const scopeCustom = useMemo(
-    () => allCustom.filter((c) => c.country === countryName || c.country === "Custom"),
-    [allCustom, countryName],
+    () => allCustom.filter((c) => scopeCountryNames.includes(c.country) || c.country === "Custom"),
+    [allCustom, scopeCountryNames],
   );
 
   // Platforms for the selected scope, merged with the profile's country-scoped
@@ -639,7 +650,7 @@ function PlatformDirectory({
   const scopePlatforms = useMemo(() => {
     const builtIn = scopeEntries.map((entry) => {
       if (entry.platform) return entry.platform;
-      return makeScopePlatform(entry, country);
+      return makeScopePlatform(entry, country, countryName);
     });
     const custom: Platform[] = scopeCustom.map(customToPlatform);
     return [...builtIn, ...custom];
@@ -655,9 +666,9 @@ function PlatformDirectory({
   // Default the country field to the current scope when the form opens.
   useEffect(() => {
     if (customOpen) {
-      setCustomCountry(mode === "country" ? countryName : "Custom");
+      setCustomCountry(mode === "country" && !continentId ? countryName : "Custom");
     }
-  }, [customOpen, mode, countryName, setCustomCountry]);
+  }, [customOpen, mode, countryName, continentId, setCustomCountry]);
 
   const handleAddCustom = () => {
     if (!customName.trim() || !customUrl.trim()) return;
@@ -770,9 +781,9 @@ function PlatformDirectory({
                 {visible.length} platforms · {apiCount} with feeds · {needsKeyCount} ask for an API key
               </p>
             </div>
-            <Button size="sm" onClick={onSetForBrowse} variant={isBrowseCountry ? "default" : "outline"}>
-              {isBrowseCountry ? "Set for Browse" : "Set for Browse"}
-            </Button>
+            {!continentId && <Button size="sm" onClick={onSetForBrowse} variant={isBrowseCountry ? "default" : "outline"}>
+              Set for Browse
+            </Button>}
           </div>
           {isBrowseCountry && (
             <p className="-mt-2 text-xs text-emerald-600 dark:text-emerald-400">
@@ -821,7 +832,7 @@ function PlatformDirectory({
             setDesc={setCustomDesc}
             country={customCountry}
             setCountry={setCustomCountry}
-            defaultCountry={countryName}
+            defaultCountry={continentId ? "Custom" : countryName}
             onAdd={handleAddCustom}
             countries={countries}
           />
@@ -876,8 +887,8 @@ function PlatformDirectory({
   );
 }
 
-function makeScopePlatform(entry: ScopePlatform, countryCode: string): Platform {
-  const countryName = getCountry(countryCode).name;
+function makeScopePlatform(entry: ScopePlatform, countryCode: string, scopeName: string): Platform {
+  const countryName = scopeName;
   return {
     id: `scope-${entry.name}`,
     name: entry.name,
