@@ -2095,6 +2095,10 @@ test("classifies creator video platforms, OTT services and TV broadcasters separ
   assert.equal(platformTypeForName("JioHotstar"), "ott");
   assert.equal(platformTypeForName("Armenia TV"), "tv");
   assert.equal(platformTypeForName("BBC News"), "tv");
+  assert.equal(platformTypeForName("Coursera"), "education");
+  assert.equal(platformTypeForName("Khan Academy"), "education");
+  assert.equal(platformTypeForName("NPTEL"), "education");
+  assert.equal(platformTypeForName("SWAYAM"), "education");
 });
 
 test("global and Indian platform directories include social video sources", () => {
@@ -2114,6 +2118,12 @@ test("Global directory excludes India-only platforms and services", () => {
     assert.ok(india.includes(name), name + " must remain in India");
   }
   assert.ok(global.includes("YouTube"));
+  for (const name of ["Coursera", "edX", "Khan Academy", "MIT OpenCourseWare"]) {
+    assert.ok(global.includes(name), name + " must appear in Global");
+  }
+  for (const name of ["NPTEL", "SWAYAM"]) {
+    assert.ok(india.includes(name), name + " must appear in India");
+  }
 });
 
 test("continent directory aggregates video platforms across its countries", () => {
