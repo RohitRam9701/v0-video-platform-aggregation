@@ -33,6 +33,8 @@ import {
 import { ADULT_CATEGORIES, ADULT_CATEGORY_ALL, adultCategoryById, adultSubcategoryById, adultSubcategoriesOf, adultParentOfSubcategory } from "@/lib/adult-categories";
 import {
   adultSiteById,
+  adultSiteType,
+  ADULT_SITE_TYPES,
   filterSitesByCategory,
   resolveVideoFromUrl,
   siteLink,
@@ -508,6 +510,7 @@ function CategoryChips({
 
 function VideosView() {
   const [category, setCategory] = useState("all");
+  const [sourceType, setSourceType] = useState<"all" | import("@/lib/adult-sites").AdultSiteType>("all");
   const [query, setQuery] = useState("");
   const [playing, setPlaying] = useState<MediaItem | null>(null);
   const [urlInput, setUrlInput] = useState("");
@@ -521,13 +524,15 @@ function VideosView() {
 
   // Filter videos by the source site's category or subcategory (client-side).
   const items = useMemo(() => {
-    if (category === "all") return allItems;
-    const subIds = new Set(adultSubcategoriesOf(category).map((s) => s.id));
-    return allItems.filter((item) => {
-      const cats = adultSiteById(item.platformId)?.categories ?? [];
-      return subIds.size > 0 ? cats.some((c) => subIds.has(c)) : cats.includes(category);
-    });
-  }, [allItems, category]);
+    const subjectFiltered = category === "all" ? allItems : (() => {
+      const subIds = new Set(adultSubcategoriesOf(category).map((s) => s.id));
+      return allItems.filter((item) => {
+        const cats = adultSiteById(item.platformId)?.categories ?? [];
+        return subIds.size > 0 ? cats.some((c) => subIds.has(c)) : cats.includes(category);
+      });
+    })();
+    return sourceType === "all" ? subjectFiltered : subjectFiltered.filter((item) => adultSiteType(adultSiteById(item.platformId)) === sourceType);
+  }, [allItems, category, sourceType]);
 
   const sources = searching ? search.data?.sources : feed.data?.sources;
 
@@ -544,6 +549,7 @@ function VideosView() {
 
   return (
     <div>
+      <SourceTypeTabs sites={validAdultSites()} value={sourceType} onChange={setSourceType} />
       <CategoryChips category={category} onSelect={setCategory} />
 
       {/* Play a video directly from a URL */}
@@ -709,16 +715,19 @@ function UploadsView({
 
 function SitesView() {
   const [category, setCategory] = useState("all");
+  const [sourceType, setSourceType] = useState<"all" | import("@/lib/adult-sites").AdultSiteType>("all");
   const [query, setQuery] = useState("");
 
   const sites = validAdultSites();
-  const byCategory = filterSitesByCategory(sites, category);
+  const byType = sourceType === "all" ? sites : sites.filter((site) => adultSiteType(site) === sourceType);
+  const byCategory = filterSitesByCategory(byType, category);
   const filtered = query.trim()
     ? byCategory.filter((site) => site.name.toLowerCase().includes(query.trim().toLowerCase()))
     : byCategory;
 
   return (
     <div>
+      <SourceTypeTabs sites={sites} value={sourceType} onChange={setSourceType} />
       <CategoryChips category={category} onSelect={setCategory} />
 
       <div className="relative mb-4 max-w-md">
@@ -752,6 +761,32 @@ function SitesView() {
           ))}
         </ul>
       )}
+    </div>
+  );
+}
+
+function SourceTypeTabs({
+  sites,
+  value,
+  onChange,
+}: {
+  sites: AdultSite[];
+  value: "all" | import("@/lib/adult-sites").AdultSiteType;
+  onChange: (value: "all" | import("@/lib/adult-sites").AdultSiteType) => void;
+}) {
+  return (
+    <div className="mb-4 flex flex-wrap gap-1.5" role="tablist" aria-label="Video source types">
+      <button type="button" role="tab" aria-selected={value === "all"} onClick={() => onChange("all")} className={value === "all" ? "rounded-md bg-foreground px-3 py-1.5 text-xs font-medium text-background" : "rounded-md border border-border px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground"}>
+        All sources <span className="ml-1 opacity-70">({sites.length})</span>
+      </button>
+      {ADULT_SITE_TYPES.map((type) => {
+        const count = sites.filter((site) => adultSiteType(site) === type.id).length;
+        return (
+          <button key={type.id} type="button" role="tab" aria-selected={value === type.id} onClick={() => onChange(type.id)} title={type.description} className={value === type.id ? "rounded-md bg-foreground px-3 py-1.5 text-xs font-medium text-background" : "rounded-md border border-border px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground"}>
+            {type.label} <span className="ml-1 opacity-70">({count})</span>
+          </button>
+        );
+      })}
     </div>
   );
 }
