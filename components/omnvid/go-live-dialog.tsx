@@ -63,8 +63,7 @@ export function GoLiveButton({ mode = "normal" }: { mode?: string }) {
           <DialogHeader>
             <DialogTitle>Go live</DialogTitle>
             <DialogDescription>
-              Choose Prism or Spectrum for in-app broadcasting, or open a platform to start
-              a stream there.
+              Choose an in-app destination or a creator platform that supports live streaming. OTT services and TV broadcasters are not live destinations.
             </DialogDescription>
           </DialogHeader>
           <div className="flex flex-col gap-3">
