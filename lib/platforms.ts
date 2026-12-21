@@ -1,6 +1,6 @@
 import { isHydrated } from "@/lib/hydration";
 export type PlatformCategory = "all" | "long-form" | "short-form" | "live";
-export type PlatformRegion = "india" | "global" | "asia" | "americas" | "europe" | "middle-east";
+export type PlatformRegion = "india" | "global" | "asia" | "americas" | "europe" | "africa" | "oceania" | "middle-east";
 /**
  * "api": feeds, search and playback come from the platform's public API.
  * "link": the platform exposes no discovery API to third-party apps, so it opens on its own site.
@@ -61,7 +61,7 @@ const TV_PLATFORM_NAMES = new Set([
   "fsm broadcasting", "nauru tv", "pbs palau", "tuvalu broadcasting"
 ]);
 const CREATOR_PLATFORM_NAMES = new Set(["youtube", "facebook videos", "instagram videos & reels", "pinterest video", "snapchat spotlight", "naver tv", "kakaotv", "afreecatv", "chzzk", "showroom", "openrec.tv"]);
-const EDUCATION_PLATFORM_NAMES = new Set(["coursera", "edx", "khan academy", "mit opencourseware", "nptel", "swayam"]);
+const EDUCATION_PLATFORM_NAMES = new Set(["coursera", "edx", "khan academy", "mit opencourseware", "ted-ed", "nptel", "swayam", "diksha", "epathshala", "cec", "smart education of china", "utokyo ocw", "kocw", "fun-mooc", "openhpi", "uned abierta", "ulesson", "inspire", "hello tutor", "e-aulas usp", "clickview", "freeschool", "etv"]);
 export function platformTypeForName(name: string): PlatformType {
   const normalized = name.trim().toLowerCase().replace(/\s+/g, " ");
   if (EDUCATION_PLATFORM_NAMES.has(normalized)) return "education";
@@ -86,6 +86,8 @@ export const regions: { value: PlatformRegion; label: string }[] = [
   { value: "asia", label: "Asia" },
   { value: "americas", label: "Americas" },
   { value: "europe", label: "Europe" },
+  { value: "africa", label: "Africa" },
+  { value: "oceania", label: "Oceania" },
   { value: "middle-east", label: "Middle East" },
 ];
 
@@ -105,6 +107,9 @@ export const platforms: Platform[] = [
   // India
   linkPlatform({ id: "nptel", name: "NPTEL", url: "https://nptel.ac.in", icon: "NP", color: "#1D4ED8", country: "India", region: "india", category: ["long-form"], type: "education", description: "IIT- and IISc-led courses with an extensive library of recorded video lectures." }),
   linkPlatform({ id: "swayam", name: "SWAYAM", url: "https://swayam.gov.in", icon: "SW", color: "#0F766E", country: "India", region: "india", category: ["long-form"], type: "education", description: "Government of India online courses with dedicated video-lecture content." }),
+  linkPlatform({ id: "diksha", name: "DIKSHA", url: "https://diksha.gov.in", icon: "DI", color: "#1D4ED8", country: "India", region: "india", category: ["long-form"], type: "education", description: "India’s national school-education platform with curriculum-linked digital lessons, including video content." }),
+  linkPlatform({ id: "epathshala", name: "ePathshala", url: "https://epathshala.nic.in", icon: "EP", color: "#0F766E", country: "India", region: "india", category: ["long-form"], type: "education", description: "NCERT educational resource platform offering textbooks and multimedia resources, including educational videos." }),
+  linkPlatform({ id: "cec", name: "CEC", url: "https://cec.nic.in/cec", icon: "CE", color: "#7C3AED", country: "India", region: "india", category: ["long-form"], type: "education", description: "University Grants Commission educational multimedia centre with video lectures and Vyas educational broadcasting." }),
   linkPlatform({ id: "jiohotstar", name: "JioHotstar", url: "https://www.jiohotstar.com", icon: "JH", color: "#1F80E0", country: "India", region: "india", category: ["long-form", "live"], description: "Indian movies, series and live sports streaming." }),
   linkPlatform({ id: "zee5", name: "ZEE5", url: "https://www.zee5.com", icon: "Z5", color: "#8230C6", country: "India", region: "india", category: ["long-form"], description: "Indian movies, shows and original series." }),
   linkPlatform({ id: "sonyliv", name: "SonyLIV", url: "https://www.sonyliv.com", icon: "SL", color: "#E0301E", country: "India", region: "india", category: ["long-form", "live"], description: "Indian entertainment, sports and news streaming." }),
@@ -119,6 +124,30 @@ export const platforms: Platform[] = [
   linkPlatform({ id: "edx", name: "edX", url: "https://www.edx.org", icon: "edX", color: "#02262B", country: "United States", region: "global", category: ["long-form"], type: "education", description: "University and professional courses with video-based learning content." }),
   linkPlatform({ id: "khan-academy", name: "Khan Academy", url: "https://www.khanacademy.org", icon: "KA", color: "#14BF96", country: "United States", region: "global", category: ["long-form"], type: "education", description: "Free instructional video lessons and practice across academic subjects." }),
   linkPlatform({ id: "mit-opencourseware", name: "MIT OpenCourseWare", url: "https://ocw.mit.edu", icon: "MIT", color: "#8A1C1C", country: "United States", region: "global", category: ["long-form"], type: "education", description: "Open MIT course materials, including recorded lecture videos for many courses." }),
+  linkPlatform({ id: "ted-ed", name: "TED-Ed", url: "https://ed.ted.com", icon: "TE", color: "#E62B1E", country: "United States", region: "global", category: ["long-form"], type: "education", description: "A global library of animated educational video lessons and educator-created learning resources." }),
+
+  // Asia: educational video platforms
+  linkPlatform({ id: "smart-education-china", name: "Smart Education of China", url: "https://www.smartedu.cn", icon: "SC", color: "#D32F2F", country: "China", region: "asia", category: ["long-form"], type: "education", description: "National digital education platform with video-rich basic, vocational and higher-education resources." }),
+  linkPlatform({ id: "utokyo-ocw", name: "UTokyo OCW", url: "https://ocw.u-tokyo.ac.jp", icon: "UT", color: "#8C1D40", country: "Japan", region: "asia", category: ["long-form"], type: "education", description: "University of Tokyo open courseware with recorded lecture videos and course materials." }),
+  linkPlatform({ id: "kocw", name: "KOCW", url: "https://www.kocw.net", icon: "KO", color: "#2563EB", country: "South Korea", region: "asia", category: ["long-form"], type: "education", description: "Korea Open Courseware provides lecture videos and open learning resources from Korean universities." }),
+
+  // Europe: educational video platforms
+  linkPlatform({ id: "fun-mooc", name: "FUN-MOOC", url: "https://www.fun-mooc.fr", icon: "FU", color: "#0055A4", country: "France", region: "europe", category: ["long-form"], type: "education", description: "France Université Numérique MOOC platform with online courses containing video lessons." }),
+  linkPlatform({ id: "openhpi", name: "openHPI", url: "https://open.hpi.de", icon: "OH", color: "#D71920", country: "Germany", region: "europe", category: ["long-form"], type: "education", description: "German open online learning platform with explanatory videos and interactive exercises, especially in IT." }),
+  linkPlatform({ id: "uned-abierta", name: "UNED Abierta", url: "https://unedabierta.uned.es", icon: "UA", color: "#00529B", country: "Spain", region: "europe", category: ["long-form"], type: "education", description: "Open online courses and audiovisual learning materials from Spain’s UNED university." }),
+
+  // Africa: educational video platforms
+  linkPlatform({ id: "ulesson", name: "uLesson", url: "https://ulesson.com", icon: "UL", color: "#F59E0B", country: "Nigeria", region: "africa", category: ["long-form"], type: "education", description: "African learning platform with thousands of pre-recorded video lessons and live classes." }),
+  linkPlatform({ id: "inspire-nigeria", name: "Inspire", url: "https://inspire.education.gov.ng", icon: "IN", color: "#15803D", country: "Nigeria", region: "africa", category: ["long-form"], type: "education", description: "Federal Ministry of Education e-learning platform with curriculum-aligned video lessons." }),
+  linkPlatform({ id: "hello-tutor", name: "Hello Tutor", url: "https://hellotutor.co.za", icon: "HT", color: "#0F766E", country: "South Africa", region: "africa", category: ["long-form"], type: "education", description: "South African learning platform providing free educational videos from schools and teachers." }),
+
+  // South America: educational video platforms
+  linkPlatform({ id: "e-aulas-usp", name: "e-Aulas USP", url: "https://eaulas.usp.br", icon: "EU", color: "#0B5E3B", country: "Brazil", region: "americas", category: ["long-form"], type: "education", description: "University of São Paulo’s free video-lesson platform with recorded classes and lectures." }),
+
+  // Oceania: educational video platforms
+  linkPlatform({ id: "clickview", name: "ClickView", url: "https://www.clickvieweducation.com/en-au", icon: "CV", color: "#2456A6", country: "Australia", region: "oceania", category: ["long-form"], type: "education", description: "Australian education video library with curriculum-aligned videos for schools." }),
+  linkPlatform({ id: "freeschool", name: "FreeSchool", url: "https://freeschool.org.au", icon: "FS", color: "#15803D", country: "Australia", region: "oceania", category: ["long-form"], type: "education", description: "Australian not-for-profit platform with curriculum-aligned video lessons taught by teachers." }),
+  linkPlatform({ id: "etv-nz", name: "ETV", url: "https://etv.nz", icon: "ET", color: "#0F766E", country: "New Zealand", region: "oceania", category: ["long-form"], type: "education", description: "New Zealand educational video platform with a searchable on-demand library of more than 150,000 videos." }),
 
   // Global: long-form and creator platforms with APIs
   apiPlatform({ id: "youtube", name: "YouTube", url: "https://www.youtube.com", icon: "YT", color: "#FF0000", country: "United States", region: "global", category: ["long-form", "short-form", "live"], description: "Videos, Shorts and live streams from YouTube." }, "YouTube Data API v3. Needs YOUTUBE_API_KEY. Regional feeds use YouTube region codes."),
