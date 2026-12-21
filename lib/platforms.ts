@@ -103,6 +103,8 @@ export const platforms: Platform[] = [
   linkPlatform({ id: "prism", name: "Prism", url: "https://prism.omnvid.local", icon: "PR", color: "#7C3AED", country: "In-app", region: "global", category: ["long-form"], description: "Your own uploaded videos — the in-app Prism platform for normal-mode content." }),
 
   // India
+  linkPlatform({ id: "nptel", name: "NPTEL", url: "https://nptel.ac.in", icon: "NP", color: "#1D4ED8", country: "India", region: "india", category: ["long-form"], type: "education", description: "IIT- and IISc-led courses with an extensive library of recorded video lectures." }),
+  linkPlatform({ id: "swayam", name: "SWAYAM", url: "https://swayam.gov.in", icon: "SW", color: "#0F766E", country: "India", region: "india", category: ["long-form"], type: "education", description: "Government of India online courses with dedicated video-lecture content." }),
   linkPlatform({ id: "jiohotstar", name: "JioHotstar", url: "https://www.jiohotstar.com", icon: "JH", color: "#1F80E0", country: "India", region: "india", category: ["long-form", "live"], description: "Indian movies, series and live sports streaming." }),
   linkPlatform({ id: "zee5", name: "ZEE5", url: "https://www.zee5.com", icon: "Z5", color: "#8230C6", country: "India", region: "india", category: ["long-form"], description: "Indian movies, shows and original series." }),
   linkPlatform({ id: "sonyliv", name: "SonyLIV", url: "https://www.sonyliv.com", icon: "SL", color: "#E0301E", country: "India", region: "india", category: ["long-form", "live"], description: "Indian entertainment, sports and news streaming." }),
@@ -111,6 +113,12 @@ export const platforms: Platform[] = [
   linkPlatform({ id: "josh", name: "Josh", url: "https://joshapp.com", icon: "JS", color: "#FF2D55", country: "India", region: "india", category: ["short-form"], description: "Short vertical videos from Indian creators." }),
   linkPlatform({ id: "chingari", name: "Chingari", url: "https://chingari.io", icon: "CH", color: "#7C3AED", country: "India", region: "india", category: ["short-form"], description: "Short videos and a regional creator community." }),
   linkPlatform({ id: "sharechat", name: "ShareChat", url: "https://sharechat.com", icon: "SC", color: "#E73C52", country: "India", region: "india", category: ["short-form", "long-form"], description: "Regional-language social video feed." }),
+
+  // Global: educational video platforms
+  linkPlatform({ id: "coursera", name: "Coursera", url: "https://www.coursera.org", icon: "CO", color: "#0056D2", country: "United States", region: "global", category: ["long-form"], type: "education", description: "Online courses from universities and companies, including video lessons and lectures." }),
+  linkPlatform({ id: "edx", name: "edX", url: "https://www.edx.org", icon: "edX", color: "#02262B", country: "United States", region: "global", category: ["long-form"], type: "education", description: "University and professional courses with video-based learning content." }),
+  linkPlatform({ id: "khan-academy", name: "Khan Academy", url: "https://www.khanacademy.org", icon: "KA", color: "#14BF96", country: "United States", region: "global", category: ["long-form"], type: "education", description: "Free instructional video lessons and practice across academic subjects." }),
+  linkPlatform({ id: "mit-opencourseware", name: "MIT OpenCourseWare", url: "https://ocw.mit.edu", icon: "MIT", color: "#8A1C1C", country: "United States", region: "global", category: ["long-form"], type: "education", description: "Open MIT course materials, including recorded lecture videos for many courses." }),
 
   // Global: long-form and creator platforms with APIs
   apiPlatform({ id: "youtube", name: "YouTube", url: "https://www.youtube.com", icon: "YT", color: "#FF0000", country: "United States", region: "global", category: ["long-form", "short-form", "live"], description: "Videos, Shorts and live streams from YouTube." }, "YouTube Data API v3. Needs YOUTUBE_API_KEY. Regional feeds use YouTube region codes."),
