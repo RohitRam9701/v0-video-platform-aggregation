@@ -1,4 +1,5 @@
 import { isHydrated } from "@/lib/hydration";
+import type { PlatformType } from "@/lib/platforms";
 /**
  * OmniVid account, family profile and permission store.
  *
@@ -66,6 +67,8 @@ export interface CustomPlatform {
   color: string;
   country: string;
   category: ("long-form" | "short-form" | "live")[];
+  /** User-selected directory group for custom platforms. */
+  type?: PlatformType;
   description: string;
 }
 
@@ -653,6 +656,7 @@ export function addCustomPlatform(
     name: string;
     url: string;
     category?: ("long-form" | "short-form" | "live")[];
+    type?: PlatformType;
     description?: string;
     country?: string;
   },
@@ -672,6 +676,7 @@ export function addCustomPlatform(
     color: `hsl(${hashHue(name)}, 60%, 45%)`,
     country: input.country ?? "Custom",
     category: input.category ?? ["long-form"],
+    type: input.type ?? "creator",
     description: input.description ?? "Custom video platform. Opens on its own website.",
   };
   profile.customPlatforms.push(custom);
