@@ -237,11 +237,11 @@ function resolvePlatform(name: string): ScopePlatform {
   };
 }
 
-/** Platforms for a scope: the global API-backed platforms for WORLD, or a country's listed platforms. */
+/** Platforms for a scope: the all catalogue platforms for WORLD, or a country's listed platforms. */
 export function platformsForScope(code: string): ScopePlatform[] {
   if (code === GLOBAL_CODE) {
     return platforms
-      .map((platform) => ({ name: platform.name, url: platform.url, access: "api", platform }));
+      .map((platform) => ({ name: platform.name, url: platform.url, access: platform.access === "api" ? "api" : "site", platform }));
   }
   return (COUNTRY_PLATFORM_NAMES[code] ?? []).map(resolvePlatform);
 }
