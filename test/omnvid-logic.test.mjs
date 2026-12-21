@@ -1324,7 +1324,7 @@ test("TikTok and Instagram providers expose embed-capable feeds", () => {
   assert.ok(instagramProvider.feeds.includes("trending"));
   assert.ok(instagramProvider.feeds.includes("shorts"));
   assert.deepEqual(tiktokProvider.requiredEnv, []);
-  assert.deepEqual(instagramProvider.requiredEnv, []);
+  assert.deepEqual(instagramProvider.requiredEnv, ["INSTAGRAM_USER_ID", "INSTAGRAM_ACCESS_TOKEN"]);
 });
 
 test("Niconico provider has a feed (not search-only)", () => {
@@ -1361,17 +1361,15 @@ test("TikTok provider uses the Creative Center endpoint (not the signed discover
   assert.match(src, /agw-js-conv/);
 });
 
-test("Instagram provider uses web_profile_info (not the login-gated explore grid)", async () => {
-  // Instagram's /explore/grid endpoint is login-gated and cannot be called
-  // keyless from a server. The provider must use the web_profile_info
-  // endpoint with the x-ig-app-id header instead. Verify the data-source URL
-  // constant points to web_profile_info and NOT to the explore grid endpoint.
+test("Instagram provider uses the official Instagram API with Instagram Login", async () => {
   const src = await import("node:fs/promises").then((fs) =>
     fs.readFile("lib/aggregator/providers/instagram.ts", "utf8"),
   );
-  assert.match(src, /web_profile_info/);
-  assert.match(src, /x-ig-app-id/);
-  // The actual endpoint URL must not be the explore grid.
+  assert.match(src, /graph\.instagram\.com\/v27\.0/);
+  assert.match(src, /INSTAGRAM_USER_ID/);
+  assert.match(src, /INSTAGRAM_ACCESS_TOKEN/);
+  assert.match(src, /Authorization: "Bearer "/);
+  assert.doesNotMatch(src, /web_profile_info/);
   assert.doesNotMatch(src, /instagram\.com\/explore\/grid/);
 });
 
