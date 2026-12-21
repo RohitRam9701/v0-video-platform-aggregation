@@ -61,9 +61,9 @@ const TV_PLATFORM_NAMES = new Set([
   "fsm broadcasting", "nauru tv", "pbs palau", "tuvalu broadcasting"
 ]);
 export function platformTypeForName(name: string): PlatformType {
-  const normalized = name.trim().toLowerCase().replace(/\\s+/g, " ");
+  const normalized = name.trim().toLowerCase().replace(/\s+/g, " ");
   if (OTT_PLATFORM_NAMES.has(normalized)) return "ott";
-  if (TV_PLATFORM_NAMES.has(normalized) || /\\b(broadcasting|television|tv channel|tv network)\\b/i.test(name)) return "tv";
+  if (TV_PLATFORM_NAMES.has(normalized) || /\b(tv|broadcasting|television|channel|network)\b/i.test(name)) return "tv";
   return "creator";
 }
 export function getPlatformType(platform: Pick<Platform, "name" | "type">): PlatformType {
