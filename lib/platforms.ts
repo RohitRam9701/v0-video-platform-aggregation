@@ -113,6 +113,8 @@ export function platformTypeForName(name: string): PlatformType {
   const normalized = name.trim().toLowerCase().replace(/\s+/g, " ");
   if (ANIMATION_PLATFORM_NAMES.has(normalized)) return "animation";
   if (EDUCATION_PLATFORM_NAMES.has(normalized)) return "education";
+  // IPTV is a TV distribution category, not a creator/video-sharing platform.
+  if (normalized.includes("iptv")) return "tv";
   if (CREATOR_PLATFORM_NAMES.has(normalized)) return "creator";
   if (OTT_PLATFORM_NAMES.has(normalized)) return "ott";
   if (TV_PLATFORM_NAMES.has(normalized) || /\b(tv|broadcasting|television|channel|network)\b/i.test(name)) return "tv";
