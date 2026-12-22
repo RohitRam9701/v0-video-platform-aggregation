@@ -19,6 +19,7 @@ import {
   RotateCcw,
   RotateCw,
   Settings2,
+  Gauge,
   Heart,
   MessageSquare,
   Volume1,
@@ -51,7 +52,7 @@ interface NativeVideoPlayerProps {
   onOpenChange: (open: boolean) => void;
 }
 
-const SPEEDS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
+const SPEEDS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.5, 3];
 const SKIP_SECONDS = 10;
 
 function useSliderDrag(onSeek: (value: number) => void) {
@@ -111,8 +112,11 @@ export function NativeVideoPlayer({ video, onOpenChange }: NativeVideoPlayerProp
   const [volume, setVolume] = useState(1);
   const [muted, setMuted] = useState(false);
   const [speed, setSpeed] = useState(1);
+  const [customSpeed, setCustomSpeed] = useState(1.1);
+  const [customSpeedMode, setCustomSpeedMode] = useState(false);
   const [showSpeed, setShowSpeed] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+  const [showQuality, setShowQuality] = useState(false);
   const [subtitlesOn, setSubtitlesOn] = useState(false);
   const [subtitleCues, setSubtitleCues] = useState<SrtCue[]>([]);
   const [subtitleMenuOpen, setSubtitleMenuOpen] = useState(false);
@@ -368,6 +372,7 @@ export function NativeVideoPlayer({ video, onOpenChange }: NativeVideoPlayerProp
     if (videoRef.current) videoRef.current.playbackRate = rate;
     setShowSpeed(false);
     setShowSettings(false);
+    setCustomSpeedMode(false);
   }, []);
 
   const toggleFullscreen = useCallback(() => {
@@ -583,11 +588,11 @@ export function NativeVideoPlayer({ video, onOpenChange }: NativeVideoPlayerProp
       aria-modal="true"
       aria-label={video.title}
       onClick={() => onOpenChange(false)}
-      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/95 p-3 sm:p-4 lg:p-6"
+      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/95 p-2 sm:p-3 lg:p-4"
     >
       <div
         onClick={(event) => event.stopPropagation()}
-        className="flex w-full max-w-7xl flex-col gap-4 overflow-hidden rounded-2xl bg-card shadow-2xl lg:flex-row"
+        className="flex w-full max-w-[1600px] flex-col gap-4 overflow-hidden rounded-2xl bg-card shadow-2xl lg:-translate-x-6 lg:flex-row"
       >
         {/* Left: title + video stage with custom controls */}
         <div className="flex min-w-0 flex-1 flex-col gap-3 lg:gap-4">
@@ -831,11 +836,12 @@ export function NativeVideoPlayer({ video, onOpenChange }: NativeVideoPlayerProp
                         onClick={() => {
                           setShowSettings((v) => !v);
                           setShowSpeed((v) => !v);
+                          setShowQuality(false);
                         }}
                         aria-label="Playback settings"
-                        title="Settings"
+                        title={`Playback speed · ${speed}×`}
                       >
-                        <Settings2 className="size-5" />
+                        <Gauge className="size-5" />
                       </Button>
                       {showSettings && (
                         <div className="absolute bottom-full right-0 z-10 mb-2 w-44 rounded-lg border border-border bg-card p-1 shadow-xl">
@@ -855,6 +861,19 @@ export function NativeVideoPlayer({ video, onOpenChange }: NativeVideoPlayerProp
                               {rate === 1 && <span className="text-[10px] text-muted-foreground">normal</span>}
                             </button>
                           ))}
+                          <div className="my-1 border-t border-border" />
+                          <button type="button" onClick={() => setCustomSpeedMode((value) => !value)} aria-expanded={customSpeedMode} className="flex w-full items-center justify-between rounded px-2 py-1.5 text-sm text-foreground hover:bg-accent">
+                            <span>Custom…</span><span className="text-[10px] text-muted-foreground">0.25×–3×</span>
+                          </button>
+                          {customSpeedMode && (
+                            <div className="space-y-2 p-2">
+                              <label htmlFor="custom-playback-speed" className="block text-xs text-muted-foreground">Custom speed (0.25× to 3×)</label>
+                              <div className="flex items-center gap-2">
+                                <input id="custom-playback-speed" type="number" min="0.25" max="3" step="0.05" value={customSpeed} onChange={(event) => setCustomSpeed(Number(event.target.value))} className="h-9 min-w-0 flex-1 rounded-md border border-border bg-background px-2 text-sm text-foreground" />
+                                <Button size="sm" className="h-9" disabled={!Number.isFinite(customSpeed) || customSpeed < 0.25 || customSpeed > 3} onClick={() => onRate(Math.round(customSpeed * 100) / 100)}>Apply</Button>
+                              </div>
+                            </div>
+                          )}
                           {subtitleCues.length > 0 && (
                             <>
                               <div className="my-1 border-t border-border" />
@@ -874,6 +893,22 @@ export function NativeVideoPlayer({ video, onOpenChange }: NativeVideoPlayerProp
                               </button>
                             </>
                           )}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Video quality */}
+                    <div className="relative">
+                      <Button variant="ghost" size="icon" className="size-9 text-white hover:bg-white/10" onClick={() => { setShowQuality((value) => !value); setShowSettings(false); setShowSpeed(false); }} aria-label="Video quality" title="Video quality">
+                        <Settings2 className="size-5" />
+                      </Button>
+                      {showQuality && (
+                        <div className="absolute bottom-full right-0 z-20 mb-2 w-52 rounded-lg border border-border bg-card p-3 text-foreground shadow-xl">
+                          <p className="text-xs font-semibold">Video quality</p>
+                          <div className="mt-2 flex items-center justify-between rounded-md bg-accent/60 px-2 py-2 text-sm">
+                            <span>Auto</span><span className="text-xs text-primary">Source quality</span>
+                          </div>
+                          <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">This video is provided as a single source. Manual resolution choices appear when the source offers multiple quality streams.</p>
                         </div>
                       )}
                     </div>
@@ -927,7 +962,7 @@ export function NativeVideoPlayer({ video, onOpenChange }: NativeVideoPlayerProp
         </div>
 
         {/* Right: details + likes + comments */}
-        <div className="flex w-full flex-col gap-3 overflow-auto border-t border-border p-4 lg:w-80 lg:shrink-0 lg:border-l lg:border-t-0">
+        <div className="flex w-full flex-col gap-3 overflow-auto border-t border-border p-4 lg:w-[26rem] lg:shrink-0 lg:border-l lg:border-t-0 xl:w-[30rem]">
           <div className="flex flex-col gap-2">
             <div className="flex items-center gap-3 text-xs text-muted-foreground">
               <span className="flex items-center gap-1">
