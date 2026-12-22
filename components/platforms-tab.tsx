@@ -676,12 +676,13 @@ function PlatformDirectory({
     [profileId, customTick],
   );
 
-  // Custom platforms to merge into this country's grid: those scoped to this
-  // country (country-wise) plus legacy "Custom" entries.
+  // Only country-scoped custom platforms belong in country/continent listings.
+  // Legacy "Custom" entries remain available in the dedicated Custom directory,
+  // never implicitly copied into every country.
   const scopeCountryNames = continentId ? countriesInContinent(continentId).map((item) => item.name) : [countryName];
   const scopeCustom = useMemo(
-    () => allCustom.filter((c) => scopeCountryNames.includes(c.country) || c.country === "Custom"),
-    [allCustom, scopeCountryNames],
+    () => mode === "country" ? allCustom.filter((item) => scopeCountryNames.includes(item.country)) : [],
+    [mode, allCustom, scopeCountryNames],
   );
 
   // Platforms for the selected scope, merged with the profile's country-scoped
