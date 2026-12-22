@@ -58,6 +58,8 @@ import {
   getPlatformType,
   PLATFORM_TYPE_LABELS,
   platformTypeForName,
+  getPlatformTvSubtype,
+  type PlatformTvSubtype,
   type Platform,
   type PlatformCategory,
   type PlatformType,
@@ -471,6 +473,7 @@ function customToPlatform(c: CustomPlatform): Platform {
     category: c.category as Exclude<PlatformCategory, "all">[],
     description: c.description,
     type: c.type ?? "creator",
+    tvSubtype: c.tvSubtype,
     access: "link" as const,
     accessNote: "Opens in a new tab.",
   };
@@ -495,6 +498,8 @@ function CustomAddForm({
   countries,
   platformType,
   setPlatformType,
+  tvSubtype,
+  setTvSubtype,
 }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
@@ -511,6 +516,8 @@ function CustomAddForm({
   countries: { code: string; name: string }[];
   platformType: PlatformType;
   setPlatformType: (v: PlatformType) => void;
+  tvSubtype: PlatformTvSubtype;
+  setTvSubtype: (v: PlatformTvSubtype) => void;
 }) {
   if (!open) return null;
   return (
@@ -549,6 +556,15 @@ function CustomAddForm({
           <option value="animation">Animation platforms</option>
         </select>
       </div>
+      {platformType === "tv" && (
+        <div className="flex flex-col gap-2">
+          <Label className="text-[10px] font-medium text-muted-foreground">TV subcategory</Label>
+          <select value={tvSubtype} onChange={(e) => setTvSubtype(e.target.value as PlatformTvSubtype)} className="h-8 rounded-md border border-border bg-background px-2 text-xs">
+            <option value="channels-networks">TV Channels & Networks</option>
+            <option value="iptv">IPTV Providers</option>
+          </select>
+        </div>
+      )}
       <div className="flex flex-col gap-2">
         <Label className="text-[10px] font-medium text-muted-foreground">
           Country
@@ -686,6 +702,8 @@ function PlatformDirectory({
   const [customDesc, setCustomDesc] = useState("");
   const [customCountry, setCustomCountry] = useState("");
   const [customType, setCustomType] = useState<PlatformType>("creator");
+  const [customTvSubtype, setCustomTvSubtype] = useState<PlatformTvSubtype>("channels-networks");
+  const [activeTvSubtype, setActiveTvSubtype] = useState<PlatformTvSubtype | "all">("all");
 
   // Default the country field to the current scope when the form opens.
   useEffect(() => {
@@ -702,12 +720,14 @@ function PlatformDirectory({
       description: customDesc.trim() || undefined,
       country: customCountry || undefined,
       type: customType,
+      tvSubtype: customType === "tv" ? customTvSubtype : undefined,
     });
     setCustomName("");
     setCustomUrl("");
     setCustomDesc("");
     setCustomCountry("");
     setCustomType("creator");
+    setCustomTvSubtype("channels-networks");
     setCustomOpen(false);
     onCustomChange();
   };
@@ -719,6 +739,7 @@ function PlatformDirectory({
 
   const visible = scopePlatforms.filter((platform) => {
     if (getPlatformType(platform) !== activeType) return false;
+    if (activeType === "tv" && activeTvSubtype !== "all" && getPlatformTvSubtype(platform) !== activeTvSubtype) return false;
     if (category !== "all" && !platform.category.includes(category)) return false;
     if (platformSearch.trim() && !`${platform.name} ${platform.description} ${platform.country}`.toLowerCase().includes(platformSearch.trim().toLowerCase())) return false;
     return true;
@@ -773,6 +794,8 @@ function PlatformDirectory({
             countries={countries}
             platformType={customType}
             setPlatformType={setCustomType}
+            tvSubtype={customTvSubtype}
+            setTvSubtype={setCustomTvSubtype}
           />
 
           <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Custom platform categories">
@@ -782,6 +805,13 @@ function PlatformDirectory({
               </Button>
             ))}
           </div>
+          {activeType === "tv" && (
+            <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="TV platform subcategories">
+              <Button size="sm" variant={activeTvSubtype === "all" ? "default" : "outline"} onClick={() => setActiveTvSubtype("all")}>All TV</Button>
+              <Button size="sm" variant={activeTvSubtype === "channels-networks" ? "default" : "outline"} onClick={() => setActiveTvSubtype("channels-networks")}>TV Channels & Networks</Button>
+              <Button size="sm" variant={activeTvSubtype === "iptv" ? "default" : "outline"} onClick={() => setActiveTvSubtype("iptv")}>IPTV Providers</Button>
+            </div>
+          )}
           <div className="relative max-w-md">
             <Search className="absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
             <input value={platformSearch} onChange={(e) => setPlatformSearch(e.target.value)} placeholder={`Search ${PLATFORM_TYPE_LABELS[activeType].title.toLowerCase()}…`} aria-label="Search custom platforms" className="h-9 w-full rounded-md border border-border bg-background pl-8 pr-8 text-sm" />
@@ -797,7 +827,7 @@ function PlatformDirectory({
             </div>
           ) : (
             <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {allCustom.filter((item) => (item.type ?? "creator") === activeType && `${item.name} ${item.description ?? ""} ${item.country}`.toLowerCase().includes(platformSearch.trim().toLowerCase())).map((c) => (
+              {allCustom.filter((item) => (item.type ?? "creator") === activeType && (activeType !== "tv" || activeTvSubtype === "all" || (item.tvSubtype ?? "channels-networks") === activeTvSubtype) && `${item.name} ${item.description ?? ""} ${item.country}`.toLowerCase().includes(platformSearch.trim().toLowerCase())).map((c) => (
                 <PlatformCard key={c.id} platform={customToPlatform(c)} provider={providerMap.get(c.id)} apiConfig={apiConfig} disabled={disabledProviders.includes(c.id)} canManage={canManage} onSelect={onSelect} onOpenApiKeys={onOpenApiKeys} onToggleProvider={onToggleProvider} onOpenWebview={onOpenWebview} profileId={profileId} onChange={onChange} onDelete={() => handleDeleteCustom(c.id)} />
               ))}
             </ul>
@@ -840,6 +870,13 @@ function PlatformDirectory({
                 <KeyRound className="size-4" />
                 Manage API Keys
               </Button>
+            </div>
+          )}
+          {activeType === "tv" && (
+            <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="TV platform subcategories">
+              <Button size="sm" variant={activeTvSubtype === "all" ? "default" : "outline"} onClick={() => setActiveTvSubtype("all")}>All TV</Button>
+              <Button size="sm" variant={activeTvSubtype === "channels-networks" ? "default" : "outline"} onClick={() => setActiveTvSubtype("channels-networks")}>TV Channels & Networks</Button>
+              <Button size="sm" variant={activeTvSubtype === "iptv" ? "default" : "outline"} onClick={() => setActiveTvSubtype("iptv")}>IPTV Providers</Button>
             </div>
           )}
           <div className="relative max-w-md">
@@ -957,6 +994,7 @@ function makeScopePlatform(entry: ScopePlatform, scopeName: string): Platform {
     access: entry.access === "api" ? "api" : "link",
     accessNote: entry.access === "api" ? "Browse in-app." : "Opens in a new tab.",
     type: platformTypeForName(entry.name),
+    tvSubtype: platformTypeForName(entry.name) === "tv" ? getPlatformTvSubtype({ name: entry.name }) : undefined,
   };
 }
 
