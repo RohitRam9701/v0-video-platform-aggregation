@@ -18,14 +18,14 @@ export interface ScopePlatform {
 /** Platform names per country (ISO code). Countries without an entry have no listed platforms. */
 const COUNTRY_PLATFORM_NAMES: Readonly<Record<string, readonly string[]>> = {
   // Asia
-  IN: ["YouTube", "Facebook Videos", "Facebook Reels", "Instagram Videos & Reels", "Pinterest Video", "Snapchat Spotlight", "JioHotstar", "ZEE5", "SonyLIV", "Amazon Prime Video", "Moj", "Josh", "ShareChat", "Chingari", "Stage", "Sun NXT", "Aha", "Hoichoi", "ManoramaMAX", "Addatimes", "Chaupal"],
+  IN: ["YouTube", "Facebook Videos", "Facebook Reels", "Instagram Videos & Reels", "Pinterest Video", "Snapchat Spotlight", "NPTEL", "SWAYAM", "DIKSHA", "ePathshala", "CEC", "JioHotstar", "ZEE5", "SonyLIV", "Amazon Prime Video", "Moj", "Josh", "ShareChat", "Chingari", "Stage", "Sun NXT", "Aha", "Hoichoi", "ManoramaMAX", "Addatimes", "Chaupal"],
   PK: ["Tamasha", "Tapmad", "ARY ZAP", "BOL Network", "Begin Watch", "UrduFlix", "SeePrime"],
   BD: ["Bongo", "Chorki", "Bioscope", "DeeptoPlay", "Toffee", "Binge"],
   LK: ["LankaFlix", "Dialog ViU", "PEO TV"],
   NP: ["NetTV", "Cinemaghar", "Kantipur Max"],
-  CN: ["Youku", "iQIYI", "Tencent Video", "Bilibili", "Douyin", "Kuaishou", "Xigua Video", "Mango TV", "Sohu Video", "PPTV", "AcFun", "Huya", "DouYu", "LeTV", "56.com", "Migu Video"],
-  JP: ["Niconico", "Abema", "U-NEXT", "DMM TV", "TVer", "Rakuten TV", "FC2 Video", "SHOWROOM", "OPENREC.tv"],
-  KR: ["AfreecaTV", "Naver TV", "KakaoTV", "TVING", "Wavve", "Coupang Play", "CHZZK"],
+  CN: ["Smart Education of China", "Youku", "iQIYI", "Tencent Video", "Bilibili", "Douyin", "Kuaishou", "Xigua Video", "Mango TV", "Sohu Video", "PPTV", "AcFun", "Huya", "DouYu", "LeTV", "56.com", "Migu Video"],
+  JP: ["UTokyo OCW", "Niconico", "Abema", "U-NEXT", "DMM TV", "TVer", "Rakuten TV", "FC2 Video", "SHOWROOM", "OPENREC.tv"],
+  KR: ["KOCW", "AfreecaTV", "Naver TV", "KakaoTV", "TVING", "Wavve", "Coupang Play", "CHZZK"],
   ID: ["Vidio", "Viu Indonesia", "RCTI+", "Vision+", "Bigo Live", "MAXstream", "WeTV", "Disney+ Hotstar"],
   MY: ["Tonton", "Astro GO", "Sooka", "Dailymotion"],
   SG: ["meWATCH", "Viddsee"],
@@ -67,8 +67,8 @@ const COUNTRY_PLATFORM_NAMES: Readonly<Record<string, readonly string[]>> = {
   TM: ["Altyn Asyr", "Turkmen TV"],
   YE: ["Yemen TV", "Al-Saeeda TV"],
   // Europe
-  FR: ["Dailymotion", "Molotov", "myCANAL", "France.tv", "ARTE", "TF1+", "M6+"],
-  DE: ["Joyn", "Zattoo", "RTL+", "ARD Mediathek", "ZDF Mediathek", "MediathekView", "Waipu.TV"],
+  FR: ["FUN-MOOC", "Dailymotion", "Molotov", "myCANAL", "France.tv", "ARTE", "TF1+", "M6+"],
+  DE: ["openHPI", "Joyn", "Zattoo", "RTL+", "ARD Mediathek", "ZDF Mediathek", "MediathekView", "Waipu.TV"],
   GB: ["BBC iPlayer", "ITVX", "Channel 4", "My5", "STV Player", "UKTV Play", "Freely"],
   NL: ["NPO Start", "Videoland", "KIJK", "NLZIET", "Pathé Thuis"],
   BE: ["VRT MAX", "GoPlay", "RTL Play", "VTM Go"],
@@ -80,7 +80,7 @@ const COUNTRY_PLATFORM_NAMES: Readonly<Record<string, readonly string[]>> = {
   FI: ["Yle Areena", "MTV Katsomo", "Ruutu"],
   IS: ["RÚV", "Sjónvarp Símans"],
   IT: ["RaiPlay", "Mediaset Infinity", "NOW", "DAZN"],
-  ES: ["RTVE Play", "Atresplayer", "Mitele", "Movistar Plus+", "Filmin"],
+  ES: ["UNED Abierta", "RTVE Play", "Atresplayer", "Mitele", "Movistar Plus+", "Filmin"],
   PT: ["RTP Play", "OPTO", "TVI Player"],
   GR: ["ERTFLIX", "ANT1+", "Cosmote TV"],
   RU: ["Rutube", "VK Video", "OK Video", "Yandex Video", "Wink", "KION", "Premier", "Smotrim", "IVI", "Okko"],
@@ -118,7 +118,7 @@ const COUNTRY_PLATFORM_NAMES: Readonly<Record<string, readonly string[]>> = {
   TN: ["Watania Replay", "Nawaat"],
   LY: ["Libya Alahrar"],
   SD: ["Sudan TV"],
-  NG: ["AfroLandTV", "DStv Stream", "IbakaTV", "Nollywood5", "EbonyLife ON Plus", "Kava", "Circuits"],
+  NG: ["uLesson", "Inspire", "AfroLandTV", "DStv Stream", "IbakaTV", "Nollywood5", "EbonyLife ON Plus", "Kava", "Circuits"],
   GH: ["TV3 Ghana", "Joy Prime", "Adom TV"],
   SN: ["Marodi TV", "2STV"],
   CI: ["NCI", "RTI Play"],
@@ -131,7 +131,7 @@ const COUNTRY_PLATFORM_NAMES: Readonly<Record<string, readonly string[]>> = {
   RW: ["RBA"],
   CD: ["B-One TV", "RTNC"],
   CM: ["Canal 2 International", "CRTV"],
-  ZA: ["DStv Stream", "SABC+", "eVOD", "Viu", "TelkomONE", "MTN One TV"],
+  ZA: ["Hello Tutor", "DStv Stream", "SABC+", "eVOD", "Viu", "TelkomONE", "MTN One TV"],
   ZW: ["ZBC TV"],
   ZM: ["ZNBC", "MTN One TV"],
   AO: ["TPA"],
@@ -191,7 +191,7 @@ const COUNTRY_PLATFORM_NAMES: Readonly<Record<string, readonly string[]>> = {
   LC: ["NBC Saint Lucia", "YouTube"],
   VC: ["SVG TV", "YouTube"],
   // South America
-  BR: ["Globoplay", "PlayPlus", "BandPlay", "+SBT", "Claro video", "Pluto TV", "Kwai", "TikTok"],
+  BR: ["e-Aulas USP", "Globoplay", "PlayPlus", "BandPlay", "+SBT", "Claro video", "Pluto TV", "Kwai", "TikTok"],
   AR: ["Flow", "CINE.AR Play", "Mercado Play"],
   CO: ["RTVCPlay", "Caracol Play", "RCN Play"],
   CL: ["TVN Play", "Zapping", "Mundo GO"],
@@ -204,8 +204,8 @@ const COUNTRY_PLATFORM_NAMES: Readonly<Record<string, readonly string[]>> = {
   GY: ["NCN"],
   SR: ["STVS"],
   // Oceania
-  AU: ["ABC iview", "SBS On Demand", "7plus", "9Now", "10", "Stan", "Binge", "Kayo Sports", "Foxtel Now", "Paramount+"],
-  NZ: ["TVNZ+", "ThreeNow", "Sky Go", "Neon", "Māori+", "HBO Max"],
+  AU: ["ClickView", "FreeSchool", "ABC iview", "SBS On Demand", "7plus", "9Now", "10", "Stan", "Binge", "Kayo Sports", "Foxtel Now", "Paramount+"],
+  NZ: ["ETV", "TVNZ+", "ThreeNow", "Sky Go", "Neon", "Māori+", "HBO Max"],
   FJ: ["Fiji One", "FBC TV"],
   PG: ["EMTV", "NBC PNG"],
   WS: ["TV1 Samoa"],
@@ -241,6 +241,7 @@ function resolvePlatform(name: string): ScopePlatform {
 export function platformsForScope(code: string): ScopePlatform[] {
   if (code === GLOBAL_CODE) {
     return platforms
+      .filter((platform) => platform.region === "global" && platform.id !== "prism")
       .map((platform) => ({ name: platform.name, url: platform.url, access: platform.access === "api" ? "api" : "site", platform }));
   }
   return (COUNTRY_PLATFORM_NAMES[code] ?? []).map(resolvePlatform);

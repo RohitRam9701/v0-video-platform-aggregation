@@ -31,6 +31,18 @@ import { adultSubcategoriesOf } from "@/lib/adult-categories";
  */
 export type AdultSiteKind = "video" | "live" | "link";
 
+export type AdultSiteType = "video-sharing" | "tube" | "studio" | "ott" | "tv" | "education" | "animation";
+
+export const ADULT_SITE_TYPES: { id: AdultSiteType; label: string; description: string }[] = [
+  { id: "video-sharing", label: "Video-sharing platforms", description: "Platforms where an individual creator can register and publish their own videos." },
+  { id: "tube", label: "Tube sites", description: "Video libraries that do not provide a general individual video-upload pathway." },
+  { id: "studio", label: "Studios & premium video sites", description: "Publisher-operated catalogues where videos are supplied by the studio or its contracted partners." },
+  { id: "ott", label: "OTT streaming services", description: "Adult-oriented on-demand services distributing original films and series." },
+  { id: "tv", label: "TV channels & broadcasters", description: "Dedicated adult television channels and broadcasters." },
+  { id: "education", label: "Educational video platforms", description: "Sexual-health and relationship education providers with actual video libraries." },
+  { id: "animation", label: "Animation platforms", description: "Dedicated anime and cartoon services with actual animated video catalogues." },
+];
+
 export interface AdultSite {
   id: string;
   name: string;
@@ -94,11 +106,55 @@ export function adultSiteById(id: string): AdultSite | undefined {
   return ADULT_SITES.find((s) => s.id === id);
 }
 
+/**
+ * Classifies only actual video-publishing sources. Individual creator upload
+ * programs belong to video-sharing even when the site brands itself as a tube
+ * or premium service. Viewer-only tube libraries and studio catalogues remain
+ * separate. OTT, TV and education are classified independently from the
+ * upload model. Article-only resources and live-only services are not forced
+ * into a video-provider class.
+ */
+const INDIVIDUAL_UPLOAD_SITE_IDS = new Set([
+  "pornhub", "xvideos", "xnxx", "xhamster", "spankbang", "erome", "chaturbate", "livejasmin",
+  "youtube", "reddit-video", "dailymotion", "vimeo", "peertube",
+]);
+const ADULT_OTT_SITE_IDS = new Set([
+  "ullu", "kooku", "primeshots", "rabbit-original", "dorcel-vision", "dorcel-club", "xillimite",
+]);
+const ADULT_TV_SITE_IDS = new Set(["dorcel-tv", "dorcel-xxx", "playboy-tv"]);
+const ADULT_EDUCATION_SITE_IDS = new Set(["amaze", "planned-parenthood"]);
+const ANIMATION_SITE_IDS = new Set(["crunchyroll", "bilibili-tv", "super-cartoons"]);
+
+/** Source type is independent of subject tags; creator publishing takes precedence. */
+export function adultSiteType(site: AdultSite | undefined): AdultSiteType | undefined {
+  if (!site) return undefined;
+  const cats = site.categories ?? [];
+  if (
+    cats.includes("video-platforms-in-app-platform") ||
+    cats.some((id) => id.startsWith("creator-platforms-")) ||
+    INDIVIDUAL_UPLOAD_SITE_IDS.has(site.id)
+  ) return "video-sharing";
+  if (cats.includes("video-platforms-free-tube-sites")) return "tube";
+  if (cats.includes("video-platforms-premium-studios")) return "studio";
+  if (ADULT_OTT_SITE_IDS.has(site.id)) return "ott";
+  if (ADULT_TV_SITE_IDS.has(site.id)) return "tv";
+  if (ADULT_EDUCATION_SITE_IDS.has(site.id)) return "education";
+  if (ANIMATION_SITE_IDS.has(site.id)) return "animation";
+  return undefined;
+}
+
 export const ADULT_SITES: AdultSite[] = [
   // In-app own platform — adult-mode uploaded videos appear here as an
   // independent provider (Spectrum). It is not an external site; the adult
   // platform browser / feed show the profile's adult-mode uploads for it.
   { id: "spectrum", name: "Spectrum", url: "https://spectrum.omnvid.local", categories: ["video-platforms-in-app-platform"], kind: "video" },
+  // General video-sharing networks retained because their policies still allow
+  // relevant age-restricted, educational, documentary, artistic or community video.
+  { id: "youtube", name: "YouTube", url: "https://www.youtube.com" },
+  { id: "reddit-video", name: "Reddit Video", url: "https://www.reddit.com" },
+  { id: "dailymotion", name: "Dailymotion", url: "https://www.dailymotion.com" },
+  { id: "vimeo", name: "Vimeo", url: "https://vimeo.com" },
+  { id: "peertube", name: "PeerTube", url: "https://joinpeertube.org/instances" },
   { id: "pornhub", name: "Pornhub", url: "https://www.pornhub.com", categories: ["video-platforms-free-tube-sites"], kind: "video", searchUrl: "https://www.pornhub.com/search?q={q}", watchUrl: "https://www.pornhub.com/view_video.php?viewkey={id}", embedUrl: "https://www.pornhub.com/embed/{id}", thumbPattern: "https://ci.phncdn.com/videos/{id}/" },
   { id: "xvideos", name: "XVideos", url: "https://www.xvideos.com", categories: ["video-platforms-free-tube-sites"], kind: "video", searchUrl: "https://www.xvideos.com/?q={q}&stype=relevance", watchUrl: "https://www.xvideos.com/video{id}/", embedUrl: "https://www.xvideos.com/embedframe/{id}" },
   { id: "xnxx", name: "XNXX", url: "https://www.xnxx.com", categories: ["video-platforms-free-tube-sites"], kind: "video", searchUrl: "https://www.xnxx.com/search?q={q}", watchUrl: "https://www.xnxx.com/video-{id}/" },
@@ -130,6 +186,26 @@ export const ADULT_SITES: AdultSite[] = [
   { id: "naughty-america", name: "Naughty America", url: "https://www.naughtyamerica.com", categories: ["video-platforms-premium-studios"] },
   { id: "digital-playground", name: "Digital Playground", url: "https://www.digitalplayground.com", categories: ["video-platforms-premium-studios"] },
   { id: "private", name: "Private", url: "https://www.private.com", categories: ["video-platforms-premium-studios"] },
+  // OTT services with adult-oriented original series and on-demand catalogues.
+  // ULLU is retained as requested; availability in India may be affected by government blocking orders.
+  { id: "ullu", name: "ULLU", url: "https://www.ullu.app" },
+  { id: "kooku", name: "Kooku", url: "https://www.kooku.net" },
+  { id: "primeshots", name: "PrimeShots", url: "https://www.primeshots.app" },
+  { id: "rabbit-original", name: "Rabbit Original", url: "https://www.rabbitoriginal.com" },
+  { id: "dorcel-vision", name: "DORCEL Vision", url: "https://www.dorcelvision.com/en" },
+  { id: "dorcel-club", name: "DORCEL Club", url: "https://www.dorcelclub.com" },
+  { id: "xillimite", name: "XILLIMITÉ", url: "https://www.xillimite.com" },
+
+  // Animation providers retained as a distinct source type in Unrestricted Mode.
+  // These are video catalogues, not anime metadata-only directories.
+  { id: "crunchyroll", name: "Crunchyroll", url: "https://www.crunchyroll.com" },
+  { id: "bilibili-tv", name: "Bilibili", url: "https://www.bilibili.tv/en" },
+  { id: "super-cartoons", name: "Super Cartoons", url: "https://www.supercartoons.net" },
+
+  // Dedicated adult TV channels and broadcasters.
+  { id: "dorcel-tv", name: "DORCEL TV", url: "https://www.dorcel.com/group/en/tv-channels/" },
+  { id: "dorcel-xxx", name: "DORCEL XXX", url: "https://www.dorcel.com/group/en/tv-channels/" },
+  { id: "playboy-tv", name: "Playboy TV Europe", url: "https://www.primevideo.com/channel/57adbea6-2ff6-beee-2cea-41f320d6e84b" },
   { id: "onlyfans", name: "OnlyFans", url: "https://onlyfans.com", categories: ["creator-platforms-subscription-platforms"] },
   { id: "fansly", name: "Fansly", url: "https://fansly.com", categories: ["creator-platforms-subscription-platforms"] },
   { id: "manyvids", name: "ManyVids", url: "https://www.manyvids.com", categories: ["creator-platforms-subscription-platforms"] },

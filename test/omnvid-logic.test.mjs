@@ -117,7 +117,7 @@ const {
   isAdultUnlocked,
   getAdultStatus,
 } = await import("@/lib/adult-mode");
-const { validAdultSites, ADULT_SITES } = await import("@/lib/adult-sites");
+const { validAdultSites, ADULT_SITES, adultSiteType, ADULT_SITE_TYPES } = await import("@/lib/adult-sites");
 const { ADULT_CATEGORIES, ADULT_CATEGORY_ALL, adultCategoryById, isAdultCategory, adultSubcategoryById, adultSubcategoriesOf, isAdultSubcategory } = await import("@/lib/adult-categories");
 const { filterSitesByCategory, videoAdultSites, adultSiteById } = await import("@/lib/adult-sites");
 const { buildIdRegex } = await import("@/lib/adult-sites");
@@ -837,6 +837,42 @@ test("disableAdultMode clears the config", () => {
   assert.equal(getAdultStatus(owner).enabled, false);
   assert.equal(isAdultUnlocked(owner), false);
 });
+test("Unrestricted sources use seven relevant video-provider classifications", () => {
+  assert.deepEqual(ADULT_SITE_TYPES.map((type) => type.id), ["video-sharing", "tube", "studio", "ott", "tv", "education", "animation"]);
+  const byId = (id) => ADULT_SITES.find((site) => site.id === id);
+  for (const id of ["spectrum", "youtube", "reddit-video", "dailymotion", "vimeo", "peertube", "pornhub", "xvideos", "xnxx", "xhamster", "spankbang", "erome", "onlyfans", "fansly", "manyvids", "clips4sale", "chaturbate", "livejasmin"]) {
+    assert.equal(adultSiteType(byId(id)), "video-sharing", id + " supports individual creator publishing or user uploads");
+  }
+  for (const id of ["youtube", "reddit-video", "dailymotion", "vimeo", "peertube"]) {
+    assert.deepEqual(byId(id).categories ?? [], [], id + " is not inaccurately tagged as a sex-education subject");
+  }
+  for (const id of ["ullu", "kooku", "primeshots", "rabbit-original", "dorcel-vision", "dorcel-club", "xillimite", "dorcel-tv", "dorcel-xxx", "playboy-tv"]) {
+    assert.deepEqual(byId(id).categories ?? [], [], id + " is classified by provider type, not an assumed subject");
+  }
+  for (const id of ["redtube", "youporn", "eporner", "tnaflix", "porn300", "beeg", "tube8", "pornone", "hqporner"]) {
+    assert.equal(adultSiteType(byId(id)), "tube", id + " is a tube/library source without a general individual upload path");
+  }
+  for (const id of ["brazzers", "evil-angel", "vixen", "bellesa", "adult-time", "bangbros", "reality-kings", "pure-taboo", "tushy", "deeper", "blacked", "girlsway", "team-skeet", "naughty-america", "digital-playground", "private"]) {
+    assert.equal(adultSiteType(byId(id)), "studio", id + " is a studio catalogue");
+  }
+  for (const id of ["ullu", "kooku", "primeshots", "rabbit-original", "dorcel-vision", "dorcel-club", "xillimite"]) {
+    assert.equal(adultSiteType(byId(id)), "ott", id + " is an adult-oriented OTT service");
+  }
+  for (const id of ["dorcel-tv", "dorcel-xxx", "playboy-tv"]) {
+    assert.equal(adultSiteType(byId(id)), "tv", id + " is a dedicated adult TV channel");
+  }
+  for (const id of ["amaze", "planned-parenthood"]) {
+    assert.equal(adultSiteType(byId(id)), "education", id + " has an actual sex-education video library");
+  }
+  for (const id of ["crunchyroll", "bilibili-tv", "super-cartoons"]) {
+    assert.equal(adultSiteType(byId(id)), "animation", id + " has an actual anime/cartoon video catalogue");
+  }
+  assert.equal(adultSiteType(byId("literotica")), undefined, "article/story resources are not forced into video source tabs");
+  assert.equal(adultSiteType(byId("scarleteen")), undefined, "article-first education resources are not classified as video platforms");
+  assert.equal(byId("jiohotstar"), undefined, "general OTT services from Normal Mode are not copied into Unrestricted Mode");
+  assert.equal(byId("altt"), undefined, "ALTT is not listed as an active adult OTT provider");
+});
+
 test("validAdultSites returns all https entries and drops malformed ones", () => {
   const sites = validAdultSites();
   assert.ok(sites.length > 0, "the curated site list is populated");
@@ -859,6 +895,7 @@ test("Unrestricted categories are a broad hierarchical taxonomy (not flat)", () 
   const ids = ADULT_CATEGORIES.map((c) => c.id).sort();
   assert.deepEqual(ids, [
     "animals-wildlife-human-encounters",
+    "animation",
     "business-markets-corporate-power",
     "censorship-taboos-controversies",
     "content-themes",
@@ -2085,16 +2122,26 @@ const { platformsForScope, platformsForContinent } = await import("@/lib/country
 const { pinterestProvider } = await import("@/lib/aggregator/providers/pinterest");
 const { facebookProvider } = await import("@/lib/aggregator/providers/facebook");
 
-test("classifies creator video platforms, OTT services and TV broadcasters separately", () => {
+test("classifies creator, OTT, TV, education and animation providers separately", () => {
   assert.equal(platformTypeForName("YouTube"), "creator");
   assert.equal(platformTypeForName("Facebook Videos"), "creator");
   assert.equal(platformTypeForName("Instagram Videos & Reels"), "creator");
   assert.equal(platformTypeForName("Pinterest Video"), "creator");
   assert.equal(platformTypeForName("Snapchat Spotlight"), "creator");
   assert.equal(platformTypeForName("Netflix"), "ott");
+  assert.equal(platformTypeForName("Crunchyroll"), "animation");
+  assert.equal(platformTypeForName("Bilibili"), "animation");
+  assert.equal(platformTypeForName("Super Cartoons"), "animation");
   assert.equal(platformTypeForName("JioHotstar"), "ott");
   assert.equal(platformTypeForName("Armenia TV"), "tv");
   assert.equal(platformTypeForName("BBC News"), "tv");
+  assert.equal(platformTypeForName("Coursera"), "education");
+  assert.equal(platformTypeForName("Khan Academy"), "education");
+  assert.equal(platformTypeForName("NPTEL"), "education");
+  assert.equal(platformTypeForName("SWAYAM"), "education");
+  for (const name of ["DIKSHA", "ePathshala", "CEC", "Smart Education of China", "UTokyo OCW", "KOCW", "FUN-MOOC", "openHPI", "UNED Abierta", "uLesson", "Inspire", "Hello Tutor", "e-Aulas USP", "ClickView", "FreeSchool", "ETV", "TED-Ed"]) {
+    assert.equal(platformTypeForName(name), "education", name);
+  }
 });
 
 test("global and Indian platform directories include social video sources", () => {
@@ -2106,11 +2153,37 @@ test("global and Indian platform directories include social video sources", () =
   }
 });
 
+test("Global directory excludes India-only platforms and services", () => {
+  const global = platformsForScope("WORLD").map((entry) => entry.name);
+  const india = platformsForScope("IN").map((entry) => entry.name);
+  for (const name of ["Moj", "Josh", "Chingari", "ShareChat", "JioHotstar", "ZEE5", "SonyLIV"]) {
+    assert.ok(!global.includes(name), name + " must not appear in Global");
+    assert.ok(india.includes(name), name + " must remain in India");
+  }
+  assert.ok(global.includes("YouTube"));
+  for (const name of ["Coursera", "edX", "Khan Academy", "MIT OpenCourseWare"]) {
+    assert.ok(global.includes(name), name + " must appear in Global");
+  }
+  for (const name of ["NPTEL", "SWAYAM", "DIKSHA", "ePathshala", "CEC"]) {
+    assert.ok(india.includes(name), name + " must appear in India");
+  }
+  for (const name of ["Smart Education of China", "UTokyo OCW", "KOCW"]) assert.ok(platformsForScope("CN").some((entry) => entry.name === name) || platformsForScope("JP").some((entry) => entry.name === name) || platformsForScope("KR").some((entry) => entry.name === name), name + " must appear in its country directory");
+});
+
 test("continent directory aggregates video platforms across its countries", () => {
   const asia = platformsForContinent("asia").map((entry) => entry.name);
   assert.ok(asia.includes("YouTube"));
   assert.ok(asia.includes("JioHotstar"));
   assert.ok(asia.includes("Armenia TV"));
+  for (const name of ["Smart Education of China", "UTokyo OCW", "KOCW", "NPTEL", "SWAYAM", "DIKSHA"]) assert.ok(asia.includes(name), name + " must appear in Asia");
+  const europe = platformsForContinent("europe").map((entry) => entry.name);
+  for (const name of ["FUN-MOOC", "openHPI", "UNED Abierta"]) assert.ok(europe.includes(name), name + " must appear in Europe");
+  const africa = platformsForContinent("africa").map((entry) => entry.name);
+  for (const name of ["uLesson", "Inspire", "Hello Tutor"]) assert.ok(africa.includes(name), name + " must appear in Africa");
+  const southAmerica = platformsForContinent("south-america").map((entry) => entry.name);
+  assert.ok(southAmerica.includes("e-Aulas USP"));
+  const oceania = platformsForContinent("oceania").map((entry) => entry.name);
+  for (const name of ["ClickView", "FreeSchool", "ETV"]) assert.ok(oceania.includes(name), name + " must appear in Oceania");
 });
 
 test("Pinterest provider reads only connected-account video Pins with the official API", () => {

@@ -1,4 +1,5 @@
 import { isHydrated } from "@/lib/hydration";
+import type { PlatformType } from "@/lib/platforms";
 /**
  * OmniVid account, family profile and permission store.
  *
@@ -66,6 +67,8 @@ export interface CustomPlatform {
   color: string;
   country: string;
   category: ("long-form" | "short-form" | "live")[];
+  /** User-selected directory group for custom platforms. */
+  type?: PlatformType;
   description: string;
 }
 
@@ -109,6 +112,8 @@ export interface Profile {
   adultActiveChannelId: string;
   /** Custom video platforms saved to this profile's collection. */
   customPlatforms: CustomPlatform[];
+  /** Whether the one-time bookmark provider import has been applied. */
+  bookmarkPlatformsImported?: boolean;
   createdAt: string;
 }
 
@@ -120,6 +125,29 @@ export interface Account {
 }
 
 const STORAGE_KEY = "omnvid.account.v1";
+
+const BOOKMARK_CUSTOM_PLATFORMS: CustomPlatform[] = [
+  { id: "bookmark-zenga-tv", name: "Zenga TV", url: "https://www.zengatv.com/", icon: "ZE", color: "#D946EF", country: "India", category: ["long-form", "live"], type: "tv", description: "Free live television channels and a catalogue of on-demand video. Availability varies by channel and region." },
+  { id: "bookmark-channel-4", name: "Channel 4", url: "https://www.channel4.com/", icon: "C4", color: "#2563EB", country: "United Kingdom", category: ["long-form", "live"], type: "tv", description: "UK public-service broadcaster with free ad-supported streaming, live channels and catch-up programmes. Regional availability applies." },
+  { id: "bookmark-tv-garden", name: "TV Garden", url: "https://tv.garden/", icon: "TG", color: "#0D9488", country: "Custom", category: ["live"], type: "tv", description: "Live-TV channel discovery directory. It links to third-party streams and does not host the channels; availability and rights vary." },
+  { id: "bookmark-squid-tv", name: "Squid TV", url: "https://www.squidtv.net/", icon: "SQ", color: "#0891B2", country: "Custom", category: ["live"], type: "tv", description: "Directory of live-TV streams from broadcasters and public-media sources. It links to external streams rather than hosting them." },
+  { id: "bookmark-crunchyroll", name: "Crunchyroll", url: "https://www.crunchyroll.com/", icon: "CR", color: "#F97316", country: "Custom", category: ["long-form"], type: "animation", description: "Anime-focused video service. Includes a free, ad-supported Crunchyroll Channel on selected devices; the full on-demand catalogue may require Premium." },
+  { id: "bookmark-bilibili", name: "Bilibili", url: "https://www.bilibili.tv/en", icon: "BI", color: "#0EA5E9", country: "China", category: ["long-form", "short-form"], type: "animation", description: "Animation-focused video platform with anime and user-uploaded video content. Catalogue and access vary by region." },
+  { id: "bookmark-super-cartoons", name: "Super Cartoons", url: "https://www.supercartoons.net/", icon: "SC", color: "#7C3AED", country: "Custom", category: ["long-form"], type: "animation", description: "Free online cartoon video library." },
+];
+
+/** Import bookmark-derived non-OTT providers once for the account owner. */
+function importBookmarkPlatforms(profile: Profile): boolean {
+  if (profile.bookmarkPlatformsImported) return false;
+  const existingUrls = new Set((profile.customPlatforms ?? []).map((item) => item.url.toLowerCase().replace(/\/$/, "")));
+  for (const item of BOOKMARK_CUSTOM_PLATFORMS) {
+    if (!existingUrls.has(item.url.toLowerCase().replace(/\/$/, ""))) {
+      profile.customPlatforms.push({ ...item, category: [...item.category] });
+    }
+  }
+  profile.bookmarkPlatformsImported = true;
+  return true;
+}
 
 /** Default provider API-key config: no keys, all providers accessible. */
 function defaultApiConfig(): ProfileApiConfig {
@@ -260,6 +288,8 @@ function load(): Account {
       // legacy workspaces field after migration.
       delete (profile as unknown as { workspaces?: unknown }).workspaces;
     }
+    const owner = parsed.profiles.find((profile) => profile.id === parsed.ownerProfileId);
+    if (owner && importBookmarkPlatforms(owner)) save(parsed);
     return parsed;
   } catch {
     // Parse error: return a non-persisting seed so we never overwrite the
@@ -299,7 +329,8 @@ function buildSeedAccount(): Account {
     adultChannels: [],
     normalActiveChannelId: "",
     adultActiveChannelId: "",
-    customPlatforms: [],
+    customPlatforms: BOOKMARK_CUSTOM_PLATFORMS.map((item) => ({ ...item, category: [...item.category] })),
+    bookmarkPlatformsImported: true,
     createdAt: new Date().toISOString(),
   };
   // Each mode gets its own default channel with a DISTINCT name, kept separate
@@ -653,6 +684,7 @@ export function addCustomPlatform(
     name: string;
     url: string;
     category?: ("long-form" | "short-form" | "live")[];
+    type?: PlatformType;
     description?: string;
     country?: string;
   },
@@ -672,6 +704,7 @@ export function addCustomPlatform(
     color: `hsl(${hashHue(name)}, 60%, 45%)`,
     country: input.country ?? "Custom",
     category: input.category ?? ["long-form"],
+    type: input.type ?? "creator",
     description: input.description ?? "Custom video platform. Opens on its own website.",
   };
   profile.customPlatforms.push(custom);

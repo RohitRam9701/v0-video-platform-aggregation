@@ -28,6 +28,7 @@ import {
   Search,
   Trash2,
   Plus,
+  X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -59,6 +60,7 @@ import {
   platformTypeForName,
   type Platform,
   type PlatformCategory,
+  type PlatformType,
 } from "@/lib/platforms";
 import {
   getProfileApiConfig,
@@ -228,18 +230,6 @@ export function PlatformsTab({
             Regions, platforms and API sources — all in one place.
           </p>
         </div>
-        {canManageApiKeys(activeProfile) && (
-          <Button
-            size="sm"
-            onClick={() => {
-              setApiKeysProvider(null);
-              setApiKeysOpen(true);
-            }}
-          >
-            <KeyRound className="size-4" />
-            Manage API Keys
-          </Button>
-        )}
       </header>
 
       <div className="flex min-h-0 flex-1 overflow-hidden">
@@ -274,9 +264,17 @@ export function PlatformsTab({
               setApiKeysProvider(p.id);
               setApiKeysOpen(true);
             }}
+            onManageApiKeys={() => {
+              setApiKeysProvider(null);
+              setApiKeysOpen(true);
+            }}
             onOpenWebview={(p) => setWebview(p)}
             onToggleProvider={(providerId, disabled) => {
               setProfileProviderDisabled(activeProfile.id, providerId, disabled);
+              setKeyTick((t) => t + 1);
+            }}
+            onToggleGroup={(ids, disabled) => {
+              setProfileProvidersDisabled(activeProfile.id, ids, disabled);
               setKeyTick((t) => t + 1);
             }}
             canManage={canManageApiKeys(activeProfile)}
@@ -367,8 +365,9 @@ function RegionSelector({
             placeholder="Search countries…"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            className="h-8 pl-8 text-sm"
+            className="h-8 pl-8 pr-8 text-sm"
           />
+          {query && <button type="button" aria-label="Clear platform search" onClick={() => setQuery("")} className="absolute top-1/2 right-2 -translate-y-1/2 rounded p-0.5 text-muted-foreground hover:bg-accent hover:text-foreground"><X className="size-3.5" /></button>}
         </div>
       </div>
 
@@ -471,6 +470,7 @@ function customToPlatform(c: CustomPlatform): Platform {
     region: "global",
     category: c.category as Exclude<PlatformCategory, "all">[],
     description: c.description,
+    type: c.type ?? "creator",
     access: "link" as const,
     accessNote: "Opens in a new tab.",
   };
@@ -493,6 +493,8 @@ function CustomAddForm({
   defaultCountry,
   onAdd,
   countries,
+  platformType,
+  setPlatformType,
 }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
@@ -507,6 +509,8 @@ function CustomAddForm({
   defaultCountry: string;
   onAdd: () => void;
   countries: { code: string; name: string }[];
+  platformType: PlatformType;
+  setPlatformType: (v: PlatformType) => void;
 }) {
   if (!open) return null;
   return (
@@ -532,6 +536,18 @@ function CustomAddForm({
           placeholder="https://example.com"
           className="h-8 text-xs"
         />
+      </div>
+      <div className="flex flex-col gap-2">
+        <Label className="text-[10px] font-medium text-muted-foreground">
+          Platform category
+        </Label>
+        <select value={platformType} onChange={(e) => setPlatformType(e.target.value as PlatformType)} className="h-8 rounded-md border border-border bg-background px-2 text-xs">
+          <option value="creator">Video-sharing platforms</option>
+          <option value="ott">OTT streaming services</option>
+          <option value="tv">TV channels & broadcasters</option>
+          <option value="education">Educational video platforms</option>
+          <option value="animation">Animation platforms</option>
+        </select>
       </div>
       <div className="flex flex-col gap-2">
         <Label className="text-[10px] font-medium text-muted-foreground">
@@ -587,7 +603,9 @@ function PlatformDirectory({
   providerMap,
   onSelect,
   onOpenApiKeys,
+  onManageApiKeys,
   onToggleProvider,
+  onToggleGroup,
   onOpenWebview,
   canManage,
   profileId,
@@ -606,7 +624,9 @@ function PlatformDirectory({
   providerMap: Map<string, ProviderMeta>;
   onSelect: (platform: Platform) => void;
   onOpenApiKeys: (platform: Platform) => void;
+  onManageApiKeys: () => void;
   onToggleProvider: (providerId: string, disabled: boolean) => void;
+  onToggleGroup: (providerIds: string[], disabled: boolean) => void;
   onOpenWebview: (platform: Platform) => void;
   canManage: boolean;
   profileId: string;
@@ -619,6 +639,9 @@ function PlatformDirectory({
   onCustomChange: () => void;
 }) {
   const [category, setCategory] = useState<PlatformCategory>("all");
+  const [activeType, setActiveType] = useState<PlatformType>("creator");
+  const [platformSearch, setPlatformSearch] = useState("");
+  const platformTypes = ["creator", "ott", "tv", "education", "animation"] as const;
 
   const continentId = mode === "country" && country.startsWith("CONTINENT:") ? country.slice("CONTINENT:".length) as ContinentId : null;
   const scope = mode === "custom" || continentId ? null : getCountry(country);
@@ -662,6 +685,7 @@ function PlatformDirectory({
   const [customUrl, setCustomUrl] = useState("");
   const [customDesc, setCustomDesc] = useState("");
   const [customCountry, setCustomCountry] = useState("");
+  const [customType, setCustomType] = useState<PlatformType>("creator");
 
   // Default the country field to the current scope when the form opens.
   useEffect(() => {
@@ -677,11 +701,13 @@ function PlatformDirectory({
       url: customUrl,
       description: customDesc.trim() || undefined,
       country: customCountry || undefined,
+      type: customType,
     });
     setCustomName("");
     setCustomUrl("");
     setCustomDesc("");
     setCustomCountry("");
+    setCustomType("creator");
     setCustomOpen(false);
     onCustomChange();
   };
@@ -692,7 +718,9 @@ function PlatformDirectory({
   };
 
   const visible = scopePlatforms.filter((platform) => {
+    if (getPlatformType(platform) !== activeType) return false;
     if (category !== "all" && !platform.category.includes(category)) return false;
+    if (platformSearch.trim() && !`${platform.name} ${platform.description} ${platform.country}`.toLowerCase().includes(platformSearch.trim().toLowerCase())) return false;
     return true;
   });
 
@@ -703,6 +731,12 @@ function PlatformDirectory({
   }).length;
 
   const customIds = new Set(allCustom.map((c) => c.id));
+  const typeGroups = platformTypes.map((type) => {
+    const entries = scopePlatforms.filter((item) => getPlatformType(item) === type);
+    const ids = [...new Set(entries.map((item) => item.id))];
+    const allOff = ids.length > 0 && ids.every((id) => disabledProviders.includes(id));
+    return { type, entries, ids, allOff, label: PLATFORM_TYPE_LABELS[type].title };
+  });
 
   return (
     <div className="flex flex-col gap-4">
@@ -737,8 +771,22 @@ function PlatformDirectory({
             defaultCountry="Custom"
             onAdd={handleAddCustom}
             countries={countries}
+            platformType={customType}
+            setPlatformType={setCustomType}
           />
 
+          <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Custom platform categories">
+            {platformTypes.map((type) => (
+              <Button key={type} role="tab" aria-selected={activeType === type} size="sm" variant={activeType === type ? "default" : "outline"} onClick={() => setActiveType(type)}>
+                {PLATFORM_TYPE_LABELS[type].title} <span className="ml-1 opacity-70">({allCustom.filter((item) => (item.type ?? "creator") === type).length})</span>
+              </Button>
+            ))}
+          </div>
+          <div className="relative max-w-md">
+            <Search className="absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+            <input value={platformSearch} onChange={(e) => setPlatformSearch(e.target.value)} placeholder={`Search ${PLATFORM_TYPE_LABELS[activeType].title.toLowerCase()}…`} aria-label="Search custom platforms" className="h-9 w-full rounded-md border border-border bg-background pl-8 pr-8 text-sm" />
+            {platformSearch && <button type="button" aria-label="Clear search" onClick={() => setPlatformSearch("")} className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground"><X className="size-3.5" /></button>}
+          </div>
           {allCustom.length === 0 ? (
             <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-border p-10 text-center">
               <Plus className="size-6 text-muted-foreground" />
@@ -749,22 +797,8 @@ function PlatformDirectory({
             </div>
           ) : (
             <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {allCustom.map((c) => (
-                <PlatformCard
-                  key={c.id}
-                  platform={customToPlatform(c)}
-                  provider={providerMap.get(c.id)}
-                  apiConfig={apiConfig}
-                  disabled={disabledProviders.includes(c.id)}
-                  canManage={canManage}
-                  onSelect={onSelect}
-                  onOpenApiKeys={onOpenApiKeys}
-                  onToggleProvider={onToggleProvider}
-                  onOpenWebview={onOpenWebview}
-                  profileId={profileId}
-                  onChange={onChange}
-                  onDelete={() => handleDeleteCustom(c.id)}
-                />
+              {allCustom.filter((item) => (item.type ?? "creator") === activeType && `${item.name} ${item.description ?? ""} ${item.country}`.toLowerCase().includes(platformSearch.trim().toLowerCase())).map((c) => (
+                <PlatformCard key={c.id} platform={customToPlatform(c)} provider={providerMap.get(c.id)} apiConfig={apiConfig} disabled={disabledProviders.includes(c.id)} canManage={canManage} onSelect={onSelect} onOpenApiKeys={onOpenApiKeys} onToggleProvider={onToggleProvider} onOpenWebview={onOpenWebview} profileId={profileId} onChange={onChange} onDelete={() => handleDeleteCustom(c.id)} />
               ))}
             </ul>
           )}
@@ -793,6 +827,26 @@ function PlatformDirectory({
             </p>
           )}
 
+          <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Platform categories">
+            {platformTypes.map((type) => (
+              <Button key={type} role="tab" aria-selected={activeType === type} size="sm" variant={activeType === type ? "default" : "outline"} onClick={() => setActiveType(type)}>
+                {PLATFORM_TYPE_LABELS[type].title} <span className="ml-1 opacity-70">({scopePlatforms.filter((item) => getPlatformType(item) === type).length})</span>
+              </Button>
+            ))}
+          </div>
+          {mode === "country" && activeType === "creator" && canManage && (
+            <div className="flex justify-end">
+              <Button size="sm" variant="outline" onClick={onManageApiKeys}>
+                <KeyRound className="size-4" />
+                Manage API Keys
+              </Button>
+            </div>
+          )}
+          <div className="relative max-w-md">
+            <Search className="absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+            <input value={platformSearch} onChange={(e) => setPlatformSearch(e.target.value)} placeholder={`Search ${PLATFORM_TYPE_LABELS[activeType].title.toLowerCase()}…`} aria-label="Search platforms in category" className="h-9 w-full rounded-md border border-border bg-background pl-8 pr-8 text-sm" />
+            {platformSearch && <button type="button" aria-label="Clear search" onClick={() => setPlatformSearch("")} className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground"><X className="size-3.5" /></button>}
+          </div>
           {/* Form filter — All / Long-form / Short-form / Live */}
           <div className="flex flex-wrap items-center gap-1.5">
             {categories.map((option) => (
@@ -835,51 +889,51 @@ function PlatformDirectory({
             defaultCountry={continentId ? "Custom" : countryName}
             onAdd={handleAddCustom}
             countries={countries}
+            platformType={customType}
+            setPlatformType={setCustomType}
           />
 
+          <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-card/40 px-3 py-2">
+            <span className="mr-1 text-xs font-semibold text-muted-foreground">Category access</span>
+            {typeGroups.map(({ type, ids, allOff, label }) => (
+              <button key={type} type="button" disabled={!canManage || ids.length === 0} aria-pressed={!allOff} onClick={() => onToggleGroup(ids, !allOff)}
+                className={cn("rounded-md border px-2.5 py-1.5 text-[11px] font-semibold transition-colors disabled:opacity-40",
+                  allOff ? "border-border text-muted-foreground hover:bg-accent" : "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400")}>
+                {label}: {allOff ? "Off" : "On"}
+              </button>
+            ))}
+          </div>
           {visible.length === 0 ? (
             <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-border p-10 text-center">
               <Globe className="size-6 text-muted-foreground" />
-              <p className="text-sm font-medium text-foreground">No platforms for {scopeName}</p>
+              <p className="text-sm font-medium text-foreground">No {PLATFORM_TYPE_LABELS[activeType].title.toLowerCase()} platforms found</p>
               <p className="text-xs text-muted-foreground">
                 Try a different country or a different form filter.
               </p>
             </div>
           ) : (
-            <div className="flex flex-col gap-7">
-              {(["creator", "ott", "tv"] as const).map((type) => {
-                const entries = visible.filter((item) => getPlatformType(item) === type);
-                if (!entries.length) return null;
-                const section = PLATFORM_TYPE_LABELS[type];
-                return (
-                  <section key={type} className="flex flex-col gap-3" aria-labelledby={`platform-group-${type}`}>
-                    <div className="border-b border-border pb-2">
-                      <h3 id={`platform-group-${type}`} className="text-sm font-semibold text-foreground">{section.title}</h3>
-                      <p className="mt-0.5 text-xs text-muted-foreground">{section.description}</p>
-                    </div>
-                    <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                      {entries.map((platform) => (
-                        <PlatformCard
-                          key={platform.id}
-                          platform={platform}
-                          provider={providerMap.get(platform.id)}
-                          apiConfig={apiConfig}
-                          disabled={disabledProviders.includes(platform.id)}
-                          canManage={canManage}
-                          onSelect={onSelect}
-                          onOpenApiKeys={onOpenApiKeys}
-                          onToggleProvider={onToggleProvider}
-                          onOpenWebview={onOpenWebview}
-                          profileId={profileId}
-                          onChange={onChange}
-                          onDelete={customIds.has(platform.id) ? () => handleDeleteCustom(platform.id) : undefined}
-                        />
-                      ))}
-                    </ul>
-                  </section>
-                );
-              })}
-            </div>
+            <div className="flex flex-col gap-3">
+              <p className="text-xs text-muted-foreground">{PLATFORM_TYPE_LABELS[activeType].description}</p>
+              <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                {visible.map((platform) => (
+                  <PlatformCard
+                    key={platform.id}
+                    platform={platform}
+                    provider={providerMap.get(platform.id)}
+                    apiConfig={apiConfig}
+                    disabled={disabledProviders.includes(platform.id)}
+                    canManage={canManage}
+                    onSelect={onSelect}
+                    onOpenApiKeys={onOpenApiKeys}
+                    onToggleProvider={onToggleProvider}
+                    onOpenWebview={onOpenWebview}
+                    profileId={profileId}
+                    onChange={onChange}
+                    onDelete={customIds.has(platform.id) ? () => handleDeleteCustom(platform.id) : undefined}
+                  />
+                ))}
+              </ul>
+      </div>
           )}
         </>
       )}
