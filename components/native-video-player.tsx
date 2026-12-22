@@ -463,7 +463,6 @@ export function NativeVideoPlayer({ video, onOpenChange }: NativeVideoPlayerProp
 
   if (!video) return null;
 
-  const progressPct = duration > 0 ? Math.min(100, Math.max(0, (current / duration) * 100)) : 0;
   const bufferedPct = duration > 0 ? Math.min(100, Math.max(0, (buffered / duration) * 100)) : 0;
   const VolumeIcon = muted || volume === 0 ? VolumeX : volume < 0.5 ? Volume1 : Volume2;
 
@@ -619,10 +618,7 @@ export function NativeVideoPlayer({ video, onOpenChange }: NativeVideoPlayerProp
                   disabled={progressMax <= 0}
                   aria-label="Seek video"
                   aria-valuetext={`${formatTimecode(current)} of ${formatTimecode(duration)}`}
-                  className="h-5 w-full cursor-pointer appearance-none rounded-full accent-primary disabled:cursor-not-allowed disabled:opacity-50"
-                  style={{
-                    background: `linear-gradient(to right, var(--primary) ${progressPct}%, rgba(255,255,255,0.42) ${progressPct}%, rgba(255,255,255,0.42) ${bufferedPct}%, rgba(255,255,255,0.22) ${bufferedPct}%)`,
-                  }}
+                  className="h-5 w-full cursor-pointer accent-primary disabled:cursor-not-allowed disabled:opacity-50"
                 />
 
                 <div className="mt-1 flex items-center gap-1">
