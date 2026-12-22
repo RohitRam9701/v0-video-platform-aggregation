@@ -46,6 +46,7 @@ import {
   parseSrt,
 } from "@/lib/native-videos";
 import { formatAgo, formatCount, resolvePlatformBadge } from "@/lib/media";
+import { NativeVideoIntelligencePanel } from "@/components/native-video-intelligence-panel";
 
 interface NativeVideoPlayerProps {
   video: NativeVideo | null;
@@ -588,14 +589,14 @@ export function NativeVideoPlayer({ video, onOpenChange }: NativeVideoPlayerProp
       aria-modal="true"
       aria-label={video.title}
       onClick={() => onOpenChange(false)}
-      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/95 p-2 sm:p-3 lg:p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/95 p-3 sm:p-5 lg:p-8"
     >
       <div
         onClick={(event) => event.stopPropagation()}
-        className="flex w-full max-w-[1600px] flex-col gap-4 overflow-hidden rounded-2xl bg-card shadow-2xl lg:-translate-x-6 lg:flex-row"
+        className="flex w-full max-w-[1600px] flex-col gap-4 overflow-hidden rounded-2xl bg-card shadow-2xl lg:-translate-x-2 lg:flex-row"
       >
         {/* Left: title + video stage with custom controls */}
-        <div className="flex min-w-0 flex-1 flex-col gap-3 lg:gap-4">
+        <div className="flex min-w-0 flex-1 flex-col gap-3 p-1 sm:p-2 lg:gap-4 lg:p-2">
           <div className="flex items-start justify-between gap-3 px-1">
             <div className="flex min-w-0 flex-1 flex-col gap-1">
               <div className="flex items-center gap-2">
@@ -613,7 +614,7 @@ export function NativeVideoPlayer({ video, onOpenChange }: NativeVideoPlayerProp
               </div>
               <button type="button" onClick={() => setIntelligenceOpen((value) => !value)} aria-expanded={intelligenceOpen} className="group flex items-center gap-2 text-left text-base font-semibold text-foreground hover:text-primary sm:text-lg" title="Open transcript, summary, insights and FAQs">
                 <span className="line-clamp-2">{video.title}</span>
-                {intelligenceOpen ? <ChevronUp className="size-4 shrink-0" /> : <ChevronDown className="size-4 shrink-0" />}
+                {intelligenceOpen ? <ChevronUp className="size-4.5 shrink-0" /> : <ChevronDown className="size-4 shrink-0" />}
               </button>
               <p className="truncate text-xs text-muted-foreground">{video.channel}</p>
             </div>
@@ -962,7 +963,7 @@ export function NativeVideoPlayer({ video, onOpenChange }: NativeVideoPlayerProp
         </div>
 
         {/* Right: details + likes + comments */}
-        <div className="flex w-full flex-col gap-3 overflow-auto border-t border-border p-4 lg:w-[26rem] lg:shrink-0 lg:border-l lg:border-t-0 xl:w-[30rem]">
+        <div className="flex w-full flex-col gap-4 overflow-auto border-t border-border p-4 text-[15px] sm:p-5 lg:w-[26rem] lg:shrink-0 lg:border-l lg:border-t-0 xl:w-[30rem]">
           <div className="flex flex-col gap-2">
             <div className="flex items-center gap-3 text-xs text-muted-foreground">
               <span className="flex items-center gap-1">
@@ -997,7 +998,7 @@ export function NativeVideoPlayer({ video, onOpenChange }: NativeVideoPlayerProp
             {video.tags.length > 0 && (
               <div className="flex flex-wrap gap-1.5">
                 {video.tags.map((tag) => (
-                  <Badge key={tag} variant="secondary" className="text-[11px]">
+                  <Badge key={tag} variant="secondary" className="text-xs">
                     #{tag}
                   </Badge>
                 ))}
@@ -1008,7 +1009,7 @@ export function NativeVideoPlayer({ video, onOpenChange }: NativeVideoPlayerProp
           {/* Viewer actions */}
           <div className="border-t border-border pt-3">
             <div className="grid grid-cols-4 gap-2">
-              <Button variant={liked ? "default" : "outline"} className="min-w-0 gap-1.5 px-2" onClick={handleLike} aria-pressed={liked}>
+              <Button variant={liked ? "default" : "outline"} className="min-h-10 min-w-0 gap-1.5 px-2.5 text-sm" onClick={handleLike} aria-pressed={liked}>
                 <Heart className={`size-4 shrink-0 ${liked ? "fill-current" : ""}`} />
                 <span className="truncate">{formatCount(likes)}</span>
               </Button>
@@ -1055,7 +1056,7 @@ export function NativeVideoPlayer({ video, onOpenChange }: NativeVideoPlayerProp
               <>
             <div className="flex flex-col gap-2">
               {comments.length === 0 ? (
-                <p className="text-xs text-muted-foreground">No comments yet. Be the first.</p>
+                <p className="text-sm text-muted-foreground">No comments yet. Be the first.</p>
               ) : (
                 comments.map((comment) => (
                   <div key={comment.id} className="rounded-lg bg-card/50 p-2">
@@ -1094,136 +1095,9 @@ export function NativeVideoPlayer({ video, onOpenChange }: NativeVideoPlayerProp
               </>
             )}
           </div>
-          <NativeVideoIntelligencePanel video={video} cues={subtitleCues} current={current} onSeek={onSeek} open={intelligenceOpen} onOpenChange={setIntelligenceOpen} />
+          <NativeVideoIntelligencePanel video={video} cues={subtitleCues} current={current} onSeek={onSeek} />
         </div>
       </div>
-    </div>
-  );
-}
-
-function NativeVideoIntelligencePanel({ video, cues, current, onSeek, open, onOpenChange }: {
-  video: NativeVideo;
-  cues: SrtCue[];
-  current: number;
-  onSeek: (seconds: number) => void;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-}) {
-  const { activeProfile } = useOmnvid();
-  const models = listAtlasVisionModels(activeProfile.id);
-  const [tab, setTab] = useState<"transcript" | "summary" | "insights" | "faqs">("transcript");
-  const [query, setQuery] = useState("");
-  const [sync, setSync] = useState(true);
-  const [generated, setGenerated] = useState<Partial<Record<"summary" | "insights" | "faqs", string>>>({});
-  const [generating, setGenerating] = useState(false);
-  const [generationError, setGenerationError] = useState("");
-  const filtered = cues.filter((cue) => cue.text.toLowerCase().includes(query.trim().toLowerCase()));
-  useEffect(() => { setGenerated({}); setGenerationError(""); }, [video.id]);
-  const generateAnalysis = async () => {
-    const model = models[0];
-    if (!model) { setGenerationError("Add a vision-capable model in Atlas Discovery Agent settings to generate video analysis."); return; }
-    if (!cues.length) { setGenerationError("Attach an SRT/VTT transcript before generating analysis."); return; }
-    const task = tab === "summary" ? "Write a concise, structured summary with the main topic and key takeaways."
-      : tab === "insights" ? "Extract the important concepts, explanations, examples, and practical insights. Use clear headings and concise bullets."
-      : "Create 5 to 8 useful FAQs with accurate answers based only on the transcript.";
-    const prompt = "You are an educational video analysis assistant. " + task + "\n\nVideo title: " + video.title + "\nChannel: " + video.channel + "\n\nTranscript:\n" + cues.map((cue) => "[" + formatTimecode(cue.start) + "] " + cue.text).join("\n").slice(0, 15000);
-    setGenerating(true);
-    setGenerationError("");
-    try {
-      const response = await fetch("/api/atlas-model", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ baseUrl: model.baseUrl, model: model.model, apiKey: model.apiKey, prompt }),
-      });
-      const result = await response.json();
-      if (!response.ok || !result.ok || typeof result.text !== "string") throw new Error(result.error || "The AI provider could not generate the analysis.");
-      setGenerated((previous) => ({ ...previous, [tab]: result.text }));
-    } catch (error) {
-      setGenerationError(error instanceof Error ? error.message : "Video analysis failed.");
-    } finally {
-      setGenerating(false);
-    }
-  };
-  const copyTranscript = async () => {
-    if (!cues.length) return;
-    const transcript = cues.map((cue) => "[" + formatTimecode(cue.start) + "] " + cue.text).join("\n");
-    try { await navigator.clipboard.writeText(transcript); } catch { /* Clipboard permissions may be unavailable. */ }
-  };
-  return (
-    <div className="overflow-hidden rounded-xl border border-border bg-card/60">
-      <button type="button" onClick={() => onOpenChange(!open)} aria-expanded={open} className="flex w-full items-center justify-between gap-3 p-3 text-left hover:bg-accent/40">
-        <span className="flex min-w-0 items-center gap-2">
-          <Sparkles className="size-4 shrink-0 text-primary" />
-          <span className="min-w-0">
-            <span className="block text-sm font-semibold">Video intelligence</span>
-            <span className="block text-[11px] text-muted-foreground">Transcript, summary, insights and FAQs</span>
-          </span>
-        </span>
-        {open ? <ChevronUp className="size-4 shrink-0 text-muted-foreground" /> : <ChevronDown className="size-4 shrink-0 text-muted-foreground" />}
-      </button>
-      {open && (
-        <div className="border-t border-border p-3">
-          <div className="mb-3 flex flex-wrap gap-1 rounded-lg bg-muted/50 p-1">
-            {(["transcript", "summary", "insights", "faqs"] as const).map((name) => (
-              <button key={name} type="button" onClick={() => setTab(name)} aria-pressed={tab === name} className={"flex-1 rounded-md px-2 py-1.5 text-xs font-medium capitalize " + (tab === name ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}>
-                {name === "faqs" ? "FAQs" : name === "insights" ? "Insights" : name}
-              </button>
-            ))}
-          </div>
-          {tab === "transcript" ? (
-            <div className="flex flex-col gap-2">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-medium">Transcript</span>
-                <span className="text-[10px] text-muted-foreground">{video.srt ? "Uploaded subtitle track" : "Transcript unavailable"}</span>
-              </div>
-              <div className="flex gap-2">
-                <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search transcript…" className="h-8 min-w-0 text-xs" />
-                <Button variant={sync ? "default" : "outline"} size="sm" className="h-8 shrink-0 px-2 text-[11px]" onClick={() => setSync((value) => !value)} aria-pressed={sync} title="Highlight the line matching the current playback time">Sync to video</Button>
-                <Button variant="outline" size="icon" className="size-8 shrink-0" disabled={!cues.length} onClick={() => void copyTranscript()} aria-label="Copy transcript" title="Copy transcript"><Clipboard className="size-3.5" /></Button>
-              </div>
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[10px] text-muted-foreground">Language</span>
-                <span className="rounded-md border border-border bg-background px-2 py-1 text-[10px] text-muted-foreground">{video.srt ? "Uploaded subtitle track" : "No transcript track"}</span>
-              </div>
-              {cues.length ? (
-                <div className="max-h-72 space-y-1 overflow-y-auto pr-1">
-                  {filtered.map((cue, index) => {
-                    const active = sync && current >= cue.start && current <= cue.end;
-                    return (
-                      <button key={cue.start + "-" + index} type="button" onClick={() => onSeek(cue.start)} className={"flex w-full items-start gap-2 rounded-md p-2 text-left text-xs hover:bg-accent " + (active ? "bg-primary/10 text-primary" : "text-foreground")}>
-                        <span className="shrink-0 font-mono text-[10px] tabular-nums text-muted-foreground">[{formatTimecode(cue.start)}]</span>
-                        <span>{cue.text}</span>
-                      </button>
-                    );
-                  })}
-                  {!filtered.length && <p className="py-4 text-center text-xs text-muted-foreground">No transcript lines match your search.</p>}
-                </div>
-              ) : (
-                <p className="rounded-lg bg-muted/40 p-3 text-xs leading-relaxed text-muted-foreground">No transcript is attached to this upload. Add an SRT/VTT subtitle track in the player controls to make timestamped transcript lines available here.</p>
-              )}
-            </div>
-          ) : (
-            <div className="flex flex-col gap-2">
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-xs font-medium">{tab === "faqs" ? "Frequently asked questions" : tab.charAt(0).toUpperCase() + tab.slice(1)}</p>
-                <Button size="sm" className="h-8 gap-1.5 text-xs" onClick={() => void generateAnalysis()} disabled={generating || !cues.length}>
-                  <Sparkles className="size-3.5" />{generating ? "Generating…" : generated[tab] ? "Regenerate" : "Generate"}
-                </Button>
-              </div>
-              {generated[tab] ? (
-                <div className="max-h-96 overflow-y-auto whitespace-pre-wrap rounded-lg bg-muted/40 p-3 text-xs leading-relaxed">{generated[tab]}</div>
-              ) : (
-                <p className="rounded-lg bg-muted/40 p-3 text-xs leading-relaxed text-muted-foreground">
-                  {cues.length
-                    ? models.length ? "Generate this section using your configured Atlas vision-capable model." : "Add a vision-capable model in Atlas Discovery Agent settings to generate this section."
-                    : "Attach an SRT/VTT transcript first. Analysis is generated from the transcript, not invented sample text."}
-                </p>
-              )}
-              {generationError && <p role="alert" className="text-xs text-destructive">{generationError}</p>}
-            </div>
-          )}
-        </div>
-      )}
     </div>
   );
 }
