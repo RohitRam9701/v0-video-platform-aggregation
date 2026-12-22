@@ -134,6 +134,7 @@ export function NativeVideoPlayer({ video, onOpenChange }: NativeVideoPlayerProp
   const [fullscreen, setFullscreen] = useState(false);
   const [controlsVisible, setControlsVisible] = useState(true);
   const [scrubbing, setScrubbing] = useState(false);
+  const [playerTextSize, setPlayerTextSize] = useState<"small" | "normal" | "large">("normal");
 
   // Right-panel state.
   const [likes, setLikes] = useState(0);
@@ -591,9 +592,11 @@ export function NativeVideoPlayer({ video, onOpenChange }: NativeVideoPlayerProp
       className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/95 p-2 sm:p-3 lg:p-4"
     >
       <div
+        data-player-text-size={playerTextSize}
         onClick={(event) => event.stopPropagation()}
-        className="flex w-full max-w-[1600px] flex-col gap-4 overflow-hidden rounded-2xl bg-card shadow-2xl lg:-translate-x-2 lg:flex-row"
+        className="native-player-typography flex w-full max-w-[1600px] flex-col gap-4 overflow-hidden rounded-2xl bg-card shadow-2xl lg:-translate-x-2 lg:flex-row"
       >
+        <style>{".native-player-typography [class~=\"text-xs\"]{font-size:calc(.75rem * var(--player-text-scale,1))!important}.native-player-typography [class~=\"text-sm\"]{font-size:calc(.875rem * var(--player-text-scale,1))!important}.native-player-typography [class~=\"text-base\"]{font-size:calc(1rem * var(--player-text-scale,1))!important}.native-player-typography [class~=\"text-lg\"]{font-size:calc(1.125rem * var(--player-text-scale,1))!important}.native-player-typography [class~=\"text-xl\"]{font-size:calc(1.25rem * var(--player-text-scale,1))!important}.native-player-typography [class~=\"text-[10px]\"]{font-size:calc(10px * var(--player-text-scale,1))!important}.native-player-typography [class~=\"text-[11px]\"]{font-size:calc(11px * var(--player-text-scale,1))!important}.native-player-typography[data-player-text-size=small]{--player-text-scale:.9}.native-player-typography[data-player-text-size=normal]{--player-text-scale:1}.native-player-typography[data-player-text-size=large]{--player-text-scale:1.18}"}</style>
         {/* Left: title + video stage with custom controls */}
         <div className="flex min-w-0 flex-1 flex-col gap-3 lg:gap-4">
           <div className="flex items-start justify-between gap-3 px-1">
@@ -616,6 +619,11 @@ export function NativeVideoPlayer({ video, onOpenChange }: NativeVideoPlayerProp
                 {intelligenceOpen ? <ChevronUp className="size-4 shrink-0" /> : <ChevronDown className="size-4 shrink-0" />}
               </button>
               <p className="truncate text-xs text-muted-foreground">{video.channel}</p>
+            </div>
+            <div className="flex shrink-0 items-center gap-1 rounded-lg border border-border bg-background/70 p-1" role="group" aria-label="Player text size">
+              <Button type="button" variant={playerTextSize === "small" ? "secondary" : "ghost"} size="icon" className="size-8" onClick={() => setPlayerTextSize("small")} aria-label="Smaller text"><span className="text-xs font-semibold">A−</span></Button>
+              <Button type="button" variant={playerTextSize === "normal" ? "secondary" : "ghost"} size="icon" className="size-8" onClick={() => setPlayerTextSize("normal")} aria-label="Default text size"><span className="text-sm font-semibold">A</span></Button>
+              <Button type="button" variant={playerTextSize === "large" ? "secondary" : "ghost"} size="icon" className="size-8" onClick={() => setPlayerTextSize("large")} aria-label="Larger text"><span className="text-base font-semibold">A+</span></Button>
             </div>
             <Button
               variant="ghost"
@@ -1094,140 +1102,132 @@ export function NativeVideoPlayer({ video, onOpenChange }: NativeVideoPlayerProp
               </>
             )}
           </div>
-          <NativeVideoIntelligencePanel video={video} cues={subtitleCues} current={current} onSeek={onSeek} open={intelligenceOpen} onOpenChange={setIntelligenceOpen} />
+          <NativeVideoIntelligencePanel video={video} cues={subtitleCues} current={current} onSeek={onSeek} />
         </div>
       </div>
     </div>
   );
 }
 
-function NativeVideoIntelligencePanel({ video, cues, current, onSeek, open, onOpenChange }: {
+function NativeVideoIntelligencePanel({ video, cues, current, onSeek }: {
   video: NativeVideo;
   cues: SrtCue[];
   current: number;
   onSeek: (seconds: number) => void;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
 }) {
   const { activeProfile } = useOmnvid();
   const models = listAtlasVisionModels(activeProfile.id);
-  const [tab, setTab] = useState<"transcript" | "summary" | "insights" | "faqs">("transcript");
+  type Tab = "transcript" | "analysis" | "library";
+  type Section = "overview" | "key-takeaways" | "detailed-analysis" | "faqs";
+  type Category = "Vocabulary" | "Sentences" | "Phrases" | "Notes";
+  type Item = { id: string; category: Category; text: string; timestamp?: number };
+  const [tab, setTab] = useState<Tab>("transcript");
+  const [section, setSection] = useState<Section>("overview");
   const [query, setQuery] = useState("");
   const [sync, setSync] = useState(true);
-  const [generated, setGenerated] = useState<Partial<Record<"summary" | "insights" | "faqs", string>>>({});
+  const [analysis, setAnalysis] = useState<Partial<Record<Section, string>>>({});
   const [generating, setGenerating] = useState(false);
-  const [generationError, setGenerationError] = useState("");
-  const filtered = cues.filter((cue) => cue.text.toLowerCase().includes(query.trim().toLowerCase()));
-  useEffect(() => { setGenerated({}); setGenerationError(""); }, [video.id]);
-  const generateAnalysis = async () => {
+  const [error, setError] = useState("");
+  const [items, setItems] = useState<Item[]>([]);
+  const [category, setCategory] = useState<Category>("Vocabulary");
+  const [libraryQuery, setLibraryQuery] = useState("");
+  const [note, setNote] = useState("");
+  const [speaking, setSpeaking] = useState<string | null>(null);
+  const key = "omnivid-learning-library-" + video.id;
+  const labels: Record<Section, string> = { overview: "Overview", "key-takeaways": "Key Takeaways", "detailed-analysis": "Detailed Analysis", faqs: "FAQs" };
+  const categories: Category[] = ["Vocabulary", "Sentences", "Phrases", "Notes"];
+  const filtered = cues.filter((cue) => cue.text.toLowerCase().includes(query.toLowerCase()));
+  const saved = items.filter((item) => item.category === category && item.text.toLowerCase().includes(libraryQuery.toLowerCase()));
+
+  useEffect(() => {
+    setAnalysis({});
+    setError("");
+    try { const raw = localStorage.getItem(key); setItems(raw ? JSON.parse(raw) : []); } catch { setItems([]); }
+  }, [video.id, key]);
+  useEffect(() => { try { localStorage.setItem(key, JSON.stringify(items)); } catch { /* Storage may be unavailable. */ } }, [items, key]);
+  useEffect(() => () => { if (typeof window !== "undefined") window.speechSynthesis?.cancel(); }, [video.id]);
+
+  const save = (text: string, timestamp?: number, target: Category = "Sentences") => {
+    if (!text.trim()) return;
+    setItems((old) => [{ id: crypto.randomUUID(), category: target, text: text.trim(), timestamp }, ...old]);
+  };
+  const copy = async (text: string) => { try { await navigator.clipboard.writeText(text); } catch { /* Clipboard permission may be unavailable. */ } };
+  const read = (text: string, id: string) => {
+    if (!("speechSynthesis" in window)) return;
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.onstart = () => setSpeaking(id);
+    utterance.onend = () => setSpeaking(null);
+    utterance.onerror = () => setSpeaking(null);
+    window.speechSynthesis.speak(utterance);
+  };
+  const generate = async () => {
     const model = models[0];
-    if (!model) { setGenerationError("Add a vision-capable model in Atlas Discovery Agent settings to generate video analysis."); return; }
-    if (!cues.length) { setGenerationError("Attach an SRT/VTT transcript before generating analysis."); return; }
-    const task = tab === "summary" ? "Write a concise, structured summary with the main topic and key takeaways."
-      : tab === "insights" ? "Extract the important concepts, explanations, examples, and practical insights. Use clear headings and concise bullets."
-      : "Create 5 to 8 useful FAQs with accurate answers based only on the transcript.";
-    const prompt = "You are an educational video analysis assistant. " + task + "\n\nVideo title: " + video.title + "\nChannel: " + video.channel + "\n\nTranscript:\n" + cues.map((cue) => "[" + formatTimecode(cue.start) + "] " + cue.text).join("\n").slice(0, 15000);
-    setGenerating(true);
-    setGenerationError("");
+    if (!model) { setError("Add a vision-capable model in Atlas Discovery Agent settings to generate AI analysis."); return; }
+    if (!cues.length) { setError("Attach an SRT/VTT transcript before generating analysis."); return; }
+    const instructions: Record<Section, string> = {
+      overview: "Write a concise overview of the video's topic, purpose, and main points.",
+      "key-takeaways": "Extract the most important key takeaways as specific, non-repetitive bullets.",
+      "detailed-analysis": "Write a detailed structured analysis of concepts, explanations, examples, and practical implications.",
+      faqs: "Create 5 to 8 useful FAQs with accurate answers based only on the transcript."
+    };
+    setGenerating(true); setError("");
     try {
-      const response = await fetch("/api/atlas-model", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ baseUrl: model.baseUrl, model: model.model, apiKey: model.apiKey, prompt }),
-      });
+      const response = await fetch("/api/atlas-model", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ baseUrl: model.baseUrl, model: model.model, apiKey: model.apiKey, prompt: "You are an educational video analysis assistant. " + instructions[section] + "\n\nVideo: " + video.title + "\nChannel: " + video.channel + "\n\nTranscript:\n" + cues.map((cue) => "[" + formatTimecode(cue.start) + "] " + cue.text).join("\n").slice(0, 24000) }) });
       const result = await response.json();
       if (!response.ok || !result.ok || typeof result.text !== "string") throw new Error(result.error || "The AI provider could not generate the analysis.");
-      setGenerated((previous) => ({ ...previous, [tab]: result.text }));
-    } catch (error) {
-      setGenerationError(error instanceof Error ? error.message : "Video analysis failed.");
-    } finally {
-      setGenerating(false);
-    }
+      setAnalysis((old) => ({ ...old, [section]: result.text }));
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Video analysis failed."); }
+    finally { setGenerating(false); }
   };
-  const copyTranscript = async () => {
-    if (!cues.length) return;
-    const transcript = cues.map((cue) => "[" + formatTimecode(cue.start) + "] " + cue.text).join("\n");
-    try { await navigator.clipboard.writeText(transcript); } catch { /* Clipboard permissions may be unavailable. */ }
-  };
+  const transcript = cues.map((cue) => "[" + formatTimecode(cue.start) + "] " + cue.text).join("\n");
+
   return (
-    <div className="overflow-hidden rounded-xl border border-border bg-card/60">
-      <button type="button" onClick={() => onOpenChange(!open)} aria-expanded={open} className="flex w-full items-center justify-between gap-3 p-3 text-left hover:bg-accent/40">
-        <span className="flex min-w-0 items-center gap-2">
-          <Sparkles className="size-4 shrink-0 text-primary" />
-          <span className="min-w-0">
-            <span className="block text-sm font-semibold">Video intelligence</span>
-            <span className="block text-[11px] text-muted-foreground">Transcript, summary, insights and FAQs</span>
-          </span>
-        </span>
-        {open ? <ChevronUp className="size-4 shrink-0 text-muted-foreground" /> : <ChevronDown className="size-4 shrink-0 text-muted-foreground" />}
-      </button>
-      {open && (
-        <div className="border-t border-border p-3">
-          <div className="mb-3 flex flex-wrap gap-1 rounded-lg bg-muted/50 p-1">
-            {(["transcript", "summary", "insights", "faqs"] as const).map((name) => (
-              <button key={name} type="button" onClick={() => setTab(name)} aria-pressed={tab === name} className={"flex-1 rounded-md px-2 py-1.5 text-xs font-medium capitalize " + (tab === name ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}>
-                {name === "faqs" ? "FAQs" : name === "insights" ? "Insights" : name}
-              </button>
-            ))}
-          </div>
-          {tab === "transcript" ? (
-            <div className="flex flex-col gap-2">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-medium">Transcript</span>
-                <span className="text-[10px] text-muted-foreground">{video.srt ? "Uploaded subtitle track" : "Transcript unavailable"}</span>
-              </div>
-              <div className="flex gap-2">
-                <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search transcript…" className="h-8 min-w-0 text-xs" />
-                <Button variant={sync ? "default" : "outline"} size="sm" className="h-8 shrink-0 px-2 text-[11px]" onClick={() => setSync((value) => !value)} aria-pressed={sync} title="Highlight the line matching the current playback time">Sync to video</Button>
-                <Button variant="outline" size="icon" className="size-8 shrink-0" disabled={!cues.length} onClick={() => void copyTranscript()} aria-label="Copy transcript" title="Copy transcript"><Clipboard className="size-3.5" /></Button>
-              </div>
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[10px] text-muted-foreground">Language</span>
-                <span className="rounded-md border border-border bg-background px-2 py-1 text-[10px] text-muted-foreground">{video.srt ? "Uploaded subtitle track" : "No transcript track"}</span>
-              </div>
-              {cues.length ? (
-                <div className="max-h-72 space-y-1 overflow-y-auto pr-1">
-                  {filtered.map((cue, index) => {
-                    const active = sync && current >= cue.start && current <= cue.end;
-                    return (
-                      <button key={cue.start + "-" + index} type="button" onClick={() => onSeek(cue.start)} className={"flex w-full items-start gap-2 rounded-md p-2 text-left text-xs hover:bg-accent " + (active ? "bg-primary/10 text-primary" : "text-foreground")}>
-                        <span className="shrink-0 font-mono text-[10px] tabular-nums text-muted-foreground">[{formatTimecode(cue.start)}]</span>
-                        <span>{cue.text}</span>
-                      </button>
-                    );
-                  })}
-                  {!filtered.length && <p className="py-4 text-center text-xs text-muted-foreground">No transcript lines match your search.</p>}
-                </div>
-              ) : (
-                <p className="rounded-lg bg-muted/40 p-3 text-xs leading-relaxed text-muted-foreground">No transcript is attached to this upload. Add an SRT/VTT subtitle track in the player controls to make timestamped transcript lines available here.</p>
-              )}
-            </div>
-          ) : (
-            <div className="flex flex-col gap-2">
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-xs font-medium">{tab === "faqs" ? "Frequently asked questions" : tab.charAt(0).toUpperCase() + tab.slice(1)}</p>
-                <Button size="sm" className="h-8 gap-1.5 text-xs" onClick={() => void generateAnalysis()} disabled={generating || !cues.length}>
-                  <Sparkles className="size-3.5" />{generating ? "Generating…" : generated[tab] ? "Regenerate" : "Generate"}
-                </Button>
-              </div>
-              {generated[tab] ? (
-                <div className="max-h-96 overflow-y-auto whitespace-pre-wrap rounded-lg bg-muted/40 p-3 text-xs leading-relaxed">{generated[tab]}</div>
-              ) : (
-                <p className="rounded-lg bg-muted/40 p-3 text-xs leading-relaxed text-muted-foreground">
-                  {cues.length
-                    ? models.length ? "Generate this section using your configured Atlas vision-capable model." : "Add a vision-capable model in Atlas Discovery Agent settings to generate this section."
-                    : "Attach an SRT/VTT transcript first. Analysis is generated from the transcript, not invented sample text."}
-                </p>
-              )}
-              {generationError && <p role="alert" className="text-xs text-destructive">{generationError}</p>}
-            </div>
-          )}
+    <section className="overflow-hidden rounded-xl border border-border bg-card/60" aria-label="Video learning workspace">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-3 py-2.5">
+        <div className="flex items-center gap-2"><Sparkles className="size-4 text-primary" /><span className="text-sm font-semibold">Video workspace</span></div>
+        <div className="flex flex-wrap gap-1 rounded-lg bg-muted/50 p-1" role="tablist" aria-label="Video workspace tabs">
+          {([["transcript", "Transcript"], ["analysis", "AI Analysis"], ["library", "Learning Library"]] as [Tab, string][]).map(([id, label]) => <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={"rounded-md px-2.5 py-1.5 text-xs font-medium " + (tab === id ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}>{label}</button>)}
         </div>
-      )}
-    </div>
+      </div>
+
+      {tab === "transcript" && <div className="relative flex flex-col gap-3 p-3">
+        <div className="flex items-center justify-between gap-2"><div><p className="text-sm font-semibold">Transcript</p><p className="text-xs text-muted-foreground">{video.srt ? "Uploaded subtitle track" : "Transcript unavailable"}</p></div><Button variant="outline" size="sm" className="h-8 gap-1.5 text-xs" disabled={!cues.length} onClick={() => void copy(transcript)}><Clipboard className="size-3.5" />Copy All</Button></div>
+        <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search transcript…" className="h-9 text-sm" />
+        <div className="flex justify-between text-xs text-muted-foreground"><span>{video.srt ? "Uploaded subtitle language" : "No transcript language available"}</span><span>{filtered.length} lines</span></div>
+        {cues.length ? <div className="max-h-[26rem] space-y-2 overflow-y-auto pr-1">{filtered.map((cue, index) => {
+          const active = sync && current >= cue.start && current <= cue.end;
+          return <article key={cue.start + "-" + index} className={"rounded-lg border p-3 " + (active ? "border-primary/50 bg-primary/10" : "border-border bg-background/60")}>
+            <button type="button" onClick={() => onSeek(cue.start)} className="mb-1 block font-mono text-xs tabular-nums text-primary hover:underline">[{formatTimecode(cue.start)}]</button>
+            <p className="select-text whitespace-pre-wrap text-sm leading-relaxed text-foreground">{cue.text}</p>
+            <div className="mt-2 flex flex-wrap items-center gap-3"><button type="button" onClick={() => void copy(cue.text)} className="text-xs text-muted-foreground hover:text-foreground">Copy</button><button type="button" onClick={() => save(cue.text, cue.start)} className="text-xs text-muted-foreground hover:text-primary">Save to Library</button><button type="button" onClick={() => read(cue.text, "cue-" + index)} className="text-xs text-muted-foreground hover:text-foreground">{speaking === "cue-" + index ? "Speaking…" : "Read aloud"}</button></div>
+          </article>;
+        })}{!filtered.length && <p className="py-4 text-center text-sm text-muted-foreground">No transcript lines match your search.</p>}</div> : <p className="rounded-lg bg-muted/40 p-4 text-sm leading-relaxed text-muted-foreground">No transcript is attached. Add an SRT/VTT subtitle track in the player controls to make timestamped transcript lines available here.</p>}
+        <div className="sticky bottom-3 z-10 flex justify-end pb-1"><Button variant={sync ? "default" : "outline"} size="sm" className="h-9 rounded-full px-4 shadow-lg" onClick={() => setSync((value) => !value)} aria-pressed={sync}>Sync to Video</Button></div>
+      </div>}
+
+      {tab === "analysis" && <div className="flex flex-col gap-3 p-3">
+        <div className="flex flex-wrap gap-1 rounded-lg bg-muted/50 p-1" role="tablist" aria-label="AI analysis sections">{(Object.keys(labels) as Section[]).map((id) => <button key={id} type="button" role="tab" aria-selected={section === id} onClick={() => setSection(id)} className={"flex-1 rounded-md px-2 py-2 text-xs font-medium " + (section === id ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}>{labels[id]}</button>)}</div>
+        <div className="flex items-center justify-between gap-2"><div><p className="text-sm font-semibold">{labels[section]}</p><p className="text-xs text-muted-foreground">Generated from this video's transcript</p></div><Button size="sm" className="h-9 gap-1.5 text-xs" onClick={() => void generate()} disabled={generating || !cues.length}><Sparkles className="size-3.5" />{generating ? "Generating…" : analysis[section] ? "Regenerate" : "Generate"}</Button></div>
+        {analysis[section] ? <div className="max-h-[28rem] overflow-y-auto whitespace-pre-wrap rounded-lg bg-muted/40 p-4 text-sm leading-relaxed text-foreground selection:bg-primary/20">{analysis[section]}</div> : <p className="rounded-lg bg-muted/40 p-4 text-sm leading-relaxed text-muted-foreground">{cues.length ? models.length ? "Generate this section with your configured Atlas model. Analysis is grounded in the available transcript." : "Add a vision-capable model in Atlas Discovery Agent settings to generate this section." : "Attach an SRT/VTT transcript first. Analysis is generated from the transcript, not invented sample text."}</p>}
+        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+        {analysis[section] && <div className="flex justify-end"><Button variant="outline" size="sm" className="h-8 gap-1.5 text-xs" onClick={() => void copy(analysis[section] || "")}><Clipboard className="size-3.5" />Copy section</Button></div>}
+      </div>}
+
+      {tab === "library" && <div className="flex flex-col gap-3 p-3">
+        <div><p className="text-sm font-semibold">Learning Library</p><p className="text-xs text-muted-foreground">{items.length} saved items from this video</p></div>
+        <Input value={libraryQuery} onChange={(event) => setLibraryQuery(event.target.value)} placeholder="Search saved material…" className="h-9 text-sm" />
+        <div className="flex flex-wrap gap-1.5">{categories.map((entry) => <button key={entry} type="button" onClick={() => setCategory(entry)} aria-pressed={category === entry} className={"rounded-full border px-3 py-1.5 text-xs font-medium " + (category === entry ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:text-foreground")}>{entry} <span className="ml-1 opacity-70">{items.filter((item) => item.category === entry).length}</span></button>)}</div>
+        {category === "Notes" && <div className="rounded-lg border border-border p-3"><textarea value={note} onChange={(event) => setNote(event.target.value)} placeholder="Write a note for this video…" rows={3} className="w-full resize-y rounded-md border border-border bg-background p-2 text-sm text-foreground outline-none focus:ring-2 focus:ring-ring" /><div className="mt-2 flex justify-end"><Button size="sm" className="h-8 text-xs" disabled={!note.trim()} onClick={() => { save(note, current, "Notes"); setNote(""); }}>Save Note</Button></div></div>}
+        <div className="max-h-[26rem] space-y-2 overflow-y-auto pr-1">{saved.length ? saved.map((item) => <article key={item.id} className="rounded-lg border border-border bg-background/60 p-3">
+          {typeof item.timestamp === "number" && <button type="button" onClick={() => onSeek(item.timestamp!)} className="mb-1 font-mono text-xs text-primary hover:underline">[{formatTimecode(item.timestamp)}]</button>}
+          <p className="select-text whitespace-pre-wrap text-sm leading-relaxed text-foreground">{item.text}</p>
+          <div className="mt-2 flex flex-wrap items-center gap-3"><button type="button" onClick={() => void copy(item.text)} className="text-xs text-muted-foreground hover:text-foreground">Copy</button><button type="button" onClick={() => read(item.text, item.id)} className="text-xs text-muted-foreground hover:text-foreground">{speaking === item.id ? "Speaking…" : "Read aloud"}</button><button type="button" onClick={() => setItems((old) => old.filter((entry) => entry.id !== item.id))} className="text-xs text-destructive hover:underline">Remove</button></div>
+        </article>) : <p className="rounded-lg bg-muted/40 p-4 text-center text-sm text-muted-foreground">{libraryQuery ? "No saved items match your search." : "Nothing saved in this category yet. Save transcript lines or add a note to build this library."}</p>}</div>
+      </div>}
+    </section>
   );
 }
-
 function EyeIcon() {
   return (
     <svg
