@@ -67,6 +67,7 @@ export function UploadVideoDialog({
   const [srtFile, setSrtFile] = useState<File | null>(null);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
+  const [donateUrl, setDonateUrl] = useState("");
   const [tagsRaw, setTagsRaw] = useState("");
   const [srtText, setSrtText] = useState<string | undefined>(undefined);
   const [duration, setDuration] = useState<number | undefined>(undefined);
@@ -89,6 +90,7 @@ export function UploadVideoDialog({
     setSrtFile(null);
     setTitle("");
     setDescription("");
+    setDonateUrl("");
     setTagsRaw("");
     setSrtText(undefined);
     setDuration(undefined);
@@ -162,6 +164,7 @@ export function UploadVideoDialog({
       const uploadedVideo = await saveNativeVideo(activeProfile.id, community ? (communityChannel?.name ?? "Community") : (activeChannel?.name ?? activeProfile.name), file, {
         title: title.trim(),
         description,
+        donateUrl: donateUrl.trim() || undefined,
         tags,
         srt: srtText,
         pricing,
@@ -183,7 +186,7 @@ export function UploadVideoDialog({
     } finally {
       setSaving(false);
     }
-  }, [activeProfile.id, mode, activeChannel, communityChannel, communityChannelId, description, file, previewFile, onOpenChange, onUploaded, pricing, visibility, refresh, reset, selectedTierEnabled, srtText, title, tagsRaw, community]);
+  }, [activeProfile.id, mode, activeChannel, communityChannel, communityChannelId, description, donateUrl, file, previewFile, onOpenChange, onUploaded, pricing, visibility, refresh, reset, selectedTierEnabled, srtText, title, tagsRaw, community]);
 
   const tags = normalizeTags(
     tagsRaw
@@ -309,6 +312,19 @@ export function UploadVideoDialog({
               placeholder="Add a description or notes (optional)"
               rows={3}
             />
+          </div>
+
+          {/* Optional creator support destination for the Donate action. */}
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="upload-donate-url">Donation / support link (optional)</Label>
+            <Input
+              id="upload-donate-url"
+              type="url"
+              value={donateUrl}
+              onChange={(e) => setDonateUrl(e.target.value)}
+              placeholder="https://… or payment link"
+            />
+            <p className="text-xs text-muted-foreground">Viewers can use this link to support the creator.</p>
           </div>
 
           {/* Hashtags */}
