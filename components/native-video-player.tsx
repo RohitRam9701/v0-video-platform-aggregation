@@ -10,6 +10,7 @@ import {
 } from "react";
 import {
   Badge as BadgeIcon,
+  Captions, Cast, PictureInPicture2, Repeat, Save, Sun, AudioLines, FileVideo, Search,
   Maximize,
   Minimize,
   Pause,
@@ -110,6 +111,19 @@ export function NativeVideoPlayer({ video, onOpenChange }: NativeVideoPlayerProp
   const [showSpeed, setShowSpeed] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [subtitlesOn, setSubtitlesOn] = useState(false);
+  const [subtitleCues, setSubtitleCues] = useState<SrtCue[]>([]);
+  const [subtitleMenuOpen, setSubtitleMenuOpen] = useState(false);
+  const [subtitleUrl, setSubtitleUrl] = useState("");
+  const [subtitleMessage, setSubtitleMessage] = useState("");
+  const [subtitleStyle, setSubtitleStyle] = useState({ size: 100, color: "#ffffff", background: "rgba(0,0,0,.82)" });
+  const [brightness, setBrightness] = useState(100);
+  const [booster, setBooster] = useState(1);
+  const [loop, setLoop] = useState(false);
+  const [activeTool, setActiveTool] = useState<"volume" | "booster" | "brightness" | null>(null);
+  const subtitleFileRef = useRef<HTMLInputElement>(null);
+  const audioContextRef = useRef<AudioContext | null>(null);
+  const gainNodeRef = useRef<GainNode | null>(null);
+  const mediaSourceRef = useRef<MediaElementAudioSourceNode | null>(null);
   const [fullscreen, setFullscreen] = useState(false);
   const [controlsVisible, setControlsVisible] = useState(true);
   const [scrubbing, setScrubbing] = useState(false);
@@ -123,10 +137,9 @@ export function NativeVideoPlayer({ video, onOpenChange }: NativeVideoPlayerProp
   const [descExpanded, setDescExpanded] = useState(false);
 
   const platform = useMemo(() => resolvePlatformBadge("native"), []);
-  const cues = useMemo<SrtCue[]>(() => (video?.srt ? parseSrt(video.srt) : []), [video?.srt]);
   const activeCue = useMemo(
-    () => cues.find((cue) => current >= cue.start && current <= cue.end) ?? null,
-    [cues, current],
+    () => subtitleCues.find((cue) => current >= cue.start && current <= cue.end) ?? null,
+    [subtitleCues, current],
   );
 
   /* --------------------------- load the video blob --------------------------- */
@@ -166,6 +179,15 @@ export function NativeVideoPlayer({ video, onOpenChange }: NativeVideoPlayerProp
       }
     };
   }, [open, video]);
+
+  useEffect(() => {
+    setSubtitleCues(video?.srt ? parseSrt(video.srt) : []);
+    setSubtitlesOn(Boolean(video?.srt));
+    setSubtitleMessage("");
+    setSubtitleUrl("");
+  }, [video?.id, video?.srt]);
+
+  useEffect(() => () => { void audioContextRef.current?.close(); }, []);
 
   /* ----------------------------- sync store state ---------------------------- */
   useEffect(() => {
@@ -345,6 +367,94 @@ export function NativeVideoPlayer({ video, onOpenChange }: NativeVideoPlayerProp
     }
   }, []);
 
+  const loadSubtitleText = useCallback((raw: string, label: string) => {
+    const parsed = parseSrt(raw);
+    if (!parsed.length) { setSubtitleMessage("No valid SRT/VTT cues were found."); return; }
+    setSubtitleCues(parsed);
+    setSubtitlesOn(true);
+    setSubtitleMessage(`Loaded ${parsed.length} subtitle cues from ${label}.`);
+    setSubtitleMenuOpen(false);
+  }, []);
+
+  const loadSubtitleUrl = useCallback(async () => {
+    try {
+      const parsedUrl = new URL(subtitleUrl);
+      if (!["http:", "https:"].includes(parsedUrl.protocol)) throw new Error("Use an HTTP or HTTPS subtitle URL.");
+      const response = await fetch(parsedUrl.toString());
+      if (!response.ok) throw new Error("Subtitle download failed. The host may block cross-origin requests.");
+      loadSubtitleText(await response.text(), parsedUrl.pathname.split("/").pop() || "URL");
+      setSubtitleUrl("");
+    } catch (cause) {
+      setSubtitleMessage(cause instanceof Error ? cause.message : "Could not load subtitle URL.");
+    }
+  }, [subtitleUrl, loadSubtitleText]);
+
+  const setAmplification = useCallback(async (value: number) => {
+    const element = videoRef.current;
+    if (!element) return;
+    try {
+      if (!audioContextRef.current) audioContextRef.current = new AudioContext();
+      if (!mediaSourceRef.current) {
+        mediaSourceRef.current = audioContextRef.current.createMediaElementSource(element);
+        gainNodeRef.current = audioContextRef.current.createGain();
+        const limiter = audioContextRef.current.createDynamicsCompressor();
+        limiter.threshold.value = -8;
+        limiter.knee.value = 18;
+        limiter.ratio.value = 8;
+        mediaSourceRef.current.connect(gainNodeRef.current);
+        gainNodeRef.current.connect(limiter);
+        limiter.connect(audioContextRef.current.destination);
+      }
+      await audioContextRef.current.resume();
+      if (gainNodeRef.current) gainNodeRef.current.gain.value = value;
+      setBooster(value);
+      setError("");
+    } catch {
+      setError("Volume boost is unavailable for this media source. Normal volume remains available.");
+      setBooster(1);
+    }
+  }, []);
+
+  const saveFrame = useCallback(async () => {
+    const element = videoRef.current;
+    if (!element || !element.videoWidth) return;
+    try {
+      const canvas = document.createElement("canvas");
+      canvas.width = element.videoWidth;
+      canvas.height = element.videoHeight;
+      const context = canvas.getContext("2d");
+      if (!context) throw new Error("Canvas unavailable");
+      context.drawImage(element, 0, 0);
+      const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
+      if (!blob) throw new Error("Frame capture failed");
+      const objectUrl = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = objectUrl;
+      anchor.download = `omnivid-frame-${Math.floor(element.currentTime)}.png`;
+      anchor.click();
+      URL.revokeObjectURL(objectUrl);
+      setError("");
+    } catch {
+      setError("Could not save this frame. The browser may restrict capture for this video.");
+    }
+  }, []);
+
+  const castVideo = useCallback(async () => {
+    const element = videoRef.current as (HTMLVideoElement & { remote?: { prompt: () => Promise<void> } }) | null;
+    if (!element?.remote) { setError("Casting is not supported by this browser."); return; }
+    try { await element.remote.prompt(); } catch { /* User dismissed the device picker. */ }
+  }, []);
+
+  const togglePip = useCallback(async () => {
+    const element = videoRef.current;
+    if (!element) return;
+    try {
+      if (document.pictureInPictureElement) await document.exitPictureInPicture();
+      else if (element.requestPictureInPicture) await element.requestPictureInPicture();
+      else setError("Picture-in-Picture is not supported by this browser.");
+    } catch { setError("Picture-in-Picture could not be started."); }
+  }, []);
+
   /* --------------------------- count a view once ----------------------------- */
   const viewedRef = useRef(false);
   useEffect(() => {
@@ -485,7 +595,9 @@ export function NativeVideoPlayer({ video, onOpenChange }: NativeVideoPlayerProp
                     ref={videoRef}
                     key={video.id}
                     src={url}
-                    className="size-full cursor-pointer bg-black"
+                    className="size-full cursor-pointer bg-black object-contain"
+                    style={{ filter: `brightness(${brightness}%)` }}
+                    loop={loop}
                     onLoadedMetadata={(e) => setDuration(e.currentTarget.duration || 0)}
                     onTimeUpdate={(e) => setCurrent(e.currentTarget.currentTime)}
                     onProgress={(e) => {
@@ -645,7 +757,7 @@ export function NativeVideoPlayer({ video, onOpenChange }: NativeVideoPlayerProp
                     />
 
                     {/* Subtitles toggle */}
-                    {cues.length > 0 && (
+                    {subtitleCues.length > 0 && (
                       <Button
                         variant={subtitlesOn ? "default" : "ghost"}
                         size="icon"
@@ -693,7 +805,7 @@ export function NativeVideoPlayer({ video, onOpenChange }: NativeVideoPlayerProp
                               {rate === 1 && <span className="text-[10px] text-muted-foreground">normal</span>}
                             </button>
                           ))}
-                          {cues.length > 0 && (
+                          {subtitleCues.length > 0 && (
                             <>
                               <div className="my-1 border-t border-border" />
                               <button
@@ -715,6 +827,36 @@ export function NativeVideoPlayer({ video, onOpenChange }: NativeVideoPlayerProp
                         </div>
                       )}
                     </div>
+
+                    {/* Volume booster */}
+                    <div className="relative">
+                      <Button variant="ghost" size="icon" className="size-9 text-white hover:bg-white/10" onClick={() => setActiveTool(activeTool === "booster" ? null : "booster")} aria-label="Volume booster" title="Volume booster"><AudioLines className="size-5" /></Button>
+                      {activeTool === "booster" && <div className="absolute bottom-full right-0 z-20 mb-2 w-48 rounded-lg border border-border bg-card p-3 text-foreground shadow-xl"><p className="mb-2 text-xs font-medium">Volume boost · {Math.round(booster * 100)}%</p><input aria-label="Volume boost" type="range" min={1} max={2} step={0.05} value={booster} onChange={(e) => void setAmplification(Number(e.target.value))} className="w-full accent-primary" /><p className="mt-1 text-[10px] text-muted-foreground">Up to 200%, with dynamic limiting.</p></div>}
+                    </div>
+                    {/* Brightness */}
+                    <div className="relative">
+                      <Button variant="ghost" size="icon" className="size-9 text-white hover:bg-white/10" onClick={() => setActiveTool(activeTool === "brightness" ? null : "brightness")} aria-label="Brightness" title="Brightness"><Sun className="size-5" /></Button>
+                      {activeTool === "brightness" && <div className="absolute bottom-full right-0 z-20 mb-2 w-44 rounded-lg border border-border bg-card p-3 text-foreground shadow-xl"><p className="mb-2 text-xs font-medium">Brightness · {brightness}%</p><input aria-label="Brightness" type="range" min={40} max={160} value={brightness} onChange={(e) => setBrightness(Number(e.target.value))} className="w-full accent-primary" /><button className="mt-2 text-xs text-muted-foreground" onClick={() => setBrightness(100)}>Reset</button></div>}
+                    </div>
+                    {/* Subtitle manager */}
+                    <div className="relative">
+                      <Button variant={subtitleMenuOpen ? "default" : "ghost"} size="icon" className="size-9 text-white hover:bg-white/10" onClick={() => setSubtitleMenuOpen(v => !v)} aria-label="Subtitle menu" title="Subtitles"><Captions className="size-5" /></Button>
+                      {subtitleMenuOpen && <div className="absolute bottom-full right-0 z-30 mb-2 w-72 rounded-xl border border-border bg-card p-3 text-foreground shadow-2xl">
+                        <div className="mb-2 flex items-center justify-between"><strong className="text-sm">Subtitles</strong><button onClick={() => setSubtitleMenuOpen(false)} aria-label="Close subtitle menu"><X className="size-4" /></button></div>
+                        <button className="w-full rounded px-2 py-2 text-left text-xs hover:bg-accent" onClick={() => { setSubtitleCues([]); setSubtitlesOn(false); setSubtitleMessage("Subtitles off."); }}>Off / Remove</button>
+                        <button className="flex w-full items-center gap-2 rounded px-2 py-2 text-left text-xs hover:bg-accent" onClick={() => subtitleFileRef.current?.click()}><FileVideo className="size-4" />Load local SRT/VTT file</button>
+                        <div className="mt-2 flex gap-1"><Input value={subtitleUrl} onChange={e => setSubtitleUrl(e.target.value)} placeholder="Subtitle URL" className="h-8 min-w-0 text-xs" /><Button size="sm" className="h-8" disabled={!subtitleUrl.trim()} onClick={() => void loadSubtitleUrl()}>Load</Button></div>
+                        <button className="mt-1 flex w-full items-center gap-2 rounded px-2 py-2 text-left text-xs hover:bg-accent" onClick={() => window.open(`https://www.opensubtitles.com/en/search-all/q-${encodeURIComponent(video.title)}`, "_blank", "noopener,noreferrer")}><Search className="size-4" />Search OpenSubtitles.com</button>
+                        <p className="mt-2 text-[10px] text-muted-foreground">Embedded subtitles are shown when included in the uploaded SRT metadata. External tracks require a local file or accessible URL.</p>
+                        <div className="mt-2 border-t border-border pt-2"><label className="flex items-center justify-between text-xs">Text size <span>{subtitleStyle.size}%</span></label><input type="range" min={70} max={150} value={subtitleStyle.size} onChange={e => setSubtitleStyle(v => ({ ...v, size: Number(e.target.value) }))} className="w-full" /><label className="mt-2 flex items-center justify-between text-xs">Text colour <input type="color" value={subtitleStyle.color} onChange={e => setSubtitleStyle(v => ({ ...v, color: e.target.value }))} /></label><label className="mt-2 flex items-center justify-between text-xs">Background <select value={subtitleStyle.background} onChange={e => setSubtitleStyle(v => ({ ...v, background: e.target.value }))} className="rounded border bg-background px-2 py-1"><option value="rgba(0,0,0,.82)">Dark</option><option value="rgba(0,0,0,.4)">Light</option><option value="rgba(0,0,0,0)">Transparent</option></select></label></div>
+                        {subtitleMessage && <p className="mt-2 text-[10px] text-primary">{subtitleMessage}</p>}
+                      </div>}
+                    </div>
+                    <input ref={subtitleFileRef} type="file" accept=".srt,.vtt,text/vtt,application/x-subrip" className="hidden" onChange={e => { const file = e.target.files?.[0]; if (file) void file.text().then(text => loadSubtitleText(text, file.name)); e.currentTarget.value = ""; }} />
+                    <Button variant={loop ? "default" : "ghost"} size="icon" className="size-9 text-white hover:bg-white/10" onClick={() => setLoop(v => !v)} aria-label="Loop video" aria-pressed={loop} title="Loop"><Repeat className="size-5" /></Button>
+                    <Button variant="ghost" size="icon" className="size-9 text-white hover:bg-white/10" onClick={() => void togglePip()} aria-label="Picture in Picture" title="Picture in Picture"><PictureInPicture2 className="size-5" /></Button>
+                    <Button variant="ghost" size="icon" className="size-9 text-white hover:bg-white/10" onClick={() => void castVideo()} aria-label="Cast video" title="Cast"><Cast className="size-5" /></Button>
+                    <Button variant="ghost" size="icon" className="size-9 text-white hover:bg-white/10" onClick={() => void saveFrame()} aria-label="Save frame" title="Save frame"><Save className="size-5" /></Button>
 
                     {/* Fullscreen */}
                     <Button
