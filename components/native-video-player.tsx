@@ -144,7 +144,6 @@ export function NativeVideoPlayer({ video, onOpenChange }: NativeVideoPlayerProp
   const [myRating, setMyRating] = useState(0);
   const [ratingOpen, setRatingOpen] = useState(false);
   const [commentsOpen, setCommentsOpen] = useState(true);
-  const [intelligenceOpen, setIntelligenceOpen] = useState(false);
   const [comments, setComments] = useState<NativeVideo["comments"]>([]);
   const [commentText, setCommentText] = useState("");
   const [viewCount, setViewCount] = useState(0);
