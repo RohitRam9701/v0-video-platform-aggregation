@@ -836,6 +836,7 @@ export function NativeVideoPlayer({ video, onOpenChange }: NativeVideoPlayerProp
                         onClick={() => {
                           setShowSettings((v) => !v);
                           setShowSpeed((v) => !v);
+                          setShowQuality(false);
                         }}
                         aria-label="Playback settings"
                         title={`Playback speed · ${speed}×`}
