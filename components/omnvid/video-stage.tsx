@@ -237,6 +237,10 @@ export function VideoStage({ video }: VideoStageProps) {
     const element = videoRef.current;
     if (!element) return;
     try {
+      const mediaOrigin = new URL(element.currentSrc || element.src, window.location.href).origin;
+      if (mediaOrigin !== window.location.origin && !element.currentSrc.startsWith("blob:")) {
+        throw new Error("This external stream does not expose audio to the Web Audio API.");
+      }
       if (!audioContext.current) audioContext.current = new AudioContext();
       if (!mediaSource.current) {
         mediaSource.current = audioContext.current.createMediaElementSource(element);
@@ -256,7 +260,7 @@ export function VideoStage({ video }: VideoStageProps) {
       setBooster(value);
       setErrorMessage("");
     } catch {
-      setErrorMessage("Volume boost is unavailable for this cross-origin media source. Normal volume still works.");
+      setErrorMessage("Volume boost is unavailable for this external stream because the browser does not expose its audio track. Normal volume still works.");
       setBooster(1);
     }
   }
