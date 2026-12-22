@@ -91,6 +91,12 @@ export interface NativeVideo {
   likes: number;
   /** Whether the current browser has liked this video. */
   liked: boolean;
+  /** Aggregate viewer rating and this browser's rating, stored locally. */
+  ratingTotal?: number;
+  ratingCount?: number;
+  myRating?: number;
+  /** Optional creator-provided donation or support URL. */
+  donateUrl?: string;
   comments: NativeComment[];
   /** Present when the user attached an SRT subtitle file. */
   srt?: string;
@@ -181,6 +187,9 @@ function migrateMeta(videos: NativeVideo[]): NativeVideo[] {
     if (typeof video.views !== "number") { video.views = 0; changed = true; }
     if (typeof video.likes !== "number") { video.likes = 0; changed = true; }
     if (typeof video.liked !== "boolean") { video.liked = false; changed = true; }
+    if (typeof video.ratingTotal !== "number") { video.ratingTotal = 0; changed = true; }
+    if (typeof video.ratingCount !== "number") { video.ratingCount = 0; changed = true; }
+    if (typeof video.myRating !== "number") { video.myRating = 0; changed = true; }
     if (!Array.isArray(video.comments)) { video.comments = []; changed = true; }
     if (typeof video.community !== "boolean") { video.community = false; changed = true; }
     if (!video.platformId) { video.platformId = MODE_PLATFORM_ID.normal; changed = true; }
@@ -348,6 +357,8 @@ export interface UploadDetails {
   description?: string;
   tags: string[];
   srt?: string;
+  /** Optional creator donation/support URL. */
+  donateUrl?: string;
   /** Free or paid. Defaults to "free". */
   pricing?: NativeVideoPricing;
   accessModel?: "subscription" | "membership";
@@ -413,6 +424,10 @@ export async function saveNativeVideo(
     views: 0,
     likes: 0,
     liked: false,
+    ratingTotal: 0,
+    ratingCount: 0,
+    myRating: 0,
+    donateUrl: details.donateUrl?.trim() || undefined,
     comments: [],
     srt: details.srt?.trim() ? details.srt : undefined,
     storageProviderId: asset.providerId,
@@ -501,6 +516,21 @@ export function incrementViews(id: string): void {
   if (!video) return;
   video.views += 1;
   saveMeta(videos);
+}
+
+/** Stores this browser's 1–5 star rating and updates the aggregate. */
+export function rateNativeVideo(id: string, rating: number): { ratingTotal: number; ratingCount: number; myRating: number } | null {
+  const normalized = Math.max(1, Math.min(5, Math.round(rating)));
+  const videos = loadMeta();
+  const video = videos.find((item) => item.id === id);
+  if (!video) return null;
+  const previous = video.myRating ?? 0;
+  if (previous > 0) video.ratingTotal = Math.max(0, (video.ratingTotal ?? 0) - previous);
+  else video.ratingCount = (video.ratingCount ?? 0) + 1;
+  video.myRating = normalized;
+  video.ratingTotal = (video.ratingTotal ?? 0) + normalized;
+  saveMeta(videos);
+  return { ratingTotal: video.ratingTotal, ratingCount: video.ratingCount ?? 0, myRating: normalized };
 }
 
 /** Toggles the current browser's like; returns the new liked state. */
