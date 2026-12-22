@@ -30,6 +30,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
+import { listAtlasVisionModels } from "@/lib/atlas-models";
 import {
   addComment,
   deleteComment,
@@ -1073,10 +1074,41 @@ function NativeVideoIntelligencePanel({ video, cues, current, onSeek, open, onOp
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
+  const { activeProfile } = useOmnvid();
+  const models = listAtlasVisionModels(activeProfile.id);
   const [tab, setTab] = useState<"transcript" | "summary" | "insights" | "faqs">("transcript");
   const [query, setQuery] = useState("");
   const [sync, setSync] = useState(true);
+  const [generated, setGenerated] = useState<Partial<Record<"summary" | "insights" | "faqs", string>>>({});
+  const [generating, setGenerating] = useState(false);
+  const [generationError, setGenerationError] = useState("");
   const filtered = cues.filter((cue) => cue.text.toLowerCase().includes(query.trim().toLowerCase()));
+  useEffect(() => { setGenerated({}); setGenerationError(""); }, [video.id]);
+  const generateAnalysis = async () => {
+    const model = models[0];
+    if (!model) { setGenerationError("Add a vision-capable model in Atlas Discovery Agent settings to generate video analysis."); return; }
+    if (!cues.length) { setGenerationError("Attach an SRT/VTT transcript before generating analysis."); return; }
+    const task = tab === "summary" ? "Write a concise, structured summary with the main topic and key takeaways."
+      : tab === "insights" ? "Extract the important concepts, explanations, examples, and practical insights. Use clear headings and concise bullets."
+      : "Create 5 to 8 useful FAQs with accurate answers based only on the transcript.";
+    const prompt = "You are an educational video analysis assistant. " + task + "\n\nVideo title: " + video.title + "\nChannel: " + video.channel + "\n\nTranscript:\n" + cues.map((cue) => "[" + formatTimecode(cue.start) + "] " + cue.text).join("\n").slice(0, 15000);
+    setGenerating(true);
+    setGenerationError("");
+    try {
+      const response = await fetch("/api/atlas-model", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ baseUrl: model.baseUrl, model: model.model, apiKey: model.apiKey, prompt }),
+      });
+      const result = await response.json();
+      if (!response.ok || !result.ok || typeof result.text !== "string") throw new Error(result.error || "The AI provider could not generate the analysis.");
+      setGenerated((previous) => ({ ...previous, [tab]: result.text }));
+    } catch (error) {
+      setGenerationError(error instanceof Error ? error.message : "Video analysis failed.");
+    } finally {
+      setGenerating(false);
+    }
+  };
   const copyTranscript = async () => {
     if (!cues.length) return;
     const transcript = cues.map((cue) => "[" + formatTimecode(cue.start) + "] " + cue.text).join("\n");
@@ -1136,11 +1168,23 @@ function NativeVideoIntelligencePanel({ video, cues, current, onSeek, open, onOp
               )}
             </div>
           ) : (
-            <div className="rounded-lg bg-muted/40 p-3">
-              <p className="text-sm font-medium">{tab === "faqs" ? "Frequently asked questions" : tab.charAt(0).toUpperCase() + tab.slice(1)}</p>
-              <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                {cues.length ? "This section is ready for AI-generated video analysis. An AI provider is not connected to this player yet, so generated content is not shown." : "Add a transcript or subtitle track first. AI-generated analysis is not connected to this player yet."}
-              </p>
+            <div className="flex flex-col gap-2">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-medium">{tab === "faqs" ? "Frequently asked questions" : tab.charAt(0).toUpperCase() + tab.slice(1)}</p>
+                <Button size="sm" className="h-8 gap-1.5 text-xs" onClick={() => void generateAnalysis()} disabled={generating || !cues.length}>
+                  <Sparkles className="size-3.5" />{generating ? "Generating…" : generated[tab] ? "Regenerate" : "Generate"}
+                </Button>
+              </div>
+              {generated[tab] ? (
+                <div className="max-h-96 overflow-y-auto whitespace-pre-wrap rounded-lg bg-muted/40 p-3 text-xs leading-relaxed">{generated[tab]}</div>
+              ) : (
+                <p className="rounded-lg bg-muted/40 p-3 text-xs leading-relaxed text-muted-foreground">
+                  {cues.length
+                    ? models.length ? "Generate this section using your configured Atlas vision-capable model." : "Add a vision-capable model in Atlas Discovery Agent settings to generate this section."
+                    : "Attach an SRT/VTT transcript first. Analysis is generated from the transcript, not invented sample text."}
+                </p>
+              )}
+              {generationError && <p role="alert" className="text-xs text-destructive">{generationError}</p>}
             </div>
           )}
         </div>
