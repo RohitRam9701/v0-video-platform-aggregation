@@ -83,7 +83,7 @@ export function VideoStage({ video }: VideoStageProps) {
   const [subtitleUrl, setSubtitleUrl] = useState("");
   const [subtitleMessage, setSubtitleMessage] = useState("");
   const [selectedSubtitle, setSelectedSubtitle] = useState(-1);
-  const [activeTool, setActiveTool] = useState<"volume" | "booster" | "brightness" | "subtitles" | null>(null);
+  const [activeTool, setActiveTool] = useState<"volume" | "booster" | "brightness" | "subtitles" | "speed" | null>(null);
   const [errorMessage, setErrorMessage] = useState("");
   const videoRef = useRef<HTMLVideoElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
