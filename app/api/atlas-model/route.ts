@@ -9,6 +9,7 @@ interface Body {
   prompt?: string;
   imageData?: string;
   test?: boolean;
+  maxTokens?: number;
 }
 
 function validateEndpoint(raw: string): URL {
@@ -54,7 +55,7 @@ export async function POST(request: Request) {
       body: JSON.stringify({
         model,
         messages: [{ role: "user", content: body.test ? content : content }],
-        max_tokens: 900,
+        max_tokens: Math.max(256, Math.min(4000, Math.round(body.maxTokens ?? 900))),
       }),
       signal: AbortSignal.timeout(45000),
     });
