@@ -1,5 +1,5 @@
 import { isHydrated } from "@/lib/hydration";
-import type { PlatformType } from "@/lib/platforms";
+import type { PlatformTvSubtype, PlatformType } from "@/lib/platforms";
 /**
  * OmniVid account, family profile and permission store.
  *
@@ -69,6 +69,7 @@ export interface CustomPlatform {
   category: ("long-form" | "short-form" | "live")[];
   /** User-selected directory group for custom platforms. */
   type?: PlatformType;
+  tvSubtype?: PlatformTvSubtype;
   description: string;
 }
 
@@ -685,6 +686,7 @@ export function addCustomPlatform(
     url: string;
     category?: ("long-form" | "short-form" | "live")[];
     type?: PlatformType;
+    tvSubtype?: PlatformTvSubtype;
     description?: string;
     country?: string;
   },
@@ -705,6 +707,7 @@ export function addCustomPlatform(
     country: input.country ?? "Custom",
     category: input.category ?? ["long-form"],
     type: input.type ?? "creator",
+    tvSubtype: input.tvSubtype,
     description: input.description ?? "Custom video platform. Opens on its own website.",
   };
   profile.customPlatforms.push(custom);
