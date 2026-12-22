@@ -95,6 +95,8 @@ export interface NativeVideo {
   ratingTotal?: number;
   ratingCount?: number;
   myRating?: number;
+  /** Rating data scale version, used to migrate older five-point ratings. */
+  ratingScale?: 10;
   /** Optional creator-provided donation or support URL. */
   donateUrl?: string;
   comments: NativeComment[];
@@ -190,6 +192,13 @@ function migrateMeta(videos: NativeVideo[]): NativeVideo[] {
     if (typeof video.ratingTotal !== "number") { video.ratingTotal = 0; changed = true; }
     if (typeof video.ratingCount !== "number") { video.ratingCount = 0; changed = true; }
     if (typeof video.myRating !== "number") { video.myRating = 0; changed = true; }
+    // Convert existing five-point ratings exactly once to the ten-point scale.
+    if (video.ratingScale !== 10) {
+      video.ratingTotal = (video.ratingTotal ?? 0) * 2;
+      video.myRating = (video.myRating ?? 0) * 2;
+      video.ratingScale = 10;
+      changed = true;
+    }
     if (!Array.isArray(video.comments)) { video.comments = []; changed = true; }
     if (typeof video.community !== "boolean") { video.community = false; changed = true; }
     if (!video.platformId) { video.platformId = MODE_PLATFORM_ID.normal; changed = true; }
@@ -427,6 +436,7 @@ export async function saveNativeVideo(
     ratingTotal: 0,
     ratingCount: 0,
     myRating: 0,
+    ratingScale: 10,
     donateUrl: details.donateUrl?.trim() || undefined,
     comments: [],
     srt: details.srt?.trim() ? details.srt : undefined,
@@ -528,6 +538,7 @@ export function rateNativeVideo(id: string, rating: number): { ratingTotal: numb
   if (previous > 0) video.ratingTotal = Math.max(0, (video.ratingTotal ?? 0) - previous);
   else video.ratingCount = (video.ratingCount ?? 0) + 1;
   video.myRating = normalized;
+  video.ratingScale = 10;
   video.ratingTotal = (video.ratingTotal ?? 0) + normalized;
   saveMeta(videos);
   return { ratingTotal: video.ratingTotal, ratingCount: video.ratingCount ?? 0, myRating: normalized };
