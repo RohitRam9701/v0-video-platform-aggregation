@@ -10,7 +10,7 @@ import {
 } from "react";
 import {
   Badge as BadgeIcon,
-  Captions, Cast, PictureInPicture2, Repeat, Save, Sun, AudioLines, FileVideo, Search,
+  Captions, Cast, PictureInPicture2, Repeat, Save, Sun, AudioLines, FileVideo, Search, Star, Download, Gift,
   Maximize,
   Minimize,
   Pause,
@@ -37,6 +37,7 @@ import {
   getNativeVideoUrl,
   incrementViews,
   toggleLike,
+  rateNativeVideo,
   type NativeVideo,
   type SrtCue,
   parseSrt,
@@ -131,6 +132,10 @@ export function NativeVideoPlayer({ video, onOpenChange }: NativeVideoPlayerProp
   // Right-panel state.
   const [likes, setLikes] = useState(0);
   const [liked, setLiked] = useState(false);
+  const [ratingTotal, setRatingTotal] = useState(0);
+  const [ratingCount, setRatingCount] = useState(0);
+  const [myRating, setMyRating] = useState(0);
+  const [ratingOpen, setRatingOpen] = useState(false);
   const [comments, setComments] = useState<NativeVideo["comments"]>([]);
   const [commentText, setCommentText] = useState("");
   const [viewCount, setViewCount] = useState(0);
@@ -194,6 +199,10 @@ export function NativeVideoPlayer({ video, onOpenChange }: NativeVideoPlayerProp
     if (!video) return;
     setLikes(video.likes);
     setLiked(video.liked);
+    setRatingTotal(video.ratingTotal ?? 0);
+    setRatingCount(video.ratingCount ?? 0);
+    setMyRating(video.myRating ?? 0);
+    setRatingOpen(false);
     setComments(video.comments);
     setViewCount(video.views);
   }, [video]);
@@ -471,6 +480,42 @@ export function NativeVideoPlayer({ video, onOpenChange }: NativeVideoPlayerProp
     const next = toggleLike(video.id);
     setLiked(next);
     setLikes((prev) => (next ? prev + 1 : Math.max(0, prev - 1)));
+  };
+
+  const handleRate = (value: number) => {
+    if (!video) return;
+    const result = rateNativeVideo(video.id, value);
+    if (!result) return;
+    setRatingTotal(result.ratingTotal);
+    setRatingCount(result.ratingCount);
+    setMyRating(result.myRating);
+    setRatingOpen(false);
+  };
+
+  const handleDownload = async () => {
+    if (!url || !video) return;
+    try {
+      const response = await fetch(url);
+      if (!response.ok) throw new Error("Download request failed.");
+      const blob = await response.blob();
+      const downloadUrl = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = downloadUrl;
+      anchor.download = video.fileName || `${video.title || "video"}.mp4`;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
+      setError("");
+    } catch {
+      // Some remote storage hosts disallow fetch through CORS. Keep a direct
+      // download attempt as a fallback; browsers may open cross-origin URLs.
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = video.fileName || `${video.title || "video"}.mp4`;
+      anchor.rel = "noopener noreferrer";
+      anchor.click();
+    }
   };
 
   const handleComment = () => {
@@ -920,16 +965,38 @@ export function NativeVideoPlayer({ video, onOpenChange }: NativeVideoPlayerProp
             )}
           </div>
 
-          {/* Likes */}
+          {/* Viewer actions */}
           <div className="border-t border-border pt-3">
-            <Button
-              variant={liked ? "default" : "outline"}
-              className="w-full gap-2"
-              onClick={handleLike}
-            >
-              <Heart className={`size-4 ${liked ? "fill-current" : ""}`} />
-              {formatCount(likes)} {likes === 1 ? "Like" : "Likes"}
-            </Button>
+            <div className="grid grid-cols-4 gap-2">
+              <Button variant={liked ? "default" : "outline"} className="min-w-0 gap-1.5 px-2" onClick={handleLike} aria-pressed={liked}>
+                <Heart className={`size-4 shrink-0 ${liked ? "fill-current" : ""}`} />
+                <span className="truncate">{formatCount(likes)}</span>
+              </Button>
+              <Button variant={ratingOpen ? "default" : "outline"} className="min-w-0 gap-1.5 px-2" onClick={() => setRatingOpen((value) => !value)} aria-expanded={ratingOpen}>
+                <Star className="size-4 shrink-0" />
+                <span className="truncate">{ratingCount ? (ratingTotal / ratingCount).toFixed(1) : "Rate"}</span>
+              </Button>
+              <Button variant="outline" className="min-w-0 gap-1.5 px-2" disabled={!video.donateUrl} onClick={() => { if (video.donateUrl) window.open(video.donateUrl, "_blank", "noopener,noreferrer"); }} title={video.donateUrl ? "Support the creator" : "No donation link provided"}>
+                <Gift className="size-4 shrink-0" />
+                <span className="truncate">Donate</span>
+              </Button>
+              <Button variant="outline" className="min-w-0 gap-1.5 px-2" onClick={() => void handleDownload()} disabled={!url || loading}>
+                <Download className="size-4 shrink-0" />
+                <span className="truncate">Download</span>
+              </Button>
+            </div>
+            {ratingOpen && (
+              <div className="mt-2 flex items-center justify-between rounded-lg border border-border bg-muted/30 px-3 py-2">
+                <span className="text-xs text-muted-foreground">{myRating ? `Your rating: ${myRating}/5` : "Rate this video"}</span>
+                <div className="flex items-center gap-1" role="group" aria-label="Rate this video from one to five stars">
+                  {[1, 2, 3, 4, 5].map((value) => (
+                    <button key={value} type="button" onClick={() => handleRate(value)} aria-label={`${value} star${value === 1 ? "" : "s"}`} className="rounded p-1 text-amber-500 transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                      <Star className={`size-5 ${value <= myRating ? "fill-current" : ""}`} />
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Comments */}
