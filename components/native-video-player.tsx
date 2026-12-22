@@ -583,11 +583,11 @@ export function NativeVideoPlayer({ video, onOpenChange }: NativeVideoPlayerProp
       aria-modal="true"
       aria-label={video.title}
       onClick={() => onOpenChange(false)}
-      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/95 p-3 sm:p-4 lg:p-6"
+      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/95 p-2 sm:p-3 lg:p-4"
     >
       <div
         onClick={(event) => event.stopPropagation()}
-        className="flex w-full max-w-7xl flex-col gap-4 overflow-hidden rounded-2xl bg-card shadow-2xl lg:flex-row"
+        className="flex w-full max-w-[1600px] flex-col gap-4 overflow-hidden rounded-2xl bg-card shadow-2xl lg:-translate-x-6 lg:flex-row"
       >
         {/* Left: title + video stage with custom controls */}
         <div className="flex min-w-0 flex-1 flex-col gap-3 lg:gap-4">
@@ -927,7 +927,7 @@ export function NativeVideoPlayer({ video, onOpenChange }: NativeVideoPlayerProp
         </div>
 
         {/* Right: details + likes + comments */}
-        <div className="flex w-full flex-col gap-3 overflow-auto border-t border-border p-4 lg:w-80 lg:shrink-0 lg:border-l lg:border-t-0">
+        <div className="flex w-full flex-col gap-3 overflow-auto border-t border-border p-4 lg:w-[26rem] lg:shrink-0 lg:border-l lg:border-t-0 xl:w-[30rem]">
           <div className="flex flex-col gap-2">
             <div className="flex items-center gap-3 text-xs text-muted-foreground">
               <span className="flex items-center gap-1">
