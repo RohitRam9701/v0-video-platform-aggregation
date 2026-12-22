@@ -592,7 +592,7 @@ export function NativeVideoPlayer({ video, onOpenChange }: NativeVideoPlayerProp
     >
       <div
         onClick={(event) => event.stopPropagation()}
-        className="flex w-full max-w-[1600px] flex-col gap-4 overflow-hidden rounded-2xl bg-card shadow-2xl lg:-translate-x-6 lg:flex-row"
+        className="flex w-full max-w-[1600px] flex-col gap-4 overflow-hidden rounded-2xl bg-card shadow-2xl lg:-translate-x-2 lg:flex-row"
       >
         {/* Left: title + video stage with custom controls */}
         <div className="flex min-w-0 flex-1 flex-col gap-3 lg:gap-4">
