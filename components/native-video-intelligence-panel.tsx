@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { BookOpen, Bookmark, Check, ChevronDown, ChevronUp, Clipboard, Copy, FolderPlus, Library, MoreHorizontal, Pause, Play, Search, Settings2, Sparkles, Volume2, X } from "lucide-react";
+import { Bookmark, Check, Clipboard, Copy, Library, MoreHorizontal, Pause, Play, Search, Settings2, Sparkles, Volume2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
