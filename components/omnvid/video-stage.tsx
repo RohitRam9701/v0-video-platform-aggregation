@@ -69,6 +69,9 @@ export function VideoStage({ video }: VideoStageProps) {
   const [playing, setPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
+  const [buffered, setBuffered] = useState(0);
+  const [playbackRate, setPlaybackRate] = useState(1);
+  const [isBuffering, setIsBuffering] = useState(false);
   const [volume, setVolume] = useState(1);
   const [muted, setMuted] = useState(false);
   const [booster, setBooster] = useState(1);
@@ -193,12 +196,19 @@ export function VideoStage({ video }: VideoStageProps) {
     if (!element) return;
     const onTime = () => setCurrentTime(element.currentTime || 0);
     const onDuration = () => setDuration(Number.isFinite(element.duration) ? element.duration : 0);
+    const onProgress = () => { const range = element.buffered; setBuffered(range.length ? range.end(range.length - 1) : 0); };
+    const onWaiting = () => setIsBuffering(true);
+    const onCanPlay = () => setIsBuffering(false);
     const onPlay = () => setPlaying(true);
     const onPause = () => setPlaying(false);
     const onVolume = () => { setVolume(element.volume); setMuted(element.muted); };
     const onTracks = () => refreshTracks();
     element.addEventListener("timeupdate", onTime);
     element.addEventListener("durationchange", onDuration);
+    element.addEventListener("progress", onProgress);
+    element.addEventListener("waiting", onWaiting);
+    element.addEventListener("playing", onCanPlay);
+    element.addEventListener("canplay", onCanPlay);
     element.addEventListener("play", onPlay);
     element.addEventListener("pause", onPause);
     element.addEventListener("volumechange", onVolume);
@@ -207,6 +217,10 @@ export function VideoStage({ video }: VideoStageProps) {
     return () => {
       element.removeEventListener("timeupdate", onTime);
       element.removeEventListener("durationchange", onDuration);
+      element.removeEventListener("progress", onProgress);
+      element.removeEventListener("waiting", onWaiting);
+      element.removeEventListener("playing", onCanPlay);
+      element.removeEventListener("canplay", onCanPlay);
       element.removeEventListener("play", onPlay);
       element.removeEventListener("pause", onPause);
       element.removeEventListener("volumechange", onVolume);
@@ -219,6 +233,22 @@ export function VideoStage({ video }: VideoStageProps) {
     const element = videoRef.current;
     if (element) element.loop = loop;
   }, [loop, directUrl]);
+
+  useEffect(() => {
+    const element = videoRef.current;
+    if (element) element.playbackRate = playbackRate;
+  }, [playbackRate, directUrl]);
+
+  useEffect(() => {
+    if (!("mediaSession" in navigator)) return;
+    navigator.mediaSession.metadata = new MediaMetadata({ title: video.title, artist: video.creator || video.platformName || "OmniVid", album: video.platformName || "OmniVid", artwork: video.thumbnail ? [{ src: video.thumbnail }] : [] });
+    navigator.mediaSession.setActionHandler("play", () => { void videoRef.current?.play(); });
+    navigator.mediaSession.setActionHandler("pause", () => videoRef.current?.pause());
+    navigator.mediaSession.setActionHandler("seekbackward", (details) => { const el = videoRef.current; if (el) el.currentTime = Math.max(0, el.currentTime - (details.seekOffset || 10)); });
+    navigator.mediaSession.setActionHandler("seekforward", (details) => { const el = videoRef.current; if (el) el.currentTime = Math.min(el.duration || Infinity, el.currentTime + (details.seekOffset || 10)); });
+    navigator.mediaSession.setActionHandler("seekto", (details) => { const el = videoRef.current; if (el && details.seekTime !== undefined) el.currentTime = details.seekTime; });
+    return () => { for (const action of ["play", "pause", "seekbackward", "seekforward", "seekto"] as MediaSessionAction[]) { try { navigator.mediaSession.setActionHandler(action, null); } catch { /* Unsupported action. */ } } };
+  }, [video.id, video.title, video.creator, video.platformName, video.thumbnail]);
 
   useEffect(() => {
     const element = videoRef.current;
@@ -391,7 +421,7 @@ export function VideoStage({ video }: VideoStageProps) {
         src={directUrl}
         autoPlay
         playsInline
-        preload="metadata"
+        preload="auto"
         poster={video.thumbnail}
         className="size-full object-contain"
         onClick={(event) => {
@@ -406,7 +436,10 @@ export function VideoStage({ video }: VideoStageProps) {
       <div className={`absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/55 to-transparent px-3 pb-3 pt-14 transition-opacity duration-200 ${controlsVisible ? "opacity-100" : "pointer-events-none opacity-0"}`}>
         <div className="mb-2 flex items-center gap-2 text-xs tabular-nums">
           <span>{formatTime(currentTime)}</span>
-          <input aria-label="Seek video" type="range" min={0} max={duration || 1} step={0.1} value={Math.min(currentTime, duration || 0)} onChange={(event) => { if (videoRef.current) videoRef.current.currentTime = Number(event.target.value); }} className="h-1 min-w-0 flex-1 cursor-pointer accent-emerald-400" />
+          <div className="relative min-w-0 flex-1">
+            <div className="pointer-events-none absolute inset-y-0 left-0 my-auto h-1 w-full overflow-hidden rounded-full bg-white/25"><div className="h-full bg-white/45" style={{ width: `${duration ? Math.min(100, buffered / duration * 100) : 0}%` }} /></div>
+            <input aria-label="Seek video" type="range" min={0} max={duration || 1} step={0.1} value={Math.min(currentTime, duration || 0)} onChange={(event) => { if (videoRef.current) videoRef.current.currentTime = Number(event.target.value); }} className="relative h-1 w-full cursor-pointer accent-emerald-400" />
+          </div>
           <span>{formatTime(duration)}</span>
         </div>
 
@@ -414,6 +447,8 @@ export function VideoStage({ video }: VideoStageProps) {
           <Button variant="ghost" size="icon" className="size-9 text-white hover:bg-white/15 hover:text-white" aria-label={playing ? "Pause" : "Play"} onClick={() => { const element = videoRef.current; if (element) element.paused ? void element.play() : element.pause(); }}>
             {playing ? <Pause className="size-5" /> : <Play className="size-5" />}
           </Button>
+          <Button variant="ghost" size="icon" className="size-9 text-white hover:bg-white/15 hover:text-white" aria-label="Back 10 seconds" onClick={() => { const el = videoRef.current; if (el) el.currentTime = Math.max(0, el.currentTime - 10); }}><span className="text-[10px] font-semibold">−10</span></Button>
+          <Button variant="ghost" size="icon" className="size-9 text-white hover:bg-white/15 hover:text-white" aria-label="Forward 10 seconds" onClick={() => { const el = videoRef.current; if (el) el.currentTime = Math.min(el.duration || Infinity, el.currentTime + 10); }}><span className="text-[10px] font-semibold">+10</span></Button>
 
           <div className="relative">
             <Button variant="ghost" size="icon" className="size-9 text-white hover:bg-white/15 hover:text-white" aria-label="Volume controls" onClick={() => setActiveTool(activeTool === "volume" ? null : "volume")}>
@@ -450,6 +485,10 @@ export function VideoStage({ video }: VideoStageProps) {
           </div>
           <input ref={fileRef} type="file" accept=".srt,.vtt,text/vtt,application/x-subrip" className="hidden" onChange={(event) => void loadSubtitleFile(event.target.files?.[0])} />
 
+          <div className="relative">
+            <Button variant="ghost" className="h-9 px-2 text-xs text-white hover:bg-white/15 hover:text-white" aria-label="Playback speed" onClick={() => setActiveTool(activeTool === "speed" ? null : "speed")}>{playbackRate}×</Button>
+            {activeTool === "speed" && <div className="absolute bottom-11 right-0 z-20 w-28 rounded-lg border border-white/15 bg-zinc-950 p-1 shadow-xl">{[0.5,0.75,1,1.25,1.5,1.75,2].map((rate) => <button key={rate} className={`block w-full rounded px-2 py-1.5 text-left text-xs hover:bg-white/10 ${playbackRate === rate ? "text-emerald-300" : "text-white"}`} onClick={() => { setPlaybackRate(rate); setActiveTool(null); }}>{rate}× {rate === 1 ? "(Normal)" : ""}</button>)}</div>}
+          </div>
           <Button variant="ghost" size="icon" className={`size-9 hover:bg-white/15 hover:text-white ${loop ? "text-emerald-300" : "text-white"}`} aria-label="Loop video" aria-pressed={loop} onClick={() => setLoop(!loop)}><Repeat className="size-5" /></Button>
           <Button variant="ghost" size="icon" className="size-9 text-white hover:bg-white/15 hover:text-white" aria-label="Picture in Picture" onClick={() => void togglePictureInPicture()}><PictureInPicture2 className="size-5" /></Button>
           <Button variant="ghost" size="icon" className="size-9 text-white hover:bg-white/15 hover:text-white" aria-label="Cast video" onClick={() => void castVideo()}><Cast className="size-5" /></Button>
@@ -459,6 +498,7 @@ export function VideoStage({ video }: VideoStageProps) {
           </div>
         </div>
       </div>
+      {isBuffering && playing && <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center"><Loader2 className="size-10 animate-spin text-white/80 drop-shadow" /></div>}
       {errorMessage && <div role="status" className="absolute left-1/2 top-3 z-40 max-w-[90%] -translate-x-1/2 rounded-lg border border-white/15 bg-black/85 px-3 py-2 text-xs text-white shadow-xl">{errorMessage}<button className="ml-3 text-white/60 hover:text-white" onClick={() => setErrorMessage("")}>Dismiss</button></div>}
       <style jsx>{`
         video::cue {
