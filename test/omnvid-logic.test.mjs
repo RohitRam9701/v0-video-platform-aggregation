@@ -2199,5 +2199,26 @@ test("Facebook provider reads Page video posts with Page credentials", () => {
   assert.equal(facebookProvider.feeds.includes("shorts"), false);
 });
 
+test("Chaupal and other Indian catalogue services are OTT, not video sharing", async () => {
+  const { platformTypeForName } = await import("@/lib/platforms");
+  for (const name of ["Chaupal", "Stage", "Sun NXT", "Aha", "Hoichoi", "ManoramaMAX", "Addatimes", "JioHotstar", "ZEE5", "SonyLIV"]) {
+    assert.equal(platformTypeForName(name), "ott", name);
+  }
+  for (const name of ["YouTube", "Moj", "Josh", "ShareChat", "Dailymotion", "Vimeo", "PeerTube"]) {
+    assert.equal(platformTypeForName(name), "creator", name);
+  }
+});
+
+test("IPTV-org is listed as a TV IPTV source, not an OTT or creator platform", async () => {
+  const { platforms, platformTypeForName, platformTvSubtypeForName } = await import("@/lib/platforms");
+  const iptv = platforms.find((item) => item.id === "iptv-org");
+  assert.ok(iptv);
+  assert.equal(iptv.url, "https://iptv-org.github.io/");
+  assert.equal(iptv.type, "tv");
+  assert.equal(iptv.tvSubtype, "iptv");
+  assert.equal(platformTypeForName("IPTV-org"), "tv");
+  assert.equal(platformTvSubtypeForName("IPTV-org"), "iptv");
+});
+
 console.log(`\n${passed} passed, ${failed} failed`);
 if (failed > 0) process.exit(1);
