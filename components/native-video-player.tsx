@@ -595,7 +595,9 @@ export function NativeVideoPlayer({ video, onOpenChange }: NativeVideoPlayerProp
                     ref={videoRef}
                     key={video.id}
                     src={url}
-                    className="size-full cursor-pointer bg-black object-contain"\n                    style={{ filter: `brightness(${brightness}%)` }}\n                    loop={loop}
+                    className="size-full cursor-pointer bg-black object-contain"
+                    style={{ filter: `brightness(${brightness}%)` }}
+                    loop={loop}
                     onLoadedMetadata={(e) => setDuration(e.currentTarget.duration || 0)}
                     onTimeUpdate={(e) => setCurrent(e.currentTarget.currentTime)}
                     onProgress={(e) => {
