@@ -964,7 +964,7 @@ export function NativeVideoPlayer({ video, onOpenChange }: NativeVideoPlayerProp
         {/* Right: details + likes + comments */}
         <div className="flex w-full flex-col gap-4 overflow-auto border-t border-border p-4 text-[15px] sm:p-5 lg:w-[26rem] lg:shrink-0 lg:border-l lg:border-t-0 xl:w-[30rem]">
           <div className="flex flex-col gap-2">
-            <div className="flex items-center gap-3 text-xs text-muted-foreground">
+            <div className="flex items-center gap-3 text-sm text-muted-foreground">
               <span className="flex items-center gap-1">
                 <EyeIcon /> {formatCount(viewCount)} views
               </span>
@@ -986,7 +986,7 @@ export function NativeVideoPlayer({ video, onOpenChange }: NativeVideoPlayerProp
                   <button
                     type="button"
                     onClick={() => setDescExpanded((v) => !v)}
-                    className="text-xs font-medium text-primary"
+                    className="text-sm font-medium text-primary"
                   >
                     {descExpanded ? "Show less" : "...more"}
                   </button>
@@ -997,7 +997,7 @@ export function NativeVideoPlayer({ video, onOpenChange }: NativeVideoPlayerProp
             {video.tags.length > 0 && (
               <div className="flex flex-wrap gap-1.5">
                 {video.tags.map((tag) => (
-                  <Badge key={tag} variant="secondary" className="text-xs">
+                  <Badge key={tag} variant="secondary" className="text-sm">
                     #{tag}
                   </Badge>
                 ))}
@@ -1028,12 +1028,12 @@ export function NativeVideoPlayer({ video, onOpenChange }: NativeVideoPlayerProp
             {ratingOpen && (
               <div className="mt-3 rounded-lg border border-border bg-muted/30 p-3">
                 <div className="mb-2 flex items-center justify-between gap-3">
-                  <span className="text-xs font-medium text-muted-foreground">{myRating ? "Your rating: " + myRating + "/10" : "Rate this video"}</span>
-                  <span className="text-xs tabular-nums text-muted-foreground">{ratingCount ? (ratingTotal / ratingCount).toFixed(1) + " / 10 · " + ratingCount + " ratings" : "10-point scale"}</span>
+                  <span className="text-sm font-medium text-muted-foreground">{myRating ? "Your rating: " + myRating + "/10" : "Rate this video"}</span>
+                  <span className="text-sm tabular-nums text-muted-foreground">{ratingCount ? (ratingTotal / ratingCount).toFixed(1) + " / 10 · " + ratingCount + " ratings" : "10-point scale"}</span>
                 </div>
                 <div className="grid grid-cols-10 gap-1" role="group" aria-label="Rate this video from one to ten">
                   {Array.from({ length: 10 }, (_, index) => index + 1).map((value) => (
-                    <button key={value} type="button" onClick={() => handleRate(value)} aria-label={"Rate " + value + " out of 10"} aria-pressed={myRating === value} className={"flex h-9 items-center justify-center rounded-md border text-xs font-semibold tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring " + (value <= myRating ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background text-muted-foreground hover:border-primary hover:text-foreground")}>
+                    <button key={value} type="button" onClick={() => handleRate(value)} aria-label={"Rate " + value + " out of 10"} aria-pressed={myRating === value} className={"flex h-9 items-center justify-center rounded-md border text-sm font-semibold tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring " + (value <= myRating ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background text-muted-foreground hover:border-primary hover:text-foreground")}>
                       {value}
                     </button>
                   ))}
@@ -1060,7 +1060,7 @@ export function NativeVideoPlayer({ video, onOpenChange }: NativeVideoPlayerProp
                 comments.map((comment) => (
                   <div key={comment.id} className="rounded-lg bg-card/50 p-2">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-medium">{comment.author}</span>
+                      <span className="text-sm font-medium">{comment.author}</span>
                       <button
                         type="button"
                         onClick={() => handleDeleteComment(comment.id)}
