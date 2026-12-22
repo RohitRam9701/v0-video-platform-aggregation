@@ -1126,6 +1126,7 @@ function NativeVideoIntelligencePanel({ video, cues, current, onSeek }: {
   const [error, setError] = useState("");
   const [items, setItems] = useState<Item[]>([]);
   const [category, setCategory] = useState<Category>("Vocabulary");
+  const [saveTarget, setSaveTarget] = useState<{ text: string; timestamp: number } | null>(null);
   const [libraryQuery, setLibraryQuery] = useState("");
   const [note, setNote] = useState("");
   const [speaking, setSpeaking] = useState<string | null>(null);
@@ -1188,7 +1189,7 @@ function NativeVideoIntelligencePanel({ video, cues, current, onSeek }: {
       </div>
 
       {tab === "transcript" && <div className="relative flex flex-col gap-3 p-3">
-        <div className="flex items-center justify-between gap-2"><div><p className="text-sm font-semibold">Transcript</p><p className="text-xs text-muted-foreground">{video.srt ? "Uploaded subtitle track" : "Transcript unavailable"}</p></div><Button variant="outline" size="sm" className="h-8 gap-1.5 text-xs" disabled={!cues.length} onClick={() => void copy(transcript)}><Clipboard className="size-3.5" />Copy All</Button></div>
+        <div className="flex items-center justify-between gap-2"><div><p className="text-sm font-semibold">Transcript</p><p className="text-xs text-muted-foreground">{video.srt ? "Uploaded subtitle track" : "Transcript unavailable"}</p></div><div className="flex items-center gap-1"><Button variant="outline" size="sm" className="h-8 gap-1.5 text-xs" disabled={!cues.length} onClick={() => void copy(transcript)}><Clipboard className="size-3.5" />Copy All</Button><Button variant="outline" size="sm" className="h-8 text-xs" disabled={!cues.length} onClick={() => read(transcript, "transcript-all")}>Read All</Button></div></div>
         <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search transcript…" className="h-9 text-sm" />
         <div className="flex justify-between text-xs text-muted-foreground"><span>{video.srt ? "Uploaded subtitle language" : "No transcript language available"}</span><span>{filtered.length} lines</span></div>
         {cues.length ? <div className="max-h-[26rem] space-y-2 overflow-y-auto pr-1">{filtered.map((cue, index) => {
@@ -1196,7 +1197,12 @@ function NativeVideoIntelligencePanel({ video, cues, current, onSeek }: {
           return <article key={cue.start + "-" + index} className={"rounded-lg border p-3 " + (active ? "border-primary/50 bg-primary/10" : "border-border bg-background/60")}>
             <button type="button" onClick={() => onSeek(cue.start)} className="mb-1 block font-mono text-xs tabular-nums text-primary hover:underline">[{formatTimecode(cue.start)}]</button>
             <p className="select-text whitespace-pre-wrap text-sm leading-relaxed text-foreground">{cue.text}</p>
-            <div className="mt-2 flex flex-wrap items-center gap-3"><button type="button" onClick={() => void copy(cue.text)} className="text-xs text-muted-foreground hover:text-foreground">Copy</button><button type="button" onClick={() => save(cue.text, cue.start)} className="text-xs text-muted-foreground hover:text-primary">Save to Library</button><button type="button" onClick={() => read(cue.text, "cue-" + index)} className="text-xs text-muted-foreground hover:text-foreground">{speaking === "cue-" + index ? "Speaking…" : "Read aloud"}</button></div>
+            <div className="mt-2 flex flex-wrap items-center gap-3"><button type="button" onClick={() => void copy(cue.text)} className="text-xs text-muted-foreground hover:text-foreground">Copy</button><button type="button" onClick={() => setSaveTarget({ text: cue.text, timestamp: cue.start })} className="text-xs text-muted-foreground hover:text-primary">Save to Library</button><button type="button" onClick={() => read(cue.text, "cue-" + index)} className="text-xs text-muted-foreground hover:text-foreground">{speaking === "cue-" + index ? "Speaking…" : "Read aloud"}</button></div>
+            {saveTarget?.timestamp === cue.start && <div className="mt-2 flex flex-wrap items-center gap-2 rounded-md bg-muted/50 p-2">
+              <select aria-label="Choose Learning Library category" value={category} onChange={(event) => setCategory(event.target.value as Category)} className="h-8 rounded-md border border-border bg-background px-2 text-xs">{categories.map((entry) => <option key={entry} value={entry}>{entry}</option>)}</select>
+              <Button size="sm" className="h-8 text-xs" onClick={() => { save(saveTarget.text, saveTarget.timestamp, category); setSaveTarget(null); }}>Save item</Button>
+              <button type="button" onClick={() => setSaveTarget(null)} className="text-xs text-muted-foreground">Cancel</button>
+            </div>}
           </article>;
         })}{!filtered.length && <p className="py-4 text-center text-sm text-muted-foreground">No transcript lines match your search.</p>}</div> : <p className="rounded-lg bg-muted/40 p-4 text-sm leading-relaxed text-muted-foreground">No transcript is attached. Add an SRT/VTT subtitle track in the player controls to make timestamped transcript lines available here.</p>}
         <div className="sticky bottom-3 z-10 flex justify-end pb-1"><Button variant={sync ? "default" : "outline"} size="sm" className="h-9 rounded-full px-4 shadow-lg" onClick={() => setSync((value) => !value)} aria-pressed={sync}>Sync to Video</Button></div>
@@ -1207,7 +1213,7 @@ function NativeVideoIntelligencePanel({ video, cues, current, onSeek }: {
         <div className="flex items-center justify-between gap-2"><div><p className="text-sm font-semibold">{labels[section]}</p><p className="text-xs text-muted-foreground">Generated from this video's transcript</p></div><Button size="sm" className="h-9 gap-1.5 text-xs" onClick={() => void generate()} disabled={generating || !cues.length}><Sparkles className="size-3.5" />{generating ? "Generating…" : analysis[section] ? "Regenerate" : "Generate"}</Button></div>
         {analysis[section] ? <div className="max-h-[28rem] overflow-y-auto whitespace-pre-wrap rounded-lg bg-muted/40 p-4 text-sm leading-relaxed text-foreground selection:bg-primary/20">{analysis[section]}</div> : <p className="rounded-lg bg-muted/40 p-4 text-sm leading-relaxed text-muted-foreground">{cues.length ? models.length ? "Generate this section with your configured Atlas model. Analysis is grounded in the available transcript." : "Add a vision-capable model in Atlas Discovery Agent settings to generate this section." : "Attach an SRT/VTT transcript first. Analysis is generated from the transcript, not invented sample text."}</p>}
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-        {analysis[section] && <div className="flex justify-end"><Button variant="outline" size="sm" className="h-8 gap-1.5 text-xs" onClick={() => void copy(analysis[section] || "")}><Clipboard className="size-3.5" />Copy section</Button></div>}
+        {analysis[section] && <div className="flex flex-wrap justify-end gap-2"><Button variant="outline" size="sm" className="h-8 text-xs" onClick={() => read(analysis[section] || "", "analysis-" + section)}>Read aloud</Button><Button variant="outline" size="sm" className="h-8 gap-1.5 text-xs" onClick={() => void copy(analysis[section] || "")}><Clipboard className="size-3.5" />Copy section</Button></div>}
       </div>}
 
       {tab === "library" && <div className="flex flex-col gap-3 p-3">
