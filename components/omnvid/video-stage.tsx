@@ -106,7 +106,6 @@ export function VideoStage({ video }: VideoStageProps) {
     return () => { cancelled = true; };
   }, [isNative, nativeId]);
 
-  const videoElement = videoRef.current;
   const isDirect = !video.twitchChannel && !video.embedUrl && !deriveEmbedUrl(video as Parameters<typeof deriveEmbedUrl>[0]) &&
     (isNative ? Boolean(nativeUrl) : Boolean(video.directMime) || isDirectVideo(video.url));
   const directUrl = isNative ? nativeUrl : video.url;
