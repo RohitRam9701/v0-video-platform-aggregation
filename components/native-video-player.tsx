@@ -144,7 +144,6 @@ export function NativeVideoPlayer({ video, onOpenChange }: NativeVideoPlayerProp
   const [myRating, setMyRating] = useState(0);
   const [ratingOpen, setRatingOpen] = useState(false);
   const [commentsOpen, setCommentsOpen] = useState(true);
-  const [intelligenceOpen, setIntelligenceOpen] = useState(false);
   const [comments, setComments] = useState<NativeVideo["comments"]>([]);
   const [commentText, setCommentText] = useState("");
   const [viewCount, setViewCount] = useState(0);
@@ -614,10 +613,7 @@ export function NativeVideoPlayer({ video, onOpenChange }: NativeVideoPlayerProp
                   {platform?.name ?? "My Videos"}
                 </Badge>
               </div>
-              <button type="button" onClick={() => setIntelligenceOpen((value) => !value)} aria-expanded={intelligenceOpen} className="group flex items-center gap-2 text-left text-base font-semibold text-foreground hover:text-primary sm:text-lg" title="Open transcript, summary, insights and FAQs">
-                <span className="line-clamp-2">{video.title}</span>
-                {intelligenceOpen ? <ChevronUp className="size-4 shrink-0" /> : <ChevronDown className="size-4 shrink-0" />}
-              </button>
+<h2 className="line-clamp-2 text-left text-base font-semibold text-foreground sm:text-lg">{video.title}</h2>
               <p className="truncate text-xs text-muted-foreground">{video.channel}</p>
             </div>
             <div className="flex shrink-0 items-center gap-1 rounded-lg border border-border bg-background/70 p-1" role="group" aria-label="Player text size">
