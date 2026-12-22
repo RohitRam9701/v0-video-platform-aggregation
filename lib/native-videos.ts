@@ -518,9 +518,9 @@ export function incrementViews(id: string): void {
   saveMeta(videos);
 }
 
-/** Stores this browser's 1–5 star rating and updates the aggregate. */
+/** Stores this browser's 1–10 rating and updates the aggregate. */
 export function rateNativeVideo(id: string, rating: number): { ratingTotal: number; ratingCount: number; myRating: number } | null {
-  const normalized = Math.max(1, Math.min(5, Math.round(rating)));
+  const normalized = Math.max(1, Math.min(10, Math.round(rating)));
   const videos = loadMeta();
   const video = videos.find((item) => item.id === id);
   if (!video) return null;
