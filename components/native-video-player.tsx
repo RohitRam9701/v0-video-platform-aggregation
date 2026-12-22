@@ -6,7 +6,6 @@ import {
   useMemo,
   useRef,
   useState,
-  type PointerEvent as ReactPointerEvent,
 } from "react";
 import {
   Badge as BadgeIcon,
@@ -51,44 +50,6 @@ interface NativeVideoPlayerProps {
 const SPEEDS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
 const SKIP_SECONDS = 10;
 
-function useSliderDrag(onSeek: (value: number) => void) {
-  const [dragging, setDragging] = useState(false);
-  const [dragValue, setDragValue] = useState<number | null>(null);
-  const dragValueRef = useRef<number | null>(null);
-
-  const start = useCallback(
-    (clientX: number, max: number, width: number) => {
-      const value = (clientX / width) * max;
-      dragValueRef.current = value;
-      setDragValue(value);
-      setDragging(true);
-      onSeek(value);
-    },
-    [onSeek],
-  );
-
-  const move = useCallback(
-    (clientX: number, max: number, width: number) => {
-      if (!dragging) return;
-      const value = Math.max(0, Math.min(max, (clientX / width) * max));
-      dragValueRef.current = value;
-      setDragValue(value);
-    },
-    [dragging],
-  );
-
-  const end = useCallback(() => {
-    if (dragValueRef.current !== null) {
-      onSeek(dragValueRef.current);
-    }
-    dragValueRef.current = null;
-    setDragValue(null);
-    setDragging(false);
-  }, [onSeek]);
-
-  return { dragging, dragValue, start, move, end };
-}
-
 export function NativeVideoPlayer({ video, onOpenChange }: NativeVideoPlayerProps) {
   const { activeProfile } = useOmnvid();
   const open = video !== null;
@@ -126,7 +87,6 @@ export function NativeVideoPlayer({ video, onOpenChange }: NativeVideoPlayerProp
   const mediaSourceRef = useRef<MediaElementAudioSourceNode | null>(null);
   const [fullscreen, setFullscreen] = useState(false);
   const [controlsVisible, setControlsVisible] = useState(true);
-  const [scrubbing, setScrubbing] = useState(false);
 
   // Right-panel state.
   const [likes, setLikes] = useState(0);
@@ -488,29 +448,8 @@ export function NativeVideoPlayer({ video, onOpenChange }: NativeVideoPlayerProp
     setComments((prev) => prev.filter((c) => c.id !== commentId));
   };
 
-  // Progress bar drag (pointer events).
-  const progressMax = duration || 0;
-  const progressWidthRef = useRef(0);
-  const { dragging, dragValue, start, move, end: endDrag } = useSliderDrag(onSeek);
-
-  const onProgressPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
-    const rect = event.currentTarget.getBoundingClientRect();
-    progressWidthRef.current = rect.width;
-    start(event.clientX, progressMax, rect.width);
-    (event.target as HTMLElement).setPointerCapture(event.pointerId);
-  };
-  const onProgressPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (!dragging) return;
-    move(event.clientX, progressMax, progressWidthRef.current);
-  };
-  const onProgressPointerUp = (event: ReactPointerEvent<HTMLDivElement>) => {
-    endDrag();
-    try {
-      (event.target as HTMLElement).releasePointerCapture(event.pointerId);
-    } catch {
-      // ignore
-    }
-  };
+  // Use the browser's native range control for stable, accurate pointer and touch seeking.
+  const progressMax = Number.isFinite(duration) ? Math.max(0, duration) : 0;
 
   const handleVideoClick = () => {
     // Double-click toggles fullscreen; single click toggles play.
@@ -524,8 +463,8 @@ export function NativeVideoPlayer({ video, onOpenChange }: NativeVideoPlayerProp
 
   if (!video) return null;
 
-  const progress = (scrubbing && dragValue !== null ? dragValue : current) / (duration || 1);
-  const bufferedPct = duration > 0 ? (buffered / duration) * 100 : 0;
+  const progressPct = duration > 0 ? Math.min(100, Math.max(0, (current / duration) * 100)) : 0;
+  const bufferedPct = duration > 0 ? Math.min(100, Math.max(0, (buffered / duration) * 100)) : 0;
   const VolumeIcon = muted || volume === 0 ? VolumeX : volume < 0.5 ? Volume1 : Volume2;
 
   return (
@@ -670,27 +609,21 @@ export function NativeVideoPlayer({ video, onOpenChange }: NativeVideoPlayerProp
                 onMouseMove={revealControls}
               >
                 {/* Progress / timeline */}
-                <div
-                  className="group/progress relative h-3 cursor-pointer"
-                  onPointerDown={onProgressPointerDown}
-                  onPointerMove={onProgressPointerMove}
-                  onPointerUp={onProgressPointerUp}
-                  onPointerCancel={onProgressPointerUp}
-                >
-                  <div className="absolute top-1/2 h-1 w-full -translate-y-1/2 rounded-full bg-white/25" />
-                  <div
-                    className="absolute top-1/2 h-1 -translate-y-1/2 rounded-full bg-white/40"
-                    style={{ width: `${bufferedPct}%` }}
-                  />
-                  <div
-                    className="absolute top-1/2 h-1 -translate-y-1/2 rounded-full bg-primary"
-                    style={{ width: `${progress * 100}%` }}
-                  />
-                  <div
-                    className="absolute top-1/2 size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary opacity-0 shadow transition-opacity group-hover/progress:opacity-100"
-                    style={{ left: `${progress * 100}%` }}
-                  />
-                </div>
+                <input
+                  type="range"
+                  min={0}
+                  max={progressMax}
+                  step={0.01}
+                  value={Math.min(progressMax, Math.max(0, current))}
+                  onChange={(event) => onSeek(Number(event.currentTarget.value))}
+                  disabled={progressMax <= 0}
+                  aria-label="Seek video"
+                  aria-valuetext={`${formatTimecode(current)} of ${formatTimecode(duration)}`}
+                  className="h-5 w-full cursor-pointer appearance-none rounded-full accent-primary disabled:cursor-not-allowed disabled:opacity-50"
+                  style={{
+                    background: `linear-gradient(to right, var(--primary) ${progressPct}%, rgba(255,255,255,0.42) ${progressPct}%, rgba(255,255,255,0.42) ${bufferedPct}%, rgba(255,255,255,0.22) ${bufferedPct}%)`,
+                  }}
+                />
 
                 <div className="mt-1 flex items-center gap-1">
                   {/* Play / pause */}
