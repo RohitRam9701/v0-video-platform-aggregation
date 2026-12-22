@@ -7,6 +7,7 @@ export type PlatformRegion = "india" | "global" | "asia" | "americas" | "europe"
  */
 export type PlatformAccess = "api" | "link";
 export type PlatformType = "creator" | "ott" | "tv" | "education" | "animation";
+export type PlatformTvSubtype = "channels-networks" | "iptv";
 
 export interface Platform {
   id: string;
@@ -21,6 +22,7 @@ export interface Platform {
   access: PlatformAccess;
   accessNote: string;
   type?: PlatformType;
+  tvSubtype?: PlatformTvSubtype;
 }
 
 type PlatformDetails = Omit<Platform, "access" | "accessNote">;
@@ -45,7 +47,26 @@ const OTT_PLATFORM_NAMES = new Set([
   "rtve play", "atresplayer", "mitele", "movistar plus+", "rtp play", "ertflix", "cosmote tv", "megogo", "wink",
   "kion", "ivi", "okko", "sweet.tv", "tonton", "ais play", "monomax", "fpt play", "vieon", "vtv go", "iwant",
   "cignal play", "vivamax", "mango tv", "sohu video", "pptv", "migu video", "puhu tv", "tabii", "gain", "exxen",
-  "watch it", "weyyak", "dstv stream", "evod", "telkomone"
+  "watch it", "weyyak", "dstv stream", "evod", "telkomone",
+  "chaupal", "stage", "sun nxt", "aha", "hoichoi", "manoramamax", "addatimes",
+  "tamasha", "tapmad", "begin watch", "urduflix", "seeprime", "bongo", "chorki",
+  "bioscope", "deeptoplay", "toffee", "lankaflix", "dialog viu", "cinemaghar",
+  "kantipur max", "mango tv", "sohu video", "pptv", "migu video", "disney+ hotstar",
+  "wetv", "pyone play", "mahar", "sastra film", "kinopoisk uzbekistan", "mediabay",
+  "allplay", "filimo", "namava", "telewebion", "blutv", "puhutv", "trt izle",
+  "yango play", "stc tv", "jawwy tv", "next tv", "yes+", "cellcom tv", "molotov",
+  "tf1+", "m6+", "zattoo", "npo start", "videoland", "kijk", "nlziet", "pathé thuis",
+  "vrt max", "rtl play", "vtm go", "rté player", "virgin media play", "svt play",
+  "viaplay", "yle areena", "ruutu", "rùv", "sjónvarp símans", "raiplay",
+  "mediaset infinity", "now", "dazn", "opto", "ant1+", "smotrim", "tvp vod",
+  "player.pl", "polsat box go", "voyo", "ivysílání", "prima+", "joj play",
+  "antenaplay", "digi online", "rts planeta", "eon tv", "hrti", "médiaklikk",
+  "afrolandtv", "ibakatv", "nollywood5", "ebonylife on plus", "viusasa",
+  "maisha magic", "cbc gem", "claro video", "mercado play", "tdmax", "tcs go",
+  "teletica", "picta", "tigo sports", "rtvcplay", "caracol play", "rcn play",
+  "zapping", "mundo go", "movistar tv app", "latina play", "américa tvgo",
+  "venevisión play", "simpletv", "ecuavisa play", "antel tv", "sbs on demand",
+  "sky go", "threenow", "māori+", "hbo max"
 ]);
 const TV_PLATFORM_NAMES = new Set([
   "bbc", "bbc news", "itv", "channel 4", "my5", "freely", "ard mediathek", "zdf mediathek", "servustv", "atv",
@@ -58,9 +79,34 @@ const TV_PLATFORM_NAMES = new Set([
   "rtd", "gabon 1ere", "rtgb", "ltv", "tvj", "cvm tv", "ttt", "zns bahamas", "cbc tv barbados", "channel 5 belize",
   "dbs", "gbn", "ziz tv", "nbc saint lucia", "svg tv", "caribbean communications network",
   "tonga broadcasting commission", "solomon islands broadcasting corporation", "vbtc", "tvk", "v7 tv",
-  "fsm broadcasting", "nauru tv", "pbs palau", "tuvalu broadcasting"
+  "fsm broadcasting", "nauru tv", "pbs palau", "tuvalu broadcasting",
+  "bol network", "peo tv", "nettv", "bugaboo.tv", "tv5", "laotv", "beetv",
+  "tv+", "somon tv", "rustavi 2", "uriminzokkiri", "al jazeera", "al-ikhbariya syria",
+  "ad dounia tv", "france.tv", "arte", "waipu.tv", "channel 4", "stv player",
+  "uktv play", "tv4 play", "nrk tv", "tv 2 play", "dr tv", "mtv katsomo",
+  "tvi player", "neterra.tv", "kyivstar tv", "tv3 ghana", "joy prime", "adom tv",
+  "marodi tv", "2stv", "rti play", "ortm", "bf1 tv", "kbc channel", "azam tv",
+  "pearl magic", "ntv uganda", "kana tv", "ebs tv", "rba", "b-one tv", "crtv",
+  "sabc+", "mtn one tv", "zbc tv", "znbc", "tpa", "nbc plus", "ortb", "btv",
+  "mascom tv", "rtc cabo verde", "rtca", "ortc", "rtd", "tvge", "eritv", "grts",
+  "rtgb", "ltv", "liberia tv", "zodiak tv", "al mauritania tv", "tvm", "stv",
+  "tvs são tomé", "sbc tv", "sntv", "universal tv", "tvt togo", "tv3 play",
+  "ltv replay", "tvm malta", "vijesti tv", "san marino rtv", "rtv slo video",
+  "pop tv", "planet tv", "chouf tv", "entv", "sudan tv", "fbc tv", "emtv",
+  "tv1 samoa", "tonga broadcasting commission", "solomon islands broadcasting corporation",
+  "vbtc", "tvk", "v7 tv", "pbs palau", "tuvalu broadcasting"
 ]);
-const CREATOR_PLATFORM_NAMES = new Set(["youtube", "facebook videos", "instagram videos & reels", "pinterest video", "snapchat spotlight", "naver tv", "kakaotv", "afreecatv", "chzzk", "showroom", "openrec.tv"]);
+const CREATOR_PLATFORM_NAMES = new Set([
+  "youtube", "facebook videos", "instagram videos & reels", "pinterest video", "snapchat spotlight",
+  "naver tv", "kakaotv", "afreecatv", "chzzk", "showroom", "openrec.tv",
+  "moj", "josh", "chingari", "sharechat", "dailymotion", "vimeo", "peertube",
+  "internet archive", "odysee", "reddit", "rumble", "bitchute", "linkedin video",
+  "facebook reels", "tiktok", "twitch", "kick", "bigo live", "niconico", "douyin",
+  "kuaishou", "xigua video", "acfun", "huya", "douyu", "56.com", "fc2 video",
+  "x (twitter) video", "vk video", "rutube", "aparat", "namasha", "anghami",
+  "viddsee", "wistia", "brightcove", "dtube", "videoclip.bg", "vbox7",
+  "rustavi 2", "uriminzokkiri", "tcs go"
+]);
 const ANIMATION_PLATFORM_NAMES = new Set(["crunchyroll", "bilibili", "super cartoons"]);
 const EDUCATION_PLATFORM_NAMES = new Set(["coursera", "edx", "khan academy", "mit opencourseware", "ted-ed", "nptel", "swayam", "diksha", "epathshala", "cec", "smart education of china", "utokyo ocw", "kocw", "fun-mooc", "openhpi", "uned abierta", "ulesson", "inspire", "hello tutor", "e-aulas usp", "clickview", "freeschool", "etv"]);
 export function platformTypeForName(name: string): PlatformType {
@@ -72,13 +118,20 @@ export function platformTypeForName(name: string): PlatformType {
   if (TV_PLATFORM_NAMES.has(normalized) || /\b(tv|broadcasting|television|channel|network)\b/i.test(name)) return "tv";
   return "creator";
 }
+export function platformTvSubtypeForName(name: string): PlatformTvSubtype {
+  const normalized = name.trim().toLowerCase().replace(/\s+/g, " ");
+  return normalized.includes("iptv") ? "iptv" : "channels-networks";
+}
+export function getPlatformTvSubtype(platform: Pick<Platform, "name" | "tvSubtype">): PlatformTvSubtype {
+  return platform.tvSubtype ?? platformTvSubtypeForName(platform.name);
+}
 export function getPlatformType(platform: Pick<Platform, "name" | "type">): PlatformType {
   return platform.type ?? platformTypeForName(platform.name);
 }
 export const PLATFORM_TYPE_LABELS = {
   creator: { title: "Video-sharing platforms", description: "Creator accounts, user uploads, channels and supported live streams." },
   ott: { title: "OTT streaming services", description: "Professionally distributed films, series, sports and on-demand catalogues." },
-  tv: { title: "TV channels & broadcasters", description: "Television networks and broadcasters distributing scheduled or catch-up programming." },
+  tv: { title: "TV channels & broadcasters", description: "TV channels and networks, plus IPTV channel services." },
   education: { title: "Educational video platforms", description: "Learning providers with actual video lessons, recorded lectures or course-video libraries. Article-only resources are excluded." },
   animation: { title: "Animation platforms", description: "Dedicated anime and animation services with actual animated video catalogues. Directories and metadata-only databases are excluded." },
 } as const;
@@ -106,6 +159,7 @@ export const platforms: Platform[] = [
   // provider (Prism in normal mode). It is not an external site; the
   // platform browser shows the profile's uploaded videos for it.
   linkPlatform({ id: "prism", name: "Prism", url: "https://prism.omnvid.local", icon: "PR", color: "#7C3AED", country: "In-app", region: "global", category: ["long-form"], description: "Your own uploaded videos — the in-app Prism platform for normal-mode content." }),
+  linkPlatform({ id: "iptv-org", name: "IPTV-org", url: "https://iptv-org.github.io/", icon: "IP", color: "#2563EB", country: "Global", region: "global", category: ["live"], type: "tv", tvSubtype: "iptv", description: "Community-maintained directory of publicly available live TV channel streams. Provides M3U playlists grouped by country, language and channel category; stream availability and rights vary by channel." }),
 
   // India
   linkPlatform({ id: "nptel", name: "NPTEL", url: "https://nptel.ac.in", icon: "NP", color: "#1D4ED8", country: "India", region: "india", category: ["long-form"], type: "education", description: "IIT- and IISc-led courses with an extensive library of recorded video lectures." }),
