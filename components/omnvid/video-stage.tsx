@@ -358,7 +358,7 @@ export function VideoStage({ video }: VideoStageProps) {
     return <div className="flex size-full flex-col items-center justify-center gap-3 p-6 text-center"><Loader2 className="size-8 animate-spin text-muted-foreground" aria-hidden="true" /><p className="max-w-md text-sm text-muted-foreground">Loading your video from storage…</p></div>;
   }
 
-  if (!direct || !directUrl || !mime) {
+  if (!isDirect || !directUrl || !mime) {
     return <div className="flex size-full flex-col items-center justify-center gap-3 p-6 text-center"><Film className="size-8 text-muted-foreground" aria-hidden="true" /><p className="max-w-md text-sm text-muted-foreground">This platform does not allow the video to be embedded in OmniVid&apos;s player, so it opens in the app&apos;s browser to play.</p><Button onClick={() => openInMainframe(video.url, video.title)}><Globe className="size-4" />Open in app browser</Button></div>;
   }
 
