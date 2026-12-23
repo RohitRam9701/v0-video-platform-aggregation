@@ -934,7 +934,7 @@ export function NativeVideoPlayer({ video, onOpenChange }: NativeVideoPlayerProp
                     {/* Volume booster */}
                     <div className="relative">
                       <Button variant="ghost" size="icon" className="size-9 text-white hover:bg-white/10" onClick={() => setActiveTool(activeTool === "booster" ? null : "booster")} aria-label="Volume booster" title="Volume booster"><AudioLines className="size-5" /></Button>
-                      {activeTool === "booster" && <div className="absolute bottom-full right-0 z-20 mb-2 w-48 rounded-lg border border-border bg-card p-3 text-foreground shadow-xl"><p className="mb-2 text-sm font-medium">Volume boost · {Math.round(booster * 100)}%</p><input aria-label="Volume boost" type="range" min={1} max={2} step={0.05} value={booster} onChange={(e) => void setAmplification(Number(e.target.value))} className="w-full accent-primary" /><p className="mt-1 text-sm text-muted-foreground">Up to 200%, with dynamic limiting.</p></div>}
+                      {activeTool === "booster" && <div className="absolute bottom-full right-0 z-20 mb-2 w-48 rounded-lg border border-border bg-card p-3 text-foreground shadow-xl"><p className="mb-2 text-sm font-medium">Volume boost · {Math.round(booster * 100)}%</p><input aria-label="Volume boost" type="range" min={1} max={6} step={0.1} value={booster} onChange={(e) => void setAmplification(Number(e.target.value))} className="w-full accent-primary" /><p className="mt-1 text-sm text-muted-foreground">Up to 600%, with dynamic limiting to help control clipping.</p></div>}
                     </div>
                     {/* Brightness */}
                     <div className="relative">
