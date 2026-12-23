@@ -46,8 +46,10 @@ async function translateBatch(body:Body,texts:string[],source:string,target:stri
  }
  if(engine==="sarvam"){
   const out:string[]=[];
+  const model=src?"sarvam-translate:v1":"mayura:v1";
+  if(!src&&!["en-IN","hi-IN","bn-IN","gu-IN","kn-IN","ml-IN","mr-IN","od-IN","pa-IN","ta-IN","te-IN"].includes(dst))throw new Error("Sarvam automatic source detection uses Mayura v1, which supports English and 10 Indic languages. Select the source language to use Sarvam Translate v1's wider 22-language coverage.");
   for(const input of texts){
-   const r=await fetch("https://api.sarvam.ai/translate",{method:"POST",headers:{"api-subscription-key":key,"Content-Type":"application/json"},body:JSON.stringify({input,source_language_code:src||"auto",target_language_code:dst,model:"sarvam-translate:v1"}),signal:AbortSignal.timeout(30000)});
+   const r=await fetch("https://api.sarvam.ai/translate",{method:"POST",headers:{"api-subscription-key":key,"Content-Type":"application/json"},body:JSON.stringify({input,source_language_code:src||"auto",target_language_code:dst,model}),signal:AbortSignal.timeout(30000)});
    if(!r.ok)await fail(r,"Sarvam Translate");const d=await r.json() as {translated_text?:string};out.push(d.translated_text||"");
   }
   return out;
