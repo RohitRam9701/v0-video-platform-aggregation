@@ -240,8 +240,8 @@ export function NativeVideoIntelligencePanel({video,cues,current,onSeek}:{video:
         <div className="flex flex-wrap items-center justify-between gap-2"><span className="text-[11px] text-[#a1a1aa]">{analysisSource.trim()?analysisSource.trim().split(/\s+/).length:0} words · source can be edited before analysis</span><Button size="sm" className="h-8 rounded-full bg-[#0a2540] px-4 text-xs font-semibold text-[#60a5fa] hover:bg-[#103456]" disabled={!analysisSource.trim()||!!busy} onClick={()=>void generateAnalysis()}><Sparkles className="mr-1.5 size-3.5"/>{busy==="analysis"?"Analyzing…":"Analyze text"}</Button></div>
        </div>}
 
-       <div className="mb-4 flex flex-wrap gap-2" role="tablist" aria-label="AI analysis sections">
-        {([{id:"overview",label:"Overview"},{id:"detailed",label:"Detailed Analysis"},{id:"faqs",label:"FAQs"},{id:"verification",label:"Sources & Verification"}] as const).map(item=><button key={item.id} type="button" role="tab" aria-selected={analysisSection===item.id} onClick={()=>setAnalysisSection(item.id)} className={"rounded-full border-0 px-3.5 py-[5px] text-[12.5px] font-medium transition-colors "+(analysisSection===item.id?"bg-[#0a2540] font-semibold text-[#3b82f6]":"bg-[#171717] text-[#e5e7eb] hover:bg-[#222]")}>{item.label}</button>)}
+       <div className="mb-4 grid w-full grid-cols-4 gap-2" role="tablist" aria-label="AI analysis sections">
+        {([{id:"overview",label:"Overview"},{id:"detailed",label:"Detailed Analysis"},{id:"faqs",label:"FAQs"},{id:"verification",label:"Sources & Verification"}] as const).map(item=><button key={item.id} type="button" role="tab" aria-selected={analysisSection===item.id} onClick={()=>setAnalysisSection(item.id)} className={"min-w-0 rounded-full border-0 px-2 py-2 text-center text-[11px] font-medium leading-tight transition-colors sm:px-3 sm:text-[12.5px] "+(analysisSection===item.id?"bg-[#0a2540] font-semibold text-[#3b82f6]":"bg-[#171717] text-[#e5e7eb] hover:bg-[#222]")}>{item.label}</button>)}
        </div>
        <div className="mb-[18px] h-px bg-[#1c1c1c]"/>
 
