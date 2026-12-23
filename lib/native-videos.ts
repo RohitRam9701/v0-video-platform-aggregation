@@ -89,6 +89,9 @@ export interface NativeVideo {
   /** Total play counts across the app (incremented when anyone watches). */
   views: number;
   likes: number;
+  /** Download starts and donation-link opens recorded in this local metadata store. */
+  downloadCount?: number;
+  donationClickCount?: number;
   /** Whether the current browser has liked this video. */
   liked: boolean;
   /** Aggregate viewer rating and this browser's rating, stored locally. */
@@ -188,6 +191,8 @@ function migrateMeta(videos: NativeVideo[]): NativeVideo[] {
     if (typeof video.durationSeconds !== "number") { video.durationSeconds = 0; changed = true; }
     if (typeof video.views !== "number") { video.views = 0; changed = true; }
     if (typeof video.likes !== "number") { video.likes = 0; changed = true; }
+    if (typeof video.downloadCount !== "number") { video.downloadCount = 0; changed = true; }
+    if (typeof video.donationClickCount !== "number") { video.donationClickCount = 0; changed = true; }
     if (typeof video.liked !== "boolean") { video.liked = false; changed = true; }
     if (typeof video.ratingTotal !== "number") { video.ratingTotal = 0; changed = true; }
     if (typeof video.ratingCount !== "number") { video.ratingCount = 0; changed = true; }
@@ -526,6 +531,26 @@ export function incrementViews(id: string): void {
   if (!video) return;
   video.views += 1;
   saveMeta(videos);
+}
+
+/** Records a download start in this browser's local video metadata. */
+export function recordNativeDownload(id: string): number {
+  const videos = loadMeta();
+  const video = videos.find((item) => item.id === id);
+  if (!video) return 0;
+  video.downloadCount = (video.downloadCount ?? 0) + 1;
+  saveMeta(videos);
+  return video.downloadCount;
+}
+
+/** Records an opening of the creator's donation URL, not a confirmed payment. */
+export function recordNativeDonationClick(id: string): number {
+  const videos = loadMeta();
+  const video = videos.find((item) => item.id === id);
+  if (!video) return 0;
+  video.donationClickCount = (video.donationClickCount ?? 0) + 1;
+  saveMeta(videos);
+  return video.donationClickCount;
 }
 
 /** Stores this browser's 1–10 rating and updates the aggregate. */
