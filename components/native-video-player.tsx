@@ -144,6 +144,7 @@ export function NativeVideoPlayer({ video, onOpenChange }: NativeVideoPlayerProp
   const [myRating, setMyRating] = useState(0);
   const [ratingOpen, setRatingOpen] = useState(false);
   const [commentsOpen, setCommentsOpen] = useState(true);
+  const [videoAnalysisOpen, setVideoAnalysisOpen] = useState(false);
   const [comments, setComments] = useState<NativeVideo["comments"]>([]);
   const [commentText, setCommentText] = useState("");
   const [viewCount, setViewCount] = useState(0);
@@ -1098,7 +1099,27 @@ export function NativeVideoPlayer({ video, onOpenChange }: NativeVideoPlayerProp
               </>
             )}
           </div>
-          <NativeVideoIntelligencePanel video={video} cues={subtitleCues} current={current} onSeek={onSeek} />
+          {/* Collapsible Video Analysis workspace */}
+          <section className="flex flex-col gap-3 border-t border-border pt-3">
+            <button
+              type="button"
+              onClick={() => setVideoAnalysisOpen((value) => !value)}
+              aria-expanded={videoAnalysisOpen}
+              aria-controls="native-video-analysis-panel"
+              className="flex w-full items-center justify-between gap-2 text-left"
+            >
+              <span className="flex items-center gap-2 text-sm font-medium">
+                <Captions className="size-4" />
+                Video Analysis
+              </span>
+              {videoAnalysisOpen ? <ChevronUp className="size-4 text-muted-foreground" /> : <ChevronDown className="size-4 text-muted-foreground" />}
+            </button>
+            {videoAnalysisOpen && (
+              <div id="native-video-analysis-panel" className="min-w-0">
+                <NativeVideoIntelligencePanel video={video} cues={subtitleCues} current={current} onSeek={onSeek} />
+              </div>
+            )}
+          </section>
         </div>
       </div>
     </div>
