@@ -17,8 +17,8 @@ const DEEPL: Record<string,string> = {"English":"EN","Hindi":"HI","Bengali":"BN"
 const SARVAM: Record<string,string> = {"English":"en-IN","Hindi":"hi-IN","Bengali":"bn-IN","Urdu":"ur-IN","Tamil":"ta-IN","Telugu":"te-IN","Marathi":"mr-IN","Gujarati":"gu-IN","Punjabi":"pa-IN","Kannada":"kn-IN","Malayalam":"ml-IN","Odia":"od-IN"};
 const MICROSOFT: Record<string,string> = {"Chinese (Simplified)":"zh-Hans"};
 const BAIDU: Record<string,string> = {"English":"en","Hindi":"hi","Bengali":"ben","Spanish":"spa","French":"fra","German":"de","Arabic":"ara","Chinese (Simplified)":"zh","Japanese":"jp","Korean":"kor","Tamil":"tam"};
-const code=(name:string,engine:Engine)=> {
-  const map=engine==="deepl"?DEEPL:engine==="sarvam"?SARVAM:engine==="microsoft"?{...ISO,...MICROSOFT}:engine==="baidu"?BAIDU:ISO;
+const LINGVANEX: Record<string,string> = {"English":"en_US","Hindi":"hi_IN","Bengali":"bn_IN","Urdu":"ur_PK","Spanish":"es_ES","French":"fr_FR","German":"de_DE","Arabic":"ar_SA","Chinese (Simplified)":"zh_CN","Japanese":"ja_JP","Korean":"ko_KR","Tamil":"ta_IN","Telugu":"te_IN","Marathi":"mr_IN","Gujarati":"gu_IN","Punjabi":"pa_IN"};\nconst code=(name:string,engine:Engine)=> {
+  const map=engine==="deepl"?DEEPL:engine==="sarvam"?SARVAM:engine==="microsoft"?{...ISO,...MICROSOFT}:engine==="baidu"?BAIDU:engine==="lingvanex"?LINGVANEX:ISO;
   const value=map[name]; if(!value) throw new Error(`${name} is not listed as supported by this provider in OmniVid.`); return value;
 };
 async function fail(response:Response,provider:string):Promise<never>{
