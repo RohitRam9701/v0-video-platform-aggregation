@@ -16,7 +16,7 @@ const ISO: Record<string,string> = {
 const DEEPL: Record<string,string> = {"English":"EN","Hindi":"HI","Bengali":"BN","Spanish":"ES","French":"FR","German":"DE","Arabic":"AR","Chinese (Simplified)":"ZH","Japanese":"JA","Korean":"KO"};
 const SARVAM: Record<string,string> = {"English":"en-IN","Hindi":"hi-IN","Bengali":"bn-IN","Urdu":"ur-IN","Tamil":"ta-IN","Telugu":"te-IN","Marathi":"mr-IN","Gujarati":"gu-IN","Punjabi":"pa-IN","Kannada":"kn-IN","Malayalam":"ml-IN","Odia":"od-IN"};
 const MICROSOFT: Record<string,string> = {"Chinese (Simplified)":"zh-Hans"};
-const BAIDU: Record<string,string> = {"English":"en","Hindi":"hi","Bengali":"yue","Spanish":"spa","French":"fra","German":"de","Arabic":"ara","Chinese (Simplified)":"zh","Japanese":"jp","Korean":"kor","Tamil":"tam"};
+const BAIDU: Record<string,string> = {"English":"en","Hindi":"hi","Bengali":"ben","Spanish":"spa","French":"fra","German":"de","Arabic":"ara","Chinese (Simplified)":"zh","Japanese":"jp","Korean":"kor","Tamil":"tam"};
 const code=(name:string,engine:Engine)=> {
   const map=engine==="deepl"?DEEPL:engine==="sarvam"?SARVAM:engine==="microsoft"?{...ISO,...MICROSOFT}:engine==="baidu"?BAIDU:ISO;
   const value=map[name]; if(!value) throw new Error(`${name} is not listed as supported by this provider in OmniVid.`); return value;
@@ -45,8 +45,12 @@ async function translateBatch(body:Body,texts:string[],source:string,target:stri
   if(!r.ok)await fail(r,"Microsoft Translator");const d=await r.json() as {translations?:{text?:string}[]}[];return d.map(x=>x.translations?.[0]?.text||"");
  }
  if(engine==="sarvam"){
-  const r=await fetch("https://api.sarvam.ai/translate",{method:"POST",headers:{"api-subscription-key":key,"Content-Type":"application/json"},body:JSON.stringify({input:texts.join("\n"),source_language_code:src||"auto",target_language_code:dst,model:"sarvam-translate:v1"}),signal:AbortSignal.timeout(30000)});
-  if(!r.ok)await fail(r,"Sarvam Translate");const d=await r.json() as {translated_text?:string};const parts=(d.translated_text||"").split("\n");return texts.map((_,i)=>parts[i]||"");
+  const out:string[]=[];
+  for(const input of texts){
+   const r=await fetch("https://api.sarvam.ai/translate",{method:"POST",headers:{"api-subscription-key":key,"Content-Type":"application/json"},body:JSON.stringify({input,source_language_code:src||"auto",target_language_code:dst,model:"sarvam-translate:v1"}),signal:AbortSignal.timeout(30000)});
+   if(!r.ok)await fail(r,"Sarvam Translate");const d=await r.json() as {translated_text?:string};out.push(d.translated_text||"");
+  }
+  return out;
  }
  if(engine==="bhashini"){
   const serviceId=(body.serviceId||"ai4bharat/indictrans-v2-all-gpu--t4").trim();
@@ -59,9 +63,13 @@ async function translateBatch(body:Body,texts:string[],source:string,target:stri
  }
  if(engine==="baidu"){
   const appId=(body.appId||"").trim(),secret=(body.appSecret||"").trim();if(!appId||!secret)throw new Error("Baidu requires both App ID and Secret Key.");
-  const q=texts.join("\n"),salt=String(Date.now()),sign=createHash("md5").update(appId+q+salt+secret).digest("hex");
-  const u=new URL("https://fanyi-api.baidu.com/api/trans/vip/translate");for(const [k,v] of Object.entries({q,from:src||"auto",to:dst,appid:appId,salt,sign}))u.searchParams.set(k,v);
-  const r=await fetch(u,{signal:AbortSignal.timeout(30000)});if(!r.ok)await fail(r,"Baidu Translate");const d=await r.json() as {error_msg?:string;trans_result?:{dst?:string}[]};if(d.error_msg)throw new Error(d.error_msg);return (d.trans_result||[]).map(x=>x.dst||"");
+  const out:string[]=[];
+  for(const q of texts){
+   const salt=String(Date.now())+String(out.length),sign=createHash("md5").update(appId+q+salt+secret).digest("hex");
+   const u=new URL("https://fanyi-api.baidu.com/api/trans/vip/translate");for(const [k,v] of Object.entries({q,from:src||"auto",to:dst,appid:appId,salt,sign}))u.searchParams.set(k,v);
+   const r=await fetch(u,{signal:AbortSignal.timeout(30000)});if(!r.ok)await fail(r,"Baidu Translate");const data=await r.json() as {error_msg?:string;trans_result?:{dst?:string}[]};if(data.error_msg)throw new Error(data.error_msg);out.push((data.trans_result||[]).map(x=>x.dst||"").join("\n"));
+  }
+  return out;
  }
  if(engine==="yandex"){
   const r=await fetch("https://translate.api.cloud.yandex.net/translate/v2/translate",{method:"POST",headers:{Authorization:key.startsWith("t1.")?"Bearer "+key:"Api-Key "+key,"Content-Type":"application/json"},body:JSON.stringify({texts,targetLanguageCode:dst,...(src?{sourceLanguageCode:src}:{})}),signal:AbortSignal.timeout(30000)});
@@ -84,7 +92,7 @@ export async function POST(request:Request){
   const engines:Engine[]=["deepl","google","microsoft","sarvam","bhashini","lingvanex","baidu","yandex","gemini","openai"];
   if(!engine||!engines.includes(engine))return NextResponse.json({error:"Choose one of the ten supported translation API providers."},{status:400});
   if(!target||!Array.isArray(texts)||texts.length<1||texts.length>10||texts.some(t=>typeof t!=="string"||!t.trim()||t.length>2000)||texts.reduce((n,t)=>n+t.length,0)>12000)return NextResponse.json({error:"Send 1 to 10 subtitle lines with a maximum combined length of 12,000 characters."},{status:400});
-  const translations:string[]=[];for(let i=0;i<texts.length;i+=1){const batch=await translateBatch(body,[texts[i]],source,target);translations.push(batch[0]||"");}
+  const translations=await translateBatch(body,texts,source,target);
   if(translations.length!==texts.length||translations.some(t=>!t.trim()))return NextResponse.json({error:"The provider returned an incomplete translation batch. Retry this batch."},{status:502});
   return NextResponse.json({ok:true,engine,translations});
  }catch(error){return NextResponse.json({error:error instanceof Error?error.message:"Subtitle translation failed."},{status:400});}
