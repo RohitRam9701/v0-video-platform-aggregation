@@ -459,7 +459,7 @@ export function VideoStage({ video }: VideoStageProps) {
 
           <div className="relative">
             <Button variant="ghost" size="icon" className="size-9 text-white hover:bg-white/15 hover:text-white" aria-label="Volume booster" onClick={() => setActiveTool(activeTool === "booster" ? null : "booster")}><AudioLines className="size-5" /></Button>
-            {activeTool === "booster" && <div className="absolute bottom-11 left-0 z-20 w-52 rounded-lg border border-white/15 bg-zinc-950 p-3 shadow-xl"><div className="mb-2 text-xs font-medium">Volume boost · {Math.round(booster * 100)}%</div><input aria-label="Volume boost" type="range" min={1} max={2} step={0.05} value={booster} onChange={(event) => void setAmplification(Number(event.target.value))} className="w-full accent-emerald-400" /><p className="mt-2 text-[10px] leading-relaxed text-white/55">Up to 200%. A limiter helps reduce clipping. Some cross-origin streams do not permit amplification.</p></div>}
+            {activeTool === "booster" && <div className="absolute bottom-11 left-0 z-20 w-52 rounded-lg border border-white/15 bg-zinc-950 p-3 shadow-xl"><div className="mb-2 text-xs font-medium">Volume boost · {Math.round(booster * 100)}%</div><input aria-label="Volume boost" type="range" min={1} max={6} step={0.1} value={booster} onChange={(event) => void setAmplification(Number(event.target.value))} className="w-full accent-emerald-400" /><p className="mt-2 text-[10px] leading-relaxed text-white/55">Up to 600%. Dynamic limiting helps control clipping. Some cross-origin streams do not permit amplification.</p></div>}
           </div>
 
           <div className="relative">
