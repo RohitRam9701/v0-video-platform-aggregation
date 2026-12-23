@@ -38,6 +38,8 @@ import {
   getNativeVideo,
   getNativeVideoUrl,
   incrementViews,
+  recordNativeDownload,
+  recordNativeDonationClick,
   toggleLike,
   rateNativeVideo,
   type NativeVideo,
@@ -144,10 +146,13 @@ export function NativeVideoPlayer({ video, onOpenChange }: NativeVideoPlayerProp
   const [myRating, setMyRating] = useState(0);
   const [ratingOpen, setRatingOpen] = useState(false);
   const [commentsOpen, setCommentsOpen] = useState(true);
+  const [videoAnalysisOpen, setVideoAnalysisOpen] = useState(false);
   const [comments, setComments] = useState<NativeVideo["comments"]>([]);
   const [commentText, setCommentText] = useState("");
   const [viewCount, setViewCount] = useState(0);
-  const [descExpanded, setDescExpanded] = useState(false);
+  const [downloadCount, setDownloadCount] = useState(0);
+  const [donationClickCount, setDonationClickCount] = useState(0);
+  const [descriptionOpen, setDescriptionOpen] = useState(true);
 
   const platform = useMemo(() => resolvePlatformBadge("native"), []);
   const activeCue = useMemo(
@@ -213,6 +218,8 @@ export function NativeVideoPlayer({ video, onOpenChange }: NativeVideoPlayerProp
     setRatingOpen(false);
     setComments(video.comments);
     setViewCount(video.views);
+    setDownloadCount(video.downloadCount ?? 0);
+    setDonationClickCount(video.donationClickCount ?? 0);
   }, [video]);
 
   /* ------------------------------ body scroll lock -------------------------- */
@@ -491,6 +498,12 @@ export function NativeVideoPlayer({ video, onOpenChange }: NativeVideoPlayerProp
     setLikes((prev) => (next ? prev + 1 : Math.max(0, prev - 1)));
   };
 
+  const handleDonationClick = () => {
+    if (!video?.donateUrl) return;
+    setDonationClickCount(recordNativeDonationClick(video.id));
+    window.open(video.donateUrl, "_blank", "noopener,noreferrer");
+  };
+
   const handleRate = (value: number) => {
     if (!video) return;
     const result = rateNativeVideo(video.id, value);
@@ -503,6 +516,7 @@ export function NativeVideoPlayer({ video, onOpenChange }: NativeVideoPlayerProp
 
   const handleDownload = async () => {
     if (!url || !video) return;
+    setDownloadCount(recordNativeDownload(video.id));
     try {
       const response = await fetch(url);
       if (!response.ok) throw new Error("Download request failed.");
@@ -920,7 +934,7 @@ export function NativeVideoPlayer({ video, onOpenChange }: NativeVideoPlayerProp
                     {/* Volume booster */}
                     <div className="relative">
                       <Button variant="ghost" size="icon" className="size-9 text-white hover:bg-white/10" onClick={() => setActiveTool(activeTool === "booster" ? null : "booster")} aria-label="Volume booster" title="Volume booster"><AudioLines className="size-5" /></Button>
-                      {activeTool === "booster" && <div className="absolute bottom-full right-0 z-20 mb-2 w-48 rounded-lg border border-border bg-card p-3 text-foreground shadow-xl"><p className="mb-2 text-sm font-medium">Volume boost · {Math.round(booster * 100)}%</p><input aria-label="Volume boost" type="range" min={1} max={2} step={0.05} value={booster} onChange={(e) => void setAmplification(Number(e.target.value))} className="w-full accent-primary" /><p className="mt-1 text-sm text-muted-foreground">Up to 200%, with dynamic limiting.</p></div>}
+                      {activeTool === "booster" && <div className="absolute bottom-full right-0 z-20 mb-2 w-48 rounded-lg border border-border bg-card p-3 text-foreground shadow-xl"><p className="mb-2 text-sm font-medium">Volume boost · {Math.round(booster * 100)}%</p><input aria-label="Volume boost" type="range" min={1} max={6} step={0.1} value={booster} onChange={(e) => void setAmplification(Number(e.target.value))} className="w-full accent-primary" /><p className="mt-1 text-sm text-muted-foreground">Up to 600%, with dynamic limiting to help control clipping.</p></div>}
                     </div>
                     {/* Brightness */}
                     <div className="relative">
@@ -976,77 +990,82 @@ export function NativeVideoPlayer({ video, onOpenChange }: NativeVideoPlayerProp
               <span>{formatAgo(video.uploadedAt)}</span>
             </div>
 
-            {/* Description */}
-            {video.description && (
-              <div>
-                <p
-                  className={`whitespace-pre-wrap text-sm text-muted-foreground ${
-                    descExpanded ? "" : "line-clamp-2"
-                  }`}
-                >
-                  {video.description}
-                </p>
-                {video.description.length > 60 && (
-                  <button
-                    type="button"
-                    onClick={() => setDescExpanded((v) => !v)}
-                    className="text-sm font-medium text-primary"
-                  >
-                    {descExpanded ? "Show less" : "...more"}
-                  </button>
-                )}
-              </div>
-            )}
+          </div>
 
-            {video.tags.length > 0 && (
-              <div className="flex flex-wrap gap-1.5">
-                {video.tags.map((tag) => (
-                  <Badge key={tag} variant="secondary" className="text-sm">
-                    #{tag}
-                  </Badge>
+          {/* Compact metadata and icon-only viewer actions */}
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-border pt-2.5">
+            <span className="inline-flex items-center gap-1 text-xs text-muted-foreground" title="Video views"><EyeIcon />{formatCount(viewCount)}</span>
+            <span className="text-xs text-muted-foreground">{formatAgo(video.uploadedAt)}</span>
+            <span className="mx-0.5 h-4 w-px bg-border" aria-hidden="true" />
+            <Button variant="ghost" size="icon" className={"size-7 rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-foreground "+(liked?"text-rose-400":"")} onClick={handleLike} aria-label={liked?"Unlike video":"Like video"} aria-pressed={liked} title={`Like · ${formatCount(likes)} likes`}>
+              <Heart className={`size-4 ${liked?"fill-current":""}`} />
+            </Button><span className="text-[10px] tabular-nums text-muted-foreground" title="Likes">{formatCount(likes)}</span>
+            <Button variant="ghost" size="icon" className="size-7 rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-foreground" onClick={() => setRatingOpen(value => !value)} aria-label="Rate video" aria-expanded={ratingOpen} title={`Rating · ${ratingCount?(ratingTotal/ratingCount).toFixed(1)+"/10 ("+ratingCount+" ratings)":"Not rated yet"} · Your rating: ${myRating?myRating+"/10":"Not rated"}`}>
+              <Star className="size-4" />
+            </Button>
+            <span className="text-[10px] tabular-nums text-muted-foreground" title={`Average rating: ${ratingCount?(ratingTotal/ratingCount).toFixed(1)+"/10":"No ratings"}`}>{ratingCount?(ratingTotal/ratingCount).toFixed(1):"—"}</span>
+            <Button variant="ghost" size="icon" className="size-7 rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-foreground" onClick={handleDonationClick} disabled={!video.donateUrl} aria-label="Support creator" title={video.donateUrl?`Support · ${formatCount(donationClickCount)} support-link opens (not confirmed payments)`:"No donation link provided"}>
+              <Gift className="size-4" />
+            </Button><span className="text-[10px] tabular-nums text-muted-foreground" title="Support-link opens, not confirmed payments">{formatCount(donationClickCount)}</span>
+            <Button variant="ghost" size="icon" className="size-7 rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-foreground" onClick={() => void handleDownload()} disabled={!url || loading} aria-label="Download video" title={`Download · ${formatCount(downloadCount)} download starts on this device`}>
+              <Download className="size-4" />
+            </Button><span className="text-[10px] tabular-nums text-muted-foreground" title="Download starts recorded on this device">{formatCount(downloadCount)}</span>
+          </div>
+          {ratingOpen && (
+            <div className="rounded-lg border border-border bg-muted/30 p-3">
+              <div className="mb-2 flex items-center justify-between gap-3">
+                <span className="text-sm font-medium text-muted-foreground">{myRating ? "Your rating: " + myRating + "/10" : "Rate this video"}</span>
+                <span className="text-sm tabular-nums text-muted-foreground">{ratingCount ? (ratingTotal / ratingCount).toFixed(1) + " / 10 · " + ratingCount + " ratings" : "10-point scale"}</span>
+              </div>
+              <div className="grid grid-cols-10 gap-1" role="group" aria-label="Rate this video from one to ten">
+                {Array.from({ length: 10 }, (_, index) => index + 1).map((value) => (
+                  <button key={value} type="button" onClick={() => handleRate(value)} aria-label={"Rate " + value + " out of 10"} aria-pressed={myRating === value} className={"flex h-9 items-center justify-center rounded-md border text-sm font-semibold tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring " + (value <= myRating ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background text-muted-foreground hover:border-primary hover:text-foreground")}>
+                    {value}
+                  </button>
                 ))}
               </div>
-            )}
-          </div>
-
-          {/* Viewer actions */}
-          <div className="border-t border-border pt-3">
-            <div className="grid grid-cols-4 gap-2">
-              <Button variant={liked ? "default" : "outline"} className="min-h-10 min-w-0 gap-1.5 px-2.5 text-sm" onClick={handleLike} aria-pressed={liked}>
-                <Heart className={`size-4 shrink-0 ${liked ? "fill-current" : ""}`} />
-                <span className="truncate">{formatCount(likes)}</span>
-              </Button>
-              <Button variant={ratingOpen ? "default" : "outline"} className="min-h-10 min-w-0 gap-1.5 px-2.5 text-sm" onClick={() => setRatingOpen((value) => !value)} aria-expanded={ratingOpen}>
-                <Star className="size-4 shrink-0" />
-                <span className="truncate">{ratingCount ? (ratingTotal / ratingCount).toFixed(1) + "/10" : "Rate"}</span>
-              </Button>
-              <Button variant="outline" className="min-h-10 min-w-0 gap-1.5 px-2.5 text-sm" disabled={!video.donateUrl} onClick={() => { if (video.donateUrl) window.open(video.donateUrl, "_blank", "noopener,noreferrer"); }} title={video.donateUrl ? "Support the creator" : "No donation link provided"}>
-                <Gift className="size-4 shrink-0" />
-                <span className="truncate">Donate</span>
-              </Button>
-              <Button variant="outline" className="min-h-10 min-w-0 gap-1.5 px-2.5 text-sm" onClick={() => void handleDownload()} disabled={!url || loading}>
-                <Download className="size-4 shrink-0" />
-                <span className="truncate">Download</span>
-              </Button>
             </div>
-            {ratingOpen && (
-              <div className="mt-3 rounded-lg border border-border bg-muted/30 p-3">
-                <div className="mb-2 flex items-center justify-between gap-3">
-                  <span className="text-sm font-medium text-muted-foreground">{myRating ? "Your rating: " + myRating + "/10" : "Rate this video"}</span>
-                  <span className="text-sm tabular-nums text-muted-foreground">{ratingCount ? (ratingTotal / ratingCount).toFixed(1) + " / 10 · " + ratingCount + " ratings" : "10-point scale"}</span>
-                </div>
-                <div className="grid grid-cols-10 gap-1" role="group" aria-label="Rate this video from one to ten">
-                  {Array.from({ length: 10 }, (_, index) => index + 1).map((value) => (
-                    <button key={value} type="button" onClick={() => handleRate(value)} aria-label={"Rate " + value + " out of 10"} aria-pressed={myRating === value} className={"flex h-9 items-center justify-center rounded-md border text-sm font-semibold tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring " + (value <= myRating ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background text-muted-foreground hover:border-primary hover:text-foreground")}>
-                      {value}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
+          )}
 
-          {/* Collapsible comments */}
+            {/* Collapsible description */}
+            {(video.description || video.tags.length > 0) && (
+              <section className="flex flex-col gap-3 border-t border-border pt-3">
+                <button
+                  type="button"
+                  onClick={() => setDescriptionOpen((value) => !value)}
+                  aria-expanded={descriptionOpen}
+                  aria-controls="native-video-description-panel"
+                  className="flex w-full items-center justify-between gap-2 text-left"
+                >
+                  <span className="text-sm font-medium">Description</span>
+                  {descriptionOpen ? (
+                    <ChevronUp className="size-4 text-muted-foreground" />
+                  ) : (
+                    <ChevronDown className="size-4 text-muted-foreground" />
+                  )}
+                </button>
+                {descriptionOpen && (
+                  <div id="native-video-description-panel" className="flex flex-col gap-3">
+                    {video.description && (
+                      <p className="whitespace-pre-wrap text-sm text-muted-foreground">
+                        {video.description}
+                      </p>
+                    )}
+                    {video.tags.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5">
+                        {video.tags.map((tag) => (
+                          <Badge key={tag} variant="secondary" className="text-sm">
+                            #{tag}
+                          </Badge>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </section>
+            )}
+
+                    {/* Collapsible comments */}
           <div className="flex flex-col gap-3 border-t border-border pt-3">
             <button type="button" onClick={() => setCommentsOpen((value) => !value)} aria-expanded={commentsOpen} className="flex w-full items-center justify-between gap-2 text-left">
               <span className="flex items-center gap-2 text-sm font-medium">
@@ -1098,7 +1117,27 @@ export function NativeVideoPlayer({ video, onOpenChange }: NativeVideoPlayerProp
               </>
             )}
           </div>
-          <NativeVideoIntelligencePanel video={video} cues={subtitleCues} current={current} onSeek={onSeek} />
+          {/* Collapsible Video Analysis workspace */}
+          <section className="flex flex-col gap-3 border-t border-border pt-3">
+            <button
+              type="button"
+              onClick={() => setVideoAnalysisOpen((value) => !value)}
+              aria-expanded={videoAnalysisOpen}
+              aria-controls="native-video-analysis-panel"
+              className="flex w-full items-center justify-between gap-2 text-left"
+            >
+              <span className="flex items-center gap-2 text-sm font-medium">
+                <Captions className="size-4" />
+                Video Analysis
+              </span>
+              {videoAnalysisOpen ? <ChevronUp className="size-4 text-muted-foreground" /> : <ChevronDown className="size-4 text-muted-foreground" />}
+            </button>
+            {videoAnalysisOpen && (
+              <div id="native-video-analysis-panel" className="min-w-0">
+                <NativeVideoIntelligencePanel video={video} cues={subtitleCues} current={current} onSeek={onSeek} />
+              </div>
+            )}
+          </section>
         </div>
       </div>
     </div>
