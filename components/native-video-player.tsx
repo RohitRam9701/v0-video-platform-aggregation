@@ -1030,17 +1030,17 @@ export function NativeVideoPlayer({ video, onOpenChange }: NativeVideoPlayerProp
             <span className="mx-0.5 h-4 w-px bg-border" aria-hidden="true" />
             <Button variant="ghost" size="icon" className={"size-7 rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-foreground "+(liked?"text-rose-400":"")} onClick={handleLike} aria-label={liked?"Unlike video":"Like video"} aria-pressed={liked} title={`Like · ${formatCount(likes)} likes`}>
               <Heart className={`size-4 ${liked?"fill-current":""}`} />
-            </Button>
+            </Button><span className="text-[10px] tabular-nums text-muted-foreground" title="Likes">{formatCount(likes)}</span>
             <Button variant="ghost" size="icon" className="size-7 rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-foreground" onClick={() => setRatingOpen(value => !value)} aria-label="Rate video" aria-expanded={ratingOpen} title={`Rating · ${ratingCount?(ratingTotal/ratingCount).toFixed(1)+"/10 ("+ratingCount+" ratings)":"Not rated yet"} · Your rating: ${myRating?myRating+"/10":"Not rated"}`}>
               <Star className="size-4" />
             </Button>
             <span className="text-[10px] tabular-nums text-muted-foreground" title={`Average rating: ${ratingCount?(ratingTotal/ratingCount).toFixed(1)+"/10":"No ratings"}`}>{ratingCount?(ratingTotal/ratingCount).toFixed(1):"—"}</span>
             <Button variant="ghost" size="icon" className="size-7 rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-foreground" onClick={handleDonationClick} disabled={!video.donateUrl} aria-label="Donate to creator" title={video.donateUrl?`Donate · ${formatCount(donationClickCount)} donation-link opens (not confirmed payments)`:"No donation link provided"}>
               <Gift className="size-4" />
-            </Button>
+            </Button><span className="text-[10px] tabular-nums text-muted-foreground" title="Donation link opens, not confirmed payments">{formatCount(donationClickCount)}</span>
             <Button variant="ghost" size="icon" className="size-7 rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-foreground" onClick={() => void handleDownload()} disabled={!url || loading} aria-label="Download video" title={`Download · ${formatCount(downloadCount)} download starts on this device`}>
               <Download className="size-4" />
-            </Button>
+            </Button><span className="text-[10px] tabular-nums text-muted-foreground" title="Download starts recorded on this device">{formatCount(downloadCount)}</span>
           </div>
           {ratingOpen && (
             <div className="rounded-lg border border-border bg-muted/30 p-3">
