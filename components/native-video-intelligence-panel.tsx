@@ -257,7 +257,7 @@ export function NativeVideoIntelligencePanel({video,cues,current,onSeek,sync,onS
       {!filteredCues.length&&<p className="rounded-xl border border-dashed border-[#222] px-3 py-7 text-center text-sm text-[#8b8b92]">No matching transcript lines.</p>}
      </div>:<p className="rounded-xl border border-dashed border-[#222] bg-[#050505] p-5 text-center text-sm leading-6 text-[#8b8b92]">Load an SRT/VTT file from the player's subtitle controls. Translation and transcript-based analysis require source transcript text.</p>}
 
-     <div className="sticky bottom-3 z-20 flex justify-end pt-2">
+     <div className="sticky bottom-3 z-20 flex justify-center pt-2">
       <Button type="button" size="sm" variant={sync ? "default" : "outline"} className={"h-10 gap-2 rounded-full border border-white/20 bg-black/90 px-4 text-sm font-semibold text-white shadow-xl backdrop-blur hover:bg-[#111] " + (sync ? "border-emerald-500/50 text-emerald-400" : "")} onClick={() => onSyncChange(!sync)} aria-pressed={sync} title={sync ? "Pause transcript synchronization" : "Sync transcript to video"}>
        <AudioLines className="size-4" />{sync ? "Sync to Video" : "Sync paused"}{sync?<Pause className="size-3.5"/>:<Play className="size-3.5"/>}
       </Button>
