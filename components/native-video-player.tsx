@@ -147,7 +147,7 @@ export function NativeVideoPlayer({ video, onOpenChange }: NativeVideoPlayerProp
   const [myRating, setMyRating] = useState(0);
   const [ratingOpen, setRatingOpen] = useState(false);
   const [commentsOpen, setCommentsOpen] = useState(true);
-  const [videoAnalysisOpen, setVideoAnalysisOpen] = useState(false);
+  const [videoAnalysisOpen, setVideoAnalysisOpen] = useState(true);
   const [comments, setComments] = useState<NativeVideo["comments"]>([]);
   const [commentText, setCommentText] = useState("");
   const [viewCount, setViewCount] = useState(0);
@@ -602,7 +602,7 @@ export function NativeVideoPlayer({ video, onOpenChange }: NativeVideoPlayerProp
       aria-modal="true"
       aria-label={video.title}
       onClick={() => onOpenChange(false)}
-      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/95 p-3 sm:p-5 lg:p-7"
+      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/95 p-3 sm:p-5 lg:p-7"
     >
       <div
         data-player-text-size={playerTextSize}
@@ -981,17 +981,6 @@ export function NativeVideoPlayer({ video, onOpenChange }: NativeVideoPlayerProp
 
         {/* Right: details + likes + comments */}
         <div className="flex w-full min-w-0 flex-col gap-4 overflow-auto border-t border-border p-4 text-[15px] sm:p-5 lg:w-[26rem] lg:shrink-0 lg:border-l lg:border-t-0 xl:w-[30rem]">
-          <div className="flex flex-col gap-2">
-            <div className="flex items-center gap-3 text-sm text-muted-foreground">
-              <span className="flex items-center gap-1">
-                <EyeIcon /> {formatCount(viewCount)} views
-              </span>
-              <span className="text-muted-foreground/60">·</span>
-              <span>{formatAgo(video.uploadedAt)}</span>
-            </div>
-
-          </div>
-
           {/* Compact metadata and icon-only viewer actions */}
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-border pt-2.5">
             <span className="inline-flex items-center gap-1 text-xs text-muted-foreground" title="Video views"><EyeIcon />{formatCount(viewCount)}</span>
