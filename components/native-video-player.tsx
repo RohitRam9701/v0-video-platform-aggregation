@@ -108,6 +108,7 @@ export function NativeVideoPlayer({ video, onOpenChange }: NativeVideoPlayerProp
   const [error, setError] = useState("");
 
   const [playing, setPlaying] = useState(false);
+  const [transcriptSync, setTranscriptSync] = useState(true);
   const [current, setCurrent] = useState(0);
   const [duration, setDuration] = useState(0);
   const [buffered, setBuffered] = useState(0);
@@ -653,6 +654,13 @@ export function NativeVideoPlayer({ video, onOpenChange }: NativeVideoPlayerProp
             onMouseLeave={() => playing && setControlsVisible(false)}
           >
             <div className="aspect-video w-full">
+              {subtitleCues.length > 0 && (
+                <div className="pointer-events-none absolute bottom-4 right-4 z-30">
+                  <Button type="button" size="sm" variant={transcriptSync ? "default" : "outline"} className={"pointer-events-auto h-10 gap-2 rounded-full border border-white/20 bg-black/90 px-4 text-sm font-semibold text-white shadow-xl backdrop-blur hover:bg-[#111] " + (transcriptSync ? "border-emerald-500/50 text-emerald-400" : "")} onClick={() => setTranscriptSync((value) => !value)} aria-pressed={transcriptSync} title={transcriptSync ? "Pause transcript synchronization" : "Sync transcript to video"}>
+                    <Captions className="size-4" />{transcriptSync ? "Sync to Video" : "Sync paused"}<span className={"size-2 rounded-full " + (transcriptSync ? "bg-emerald-400" : "bg-[#71717a]")} />
+                  </Button>
+                </div>
+              )}
               {loading ? (
                 <div className="flex size-full items-center justify-center text-sm text-muted-foreground">
                   Loading video…
@@ -1095,7 +1103,7 @@ export function NativeVideoPlayer({ video, onOpenChange }: NativeVideoPlayerProp
             </button>
             {videoAnalysisOpen && (
               <div id="native-video-analysis-panel" className="min-w-0">
-                <NativeVideoIntelligencePanel video={video} cues={subtitleCues} current={current} onSeek={onSeek} />
+                <NativeVideoIntelligencePanel video={video} cues={subtitleCues} current={current} onSeek={onSeek} sync={transcriptSync} />
               </div>
             )}
           </section>
