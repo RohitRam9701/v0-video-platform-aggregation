@@ -121,7 +121,6 @@ export function LearningLibraryPanel({items,setItems,collections,setCollections,
     <select value={quickCollection} onChange={e=>setQuickCollection(e.target.value)} className="h-9 rounded-lg border border-[#262626] bg-black px-2 text-[13px] text-white"><option value="">Unorganized</option>{collections.filter(c=>c.kind===kind).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select>
     <Button size="sm" className="h-9 bg-white px-4 text-xs font-semibold text-black hover:bg-[#e5e5e5]" onClick={saveQuick}>Save</Button>
    </div>
-iv>
   </section>}
   <section>
    <div className="flex items-center justify-between gap-3"><h4 className="text-[15.5px] font-semibold">Saved Items</h4><span className="text-[12.5px] tabular-nums text-[#a1a1aa]">{visibleItems.length} items</span></div>
