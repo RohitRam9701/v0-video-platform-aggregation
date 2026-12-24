@@ -118,11 +118,11 @@ export function LearningLibraryPanel({items,setItems,collections,setCollections,
   <div className="flex flex-wrap gap-2" role="tablist" aria-label="Learning Library categories">{KINDS.map(k=><button key={k} type="button" role="tab" aria-selected={kind===k} onClick={()=>{setKind(k);setSelectedCollection("ALL");}} className={"rounded-full border px-4 py-1.5 text-[13px] font-medium transition-colors "+(kind===k?"border-white bg-white font-semibold text-black":"border-transparent bg-[#141414] text-[#e5e7eb] hover:bg-[#202020]")}>{k}</button>)}</div>
   {quickOpen&&<section className="space-y-3 rounded-xl border border-[#222] bg-[#050505] p-3.5">
    <div className="flex items-center justify-between"><h4 className="text-xs font-semibold text-[#d4d4d8]">Save from Transcript</h4><button type="button" onClick={()=>setQuickOpen(false)} aria-label="Close quick save" className="text-[#a1a1aa] hover:text-white"><X className="size-4"/></button></div>
-   <div className="grid grid-cols-[minmax(0,1fr)_88px] gap-2">
-    <Input value={quickText} onChange={e=>setQuickText(e.target.value)} placeholder="Paste transcript line or word..." className="col-span-2 h-9 min-w-0 border-[#262626] bg-black text-[13px] text-white placeholder:text-[#71717a]"/>
+   <div className="grid grid-cols-[76px_minmax(0,1fr)_auto] gap-2">
+    <Input value={quickText} onChange={e=>setQuickText(e.target.value)} placeholder="Paste transcript line or word..." className="col-span-3 h-9 min-w-0 border-[#262626] bg-black text-[13px] text-white placeholder:text-[#71717a]"/>
     <Input value={quickTime} onChange={e=>setQuickTime(e.target.value)} placeholder="00:42" className="h-9 min-w-0 border-[#262626] bg-black text-[13px] text-white"/>
     <select value={quickCollection} onChange={e=>setQuickCollection(e.target.value)} className="h-9 min-w-0 rounded-lg border border-[#262626] bg-black px-2 text-[13px] text-white"><option value="">Unorganized</option>{collections.filter(c=>c.kind===kind).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select>
-    <Button size="sm" className="col-span-2 h-9 bg-white px-4 text-xs font-semibold text-black hover:bg-[#e5e5e5]" onClick={saveQuick}>Save</Button>
+    <Button size="sm" className="h-9 bg-white px-4 text-xs font-semibold text-black hover:bg-[#e5e5e5]" onClick={saveQuick}>Save</Button>
    </div>
   </section>}
   <section>
