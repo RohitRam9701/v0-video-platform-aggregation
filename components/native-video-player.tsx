@@ -108,6 +108,7 @@ export function NativeVideoPlayer({ video, onOpenChange }: NativeVideoPlayerProp
   const [error, setError] = useState("");
 
   const [playing, setPlaying] = useState(false);
+  const [transcriptSync, setTranscriptSync] = useState(true);
   const [current, setCurrent] = useState(0);
   const [duration, setDuration] = useState(0);
   const [buffered, setBuffered] = useState(0);
@@ -152,7 +153,6 @@ export function NativeVideoPlayer({ video, onOpenChange }: NativeVideoPlayerProp
   const [viewCount, setViewCount] = useState(0);
   const [downloadCount, setDownloadCount] = useState(0);
   const [donationClickCount, setDonationClickCount] = useState(0);
-  const [descriptionOpen, setDescriptionOpen] = useState(true);
 
   const platform = useMemo(() => resolvePlatformBadge("native"), []);
   const activeCue = useMemo(
@@ -1027,44 +1027,6 @@ export function NativeVideoPlayer({ video, onOpenChange }: NativeVideoPlayerProp
             </div>
           )}
 
-            {/* Collapsible description */}
-            {(video.description || video.tags.length > 0) && (
-              <section className="flex flex-col gap-3 border-t border-border pt-3">
-                <button
-                  type="button"
-                  onClick={() => setDescriptionOpen((value) => !value)}
-                  aria-expanded={descriptionOpen}
-                  aria-controls="native-video-description-panel"
-                  className="flex w-full items-center justify-between gap-2 text-left"
-                >
-                  <span className="text-sm font-medium">Description</span>
-                  {descriptionOpen ? (
-                    <ChevronUp className="size-4 text-muted-foreground" />
-                  ) : (
-                    <ChevronDown className="size-4 text-muted-foreground" />
-                  )}
-                </button>
-                {descriptionOpen && (
-                  <div id="native-video-description-panel" className="flex flex-col gap-3">
-                    {video.description && (
-                      <p className="whitespace-pre-wrap text-sm text-muted-foreground">
-                        {video.description}
-                      </p>
-                    )}
-                    {video.tags.length > 0 && (
-                      <div className="flex flex-wrap gap-1.5">
-                        {video.tags.map((tag) => (
-                          <Badge key={tag} variant="secondary" className="text-sm">
-                            #{tag}
-                          </Badge>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                )}
-              </section>
-            )}
-
                     {/* Collapsible comments */}
           <div className="flex flex-col gap-3 border-t border-border pt-3">
             <button type="button" onClick={() => setCommentsOpen((value) => !value)} aria-expanded={commentsOpen} className="flex w-full items-center justify-between gap-2 text-left">
@@ -1134,7 +1096,7 @@ export function NativeVideoPlayer({ video, onOpenChange }: NativeVideoPlayerProp
             </button>
             {videoAnalysisOpen && (
               <div id="native-video-analysis-panel" className="min-w-0">
-                <NativeVideoIntelligencePanel video={video} cues={subtitleCues} current={current} onSeek={onSeek} />
+                <NativeVideoIntelligencePanel video={video} cues={subtitleCues} current={current} onSeek={onSeek} sync={transcriptSync} onSyncChange={setTranscriptSync} />
               </div>
             )}
           </section>
