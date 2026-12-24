@@ -57,7 +57,7 @@ export function LearningLibraryPanel({items,setItems,collections,setCollections,
   const q=query.trim().toLowerCase();
   if(q)result=result.filter(item=>[item.text,item.translation,item.explanation,item.videoTitle,...item.collections.map(id=>collections.find(c=>c.id===id)?.name||"")].join(" ").toLowerCase().includes(q));
   return result.sort((a,b)=>sortAsc?a.time-b.time:b.time-a.time);
- },[items,kind,selectedCollection,query,collections,sortAsc]);
+ },[items,kind,selectedCollection,query,collections,sortAsc,video.id]);
  const countFor=(id:string)=>items.filter(item=>item.kind===kind&&item.videoId===video.id&&(id==="UNORGANIZED"?item.collections.length===0:id==="ALL"||item.collections.includes(id))).length;
  function show(text:string){setMessage(text);window.setTimeout(()=>setMessage(""),1800);}
  function openAdd(){setEditingId("");setFormKind(kind);setFormText("");setFormMeaning("");setFormTranslation("");setFormTime(formatTimecode(current));setFormCollections([]);setModalOpen(true);}
