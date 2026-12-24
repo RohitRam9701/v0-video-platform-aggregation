@@ -15,7 +15,7 @@ type Collection = { id:string; kind:Kind; name:string };
 type Analysis = { overview:string; keyTakeaways:string; detailedAnalysis:string; faqs:string; verification:string };
 type TranslationEngine = "deepl" | "google" | "microsoft" | "sarvam" | "bhashini" | "lingvanex" | "baidu" | "yandex" | "gemini" | "openai" | "atlas";
 type TranslationConfig = { engine:TranslationEngine; deeplKey:string; googleKey:string; microsoftKey:string; microsoftRegion:string; providerKeys:Record<string,string>; baiduAppId:string; baiduSecret:string; bhashiniServiceId:string; geminiModel:string; openaiModel:string };
-const DEFAULT_TRANSLATION_CONFIG:TranslationConfig={engine:"microsoft",deeplKey:"",googleKey:"",microsoftKey:"",microsoftRegion:"",providerKeys:{},baiduAppId:"",baiduSecret:"",bhashiniServiceId:"ai4bharat/indictrans-v2-all-gpu--t4",geminiModel:"gemini-2.5-flash",openaiModel:"gpt-4o-mini"};
+const DEFAULT_TRANSLATION_CONFIG:TranslationConfig={engine:"deepl",deeplKey:"",googleKey:"",microsoftKey:"",microsoftRegion:"",providerKeys:{},baiduAppId:"",baiduSecret:"",bhashiniServiceId:"ai4bharat/indictrans-v2-all-gpu--t4",geminiModel:"gemini-2.5-flash",openaiModel:"gpt-4o-mini"};
 const KINDS:Kind[]=["Vocabulary","Sentences","Phrases","Notes"];
 const LANGUAGES=["English","Hindi","Bengali","Urdu","Spanish","French","German","Arabic","Chinese (Simplified)","Japanese","Korean","Tamil","Telugu","Marathi","Gujarati","Punjabi"];
 const parseObject=(raw:string):Record<string,unknown>=>{const text=raw.trim().replace(/^\x60{3}(?:json)?\s*/i,"").replace(/\s*\x60{3}$/,"");const a=text.indexOf("{"),b=text.lastIndexOf("}");if(a<0||b<=a)throw new Error("The model returned invalid structured output.");return JSON.parse(text.slice(a,b+1));};
@@ -24,11 +24,11 @@ export function NativeVideoIntelligencePanel({video,cues,current,onSeek,sync,onS
  const {activeProfile}=useOmnvid();
  const models=listAtlasVisionModels(activeProfile.id);
  const [tab,setTab]=useState<Tab>("transcript"),[analysisSection,setAnalysisSection]=useState<"overview"|"detailed"|"faqs"|"verification">("overview"),[query,setQuery]=useState("");
- const [sourceLanguage,setSourceLanguage]=useState("Auto-detect"),[targetLanguage,setTargetLanguage]=useState("English"),[translations,setTranslations]=useState<Record<string,string>>({});
+ const [sourceLanguage,setSourceLanguage]=useState("Auto-detect"),[targetLanguage,setTargetLanguage]=useState("English"),[translations,setTranslations]=useState<Record<string,string>>({}),[refinedCues,setRefinedCues]=useState<Record<string,string>>({});
  const [translationSettings,setTranslationSettings]=useState<{profileId:string;ready:boolean;config:TranslationConfig}>({profileId:"",ready:false,config:DEFAULT_TRANSLATION_CONFIG});
  const translationStorageKey="omnvid.subtitle-translation.v1."+activeProfile.id;
  const [analysis,setAnalysis]=useState<Analysis|null>(null),[explanations,setExplanations]=useState<Record<string,string>>({});const [sourceDrawerOpen,setSourceDrawerOpen]=useState(false),[analysisSource,setAnalysisSource]=useState("");const [faqOpen,setFaqOpen]=useState<Record<number,boolean>>({0:true});
- const [modelId,setModelId]=useState(""),[busy,setBusy]=useState(""),[error,setError]=useState(""),[settings,setSettings]=useState(false),[librarySettings,setLibrarySettings]=useState(false),[displaySettingsOpen,setDisplaySettingsOpen]=useState(false),[languageMenuOpen,setLanguageMenuOpen]=useState(false),[showOriginal,setShowOriginal]=useState(true),[showTranslation,setShowTranslation]=useState(true),[textSize,setTextSize]=useState<"sm"|"md"|"lg">("md"),[bookmarks,setBookmarks]=useState<Record<string,boolean>>({}),[libraryMenu,setLibraryMenu]=useState(false),[sortOrder,setSortOrder]=useState("newest"),[sourceFilter,setSourceFilter]=useState("all");
+ const [modelId,setModelId]=useState(""),[busy,setBusy]=useState(""),[error,setError]=useState(""),[settings,setSettings]=useState(false),[translationSecretVisible,setTranslationSecretVisible]=useState(false),[transcriptStatus,setTranscriptStatus]=useState("Original"),[transcriptEngine,setTranscriptEngine]=useState("Uploaded subtitle track"),[transcriptVersion,setTranscriptVersion]=useState(1),[librarySettings,setLibrarySettings]=useState(false),[displaySettingsOpen,setDisplaySettingsOpen]=useState(false),[languageMenuOpen,setLanguageMenuOpen]=useState(false),[showOriginal,setShowOriginal]=useState(true),[showTranslation,setShowTranslation]=useState(true),[textSize,setTextSize]=useState<"sm"|"md"|"lg">("md"),[bookmarks,setBookmarks]=useState<Record<string,boolean>>({}),[libraryMenu,setLibraryMenu]=useState(false),[sortOrder,setSortOrder]=useState("newest"),[sourceFilter,setSourceFilter]=useState("all");
  const [items,setItems]=useState<Item[]>([]),[collections,setCollections]=useState<Collection[]>([]),[loaded,setLoaded]=useState(false);
  const [kind,setKind]=useState<Kind>("Vocabulary"),[collectionFilter,setCollectionFilter]=useState("all");
  const [saveCue,setSaveCue]=useState<SrtCue|null>(null),[saveKind,setSaveKind]=useState<Kind>("Sentences"),[saveCollections,setSaveCollections]=useState<string[]>([]);
@@ -46,8 +46,8 @@ export function NativeVideoIntelligencePanel({video,cues,current,onSeek,sync,onS
  useEffect(()=>{if(translationSettings.ready&&translationSettings.profileId===activeProfile.id){try{localStorage.setItem(translationStorageKey,JSON.stringify(translationSettings.config));}catch{setError("Translation settings could not be saved in browser storage.");}}},[translationSettings,activeProfile.id,translationStorageKey]);
  useEffect(()=>{setLoaded(false);try{const d=JSON.parse(localStorage.getItem(storageKey)||"{}");setItems(Array.isArray(d.items)?d.items:[]);setCollections(Array.isArray(d.collections)?d.collections:[]);}catch{setItems([]);setCollections([]);}setLoaded(true);},[storageKey]);
  useEffect(()=>{if(loaded){try{localStorage.setItem(storageKey,JSON.stringify({items,collections}));}catch{setError("Learning Library could not be saved in browser storage.");}}},[storageKey,items,collections,loaded]);
- useEffect(()=>{setAnalysis(null);setTranslations({});setExplanations({});setQuery("");stopRead();},[video.id]);
- useEffect(()=>{setAnalysisSource(cues.map(c=>c.text).join("\n"));},[video.id,cues.length]);
+ useEffect(()=>{setAnalysis(null);setTranslations({});setRefinedCues({});setTranscriptStatus("Original");setTranscriptEngine("Uploaded subtitle track");setTranscriptVersion(1);setExplanations({});setQuery("");stopRead();},[video.id]);
+ useEffect(()=>{setAnalysisSource(cues.map(c=>refinedCues[String(c.start)]||c.text).join("\n"));},[video.id,cues,refinedCues]);
  useEffect(()=>{try{const saved=JSON.parse(localStorage.getItem(bookmarkStorageKey)||"{}");setBookmarks(saved&&typeof saved==="object"?saved:{});}catch{setBookmarks({});}},[bookmarkStorageKey]);
  useEffect(()=>{if(!models.length)setModelId("");else if(!models.some(m=>m.id===modelId))setModelId(models[0].id);},[models,modelId]);
  useEffect(()=>{if(!("speechSynthesis" in window))return;const load=()=>setVoices(window.speechSynthesis.getVoices());load();window.speechSynthesis.addEventListener("voiceschanged",load);return()=>window.speechSynthesis.removeEventListener("voiceschanged",load);},[]);
@@ -74,7 +74,7 @@ export function NativeVideoIntelligencePanel({video,cues,current,onSeek,sync,onS
      for(const entry of parsed.translations){if(entry&&typeof entry==="object"){const x=entry as {index?:number;translation?:string};if(Number.isInteger(x.index)&&typeof x.translation==="string"&&x.index!==undefined&&x.index>=0&&x.index<batch.length)translated[x.index]=x.translation;}}
     }else{
      const apiKey=config.providerKeys?.[config.engine]||(config.engine==="deepl"?config.deeplKey:config.engine==="google"?config.googleKey:config.engine==="microsoft"?config.microsoftKey:"");
-     const response=await fetch("/api/subtitle-translate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({engine:config.engine,apiKey,region:config.microsoftRegion,appId:config.baiduAppId,appSecret:config.baiduSecret,serviceId:config.bhashiniServiceId,model:config.engine==="gemini"?config.geminiModel:config.openaiModel,sourceLanguage,targetLanguage:language,texts:batch.map(c=>c.text)})});
+     const response=await fetch("/api/subtitle-translate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({engine:config.engine,apiKey,region:config.microsoftRegion,appId:config.baiduAppId,appSecret:config.baiduSecret,serviceId:config.bhashiniServiceId,model:config.engine==="gemini"?config.geminiModel:config.openaiModel,sourceLanguage,targetLanguage:language,texts:batch.map(c=>refinedCues[String(c.start)]||c.text)})});
      const data=await response.json();
      if(!response.ok||!data.ok)throw new Error(data.error||"Translation provider request failed.");
      translated=Array.isArray(data.translations)?data.translations:[];
@@ -86,8 +86,42 @@ export function NativeVideoIntelligencePanel({video,cues,current,onSeek,sync,onS
   }catch(e){setError(e instanceof Error?e.message:"Translation failed.");}
   finally{setBusy("");}
  }
- async function explain(cue:SrtCue){try{const text=await ask("Explain this sentence for a learner. Define difficult terms and give a short example if useful. Do not invent context. Video: "+video.title+"\nSentence: "+cue.text+"\nTranslation: "+(translations[String(cue.start)]||"not available"),900);setExplanations(old=>({...old,[String(cue.start)]:text}));}catch(e){setError(e instanceof Error?e.message:"Explanation failed.");}}
+ async function explain(cue:SrtCue){try{const text=await ask("Explain this sentence for a learner. Define difficult terms and give a short example if useful. Do not invent context. Video: "+video.title+"\nSentence: "+(refinedCues[String(cue.start)]||cue.text)+"\nTranslation: "+(translations[String(cue.start)]||"not available"),900);setExplanations(old=>({...old,[String(cue.start)]:text}));}catch(e){setError(e instanceof Error?e.message:"Explanation failed.");}}
  async function generateAnalysis(){const source=analysisSource.trim();if(!source){setError("Load a subtitle transcript or enter source text first.");return;}setBusy("analysis");setError("");try{const raw=await ask("Analyze the supplied video transcript only. Return valid JSON with string fields overview, keyTakeaways, detailedAnalysis, faqs, verification. overview: concise summary of topic and purpose. keyTakeaways: 4-8 distinct takeaways, one per line. detailedAnalysis: explain the concepts, reasoning, examples and relationships in coherent paragraphs. faqs: 4-6 question and answer pairs formatted as Q: question\\nA: answer. verification: assess each important factual claim against the supplied transcript, one per line formatted as [Supported] or [Needs citation] followed by the claim, then a short explanation on the next line. Do not claim external fact-checking or invent citations. Distinguish what the transcript says from what is independently verified. Video: "+video.title+"\\nTranscript/source text:\\n"+source.slice(0,18000),4200);const d=parseObject(raw);const result={overview:String(d.overview||""),keyTakeaways:String(d.keyTakeaways||""),detailedAnalysis:String(d.detailedAnalysis||""),faqs:String(d.faqs||""),verification:String(d.verification||"")};if(!Object.values(result).some(v=>v.trim()))throw new Error("The model returned empty sections.");setAnalysis(result);setAnalysisSection("overview");setFaqOpen({0:true});setSourceDrawerOpen(false);}catch(e){setError(e instanceof Error?e.message:"AI analysis failed.");}finally{setBusy("");}}
+ async function detectSourceLanguage(){
+  if(!cues.length){setError("Load an SRT/VTT transcript before detecting its language.");return;}
+  if(!model){setError("Add a vision-capable model in Atlas Discovery Agent settings to detect the source language.");return;}
+  setBusy("detect");setError("");
+  try{
+   const sample=cues.slice(0,30).map(c=>c.text).join("\n");
+   const raw=await ask("Identify the primary language in this subtitle transcript. Return only JSON: {\\"language\\":\\"one exact language name\\"}. Choose from: "+LANGUAGES.join(", ")+". If mixed, choose the dominant language. Transcript:\\n"+sample,300);
+   const detected=String(parseObject(raw).language||"").trim();
+   const match=LANGUAGES.find(l=>l.toLowerCase()===detected.toLowerCase());
+   if(!match)throw new Error("Unsupported language returned: "+(detected||"empty"));
+   setSourceLanguage(match);setError("Detected source language: "+match+".");
+  }catch(e){setError(e instanceof Error?e.message:"Source-language detection failed.");}
+  finally{setBusy("");}
+ }
+ async function refineTranscript(){
+  if(!cues.length){setError("Load an SRT/VTT transcript before running the high-accuracy pass.");return;}
+  if(!model){setError("Add a vision-capable model in Atlas Discovery Agent settings to refine the transcript.");return;}
+  setBusy("refine");setError("");
+  try{
+   const next:Record<string,string>={};
+   for(let n=0;n<cues.length;n+=12){
+    const batch=cues.slice(n,n+12);
+    const input=batch.map((cue,index)=>({index,text:refinedCues[String(cue.start)]||cue.text}));
+    const raw=await ask("Perform conservative transcript refinement. Correct only clear speech-recognition errors, punctuation, capitalization and spacing. Do not paraphrase, summarize, add words, remove meaning, or invent missing speech. Return only JSON: {\\"segments\\":[{\\"index\\":0,\\"text\\":\\"refined line\\"}]}. Return exactly one segment for every input index, in order. Input:\\n"+JSON.stringify(input),1800);
+    const parsed=parseObject(raw);
+    if(!Array.isArray(parsed.segments))throw new Error("The refinement model returned no segments array.");
+    for(const entry of parsed.segments){if(entry&&typeof entry==="object"){const row=entry as {index?:number;text?:string};if(Number.isInteger(row.index)&&typeof row.text==="string"&&row.index!==undefined&&row.index>=0&&row.index<batch.length)next[String(batch[row.index].start)]=row.text.trim();}}
+    if(batch.some(cue=>!next[String(cue.start)]))throw new Error("The refinement model returned an incomplete batch. No partial refinement was applied.");
+   }
+   setRefinedCues(old=>({...old,...next}));setTranscriptStatus("AI enhanced");setTranscriptEngine("Atlas AI · "+model.model);setTranscriptVersion(v=>v+1);
+   setError("High-accuracy refinement completed. Original cue timing was preserved.");
+  }catch(e){setError(e instanceof Error?e.message:"Transcript refinement failed.");}
+  finally{setBusy("");}
+ }
  function saveLine(){if(!saveCue)return;setItems(old=>[{id:crypto.randomUUID(),kind:saveKind,text:saveCue.text,translation:translations[String(saveCue.start)]||"",explanation:explanations[String(saveCue.start)]||"",collections:saveCollections,time:saveCue.start,videoId:video.id,videoTitle:video.title,createdAt:Date.now()},...old]);setSaveCue(null);setTab("library");setKind(saveKind);setCollectionFilter("all");}
  function addNote(){if(!note.trim())return;setItems(old=>[{id:crypto.randomUUID(),kind:"Notes",text:note.trim(),translation:"",explanation:"",collections:[],time:current,videoId:video.id,videoTitle:video.title,createdAt:Date.now()},...old]);setNote("");setKind("Notes");setCollectionFilter("unorganized");}
  function saveEdit(){setItems(old=>old.map(i=>i.id===editId?{...i,text:editText,translation:editTranslation}:i));setEditId("");}
@@ -174,7 +208,7 @@ export function NativeVideoIntelligencePanel({video,cues,current,onSeek,sync,onS
      </div>
 
      {cues.length?<div className="max-h-[520px] space-y-1 overflow-y-auto pr-1">
-      {filteredCues.map(({cue,index})=>{const k=String(cue.start),translated=translations[k]||"",active=activeCue?.start===cue.start;return <article id={"transcript-cue-"+k} key={k+"-"+index} onClick={()=>onSeek(cue.start)} className={"group cursor-pointer rounded-xl border px-3.5 py-4 transition-colors "+(active?"border-[#262626] bg-[#050505]":"border-transparent hover:bg-[#080808]")}>
+      {filteredCues.map(({cue,index})=>{const k=String(cue.start),originalText=refinedCues[k]||cue.text,translated=translations[k]||"",active=activeCue?.start===cue.start;return <article id={"transcript-cue-"+k} key={k+"-"+index} onClick={()=>onSeek(cue.start)} className={"group cursor-pointer rounded-xl border px-3.5 py-4 transition-colors "+(active?"border-[#262626] bg-[#050505]":"border-transparent hover:bg-[#080808]")}>
        <div className="mb-3 flex items-center justify-between gap-2">
         <button type="button" onClick={e=>{e.stopPropagation();onSeek(cue.start);}} className="font-mono text-[13px] tabular-nums text-[#d4d4d8] hover:text-white">{formatTimecode(cue.start)}{cue.end>cue.start?" – "+formatTimecode(cue.end):""}</button>
         <div className="flex items-center gap-1">
@@ -184,14 +218,14 @@ export function NativeVideoIntelligencePanel({video,cues,current,onSeek,sync,onS
           <Button size="icon" variant="ghost" className="size-7 text-[#d4d4d8] hover:bg-[#141414] hover:text-white" onClick={e=>{e.stopPropagation();setMenuId(menuId===k?"":k);}} aria-label="More transcript actions" title="More actions"><MoreHorizontal className="size-4"/></Button>
           {menuId===k&&<div onClick={e=>e.stopPropagation()} className="absolute right-0 top-8 z-30 w-60 rounded-lg border border-[#262626] bg-[#0a0a0a] p-1 shadow-xl">
            <p className="px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-wider text-[#71717a]">Copy</p>
-           <button type="button" className="w-full rounded px-3 py-2 text-left text-[13px] text-[#e5e7eb] hover:bg-[#1a1a1a]" onClick={()=>{void copy(cue.text);setMenuId("");}}>Copy original</button>
+           <button type="button" className="w-full rounded px-3 py-2 text-left text-[13px] text-[#e5e7eb] hover:bg-[#1a1a1a]" onClick={()=>{void copy(originalText);setMenuId("");}}>Copy original</button>
            <button type="button" disabled={!translated} className="w-full rounded px-3 py-2 text-left text-[13px] text-[#e5e7eb] hover:bg-[#1a1a1a] disabled:opacity-40" onClick={()=>{void copy(translated);setMenuId("");}}>Copy translation</button>
            <button type="button" className="w-full rounded px-3 py-2 text-left text-[13px] text-[#e5e7eb] hover:bg-[#1a1a1a]" onClick={()=>{void copy([cue.text,translated].filter(Boolean).join("\n"));setMenuId("");}}>Copy both languages</button>
            <div className="my-1 h-px bg-[#1c1c1c]"/>
            <p className="px-3 pb-1 pt-1 text-[10px] font-semibold uppercase tracking-wider text-[#71717a]">Sentence actions</p>
            <button type="button" className="w-full rounded px-3 py-2 text-left text-[13px] text-[#e5e7eb] hover:bg-[#1a1a1a]" onClick={()=>{setLanguageMenuOpen(true);setMenuId("");}}>Change translated language</button>
            <button type="button" className="w-full rounded px-3 py-2 text-left text-[13px] text-[#e5e7eb] hover:bg-[#1a1a1a]" onClick={()=>{void explain(cue);setMenuId("");}}>Explain sentence</button>
-           <button type="button" className="w-full rounded px-3 py-2 text-left text-[13px] text-[#e5e7eb] hover:bg-[#1a1a1a]" onClick={()=>{speak(cue.text,"cue-"+k);setMenuId("");}}>Listen to pronunciation</button>
+           <button type="button" className="w-full rounded px-3 py-2 text-left text-[13px] text-[#e5e7eb] hover:bg-[#1a1a1a]" onClick={()=>{speak(originalText,"cue-"+k);setMenuId("");}}>Listen to pronunciation</button>
            <div className="my-1 h-px bg-[#1c1c1c]"/>
            <button type="button" className="w-full rounded px-3 py-2 text-left text-[13px] text-[#e5e7eb] hover:bg-[#1a1a1a]" onClick={()=>{setReportCue(k);setReportText("");setMenuId("");}}>Report translation issue</button>
           </div>}
@@ -199,9 +233,9 @@ export function NativeVideoIntelligencePanel({video,cues,current,onSeek,sync,onS
         </div>
        </div>
        {showOriginal&&<div className="mb-3 flex items-start gap-3">
-        <p className={"select-text min-w-0 flex-1 font-semibold leading-[1.45] text-white "+(textSize==="sm"?"text-[14px]":textSize==="lg"?"text-[18px]":"text-[16.5px]")}>{renderSpeech(cue.text,"original-"+k)}</p>
+        <p className={"select-text min-w-0 flex-1 font-semibold leading-[1.45] text-white "+(textSize==="sm"?"text-[14px]":textSize==="lg"?"text-[18px]":"text-[16.5px]")}>{renderSpeech(originalText,"original-"+k)}</p>
         <div className="flex shrink-0 items-center gap-0.5">
-         <Button size="icon" variant="ghost" className="size-7 text-[#d4d4d8] hover:bg-[#141414] hover:text-white" onClick={e=>{e.stopPropagation();speak(cue.text,"original-"+k);}} aria-label="Listen to original line" title="Listen to original"><Volume2 className="size-3.5"/></Button>
+         <Button size="icon" variant="ghost" className="size-7 text-[#d4d4d8] hover:bg-[#141414] hover:text-white" onClick={e=>{e.stopPropagation();speak(originalText,"original-"+k);}} aria-label="Listen to original line" title="Listen to original"><Volume2 className="size-3.5"/></Button>
          <Button size="icon" variant="ghost" className="size-7 text-[#d4d4d8] hover:bg-[#141414] hover:text-white" onClick={e=>{e.stopPropagation();void copy(cue.text);}} aria-label="Copy original line" title="Copy original"><Copy className="size-3.5"/></Button>
          <Button size="icon" variant="ghost" className={"size-7 "+(bookmarks["original-"+k]?"text-white":"text-[#d4d4d8]")+" hover:bg-[#141414] hover:text-white"} onClick={e=>{e.stopPropagation();toggleTranscriptBookmark("original-"+k);}} aria-label="Bookmark original line" title="Bookmark original"><Bookmark className={"size-3.5 "+(bookmarks["original-"+k]?"fill-current":"")}/></Button>
         </div>
@@ -239,8 +273,8 @@ export function NativeVideoIntelligencePanel({video,cues,current,onSeek,sync,onS
        <textarea id="analysis-source" value={analysisSource} onChange={e=>setAnalysisSource(e.target.value)} className="mb-2 min-h-[100px] w-full resize-y rounded-[10px] border border-[#262626] bg-[#050505] px-3 py-2.5 text-sm leading-6 text-white outline-none focus:border-[#52525b]" placeholder="Transcript text used as the source for this analysis…"/>
        <div className="flex flex-wrap items-center justify-between gap-2"><span className="text-[11px] text-[#a1a1aa]">{analysisSource.trim()?analysisSource.trim().split(/\s+/).length:0} words · source can be edited before analysis</span><Button size="sm" className="h-8 rounded-full bg-[#0a2540] px-4 text-xs font-semibold text-[#60a5fa] hover:bg-[#103456]" disabled={!analysisSource.trim()||!!busy} onClick={()=>void generateAnalysis()}><Sparkles className="mr-1.5 size-3.5"/>{busy==="analysis"?"Analyzing…":"Analyze text"}</Button></div>
       </div>}
-      <div className="mb-4 flex flex-wrap gap-2" role="tablist" aria-label="AI analysis sections">
-       {([{id:"overview",label:"Overview"},{id:"detailed",label:"Detailed Analysis"},{id:"faqs",label:"FAQs"},{id:"verification",label:"Sources & Verification"}] as const).map(item=><button key={item.id} type="button" role="tab" aria-selected={analysisSection===item.id} onClick={()=>setAnalysisSection(item.id)} className={"rounded-full border-0 px-3 py-1.5 text-[12px] font-medium transition-colors "+(analysisSection===item.id?"bg-[#0a2540] font-semibold text-[#3b82f6]":"bg-[#171717] text-[#e5e7eb] hover:bg-[#222]")}>{item.label}</button>)}
+      <div className="mb-4 grid grid-cols-4 gap-1.5" role="tablist" aria-label="AI analysis sections">
+       {([{id:"overview",label:"Overview"},{id:"detailed",label:"Detailed Analysis"},{id:"faqs",label:"FAQs"},{id:"verification",label:"Sources & Verification"}] as const).map(item=><button key={item.id} type="button" role="tab" aria-selected={analysisSection===item.id} onClick={()=>setAnalysisSection(item.id)} className={"min-w-0 break-words rounded-full border-0 px-1.5 py-2 text-center text-[10px] font-medium leading-tight transition-colors sm:px-2 sm:text-xs "+(analysisSection===item.id?"bg-[#0a2540] font-semibold text-[#3b82f6]":"bg-[#171717] text-[#e5e7eb] hover:bg-[#222]")}>{item.label}</button>)}
       </div>
       <div className="h-px bg-[#1c1c1c]"/>
       {!analysis?<div className="space-y-3 py-2">
