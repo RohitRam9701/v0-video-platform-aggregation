@@ -31,11 +31,12 @@ export function LearningLibraryPanel({items,setItems,collections,setCollections,
  const [selectedCollection,setSelectedCollection]=useState("ALL");
  const [sortAsc,setSortAsc]=useState(true);
  const [quickOpen,setQuickOpen]=useState(false);
+ const [moreOpen,setMoreOpen]=useState(false);
  const [quickCue,setQuickCue]=useState("");
  const [quickText,setQuickText]=useState("");
  const [quickTime,setQuickTime]=useState("00:00");
  const [quickCollection,setQuickCollection]=useState("");
- const [quickKind,setQuickKind]=useState<Kind>("Sentences");
+
  const [modalOpen,setModalOpen]=useState(false);
  const [editingId,setEditingId]=useState("");
  const [formKind,setFormKind]=useState<Kind>("Vocabulary");
@@ -71,8 +72,8 @@ export function LearningLibraryPanel({items,setItems,collections,setCollections,
  }
  function saveQuick(){
   if(!quickText.trim()){show("Enter a word, sentence, phrase or note.");return;}
-  setItems(old=>[{id:crypto.randomUUID(),kind:quickKind,text:quickText.trim(),translation:"",explanation:"",collections:quickCollection?[quickCollection]:[],time:parseTime(quickTime),videoId:video.id,videoTitle:video.title,createdAt:Date.now()},...old]);
-  setKind(quickKind);setSelectedCollection("ALL");setQuickText("");setQuickCue("");setQuickCollection("");show("Saved to Learning Library");
+  setItems(old=>[{id:crypto.randomUUID(),kind,text:quickText.trim(),translation:"",explanation:"",collections:quickCollection?[quickCollection]:[],time:parseTime(quickTime),videoId:video.id,videoTitle:video.title,createdAt:Date.now()},...old]);
+  setSelectedCollection("ALL");setQuickText("");setQuickCue("");setQuickCollection("");show("Saved to Learning Library");
  }
  function createCollection(){
   const name=newCollection.trim();
@@ -104,10 +105,15 @@ export function LearningLibraryPanel({items,setItems,collections,setCollections,
  }
  return <div className="mx-auto w-full max-w-[780px] space-y-4 rounded-2xl border border-[#1f1f1f] bg-black px-4 py-5 text-white sm:px-5 sm:py-6">
   <div className="flex items-center justify-between gap-3">
-   <div><h3 className="text-[16.5px] font-semibold tracking-tight">Learning Library</h3><p className="mt-1 text-[13px] text-[#a1a1aa]">Store, organize, revise, and revisit learning material saved from your videos.</p></div>
+   <h3 className="text-[16.5px] font-semibold tracking-tight">Learning Library</h3>
    <div className="flex shrink-0 items-center gap-1">
     <Button size="icon" variant="ghost" className="size-8 text-[#d4d4d8] hover:bg-[#171717] hover:text-white" onClick={()=>setQuickOpen(v=>!v)} title="Save directly from Transcript" aria-label="Save directly from Transcript"><Plus className="size-4"/></Button>
-    <Button size="icon" variant="ghost" className="size-8 text-[#d4d4d8] hover:bg-[#171717] hover:text-white" onClick={()=>{const blob=new Blob([JSON.stringify({items,collections,exportedAt:new Date().toISOString()},null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="omnivid-learning-library.json";a.click();URL.revokeObjectURL(url);show("Library exported");}} title="Export Learning Library" aria-label="Export Learning Library"><BookOpen className="size-4"/></Button>
+    <div className="relative">
+     <Button size="icon" variant="ghost" className="size-8 text-[#d4d4d8] hover:bg-[#171717] hover:text-white" onClick={()=>setMoreOpen(v=>!v)} title="More Learning Library actions" aria-label="More Learning Library actions"><MoreHorizontal className="size-4"/></Button>
+     {moreOpen&&<div className="absolute right-0 top-9 z-30 w-44 rounded-lg border border-[#262626] bg-[#0b0b0b] p-1 shadow-xl">
+      <button type="button" className="w-full rounded-md px-3 py-2 text-left text-[13px] text-[#e5e7eb] hover:bg-[#171717]" onClick={()=>{const blob=new Blob([JSON.stringify({items,collections,exportedAt:new Date().toISOString()},null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="omnivid-learning-library.json";a.click();URL.revokeObjectURL(url);setMoreOpen(false);show("Library exported");}}>Export library</button>
+     </div>}
+    </div>
    </div>
   </div>
   <div className="flex items-center gap-2 rounded-[10px] border border-[#242424] bg-[#050505] px-3.5 py-2.5 focus-within:border-[#404040]"><Search className="size-4 shrink-0 text-[#d4d4d8]"/><Input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search saved learning material..." className="h-6 border-0 bg-transparent p-0 text-[13.5px] text-white shadow-none placeholder:text-[#9ca3af] focus-visible:ring-0"/>{query&&<button type="button" onClick={()=>setQuery("")} aria-label="Clear search" className="text-xs text-[#a1a1aa] hover:text-white">Clear</button>}</div>
@@ -117,11 +123,10 @@ export function LearningLibraryPanel({items,setItems,collections,setCollections,
    {cues.length>0&&<label className="block text-xs text-[#a1a1aa]">Choose a transcript line<select value={quickCue} onChange={e=>chooseCue(e.target.value)} className="mt-1 h-9 w-full rounded-lg border border-[#262626] bg-black px-2 text-sm text-white"><option value="">Select a line or enter text below</option>{cues.map(c=><option key={c.start} value={String(c.start)}>[{formatTimecode(c.start)}] {c.text.slice(0,100)}</option>)}</select></label>}
    <textarea value={quickText} onChange={e=>setQuickText(e.target.value)} placeholder="Paste or edit transcript text..." className="min-h-[68px] w-full rounded-lg border border-[#262626] bg-black px-3 py-2 text-[13px] text-white outline-none focus:border-[#52525b]"/>
    <div className="grid grid-cols-2 gap-2 sm:grid-cols-[1fr_110px_140px_auto]">
-    <select value={quickKind} onChange={e=>setQuickKind(e.target.value as Kind)} className="h-9 rounded-lg border border-[#262626] bg-black px-2 text-[13px] text-white">{KINDS.map(k=><option key={k}>{k}</option>)}</select>
     <Input value={quickTime} onChange={e=>setQuickTime(e.target.value)} placeholder="00:42" className="h-9 border-[#262626] bg-black text-[13px] text-white"/>
-    <select value={quickCollection} onChange={e=>setQuickCollection(e.target.value)} className="h-9 rounded-lg border border-[#262626] bg-black px-2 text-[13px] text-white"><option value="">Unorganized</option>{collections.filter(c=>c.kind===quickKind).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select>
+    <select value={quickCollection} onChange={e=>setQuickCollection(e.target.value)} className="h-9 rounded-lg border border-[#262626] bg-black px-2 text-[13px] text-white"><option value="">Unorganized</option>{collections.filter(c=>c.kind===kind).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select>
     <Button size="sm" className="h-9 bg-white px-4 text-xs font-semibold text-black hover:bg-[#e5e5e5]" onClick={saveQuick}>Save</Button>
-   </div>
+   </div>>
   </section>}
   <section>
    <div className="flex items-center justify-between gap-3"><h4 className="text-[15.5px] font-semibold">Saved Items</h4><span className="text-[12.5px] tabular-nums text-[#a1a1aa]">{visibleItems.length} items</span></div>
@@ -130,7 +135,7 @@ export function LearningLibraryPanel({items,setItems,collections,setCollections,
     {visibleItems.length===0?<div className="rounded-xl border border-dashed border-[#242424] px-4 py-7 text-center text-[13px] text-[#9ca3af]">No {kind.toLowerCase()} in this view yet.</div>:visibleItems.map(item=>{
      const names=item.collections.map(id=>collections.find(c=>c.id===id)?.name).filter(Boolean);
      return <article key={item.id} className="rounded-xl border border-[#222] bg-[#050505] p-3.5 sm:p-4">
-      <div className="mb-2.5 flex items-center justify-between gap-2"><span className="rounded-full border border-[#262626] bg-[#171717] px-2.5 py-1 text-[11.5px] font-semibold text-[#e5e7eb]">{item.kind}</span><div className="flex min-w-0 items-center gap-2 text-[12px] tabular-nums text-[#a1a1aa]"><span className="max-w-[170px] truncate text-[#71717a]" title={item.videoTitle}>{item.videoTitle}</span><span>{formatTimecode(item.time)}</span></div></div>
+      <div className="mb-2.5 flex items-center justify-between gap-2"><span className={"rounded-full border px-2.5 py-1 text-[11.5px] font-semibold "+(item.kind==="Vocabulary"?"border-[#12385d] bg-[#0a2540] text-[#60a5fa]":item.kind==="Sentences"?"border-[#14532d] bg-[#0a2e1d] text-[#22c55e]":"border-[#262626] bg-[#171717] text-[#e5e7eb]")}>{item.kind}</span><div className="flex min-w-0 items-center gap-2 text-[12px] tabular-nums text-[#a1a1aa]"><span className="max-w-[170px] truncate text-[#71717a]" title={item.videoTitle}>{item.videoTitle}</span><span>{formatTimecode(item.time)}</span></div></div>
       <p className="select-text text-[15.5px] font-semibold leading-[1.4] text-white">{item.text}</p>
       {item.explanation&&<p className="mt-1 text-[13.5px] leading-[1.45] text-[#d4d4d8]">{item.explanation}</p>}
       {item.translation&&<p className="mt-1.5 select-text text-[14.5px] leading-[1.5] text-[#e5e7eb]">{item.translation}</p>}
