@@ -20,10 +20,10 @@ const KINDS:Kind[]=["Vocabulary","Sentences","Phrases","Notes"];
 const LANGUAGES=["English","Hindi","Bengali","Urdu","Spanish","French","German","Arabic","Chinese (Simplified)","Japanese","Korean","Tamil","Telugu","Marathi","Gujarati","Punjabi"];
 const parseObject=(raw:string):Record<string,unknown>=>{const text=raw.trim().replace(/^\x60{3}(?:json)?\s*/i,"").replace(/\s*\x60{3}$/,"");const a=text.indexOf("{"),b=text.lastIndexOf("}");if(a<0||b<=a)throw new Error("The model returned invalid structured output.");return JSON.parse(text.slice(a,b+1));};
 
-export function NativeVideoIntelligencePanel({video,cues,current,onSeek}:{video:NativeVideo;cues:SrtCue[];current:number;onSeek:(seconds:number)=>void}) {
+export function NativeVideoIntelligencePanel({video,cues,current,onSeek,sync}:{video:NativeVideo;cues:SrtCue[];current:number;onSeek:(seconds:number)=>void;sync:boolean}) {
  const {activeProfile}=useOmnvid();
  const models=listAtlasVisionModels(activeProfile.id);
- const [tab,setTab]=useState<Tab>("transcript"),[analysisSection,setAnalysisSection]=useState<"overview"|"detailed"|"faqs"|"verification">("overview"),[query,setQuery]=useState(""),[sync,setSync]=useState(true);
+ const [tab,setTab]=useState<Tab>("transcript"),[analysisSection,setAnalysisSection]=useState<"overview"|"detailed"|"faqs"|"verification">("overview"),[query,setQuery]=useState("");
  const [sourceLanguage,setSourceLanguage]=useState("Auto-detect"),[targetLanguage,setTargetLanguage]=useState("English"),[translations,setTranslations]=useState<Record<string,string>>({});
  const [translationSettings,setTranslationSettings]=useState<{profileId:string;ready:boolean;config:TranslationConfig}>({profileId:"",ready:false,config:DEFAULT_TRANSLATION_CONFIG});
  const translationStorageKey="omnvid.subtitle-translation.v1."+activeProfile.id;
@@ -223,7 +223,7 @@ export function NativeVideoIntelligencePanel({video,cues,current,onSeek}:{video:
       {!filteredCues.length&&<p className="rounded-xl border border-dashed border-[#222] px-3 py-7 text-center text-sm text-[#8b8b92]">No matching transcript lines.</p>}
      </div>:<p className="rounded-xl border border-dashed border-[#222] bg-[#050505] p-5 text-center text-sm leading-6 text-[#8b8b92]">Load an SRT/VTT file from the player's subtitle controls. Translation and transcript-based analysis require source transcript text.</p>}
 
-     <div className="fixed bottom-24 left-1/2 z-[65] -translate-x-1/2"><Button size="sm" variant={sync?"default":"outline"} className={"h-10 gap-2 rounded-full border border-white/20 bg-black px-4 text-[15px] font-semibold text-white shadow-xl hover:bg-[#111] "+(sync?"border-emerald-500/50 text-emerald-400":"")} onClick={()=>setSync(v=>!v)} aria-pressed={sync} title={sync?"Pause transcript synchronization":"Sync transcript to video"}><Captions className="size-4"/>{sync?"Sync to Video":"Sync paused"}<span className={"size-2 rounded-full "+(sync?"bg-emerald-400":"bg-[#71717a]")}/></Button></div>
+     
     </div>
    </>}
 
