@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
-import { Bookmark, BookOpen, BrainCircuit, Captions, Check, Clipboard, Copy, Edit3, FolderPlus, LibraryBig, MessageSquareText, MoreHorizontal, NotebookPen, Pause, Play, Quote, Search, Settings2, Sparkles, Trash2, Volume2, X } from "lucide-react";
+import { AudioLines, Bookmark, BookOpen, BrainCircuit, Captions, Check, Clipboard, Copy, Edit3, FolderPlus, LibraryBig, MessageSquareText, MoreHorizontal, NotebookPen, Pause, Play, Quote, Search, Settings2, Sparkles, Trash2, Volume2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { LearningLibraryPanel } from "@/components/learning-library-panel";
@@ -97,7 +97,6 @@ export function NativeVideoIntelligencePanel({video,cues,current,onSeek,sync,onS
  function toggleCollection(itemId:string,id:string){setItems(old=>old.map(i=>i.id!==itemId?i:{...i,collections:i.collections.includes(id)?i.collections.filter(x=>x!==id):[...i.collections,id]}));}
  function exportLibrary(){const blob=new Blob([JSON.stringify({items,collections,exportedAt:new Date().toISOString()},null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="omnivid-learning-library.json";a.click();URL.revokeObjectURL(url);setLibraryMenu(false);}
  function renderSpeech(text:string,key:string){if(speechPos?.key!==key||speechPos.index<0||speechPos.index>=text.length)return text;const end=Math.min(text.length,speechPos.index+Math.max(1,speechPos.length));return <>{text.slice(0,speechPos.index)}<mark className="rounded bg-primary/25">{text.slice(speechPos.index,end)}</mark>{text.slice(end)}</>;}
- const countTranslated=Object.keys(translations).length;
  return <section className="relative overflow-visible rounded-2xl border border-white/10 bg-black text-[15px] text-white shadow-sm">
   <div className="grid grid-cols-4 items-stretch gap-1 border-b border-white/10 bg-black px-2 pt-2 sm:px-3" role="tablist" aria-label="Video analysis tools">
    {([{id:"transcript",label:"Transcript"},{id:"analysis",label:"AI Analysis"},{id:"library",label:"Learning Library"},{id:"description",label:"Description"}] as const).map(t=><button key={t.id} type="button" role="tab" aria-selected={tab===t.id} onClick={()=>{setTab(t.id);setQuery("");}} className={"relative min-w-0 rounded-t-md border border-b-0 px-2 py-2 text-[11px] font-medium transition-colors sm:px-3 sm:text-sm "+(tab===t.id?"border-white/15 bg-white/[0.06] text-white":"border-transparent text-white/55 hover:bg-white/[0.035] hover:text-white/85")}>{t.label}{tab===t.id&&<span className="absolute inset-x-2 bottom-0 h-px bg-white/80 sm:inset-x-3"/>}</button>)}
@@ -166,14 +165,10 @@ export function NativeVideoIntelligencePanel({video,cues,current,onSeek,sync,onS
       <Input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search transcript..." className="h-6 border-0 bg-transparent p-0 text-sm text-white shadow-none placeholder:text-[#c4c4c8] focus-visible:ring-0"/>
      </div>
 
-     <div className="flex flex-wrap items-center justify-between gap-3 px-0.5">
-      <div className="flex flex-wrap items-center gap-2">
-       <span className="text-[12px] font-medium uppercase tracking-[0.04em] text-[#d4d4d8]">{sourceLanguage==="Auto-detect"?"Original":sourceLanguage.toUpperCase()} · {targetLanguage.toUpperCase()}</span>
-       <button type="button" onClick={()=>setSettings(true)} className="rounded-full border border-[#222226] bg-[#0b0b0e] px-2 py-0.5 text-[11px] text-[#a1a1aa] hover:border-[#3f3f46] hover:text-white">Engine: {({deepl:"DeepL",google:"Google",microsoft:"Microsoft",sarvam:"Sarvam",bhashini:"BHASHINI",lingvanex:"Lingvanex",baidu:"Baidu",yandex:"Yandex",gemini:"Gemini",openai:"OpenAI",atlas:"Atlas AI"} as Record<string,string>)[translationSettings.config.engine]}</button>
-      </div>
-      <div className="flex items-center gap-2">
-       <span className="text-[11px] tabular-nums text-[#a1a1aa]">{countTranslated}/{cues.length} translated</span>
-       <Button size="icon" variant="ghost" className="size-8 text-[#d4d4d8] hover:bg-[#141414] hover:text-white" disabled={!cues.length} onClick={()=>{const text=cues.map(c=>c.text).join(" ");speak(text,"transcript-full");}} aria-label="Read all original transcript" title="Read all"><Volume2 className="size-4"/></Button>
+     <div className="flex items-center justify-between gap-3 px-0.5">
+      <span className="text-[12.5px] font-medium uppercase tracking-[0.04em] text-[#d4d4d8]">{sourceLanguage==="Auto-detect"?"Original":sourceLanguage.toUpperCase()} · {targetLanguage.toUpperCase()}</span>
+      <div className="flex items-center gap-3">
+       <Button type="button" variant="ghost" className="h-8 gap-2 px-1.5 text-[13.5px] text-[#e5e7eb] hover:bg-transparent hover:text-white" disabled={!cues.length} onClick={()=>speak(cues.map(c=>[c.text,translations[String(c.start)]||""].filter(Boolean).join(". ")).join(". "),"transcript-full")} aria-label="Read all transcript" title="Read all"><Volume2 className="size-4"/>Read all</Button>
        <Button size="icon" variant="ghost" className="size-8 text-[#d4d4d8] hover:bg-[#141414] hover:text-white" disabled={!cues.length} onClick={()=>void copy(cues.map(c=>"["+formatTimecode(c.start)+"]\n"+c.text+(translations[String(c.start)]?"\n"+translations[String(c.start)]:"")).join("\n\n"))} aria-label="Copy all transcript" title="Copy all"><Copy className="size-4"/></Button>
       </div>
      </div>
@@ -202,22 +197,8 @@ export function NativeVideoIntelligencePanel({video,cues,current,onSeek,sync,onS
          </div>
         </div>
        </div>
-       {showOriginal&&<div className="flex items-start justify-between gap-3">
-        <div className="min-w-0 flex-1"><p className={"select-text font-semibold leading-[1.45] text-white "+(textSize==="sm"?"text-sm":textSize==="lg"?"text-[19px]":"text-[16.5px]")}>{renderSpeech(cue.text,"cue-"+k)}</p></div>
-        <div className="flex shrink-0 items-center gap-0.5">
-         <Button size="icon" variant="ghost" className="size-7 text-[#d4d4d8] hover:bg-[#141414] hover:text-white" onClick={e=>{e.stopPropagation();speak(cue.text,"cue-"+k);}} aria-label="Read original aloud" title="Read aloud (Original)"><Volume2 className="size-3.5"/></Button>
-         <Button size="icon" variant="ghost" className="size-7 text-[#d4d4d8] hover:bg-[#141414] hover:text-white" onClick={e=>{e.stopPropagation();void copy(cue.text);}} aria-label="Copy original" title="Copy (Original)"><Copy className="size-3.5"/></Button>
-         <Button size="icon" variant="ghost" className={"size-7 hover:bg-[#141414] hover:text-white "+(bookmarks[originalKey]?"text-white":"text-[#d4d4d8]")} onClick={e=>{e.stopPropagation();toggleTranscriptBookmark(originalKey);}} aria-label="Bookmark original" title={bookmarks[originalKey]?"Remove original bookmark":"Bookmark original"}><Bookmark className="size-3.5"/></Button>
-        </div>
-       </div>}
-       {showTranslation&&<div className={"mt-3 flex items-start justify-between gap-3 "+(showOriginal?"border-t border-[#1b1b1f] pt-3":"")}>
-        <div className="min-w-0 flex-1"><p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-[#8b8b92]">{targetLanguage} translation</p><p className={"select-text leading-[1.5] text-[#d4d4d8] "+(textSize==="sm"?"text-[13.5px]":textSize==="lg"?"text-[17.5px]":"text-[15.5px]")}>{translated||<span className="italic text-[#71717a]">Translation not generated yet.</span>}</p></div>
-        <div className="flex shrink-0 items-center gap-0.5">
-         <Button size="icon" variant="ghost" className="size-7 text-[#d4d4d8] hover:bg-[#141414] hover:text-white" disabled={!translated} onClick={e=>{e.stopPropagation();speak(translated,"translation-"+k);}} aria-label="Read translation aloud" title="Read aloud (Translated)"><Volume2 className="size-3.5"/></Button>
-         <Button size="icon" variant="ghost" className="size-7 text-[#d4d4d8] hover:bg-[#141414] hover:text-white" disabled={!translated} onClick={e=>{e.stopPropagation();void copy(translated);}} aria-label="Copy translation" title="Copy (Translated)"><Copy className="size-3.5"/></Button>
-         <Button size="icon" variant="ghost" className={"size-7 hover:bg-[#141414] hover:text-white "+(bookmarks[translatedKey]?"text-white":"text-[#d4d4d8]")} disabled={!translated} onClick={e=>{e.stopPropagation();toggleTranscriptBookmark(translatedKey);}} aria-label="Bookmark translation" title={bookmarks[translatedKey]?"Remove translation bookmark":"Bookmark translation"}><Bookmark className="size-3.5"/></Button>
-        </div>
-       </div>}
+       {showOriginal&&<p className="select-text mb-3 text-[16.5px] font-semibold leading-[1.45] text-white">{renderSpeech(cue.text,"cue-"+k)}</p>}
+       {showTranslation&&<p className={"select-text text-[15.5px] leading-[1.5] text-[#d4d4d8] "+(showOriginal?"border-t border-[#1b1b1f] pt-3":"")}>{translated||<span className="italic text-[#71717a]">Translation not generated yet.</span>}</p>}
        {explanations[k]&&<div className="mt-3 rounded-lg border border-[#222226] bg-[#0c0c0e] px-3 py-2.5 text-[13px] leading-6 text-[#d4d4d8]" onClick={e=>e.stopPropagation()}><div className="mb-1 flex items-center justify-between text-[11px] font-semibold text-[#a1a1aa]"><span>SENTENCE EXPLANATION</span><Button size="icon" variant="ghost" className="size-6 text-[#a1a1aa] hover:text-white" onClick={()=>setExplanations(old=>{const next={...old};delete next[k];return next;})} aria-label="Close explanation"><X className="size-3.5"/></Button></div><p className="whitespace-pre-wrap">{explanations[k]}</p></div>}
        {reportCue===k&&<div className="mt-3 space-y-2 rounded-lg border border-[#27272a] bg-[#0d0d10] p-3" onClick={e=>e.stopPropagation()}><label className="block text-xs font-semibold text-[#e5e7eb]" htmlFor={"translation-report-"+k}>Describe the translation issue</label><textarea id={"translation-report-"+k} value={reportText} onChange={e=>setReportText(e.target.value)} className="min-h-16 w-full rounded-md border border-[#27272a] bg-black p-2 text-sm text-white" placeholder="What is incorrect or unclear?"/><div className="flex justify-end gap-2"><Button size="sm" variant="ghost" onClick={()=>setReportCue("")}>Cancel</Button><Button size="sm" disabled={!reportText.trim()} onClick={()=>{try{const key="omnivid.translation-reports.v1";const reports=JSON.parse(localStorage.getItem(key)||"[]") as unknown[];reports.push({videoId:video.id,videoTitle:video.title,time:cue.start,original:cue.text,translation:translated,report:reportText.trim(),createdAt:Date.now()});localStorage.setItem(key,JSON.stringify(reports));setReportCue("");setReportText("");setError("Translation issue saved locally on this device.");}catch{setError("Could not save the translation issue in browser storage.");}}}>Save report</Button></div></div>}
       </article>})}
@@ -226,7 +207,7 @@ export function NativeVideoIntelligencePanel({video,cues,current,onSeek,sync,onS
 
      <div className="sticky bottom-3 z-20 flex justify-end pt-2">
       <Button type="button" size="sm" variant={sync ? "default" : "outline"} className={"h-10 gap-2 rounded-full border border-white/20 bg-black/90 px-4 text-sm font-semibold text-white shadow-xl backdrop-blur hover:bg-[#111] " + (sync ? "border-emerald-500/50 text-emerald-400" : "")} onClick={() => onSyncChange(!sync)} aria-pressed={sync} title={sync ? "Pause transcript synchronization" : "Sync transcript to video"}>
-       <Captions className="size-4" />{sync ? "Sync to Video" : "Sync paused"}<span className={"size-2 rounded-full " + (sync ? "bg-emerald-400" : "bg-[#71717a]")} />
+       <AudioLines className="size-4" />{sync ? "Sync to Video" : "Sync paused"}{sync?<Pause className="size-3.5"/>:<Play className="size-3.5"/>}
       </Button>
      </div>
     </div>
