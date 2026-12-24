@@ -223,7 +223,7 @@ export function NativeVideoIntelligencePanel({video,cues,current,onSeek,sync,onS
            <p className="px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-wider text-[#71717a]">Copy</p>
            <button type="button" className="w-full rounded px-3 py-2 text-left text-[13px] text-[#e5e7eb] hover:bg-[#1a1a1a]" onClick={()=>{void copy(originalText);setMenuId("");}}>Copy original</button>
            <button type="button" disabled={!translated} className="w-full rounded px-3 py-2 text-left text-[13px] text-[#e5e7eb] hover:bg-[#1a1a1a] disabled:opacity-40" onClick={()=>{void copy(translated);setMenuId("");}}>Copy translation</button>
-           <button type="button" className="w-full rounded px-3 py-2 text-left text-[13px] text-[#e5e7eb] hover:bg-[#1a1a1a]" onClick={()=>{void copy([cue.text,translated].filter(Boolean).join("\n"));setMenuId("");}}>Copy both languages</button>
+           <button type="button" className="w-full rounded px-3 py-2 text-left text-[13px] text-[#e5e7eb] hover:bg-[#1a1a1a]" onClick={()=>{void copy([originalText,translated].filter(Boolean).join("\n"));setMenuId("");}}>Copy both languages</button>
            <div className="my-1 h-px bg-[#1c1c1c]"/>
            <p className="px-3 pb-1 pt-1 text-[10px] font-semibold uppercase tracking-wider text-[#71717a]">Sentence actions</p>
            <button type="button" className="w-full rounded px-3 py-2 text-left text-[13px] text-[#e5e7eb] hover:bg-[#1a1a1a]" onClick={()=>{setLanguageMenuOpen(true);setMenuId("");}}>Change translated language</button>
@@ -239,7 +239,7 @@ export function NativeVideoIntelligencePanel({video,cues,current,onSeek,sync,onS
         <p className={"select-text min-w-0 flex-1 font-semibold leading-[1.45] text-white "+(textSize==="sm"?"text-[14px]":textSize==="lg"?"text-[18px]":"text-[16.5px]")}>{renderSpeech(originalText,"original-"+k)}</p>
         <div className="flex shrink-0 items-center gap-0.5">
          <Button size="icon" variant="ghost" className="size-7 text-[#d4d4d8] hover:bg-[#141414] hover:text-white" onClick={e=>{e.stopPropagation();speak(originalText,"original-"+k);}} aria-label="Listen to original line" title="Listen to original"><Volume2 className="size-3.5"/></Button>
-         <Button size="icon" variant="ghost" className="size-7 text-[#d4d4d8] hover:bg-[#141414] hover:text-white" onClick={e=>{e.stopPropagation();void copy(cue.text);}} aria-label="Copy original line" title="Copy original"><Copy className="size-3.5"/></Button>
+         <Button size="icon" variant="ghost" className="size-7 text-[#d4d4d8] hover:bg-[#141414] hover:text-white" onClick={e=>{e.stopPropagation();void copy(originalText);}} aria-label="Copy original line" title="Copy original"><Copy className="size-3.5"/></Button>
          <Button size="icon" variant="ghost" className={"size-7 "+(bookmarks["original-"+k]?"text-white":"text-[#d4d4d8]")+" hover:bg-[#141414] hover:text-white"} onClick={e=>{e.stopPropagation();toggleTranscriptBookmark("original-"+k);}} aria-label="Bookmark original line" title="Bookmark original"><Bookmark className={"size-3.5 "+(bookmarks["original-"+k]?"fill-current":"")}/></Button>
         </div>
        </div>}
