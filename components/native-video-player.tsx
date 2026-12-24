@@ -108,6 +108,7 @@ export function NativeVideoPlayer({ video, onOpenChange }: NativeVideoPlayerProp
   const [error, setError] = useState("");
 
   const [playing, setPlaying] = useState(false);
+  const [transcriptSync, setTranscriptSync] = useState(true);
   const [current, setCurrent] = useState(0);
   const [duration, setDuration] = useState(0);
   const [buffered, setBuffered] = useState(0);
@@ -152,7 +153,6 @@ export function NativeVideoPlayer({ video, onOpenChange }: NativeVideoPlayerProp
   const [viewCount, setViewCount] = useState(0);
   const [downloadCount, setDownloadCount] = useState(0);
   const [donationClickCount, setDonationClickCount] = useState(0);
-  const [descriptionOpen, setDescriptionOpen] = useState(true);
 
   const platform = useMemo(() => resolvePlatformBadge("native"), []);
   const activeCue = useMemo(
@@ -607,7 +607,7 @@ export function NativeVideoPlayer({ video, onOpenChange }: NativeVideoPlayerProp
       <div
         data-player-text-size={playerTextSize}
         onClick={(event) => event.stopPropagation()}
-        className="native-player-typography relative flex w-full max-w-[1600px] flex-col gap-4 overflow-visible rounded-2xl bg-card shadow-2xl lg:-translate-x-1 lg:flex-row"
+        className="native-player-typography relative flex w-[calc(100vw-2rem)] max-w-[1600px] min-w-0 flex-col gap-4 overflow-visible rounded-2xl bg-card shadow-2xl lg:-translate-x-1 lg:flex-row"
       >
         <style>{".native-player-typography [class~=\"text-xs\"]{font-size:calc(.75rem * var(--player-text-scale,1))!important}.native-player-typography [class~=\"text-sm\"]{font-size:calc(.875rem * var(--player-text-scale,1))!important}.native-player-typography [class~=\"text-base\"]{font-size:calc(1rem * var(--player-text-scale,1))!important}.native-player-typography [class~=\"text-lg\"]{font-size:calc(1.125rem * var(--player-text-scale,1))!important}.native-player-typography [class~=\"text-xl\"]{font-size:calc(1.25rem * var(--player-text-scale,1))!important}.native-player-typography [class~=\"text-[10px]\"]{font-size:calc(10px * var(--player-text-scale,1))!important}.native-player-typography [class~=\"text-[11px]\"]{font-size:calc(11px * var(--player-text-scale,1))!important}.native-player-typography [class~=\"text-[15px]\"]{font-size:calc(15px * var(--player-text-scale,1))!important}.native-player-typography[data-player-text-size=small]{--player-text-scale:.9}.native-player-typography[data-player-text-size=normal]{--player-text-scale:1}.native-player-typography[data-player-text-size=large]{--player-text-scale:1.18}"}</style>
         {/* Left: title + video stage with custom controls */}
@@ -980,7 +980,7 @@ export function NativeVideoPlayer({ video, onOpenChange }: NativeVideoPlayerProp
         </div>
 
         {/* Right: details + likes + comments */}
-        <div className="flex w-full flex-col gap-4 overflow-auto border-t border-border p-4 text-[15px] sm:p-5 lg:w-[26rem] lg:shrink-0 lg:border-l lg:border-t-0 xl:w-[30rem]">
+        <div className="flex w-full min-w-0 flex-col gap-4 overflow-auto border-t border-border p-4 text-[15px] sm:p-5 lg:w-[26rem] lg:shrink-0 lg:border-l lg:border-t-0 xl:w-[30rem]">
           <div className="flex flex-col gap-2">
             <div className="flex items-center gap-3 text-sm text-muted-foreground">
               <span className="flex items-center gap-1">
@@ -1026,44 +1026,6 @@ export function NativeVideoPlayer({ video, onOpenChange }: NativeVideoPlayerProp
               </div>
             </div>
           )}
-
-            {/* Collapsible description */}
-            {(video.description || video.tags.length > 0) && (
-              <section className="flex flex-col gap-3 border-t border-border pt-3">
-                <button
-                  type="button"
-                  onClick={() => setDescriptionOpen((value) => !value)}
-                  aria-expanded={descriptionOpen}
-                  aria-controls="native-video-description-panel"
-                  className="flex w-full items-center justify-between gap-2 text-left"
-                >
-                  <span className="text-sm font-medium">Description</span>
-                  {descriptionOpen ? (
-                    <ChevronUp className="size-4 text-muted-foreground" />
-                  ) : (
-                    <ChevronDown className="size-4 text-muted-foreground" />
-                  )}
-                </button>
-                {descriptionOpen && (
-                  <div id="native-video-description-panel" className="flex flex-col gap-3">
-                    {video.description && (
-                      <p className="whitespace-pre-wrap text-sm text-muted-foreground">
-                        {video.description}
-                      </p>
-                    )}
-                    {video.tags.length > 0 && (
-                      <div className="flex flex-wrap gap-1.5">
-                        {video.tags.map((tag) => (
-                          <Badge key={tag} variant="secondary" className="text-sm">
-                            #{tag}
-                          </Badge>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                )}
-              </section>
-            )}
 
                     {/* Collapsible comments */}
           <div className="flex flex-col gap-3 border-t border-border pt-3">
@@ -1134,7 +1096,7 @@ export function NativeVideoPlayer({ video, onOpenChange }: NativeVideoPlayerProp
             </button>
             {videoAnalysisOpen && (
               <div id="native-video-analysis-panel" className="min-w-0">
-                <NativeVideoIntelligencePanel video={video} cues={subtitleCues} current={current} onSeek={onSeek} />
+                <NativeVideoIntelligencePanel video={video} cues={subtitleCues} current={current} onSeek={onSeek} sync={transcriptSync} onSyncChange={setTranscriptSync} />
               </div>
             )}
           </section>
