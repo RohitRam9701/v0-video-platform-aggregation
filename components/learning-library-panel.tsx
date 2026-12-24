@@ -51,14 +51,14 @@ export function LearningLibraryPanel({items,setItems,collections,setCollections,
  const [message,setMessage]=useState("");
  const categoryCollections=collections.filter(c=>c.kind===kind);
  const visibleItems=useMemo(()=>{
-  let result=items.filter(item=>item.kind===kind);
+  let result=items.filter(item=>item.kind===kind&&item.videoId===video.id);
   if(selectedCollection==="UNORGANIZED")result=result.filter(item=>item.collections.length===0);
   else if(selectedCollection!=="ALL")result=result.filter(item=>item.collections.includes(selectedCollection));
   const q=query.trim().toLowerCase();
   if(q)result=result.filter(item=>[item.text,item.translation,item.explanation,item.videoTitle,...item.collections.map(id=>collections.find(c=>c.id===id)?.name||"")].join(" ").toLowerCase().includes(q));
   return result.sort((a,b)=>sortAsc?a.time-b.time:b.time-a.time);
  },[items,kind,selectedCollection,query,collections,sortAsc]);
- const countFor=(id:string)=>items.filter(item=>item.kind===kind&&(id==="UNORGANIZED"?item.collections.length===0:id==="ALL"||item.collections.includes(id))).length;
+ const countFor=(id:string)=>items.filter(item=>item.kind===kind&&item.videoId===video.id&&(id==="UNORGANIZED"?item.collections.length===0:id==="ALL"||item.collections.includes(id))).length;
  function show(text:string){setMessage(text);window.setTimeout(()=>setMessage(""),1800);}
  function openAdd(){setEditingId("");setFormKind(kind);setFormText("");setFormMeaning("");setFormTranslation("");setFormTime(formatTimecode(current));setFormCollections([]);setModalOpen(true);}
  function openEdit(item:LibraryItem){setEditingId(item.id);setFormKind(item.kind);setFormText(item.text);setFormMeaning(item.explanation);setFormTranslation(item.translation);setFormTime(formatTimecode(item.time));setFormCollections([...item.collections]);setModalOpen(true);setMenuId("");}
@@ -127,7 +127,7 @@ export function LearningLibraryPanel({items,setItems,collections,setCollections,
   </section>}
   <section>
    <div className="flex items-center justify-between gap-3"><h4 className="text-[15.5px] font-semibold">Saved Items</h4><span className="text-[12.5px] tabular-nums text-[#a1a1aa]">{visibleItems.length} items</span></div>
-   <div className="mb-3 mt-1 flex items-center justify-between gap-3"><span className="text-[12.5px] text-[#9ca3af]">Showing {kind.toLowerCase()} from all videos</span><button type="button" onClick={()=>setSortAsc(v=>!v)} title="Sort by timestamp" aria-label={sortAsc?"Sort latest first":"Sort earliest first"} className="rounded-md p-1.5 text-[#d4d4d8] hover:bg-[#171717] hover:text-white">{sortAsc?<ChevronUp className="size-4"/>:<ChevronDown className="size-4"/>}</button></div>
+   <div className="mb-3 mt-1 flex items-center justify-between gap-3"><span className="text-[12.5px] text-[#9ca3af]">Showing {kind.toLowerCase()} from this video</span><button type="button" onClick={()=>setSortAsc(v=>!v)} title="Sort by timestamp" aria-label={sortAsc?"Sort latest first":"Sort earliest first"} className="rounded-md p-1.5 text-[#d4d4d8] hover:bg-[#171717] hover:text-white">{sortAsc?<ChevronUp className="size-4"/>:<ChevronDown className="size-4"/>}</button></div>
    <div className="space-y-3">
     {visibleItems.length===0?<div className="rounded-xl border border-dashed border-[#242424] px-4 py-7 text-center text-[13px] text-[#9ca3af]">No {kind.toLowerCase()} in this view yet.</div>:visibleItems.map(item=>{
      const names=item.collections.map(id=>collections.find(c=>c.id===id)?.name).filter(Boolean);
