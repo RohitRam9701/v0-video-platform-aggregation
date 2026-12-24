@@ -44,7 +44,7 @@ export function LearningLibraryPanel({items,setItems,collections,setCollections,
  const [formTranslation,setFormTranslation]=useState("");
  const [formTime,setFormTime]=useState("00:00");
  const [formCollections,setFormCollections]=useState<string[]>([]);
- const [newCollection,setNewCollection]=useState("");
+ const [collectionModalOpen,setCollectionModalOpen]=useState(false);
  const [renameId,setRenameId]=useState("");
  const [renameName,setRenameName]=useState("");
  const [menuId,setMenuId]=useState("");
@@ -72,17 +72,20 @@ export function LearningLibraryPanel({items,setItems,collections,setCollections,
  function saveQuick(){
   if(!quickText.trim()){show("Enter a word, sentence, phrase or note.");return;}
   setItems(old=>[{id:crypto.randomUUID(),kind,text:quickText.trim(),translation:"",explanation:"",collections:quickCollection?[quickCollection]:[],time:parseTime(quickTime),videoId:video.id,videoTitle:video.title,createdAt:Date.now()},...old]);
-  setSelectedCollection("ALL");setQuickText("");setQuickCue("");setQuickCollection("");show("Saved to Learning Library");
+  setSelectedCollection("ALL");setQuickText("");setQuickCollection("");show("Saved to Learning Library");
  }
- function createCollection(){
-  const name=newCollection.trim();
-  if(!name)return;
-  if(collections.some(c=>c.kind===kind&&c.name.toLowerCase()===name.toLowerCase())){show("A collection with that name already exists.");return;}
-  setCollections(old=>[...old,{id:crypto.randomUUID(),kind,name}]);setNewCollection("");
+ function openCollectionModal(id=""){
+  setRenameId(id);
+  setRenameName(id?(collections.find(c=>c.id===id)?.name||""):"");
+  setCollectionModalOpen(true);
  }
- function renameCollection(){
-  if(!renameId||!renameName.trim())return;
-  setCollections(old=>old.map(c=>c.id===renameId?{...c,name:renameName.trim()}:c));setRenameId("");setRenameName("");
+ function saveCollectionModal(){
+  const name=renameName.trim();
+  if(!name){show("Enter a collection name.");return;}
+  if(collections.some(c=>c.kind===kind&&c.name.toLowerCase()===name.toLowerCase()&&c.id!==renameId)){show("A collection with that name already exists.");return;}
+  if(renameId)setCollections(old=>old.map(c=>c.id===renameId?{...c,name}:c));
+  else setCollections(old=>[...old,{id:crypto.randomUUID(),kind,name}]);
+  setCollectionModalOpen(false);setRenameId("");setRenameName("");show(renameId?"Collection renamed":"Collection created");
  }
  function deleteCollection(id:string){
   setCollections(old=>old.filter(c=>c.id!==id));
@@ -154,12 +157,11 @@ export function LearningLibraryPanel({items,setItems,collections,setCollections,
    <div className="mt-3 space-y-2">
     <button type="button" onClick={()=>setSelectedCollection("ALL")} className={"flex w-full items-center justify-between rounded-[11px] border px-3.5 py-3 text-left transition-colors "+(selectedCollection==="ALL"?"border-white bg-[#0e0e0e]":"border-[#202020] bg-[#050505] hover:border-[#333]")}><span className="text-sm font-medium">All collections</span><span className="text-xs tabular-nums text-[#a1a1aa]">{countFor("ALL")} items ›</span></button>
     {categoryCollections.map(c=><div key={c.id} className={"flex items-center justify-between gap-2 rounded-[11px] border px-3.5 py-3 "+(selectedCollection===c.id?"border-white bg-[#0e0e0e]":"border-[#202020] bg-[#050505]")}>
-     <button type="button" onClick={()=>setSelectedCollection(c.id)} className="min-w-0 flex-1 truncate text-left text-sm font-medium">{c.name}</button><div className="flex shrink-0 items-center gap-2 text-xs text-[#a1a1aa]"><span>{countFor(c.id)} items</span><button type="button" onClick={()=>{setRenameId(c.id);setRenameName(c.name);}} aria-label={"Rename "+c.name} className="hover:text-white">Rename</button><button type="button" onClick={()=>deleteCollection(c.id)} aria-label={"Delete "+c.name} className="hover:text-red-300">Delete</button></div>
+     <button type="button" onClick={()=>setSelectedCollection(c.id)} className="min-w-0 flex-1 truncate text-left text-sm font-medium">{c.name}</button><div className="flex shrink-0 items-center gap-2 text-xs text-[#a1a1aa]"><span>{countFor(c.id)} items</span><button type="button" onClick={()=>openCollectionModal(c.id)} aria-label={"Rename "+c.name} className="hover:text-white">Rename</button><button type="button" onClick={()=>deleteCollection(c.id)} aria-label={"Delete "+c.name} className="hover:text-red-300">Delete</button></div>
     </div>)}
     <button type="button" onClick={()=>setSelectedCollection("UNORGANIZED")} className={"flex w-full items-center justify-between rounded-[11px] border px-3.5 py-3 text-left "+(selectedCollection==="UNORGANIZED"?"border-white bg-[#0e0e0e]":"border-[#202020] bg-[#050505] hover:border-[#333]")}><span className="text-sm font-medium">Unorganized</span><span className="text-xs tabular-nums text-[#a1a1aa]">{countFor("UNORGANIZED")} items ›</span></button>
    </div>
-   {renameId&&<div className="mt-3 flex gap-2"><Input value={renameName} onChange={e=>setRenameName(e.target.value)} className="h-9 border-[#262626] bg-[#050505] text-sm text-white"/><Button size="sm" onClick={renameCollection}>Save</Button><Button size="sm" variant="ghost" onClick={()=>setRenameId("")}>Cancel</Button></div>}
-   <div className="mt-3 flex gap-2"><Input value={newCollection} onChange={e=>setNewCollection(e.target.value)} placeholder={"New "+kind+" collection"} className="h-9 min-w-0 border-[#262626] bg-[#050505] text-sm text-white placeholder:text-[#71717a]"/><Button size="sm" className="shrink-0" disabled={!newCollection.trim()} onClick={createCollection}><FolderPlus className="mr-1 size-4"/>New collection</Button></div>
+   <div className="mt-3 flex justify-end"><Button size="sm" className="h-8 border-[#262626] bg-[#050505] text-xs text-white hover:bg-[#141414]" variant="outline" onClick={()=>openCollectionModal()}><FolderPlus className="mr-1 size-4"/>New collection</Button></div>
   </section>
   {modalOpen&&<div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/80 p-4" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setModalOpen(false);}}><section role="dialog" aria-modal="true" aria-labelledby="library-item-modal-title" className="max-h-[90vh] w-full max-w-[440px] overflow-y-auto rounded-[14px] border border-[#262626] bg-[#050505] p-5 shadow-2xl">
    <div className="mb-4 flex items-center justify-between"><h4 id="library-item-modal-title" className="text-[15.5px] font-semibold">{editingId?"Edit item":"Add item"}</h4><button type="button" onClick={()=>setModalOpen(false)} aria-label="Close dialog"><X className="size-4"/></button></div>
@@ -172,6 +174,11 @@ export function LearningLibraryPanel({items,setItems,collections,setCollections,
     <div><p className="mb-2 text-xs text-[#a1a1aa]">Collections (select one or more)</p><div className="flex flex-wrap gap-2">{collections.filter(c=>c.kind===formKind).map(c=><label key={c.id} className="inline-flex items-center gap-1.5 rounded-lg border border-[#262626] bg-[#111] px-2.5 py-1.5 text-xs text-[#e5e7eb]"><input type="checkbox" checked={formCollections.includes(c.id)} onChange={()=>setFormCollections(old=>old.includes(c.id)?old.filter(x=>x!==c.id):[...old,c.id])} className="accent-white"/>{c.name}</label>)}{!collections.some(c=>c.kind===formKind)&&<span className="text-xs text-[#71717a]">No custom collections yet. This item will stay Unorganized.</span>}</div></div>
    </div>
    <div className="mt-5 flex justify-end gap-2"><Button size="sm" variant="outline" className="border-[#262626] bg-[#050505] text-white" onClick={()=>setModalOpen(false)}>Cancel</Button><Button size="sm" className="bg-white font-semibold text-black hover:bg-[#e5e5e5]" onClick={saveForm}>Save</Button></div>
+  </section></div>}
+  {collectionModalOpen&&<div className="fixed inset-0 z-[95] flex items-center justify-center bg-black/80 p-4" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget){setCollectionModalOpen(false);setRenameId("");}}}><section role="dialog" aria-modal="true" aria-labelledby="library-collection-modal-title" className="w-full max-w-[440px] rounded-[14px] border border-[#262626] bg-[#050505] p-5 shadow-2xl">
+   <div className="mb-4 flex items-center justify-between"><h4 id="library-collection-modal-title" className="text-[15.5px] font-semibold">{renameId?"Rename Collection":"New "+kind+" Collection"}</h4><button type="button" onClick={()=>{setCollectionModalOpen(false);setRenameId("");}} aria-label="Close dialog"><X className="size-4"/></button></div>
+   <label className="block text-xs text-[#a1a1aa]">Collection name<Input autoFocus value={renameName} onChange={e=>setRenameName(e.target.value)} placeholder="e.g. Academic Terms" className="mt-1.5 h-9 border-[#262626] bg-black text-sm text-white"/></label>
+   <div className="mt-5 flex justify-end gap-2"><Button size="sm" variant="outline" className="border-[#262626] bg-[#050505] text-white" onClick={()=>{setCollectionModalOpen(false);setRenameId("");}}>Cancel</Button><Button size="sm" className="bg-white font-semibold text-black hover:bg-[#e5e5e5]" onClick={saveCollectionModal}>Save</Button></div>
   </section></div>}
   {message&&<div role="status" className="fixed bottom-5 right-5 z-[100] rounded-full border border-[#2b2b2b] bg-[#141414] px-4 py-2 text-xs text-white shadow-xl">{message}</div>}
  </div>;
