@@ -607,7 +607,7 @@ export function NativeVideoPlayer({ video, onOpenChange }: NativeVideoPlayerProp
       <div
         data-player-text-size={playerTextSize}
         onClick={(event) => event.stopPropagation()}
-        className="native-player-typography relative flex w-full max-w-[1600px] flex-col gap-4 overflow-visible rounded-2xl bg-card shadow-2xl lg:-translate-x-1 lg:flex-row"
+        className="native-player-typography relative flex w-[calc(100vw-2rem)] max-w-[1600px] min-w-0 flex-col gap-4 overflow-visible rounded-2xl bg-card shadow-2xl lg:-translate-x-1 lg:flex-row"
       >
         <style>{".native-player-typography [class~=\"text-xs\"]{font-size:calc(.75rem * var(--player-text-scale,1))!important}.native-player-typography [class~=\"text-sm\"]{font-size:calc(.875rem * var(--player-text-scale,1))!important}.native-player-typography [class~=\"text-base\"]{font-size:calc(1rem * var(--player-text-scale,1))!important}.native-player-typography [class~=\"text-lg\"]{font-size:calc(1.125rem * var(--player-text-scale,1))!important}.native-player-typography [class~=\"text-xl\"]{font-size:calc(1.25rem * var(--player-text-scale,1))!important}.native-player-typography [class~=\"text-[10px]\"]{font-size:calc(10px * var(--player-text-scale,1))!important}.native-player-typography [class~=\"text-[11px]\"]{font-size:calc(11px * var(--player-text-scale,1))!important}.native-player-typography [class~=\"text-[15px]\"]{font-size:calc(15px * var(--player-text-scale,1))!important}.native-player-typography[data-player-text-size=small]{--player-text-scale:.9}.native-player-typography[data-player-text-size=normal]{--player-text-scale:1}.native-player-typography[data-player-text-size=large]{--player-text-scale:1.18}"}</style>
         {/* Left: title + video stage with custom controls */}
@@ -980,7 +980,7 @@ export function NativeVideoPlayer({ video, onOpenChange }: NativeVideoPlayerProp
         </div>
 
         {/* Right: details + likes + comments */}
-        <div className="flex w-full flex-col gap-4 overflow-auto border-t border-border p-4 text-[15px] sm:p-5 lg:w-[26rem] lg:shrink-0 lg:border-l lg:border-t-0 xl:w-[30rem]">
+        <div className="flex w-full min-w-0 flex-col gap-4 overflow-auto border-t border-border p-4 text-[15px] sm:p-5 lg:w-[26rem] lg:shrink-0 lg:border-l lg:border-t-0 xl:w-[30rem]">
           <div className="flex flex-col gap-2">
             <div className="flex items-center gap-3 text-sm text-muted-foreground">
               <span className="flex items-center gap-1">
