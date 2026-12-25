@@ -6,7 +6,12 @@ import { mergeVideoResults, mergeWebResults, sourceDomain, type AtlasVideoResult
 export const runtime = "nodejs";
 const MAX_QUERY_LENGTH = 500;
 
-type SearchKeys = { BRAVE_SEARCH_API_KEY?: string; SEARXNG_URL?: string };
+type SearchKeys = Record<string, string | undefined> & { BRAVE_SEARCH_API_KEY?: string; SEARXNG_URL?: string };
+
+function sanitizeKeys(keys?: SearchKeys): Record<string, string> {
+  if (!keys) return {};
+  return Object.fromEntries(Object.entries(keys).filter(([name, value]) => /^[A-Z][A-Z0-9_]{0,59}$/.test(name) && typeof value === "string" && value.length > 0 && value.length <= 4096)) as Record<string, string>;
+}
 
 function safeSearxUrl(value?: string): string | null {
   if (!value) return null;
@@ -83,9 +88,11 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Search query must contain 2 to 500 characters." }, { status: 400 });
     if (!isCountryCode(country)) return NextResponse.json({ error: "Unknown country." }, { status: 400 });
 
-    const videoPromise = runSearch(query, country, undefined, { disabledProviders: body.disabledProviders });
-    const braveKey = (body.keys?.BRAVE_SEARCH_API_KEY ?? "").trim();
-    const configuredSearxUrl = (body.keys?.SEARXNG_URL ?? "").trim();
+    const keys = sanitizeKeys(body.keys);
+    const disabledProviders = (body.disabledProviders ?? []).filter(id => /^[a-z0-9-]{1,40}$/.test(id));
+    const videoPromise = runSearch(query, country, undefined, { envOverrides: keys, disabledProviders });
+    const braveKey = (keys.BRAVE_SEARCH_API_KEY ?? "").trim();
+    const configuredSearxUrl = (keys.SEARXNG_URL ?? "").trim();
     const searxUrl = safeSearxUrl(configuredSearxUrl);
     const webTasks: Promise<any>[] = [];
     if (braveKey) webTasks.push(fetchBrave(query, braveKey).then(value => ({ provider: "brave", value })).catch(error => ({ provider: "brave", error: error instanceof Error ? error.message : "Request failed" })));
