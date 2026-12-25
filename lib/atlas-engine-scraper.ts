@@ -1,4 +1,4 @@
-import { getSearchEnginesForCountry } from "@/lib/discovery-agent";
+import { SEARCH_ENGINES } from "@/lib/discovery-agent";
 import { sourceDomain, type AtlasVideoResult, type AtlasWebResult } from "@/lib/atlas-evidence";
 
 export type EngineSearchStatus = {
@@ -136,7 +136,7 @@ async function searchOne(engine: { id: string; name: string; kind?: string; sear
 }
 
 export async function searchRegisteredEngines(query: string, country: string): Promise<EngineSearchResult> {
-  const engines = getSearchEnginesForCountry(country);
+  // Every directory entry is queried. The selected country is passed into each engine URL builder; regional entries are not silently skipped.\n  const engines = SEARCH_ENGINES;
   const videos: AtlasVideoResult[] = [];
   const articles: AtlasWebResult[] = [];
   const statuses: EngineSearchStatus[] = [];
