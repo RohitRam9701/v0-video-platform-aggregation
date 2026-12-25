@@ -65,9 +65,9 @@ function extractAnchors(html: string, base: URL, engineId: string): Array<{ url:
     if (/^(cache|translate|feedback|sign in|log in|images|videos|news|maps|settings|help|privacy|terms|next|previous)$/i.test(title)) continue;
     const index = cleaned.indexOf(anchor);
     const parent = cleaned.slice(Math.max(0, index - 900), Math.min(cleaned.length, index + anchor.length + 1100));
-    const anchorTag = anchor.match(/^<a\\b([^>]*)>/i)?.[1] ?? "";
-    const anchorClass = anchorTag.match(/\\bclass\\s*=\\s*["']([^"']+)["']/i)?.[1] ?? "";
-    const hasHeading = /<h[1-4]\\b/i.test(anchor);
+    const anchorTag = anchor.match(/^<a\b([^>]*)>/i)?.[1] ?? "";
+    const anchorClass = anchorTag.match(/\bclass\s*=\s*["']([^"']+)["']/i)?.[1] ?? "";
+    const hasHeading = /<h[1-4]\b/i.test(anchor);
     const hasResultMarker = /result|algo|snippet|search-result|web-result|b_algo|result__a|result-title|w-gl__result|mw-search-result/i.test(anchorClass + " " + parent.slice(0, 900));
     const engineSpecificMarker =
       engineId === "google" ? hasHeading || /MjjYud|yuRUbf/i.test(parent) :
