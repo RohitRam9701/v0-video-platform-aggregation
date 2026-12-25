@@ -5,6 +5,7 @@ import { ArrowUp, FilePlus2, Loader2, SlidersHorizontal, Sparkles, Video, X, Plu
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
+import { getProfileApiConfig } from "@/lib/profile-store";
 import { deleteAtlasVisionModel, listAtlasVisionModels, saveAtlasVisionModel, type AtlasVisionModel } from "@/lib/atlas-models";
 
 interface DiscoveryAgentPanelProps {
@@ -72,9 +73,10 @@ export function DiscoveryAgentPanel({ country, setCountry }: DiscoveryAgentPanel
     setError("");
     setResponse(null);
     try {
+      const apiConfig = getProfileApiConfig(activeProfile.id);
       const result = await fetch("/api/atlas-search", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ q: (query.trim() || "Analyze the attached image").slice(0, 500), country, keys: { BRAVE_SEARCH_API_KEY: braveKey, SEARXNG_URL: searxUrl } }),
+        body: JSON.stringify({ q: (query.trim() || "Analyze the attached image").slice(0, 500), country, keys: { ...apiConfig.keys, BRAVE_SEARCH_API_KEY: braveKey, SEARXNG_URL: searxUrl }, disabledProviders: apiConfig.disabledProviders }),
       });
       const data = await result.json();
       if (!result.ok) throw new Error(data.error ?? "Search failed.");
