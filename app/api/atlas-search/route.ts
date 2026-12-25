@@ -48,18 +48,26 @@ async function fetchBrave(query: string, apiKey: string) {
 }
 
 async function fetchSearx(query: string, baseUrl: string) {
-  const url = baseUrl + "/search?format=json&q=" + encodeURIComponent(query);
+  const url = baseUrl + "/search?format=json&categories=general,videos,news&q=" + encodeURIComponent(query);
   const response = await fetch(url, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(15000) });
   if (!response.ok) throw new Error("SearXNG returned HTTP " + response.status + ".");
   const data = await response.json();
-  const results: AtlasWebResult[] = (data.results ?? []).map((item: any) => ({
+  const results = data.results ?? [];
+  const articles: AtlasWebResult[] = results.filter((item: any) => !["videos", "video"].includes(String(item.category ?? "").toLowerCase())).map((item: any) => ({
     id: item.url, title: item.title ?? "Untitled result", url: item.url,
     snippet: item.content ?? "", domain: sourceDomain(item.url),
     publishedAt: item.publishedDate ?? undefined,
     resultType: item.category === "news" ? "article" : "website",
-    discoveredBy: ["Configured SearXNG"], originalSource: sourceDomain(item.url),
+    discoveredBy: ["SearXNG", ...(Array.isArray(item.engines) ? item.engines.map((engine: string) => "SearXNG engine: " + engine) : [])],
+    originalSource: sourceDomain(item.url),
   }));
-  return results;
+  const videos: AtlasVideoResult[] = results.filter((item: any) => ["videos", "video"].includes(String(item.category ?? "").toLowerCase())).map((item: any) => ({
+    id: item.url, title: item.title ?? "Untitled video", url: item.url,
+    snippet: item.content ?? "", thumbnail: item.thumbnail ?? undefined,
+    creator: item.author ?? undefined, platform: sourceDomain(item.url),
+    discoveredBy: ["SearXNG", ...(Array.isArray(item.engines) ? item.engines.map((engine: string) => "SearXNG engine: " + engine) : [])],
+  }));
+  return { articles, videos };
 }
 
 export async function POST(request: Request) {
@@ -92,10 +100,12 @@ export async function POST(request: Request) {
     for (const outcome of webOutcomes) {
       if (outcome.value?.articles) {
         articles.push(...outcome.value.articles);
+        videos.push(...outcome.value.videos);
         webStatuses.push(...outcome.value.statuses);
       } else if (outcome.value) {
-        articles.push(...outcome.value);
-        webStatuses.push({ id: "searxng", name: "SearXNG", state: outcome.value.length ? "ok" : "empty", count: outcome.value.length });
+        articles.push(...outcome.value.articles);
+        videos.push(...outcome.value.videos);
+        webStatuses.push({ id: "searxng", name: "SearXNG", state: outcome.value.articles.length || outcome.value.videos.length ? "ok" : "empty", count: outcome.value.articles.length + outcome.value.videos.length });
       } else {
         webStatuses.push({ id: outcome.provider, name: outcome.provider === "brave" ? "Brave Search" : "SearXNG", state: outcome.error ? "error" : "no-key", count: 0, message: outcome.error ?? outcome.unavailable });
       }
