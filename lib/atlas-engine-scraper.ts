@@ -64,7 +64,18 @@ function extractAnchors(html: string, base: URL, engineId: string): Array<{ url:
     if (title.length < 12 || title.length > 260) continue;
     if (/^(cache|translate|feedback|sign in|log in|images|videos|news|maps|settings|help|privacy|terms|next|previous)$/i.test(title)) continue;
     const index = cleaned.indexOf(anchor);
-    const parent = cleaned.slice(Math.max(0, index - 1200), Math.min(cleaned.length, index + anchor.length + 1400));
+    const parent = cleaned.slice(Math.max(0, index - 900), Math.min(cleaned.length, index + anchor.length + 1100));
+    const anchorTag = anchor.match(/^<a\\b([^>]*)>/i)?.[1] ?? "";
+    const anchorClass = anchorTag.match(/\\bclass\\s*=\\s*["']([^"']+)["']/i)?.[1] ?? "";
+    const hasHeading = /<h[1-4]\\b/i.test(anchor);
+    const hasResultMarker = /result|algo|snippet|search-result|web-result|b_algo|result__a|result-title|w-gl__result|mw-search-result/i.test(anchorClass + " " + parent.slice(0, 900));
+    const engineSpecificMarker =
+      engineId === "google" ? hasHeading || /MjjYud|yuRUbf/i.test(parent) :
+      engineId === "bing" ? /b_algo|b_title/i.test(parent) :
+      engineId.startsWith("duckduckgo") ? /result__a|result-link|results_links/i.test(anchorClass + " " + parent) :
+      engineId === "wikipedia" ? /mw-search-result-heading/i.test(parent) :
+      hasHeading || hasResultMarker;
+    if (!engineSpecificMarker) continue;
     const snippet = plainText(parent).replace(title, "").slice(0, 420);
     output.push({ url: url.toString(), title, snippet });
     if (output.length >= MAX_RESULTS_PER_ENGINE) break;
