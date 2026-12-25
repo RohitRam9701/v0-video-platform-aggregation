@@ -5,6 +5,10 @@ export interface AtlasVisionModel {
   baseUrl: string;
   apiKey: string;
   visionCapable: true;
+  contextWindow?: number;
+  maxOutputTokens?: number;
+  maxInputTokensPerMinute?: number;
+  requestsPerMinute?: number;
 }
 
 function storageKey(profileId: string) {
