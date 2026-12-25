@@ -47,7 +47,7 @@ export async function POST(request: Request) {
       }
       content.push({ type: "image_url", image_url: { url: body.imageData } });
     } else if (body.test) {
-      content.push({ type: "image_url", image_url: { url: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAFklEQVR42mPQqLhDEmIY1TCqYfhqAABRG3wQbssSOgAAAABJRU5ErkJggg==" } });
+      content.push({ type: "image_url", image_url: { url: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAAK0lEQVR42u3NQQEAQAQAMC6IdGILcyX4bQWW1ROXXhwTCAQCgUAgEAgEWz4hdAGeOhdHjwAAAABJRU5ErkJggg==" } });
     }
     const response = await fetch(url, {
       method: "POST",
