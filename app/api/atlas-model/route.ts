@@ -38,7 +38,7 @@ export async function POST(request: Request) {
     const url = endpoint.toString().replace(/\/+$/, "") + (endpoint.pathname.replace(/\/+$/, "").endsWith("/chat/completions") ? "" : "/chat/completions");
     const prompt = body.test
       ? "Look at the supplied image. It is a solid blue square. If you can process the image input, reply exactly BLUE_SQUARE_SEEN. If image input is unavailable, reply NO_IMAGE."
-      : (body.prompt ?? "").slice(0, 18000);
+      : (body.prompt ?? "").slice(0, 60000);
     if (!prompt.trim()) return NextResponse.json({ error: "A prompt is required." }, { status: 400 });
     const content: Array<Record<string, unknown>> = [{ type: "text", text: prompt }];
     if (body.imageData) {
