@@ -1,3 +1,5 @@
+const MAX_RESULTS_PER_ENGINE = 20;
+
 function decodeHtml(value: string): string {
   return value
     .replace(/&amp;/gi, "&").replace(/&quot;/gi, '"').replace(/&#39;|&apos;/gi, "'")
