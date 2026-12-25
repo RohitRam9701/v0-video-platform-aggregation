@@ -19,7 +19,6 @@ type EngineSearchResult = {
 };
 
 const REQUEST_TIMEOUT_MS = 8_000;
-const MAX_RESULTS_PER_ENGINE = 20;
 const MAX_HTML_BYTES = 2_000_000;
 const USER_AGENT = "OmniVid-Atlas/1.0 (+https://github.com/RohitRam9701/v0-video-platform-aggregation; metasearch result retrieval)";
 
@@ -30,7 +29,7 @@ async function searchOne(engine: { id: string; name: string; kind?: string; sear
     const target = new URL(searchUrl);
     const response = await fetch(searchUrl, {
       method: "GET",
-      headers: { "User-Agent": USER_AGENT, Accept: "text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8", "Accept-Language": country.toLowerCase() + ",en;q=0.8" },
+      headers: { "User-Agent": USER_AGENT, Accept: "text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8", "Accept-Language": "en-" + country + ",en;q=0.8" },
       redirect: "follow",
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
@@ -61,7 +60,7 @@ async function searchOne(engine: { id: string; name: string; kind?: string; sear
   } catch (error) {
     const message = error instanceof Error ? error.message : "Request failed.";
     const timedOut = /timeout|abort/i.test(message);
-    return { videos: [], articles: [], status: { id: engine.id, name: engine.name, state: timedOut ? "error" : "error", count: 0, durationMs: Date.now() - started, message: timedOut ? "Request timed out." : message.slice(0, 180) } satisfies EngineSearchStatus };
+    return { videos: [], articles: [], status: { id: engine.id, name: engine.name, state: "error", count: 0, durationMs: Date.now() - started, message: timedOut ? "Request timed out." : message.slice(0, 180) } satisfies EngineSearchStatus };
   }
 }
 
