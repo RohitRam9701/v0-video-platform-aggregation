@@ -64,7 +64,7 @@ function extractAnchors(html: string, base: URL, engineId: string): Array<{ url:
     if (title.length < 12 || title.length > 260) continue;
     if (/^(cache|translate|feedback|sign in|log in|images|videos|news|maps|settings|help|privacy|terms|next|previous)$/i.test(title)) continue;
     const index = cleaned.indexOf(anchor);
-    const parent = cleaned.slice(Math.max(0, index - 900), Math.min(cleaned.length, index + anchor.length + 1100));
+    const parent = cleaned.slice(Math.max(0, index - 350), Math.min(cleaned.length, index + anchor.length + 650));
     const anchorTag = anchor.match(/^<a\b([^>]*)>/i)?.[1] ?? "";
     const anchorClass = anchorTag.match(/\bclass\s*=\s*["']([^"']+)["']/i)?.[1] ?? "";
     const hasHeading = /<h[1-4]\b/i.test(anchor);
@@ -83,7 +83,7 @@ function extractAnchors(html: string, base: URL, engineId: string): Array<{ url:
   }
   // Search result providers often emit their result cards as JSON-LD or embedded JSON.
   if (output.length === 0 && ["wikipedia"].includes(engineId)) {
-    const jsonLd = cleaned.match(/<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/i);
+    const jsonLd = html.match(/<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/i);
     if (jsonLd) {
       try {
         const data = JSON.parse(jsonLd[1]);
