@@ -15,7 +15,11 @@ export function plainText(html: string): string {
 function unwrapRedirect(href: string, base: URL): URL | null {
   try {
     let url = new URL(decodeHtml(href), base);
-    const bingRedirect = url.hostname.includes("bing.com") ? url.searchParams.get("u") : null;\n    if (bingRedirect?.startsWith("a1")) {\n      try { url = new URL(Buffer.from(bingRedirect.slice(2), "base64").toString("utf8")); } catch { /* keep the Bing redirect URL */ }\n    }\n    const redirect = url.searchParams.get("url") ?? url.searchParams.get("q") ?? url.searchParams.get("uddg");
+    const bingRedirect = url.hostname.includes("bing.com") ? url.searchParams.get("u") : null;
+    if (bingRedirect?.startsWith("a1")) {
+      try { url = new URL(Buffer.from(bingRedirect.slice(2), "base64").toString("utf8")); } catch { /* keep the Bing redirect URL */ }
+    }
+    const redirect = url.searchParams.get("url") ?? url.searchParams.get("q") ?? url.searchParams.get("uddg");
     if (redirect && (url.pathname === "/url" || url.pathname === "/redirect" || url.hostname.includes("duckduckgo.com"))) {
       try { url = new URL(redirect); } catch { /* retain the original URL */ }
     }
