@@ -37,7 +37,7 @@ export async function POST(request: Request) {
     const endpoint = validateEndpoint(baseUrl);
     const url = endpoint.toString().replace(/\/+$/, "") + (endpoint.pathname.replace(/\/+$/, "").endsWith("/chat/completions") ? "" : "/chat/completions");
     const prompt = body.test
-      ? "Look at the supplied tiny transparent pixel image. Reply exactly PIXEL_SEEN if you can process the image input. If image input is unavailable, reply NO_IMAGE."
+      ? "Look at the supplied image. It is a solid blue square. If you can process the image input, reply exactly BLUE_SQUARE_SEEN. If image input is unavailable, reply NO_IMAGE."
       : (body.prompt ?? "").slice(0, 18000);
     if (!prompt.trim()) return NextResponse.json({ error: "A prompt is required." }, { status: 400 });
     const content: Array<Record<string, unknown>> = [{ type: "text", text: prompt }];
@@ -47,7 +47,7 @@ export async function POST(request: Request) {
       }
       content.push({ type: "image_url", image_url: { url: body.imageData } });
     } else if (body.test) {
-      content.push({ type: "image_url", image_url: { url: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p1sAAAAASUVORK5CYII=" } });
+      content.push({ type: "image_url", image_url: { url: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAFklEQVR42mPQqLhDEmIY1TCqYfhqAABRG3wQbssSOgAAAABJRU5ErkJggg==" } });
     }
     const response = await fetch(url, {
       method: "POST",
@@ -70,7 +70,7 @@ export async function POST(request: Request) {
     const message = data.choices?.[0]?.message?.content;
     const text = typeof message === "string" ? message : Array.isArray(message) ? message.map(part => part.text ?? "").join("\n") : "";
     if (!text) return NextResponse.json({ error: "The provider returned no text response." }, { status: 502 });
-    if (body.test && !text.toUpperCase().includes("PIXEL_SEEN")) {
+    if (body.test && !text.toUpperCase().includes("BLUE_SQUARE_SEEN")) {
       return NextResponse.json({ error: "The model did not confirm that it could process the test image. Choose a vision-capable model." }, { status: 422 });
     }
     return NextResponse.json({ ok: true, text });
