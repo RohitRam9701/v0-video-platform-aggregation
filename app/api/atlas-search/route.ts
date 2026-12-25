@@ -107,6 +107,7 @@ async function fetchSearx(query: string, baseUrl: string) {
 }
 
 export async function POST(request: Request) {
+  const startedAt = Date.now();
   try {
     const body = await request.json() as { q?: string; country?: string; keys?: SearchKeys; disabledProviders?: string[] };
     const query = (body.q ?? "").trim();
@@ -172,6 +173,7 @@ export async function POST(request: Request) {
         directoryEnginesErrors: directoryData.statuses.filter(source => source.state === "error").length,
       },
       fetchedAt: new Date().toISOString(),
+      searchDurationMs: Date.now() - startedAt,
     });
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : "Atlas search failed." }, { status: 502 });
