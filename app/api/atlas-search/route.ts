@@ -49,11 +49,11 @@ async function safeSearxUrl(value?: string): Promise<string | null> {
   } catch { return null; }
 }
 
-async function fetchBrave(query: string, apiKey: string) {
+async function fetchBrave(query: string, apiKey: string, country: string) {
   const headers = { "X-Subscription-Token": apiKey, Accept: "application/json" };
   const [webResponse, videoResponse] = await Promise.all([
-    fetch("https://api.search.brave.com/res/v1/web/search?q=" + encodeURIComponent(query) + "&count=20", { headers, signal: AbortSignal.timeout(15000) }),
-    fetch("https://api.search.brave.com/res/v1/videos/search?q=" + encodeURIComponent(query) + "&count=20", { headers, signal: AbortSignal.timeout(15000) }),
+    fetch("https://api.search.brave.com/res/v1/web/search?q=" + encodeURIComponent(query) + "&count=20&country=" + encodeURIComponent(country), { headers, signal: AbortSignal.timeout(15000) }),
+    fetch("https://api.search.brave.com/res/v1/videos/search?q=" + encodeURIComponent(query) + "&count=20&country=" + encodeURIComponent(country), { headers, signal: AbortSignal.timeout(15000) }),
   ]);
   if (!webResponse.ok && !videoResponse.ok) throw new Error("Brave Search returned HTTP " + webResponse.status + ".");
   const web = webResponse.ok ? await webResponse.json() : {};
@@ -120,7 +120,7 @@ export async function POST(request: Request) {
     const configuredSearxUrl = (keys.SEARXNG_URL ?? "").trim();
     const searxUrl = await safeSearxUrl(configuredSearxUrl);
     const webTasks: Promise<any>[] = [];
-    if (braveKey) webTasks.push(fetchBrave(query, braveKey).then(value => ({ provider: "brave", value })).catch(error => ({ provider: "brave", error: error instanceof Error ? error.message : "Request failed" })));
+    if (braveKey) webTasks.push(fetchBrave(query, braveKey, country).then(value => ({ provider: "brave", value })).catch(error => ({ provider: "brave", error: error instanceof Error ? error.message : "Request failed" })));
     else webTasks.push(Promise.resolve({ provider: "brave", unavailable: "API key not configured" }));
     if (searxUrl) webTasks.push(fetchSearx(query, searxUrl).then(value => ({ provider: "searxng", value })).catch(error => ({ provider: "searxng", error: error instanceof Error ? error.message : "Request failed" })));
     else if (configuredSearxUrl) webTasks.push(Promise.resolve({ provider: "searxng", error: "SearXNG must use a public HTTPS endpoint." }));
