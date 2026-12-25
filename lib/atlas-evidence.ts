@@ -18,6 +18,10 @@ export interface AtlasVideoResult {
   thumbnail?: string;
   creator?: string;
   platform: string;
+  views?: number;
+  likes?: number;
+  durationSeconds?: number;
+  publishedAt?: string;
   discoveredBy: string[];
 }
 
