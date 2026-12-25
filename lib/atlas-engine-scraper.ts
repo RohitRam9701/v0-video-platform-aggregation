@@ -18,7 +18,7 @@ type EngineSearchResult = {
 };
 
 const REQUEST_TIMEOUT_MS = 8_000;
-const MAX_RESULTS_PER_ENGINE = 12;
+const MAX_RESULTS_PER_ENGINE = 20;
 const MAX_HTML_BYTES = 2_000_000;
 const USER_AGENT = "OmniVid-Atlas/1.0 (+https://github.com/RohitRam9701/v0-video-platform-aggregation; metasearch result retrieval)";
 
@@ -39,7 +39,7 @@ function plainText(html: string): string {
 function unwrapRedirect(href: string, base: URL): URL | null {
   try {
     let url = new URL(decodeHtml(href), base);
-    const redirect = url.searchParams.get("url") ?? url.searchParams.get("q") ?? url.searchParams.get("uddg");
+    const bingRedirect = url.hostname.includes("bing.com") ? url.searchParams.get("u") : null;\n    if (bingRedirect?.startsWith("a1")) {\n      try { url = new URL(Buffer.from(bingRedirect.slice(2), "base64").toString("utf8")); } catch { /* keep the Bing redirect URL */ }\n    }\n    const redirect = url.searchParams.get("url") ?? url.searchParams.get("q") ?? url.searchParams.get("uddg");
     if (redirect && (url.pathname === "/url" || url.pathname === "/redirect" || url.hostname.includes("duckduckgo.com"))) {
       try { url = new URL(redirect); } catch { /* retain the original URL */ }
     }
