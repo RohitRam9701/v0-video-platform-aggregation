@@ -147,6 +147,7 @@ export function DiscoveryAgentPanel({ country, setCountry }: DiscoveryAgentPanel
               <span className="flex-1" />
               <Button size="sm" onClick={() => void run()} disabled={loading || query.trim().length < 2}><span>{loading ? <Loader2 className="mr-1.5 size-4 animate-spin" /> : <ArrowUp className="mr-1.5 size-4" />}</span>{loading ? `Searching · ${elapsedSeconds}s` : "Search with Atlas"}</Button>
             </div>
+            {loading && <p className="mt-2 text-xs text-muted-foreground" aria-live="polite">Atlas is querying all {applicableEngineCount} registered search engines, alongside configured video and web providers. Elapsed: {elapsedSeconds} seconds.</p>}
           </section>
 
           {showSettings && <section className="mx-auto grid w-full max-w-3xl gap-4 rounded-xl border border-border p-4 md:grid-cols-2">
