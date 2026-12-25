@@ -1,0 +1,119 @@
+import { NextResponse } from "next/server";
+import { runSearch } from "@/lib/aggregator/aggregate";
+import { DEFAULT_COUNTRY, isCountryCode } from "@/lib/countries";
+import { mergeVideoResults, mergeWebResults, sourceDomain, type AtlasVideoResult, type AtlasWebResult } from "@/lib/atlas-evidence";
+
+export const runtime = "nodejs";
+const MAX_QUERY_LENGTH = 500;
+
+type SearchKeys = { BRAVE_SEARCH_API_KEY?: string; SEARXNG_URL?: string };
+
+function safeSearxUrl(value?: string): string | null {
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    if (url.protocol !== "https:" || url.username || url.password || !url.hostname ||
+      url.hostname === "localhost" || url.hostname.endsWith(".local") ||
+      /^(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(url.hostname)) return null;
+    return url.toString().replace(/\/+$/, "");
+  } catch { return null; }
+}
+
+async function fetchBrave(query: string, apiKey: string) {
+  const headers = { "X-Subscription-Token": apiKey, Accept: "application/json" };
+  const [webResponse, videoResponse] = await Promise.all([
+    fetch("https://api.search.brave.com/res/v1/web/search?q=" + encodeURIComponent(query) + "&count=20", { headers, signal: AbortSignal.timeout(15000) }),
+    fetch("https://api.search.brave.com/res/v1/videos/search?q=" + encodeURIComponent(query) + "&count=20", { headers, signal: AbortSignal.timeout(15000) }),
+  ]);
+  if (!webResponse.ok && !videoResponse.ok) throw new Error("Brave Search returned HTTP " + webResponse.status + ".");
+  const web = webResponse.ok ? await webResponse.json() : {};
+  const videos = videoResponse.ok ? await videoResponse.json() : {};
+  const articles: AtlasWebResult[] = (web.web?.results ?? []).map((item: any) => ({
+    id: item.url, title: item.title ?? "Untitled result", url: item.url,
+    snippet: item.description ?? "", domain: sourceDomain(item.url),
+    publishedAt: item.page_age ?? item.page_fetched,
+    resultType: item.subtype === "article" || item.article ? "article" : "website",
+    discoveredBy: ["Brave Search"], originalSource: sourceDomain(item.url),
+  }));
+  const videoItems: AtlasVideoResult[] = (videos.results ?? []).map((item: any) => ({
+    id: item.url, title: item.title ?? "Untitled video", url: item.url,
+    snippet: item.description ?? "", thumbnail: item.thumbnail?.src ?? item.thumbnail,
+    creator: item.author ?? item.publisher, platform: sourceDomain(item.url),
+    discoveredBy: ["Brave Video Search"],
+  }));
+  return { articles, videos: videoItems, statuses: [
+    { id: "brave-web", name: "Brave Web Search", state: webResponse.ok ? (articles.length ? "ok" : "empty") : "error", count: articles.length, message: webResponse.ok ? undefined : "HTTP " + webResponse.status },
+    { id: "brave-video", name: "Brave Video Search", state: videoResponse.ok ? (videoItems.length ? "ok" : "empty") : "error", count: videoItems.length, message: videoResponse.ok ? undefined : "HTTP " + videoResponse.status },
+  ] };
+}
+
+async function fetchSearx(query: string, baseUrl: string) {
+  const url = baseUrl + "/search?format=json&q=" + encodeURIComponent(query);
+  const response = await fetch(url, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(15000) });
+  if (!response.ok) throw new Error("SearXNG returned HTTP " + response.status + ".");
+  const data = await response.json();
+  const results: AtlasWebResult[] = (data.results ?? []).map((item: any) => ({
+    id: item.url, title: item.title ?? "Untitled result", url: item.url,
+    snippet: item.content ?? "", domain: sourceDomain(item.url),
+    publishedAt: item.publishedDate ?? undefined,
+    resultType: item.category === "news" ? "article" : "website",
+    discoveredBy: ["Configured SearXNG"], originalSource: sourceDomain(item.url),
+  }));
+  return results;
+}
+
+export async function POST(request: Request) {
+  try {
+    const body = await request.json() as { q?: string; country?: string; keys?: SearchKeys; disabledProviders?: string[] };
+    const query = (body.q ?? "").trim();
+    const country = body.country ?? DEFAULT_COUNTRY;
+    if (query.length < 2 || query.length > MAX_QUERY_LENGTH)
+      return NextResponse.json({ error: "Search query must contain 2 to 500 characters." }, { status: 400 });
+    if (!isCountryCode(country)) return NextResponse.json({ error: "Unknown country." }, { status: 400 });
+
+    const videoPromise = runSearch(query, country, undefined, { disabledProviders: body.disabledProviders });
+    const braveKey = (body.keys?.BRAVE_SEARCH_API_KEY ?? "").trim();
+    const searxUrl = safeSearxUrl(body.keys?.SEARXNG_URL);
+    const webTasks: Promise<any>[] = [];
+    if (braveKey) webTasks.push(fetchBrave(query, braveKey).then(value => ({ provider: "brave", value })).catch(error => ({ provider: "brave", error: error instanceof Error ? error.message : "Request failed" })));
+    else webTasks.push(Promise.resolve({ provider: "brave", unavailable: "API key not configured" }));
+    if (searxUrl) webTasks.push(fetchSearx(query, searxUrl).then(value => ({ provider: "searxng", value })).catch(error => ({ provider: "searxng", error: error instanceof Error ? error.message : "Request failed" })));
+    else webTasks.push(Promise.resolve({ provider: "searxng", unavailable: "SearXNG endpoint not configured" }));
+
+    const [videoData, webOutcomes] = await Promise.all([videoPromise, Promise.all(webTasks)]);
+    const providerNames = new Map(videoData.sources.map(source => [source.platformId, source.name]));
+    const videos: AtlasVideoResult[] = videoData.items.map(item => ({
+      id: item.id, title: item.title, url: item.url, snippet: item.description ?? "",
+      thumbnail: item.thumbnail, creator: item.creator, platform: item.platformId,
+      discoveredBy: ["OmniVid " + (providerNames.get(item.platformId) ?? item.platformId)],
+    }));
+    const articles: AtlasWebResult[] = [];
+    const webStatuses: any[] = [];
+    for (const outcome of webOutcomes) {
+      if (outcome.value?.articles) {
+        articles.push(...outcome.value.articles);
+        webStatuses.push(...outcome.value.statuses);
+      } else if (outcome.value) {
+        articles.push(...outcome.value);
+        webStatuses.push({ id: "searxng", name: "SearXNG", state: outcome.value.length ? "ok" : "empty", count: outcome.value.length });
+      } else {
+        webStatuses.push({ id: outcome.provider, name: outcome.provider === "brave" ? "Brave Search" : "SearXNG", state: outcome.error ? "error" : "no-key", count: 0, message: outcome.error ?? outcome.unavailable });
+      }
+    }
+    const mergedVideos = mergeVideoResults(videos);
+    const mergedArticles = mergeWebResults(articles);
+    return NextResponse.json({
+      query, country, videos: mergedVideos, articles: mergedArticles,
+      sources: [...videoData.sources, ...webStatuses],
+      coverage: {
+        videoProvidersAttempted: videoData.sources.filter(source => !["no-key", "unsupported"].includes(source.state)).length,
+        videoProvidersConfigured: videoData.sources.filter(source => source.state !== "no-key").length,
+        webProvidersAttempted: webStatuses.filter(source => !["no-key", "unsupported"].includes(source.state)).length,
+        webProvidersConfigured: webStatuses.filter(source => source.state !== "no-key").length,
+      },
+      fetchedAt: new Date().toISOString(),
+    });
+  } catch (error) {
+    return NextResponse.json({ error: error instanceof Error ? error.message : "Atlas search failed." }, { status: 502 });
+  }
+}
