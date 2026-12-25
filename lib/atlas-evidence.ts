@@ -31,7 +31,7 @@ export function canonicalizeUrl(raw: string): string | null {
     if (url.protocol !== "http:" && url.protocol !== "https:") return null;
     url.hash = "";
     for (const key of [...url.searchParams.keys()]) {
-      if (/^(utm_|fbclid$|gclid$|ref$)/i.test(key)) url.searchParams.delete(key);
+      if (/^(utm_|fbclid$|gclid$|ref_src$|mc_cid$|mc_eid$)/i.test(key)) url.searchParams.delete(key);
     }
     url.hostname = url.hostname.toLowerCase().replace(/^www\./, "");
     if (url.pathname.length > 1) url.pathname = url.pathname.replace(/\/$/, "");
