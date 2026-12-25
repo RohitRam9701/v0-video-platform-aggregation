@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { lookup } from "node:dns/promises";
+import { isIP } from "node:net";
 import { runSearch } from "@/lib/aggregator/aggregate";
 import { DEFAULT_COUNTRY, isCountryCode } from "@/lib/countries";
 import { mergeVideoResults, mergeWebResults, sourceDomain, type AtlasVideoResult, type AtlasWebResult } from "@/lib/atlas-evidence";
@@ -13,13 +15,36 @@ function sanitizeKeys(keys?: SearchKeys): Record<string, string> {
   return Object.fromEntries(Object.entries(keys).filter(([name, value]) => /^[A-Z][A-Z0-9_]{0,59}$/.test(name) && typeof value === "string" && value.length > 0 && value.length <= 4096)) as Record<string, string>;
 }
 
-function safeSearxUrl(value?: string): string | null {
+function isPublicAddress(address: string): boolean {
+  const version = isIP(address);
+  if (version === 4) {
+    const octets = address.split(".").map(Number);
+    const [a, b] = octets;
+    if (a === 0 || a === 10 || a === 127 || a >= 224 ||
+      (a === 100 && b >= 64 && b <= 127) ||
+      (a === 169 && b === 254) ||
+      (a === 172 && b >= 16 && b <= 31) ||
+      (a === 192 && b === 168) ||
+      (a === 198 && (b === 18 || b === 19))) return false;
+    return true;
+  }
+  if (version === 6) {
+    const normalized = address.toLowerCase();
+    if (normalized.startsWith("::ffff:")) return isPublicAddress(normalized.slice(7));
+    return (normalized.startsWith("2") || normalized.startsWith("3")) &&
+      !normalized.startsWith("2001:db8:") && !normalized.startsWith("2001:10:");
+  }
+  return false;
+}
+
+async function safeSearxUrl(value?: string): Promise<string | null> {
   if (!value) return null;
   try {
     const url = new URL(value);
     if (url.protocol !== "https:" || url.username || url.password || !url.hostname ||
-      url.hostname === "localhost" || url.hostname.endsWith(".local") ||
-      /^(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(url.hostname)) return null;
+      url.hostname === "localhost" || url.hostname.endsWith(".local")) return null;
+    const records = await lookup(url.hostname, { all: true, verbatim: true });
+    if (!records.length || records.some(record => !isPublicAddress(record.address))) return null;
     return url.toString().replace(/\/+$/, "");
   } catch { return null; }
 }
@@ -93,7 +118,7 @@ export async function POST(request: Request) {
     const videoPromise = runSearch(query, country, undefined, { envOverrides: keys, disabledProviders });
     const braveKey = (keys.BRAVE_SEARCH_API_KEY ?? "").trim();
     const configuredSearxUrl = (keys.SEARXNG_URL ?? "").trim();
-    const searxUrl = safeSearxUrl(configuredSearxUrl);
+    const searxUrl = await safeSearxUrl(configuredSearxUrl);
     const webTasks: Promise<any>[] = [];
     if (braveKey) webTasks.push(fetchBrave(query, braveKey).then(value => ({ provider: "brave", value })).catch(error => ({ provider: "brave", error: error instanceof Error ? error.message : "Request failed" })));
     else webTasks.push(Promise.resolve({ provider: "brave", unavailable: "API key not configured" }));
