@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
 import { getProfileApiConfig } from "@/lib/profile-store";
-import { getSearchEnginesForCountry } from "@/lib/discovery-agent";
+import { SEARCH_ENGINES } from "@/lib/discovery-agent";
 import { deleteAtlasVisionModel, listAtlasVisionModels, saveAtlasVisionModel, type AtlasVisionModel } from "@/lib/atlas-models";
 
 interface DiscoveryAgentPanelProps {
@@ -39,7 +39,7 @@ export function DiscoveryAgentPanel({ country, setCountry }: DiscoveryAgentPanel
   const [error, setError] = useState("");
   const [response, setResponse] = useState<SearchResponse | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
-  const applicableEngineCount = getSearchEnginesForCountry(country).length;
+  const applicableEngineCount = SEARCH_ENGINES.length;
   useEffect(() => {
     if (!loading) { setElapsedSeconds(0); return; }
     const startedAt = Date.now();
