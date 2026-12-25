@@ -52,7 +52,7 @@ export function extractSearchResultAnchors(html: string, base: URL, engineId: st
     const hasHeading = /<h[1-4]\b/i.test(anchor);
     const hasResultMarker = /result|algo|snippet|search-result|web-result|b_algo|result__a|result-title|w-gl__result|mw-search-result/i.test(anchorClass + " " + parent.slice(0, 900));
     const engineSpecificMarker =
-      engineId === "google" ? hasHeading || /MjjYud|yuRUbf/i.test(parent) :
+      engineId === "google" ? hasHeading || /yuRUbf/i.test(anchorClass) :
       engineId === "bing" ? /b_algo|b_title/i.test(parent) :
       engineId.startsWith("duckduckgo") ? /result__a|result-link|results_links/i.test(anchorClass + " " + parent) :
       engineId === "wikipedia" ? /mw-search-result-heading/i.test(parent) :
