@@ -26,7 +26,11 @@ export function DiscoveryAgentPanel({ country, setCountry }: DiscoveryAgentPanel
   const [baseUrl, setBaseUrl] = useState("https://api.openai.com/v1");
   const [modelId, setModelId] = useState("");
   const [apiKey, setApiKey] = useState("");
-  const [visionConfirmed, setVisionConfirmed] = useState(false);\n  const [contextWindow, setContextWindow] = useState("");\n  const [maxOutputTokens, setMaxOutputTokens] = useState("");\n  const [maxInputTokensPerMinute, setMaxInputTokensPerMinute] = useState("");\n  const [requestsPerMinute, setRequestsPerMinute] = useState("");
+  const [visionConfirmed, setVisionConfirmed] = useState(false);
+  const [contextWindow, setContextWindow] = useState("");
+  const [maxOutputTokens, setMaxOutputTokens] = useState("");
+  const [maxInputTokensPerMinute, setMaxInputTokensPerMinute] = useState("");
+  const [requestsPerMinute, setRequestsPerMinute] = useState("");
   const [testingModel, setTestingModel] = useState(false);
   const [modelMessage, setModelMessage] = useState("");
   const [imageData, setImageData] = useState("");
@@ -106,6 +110,7 @@ export function DiscoveryAgentPanel({ country, setCountry }: DiscoveryAgentPanel
         const aiData = await ai.json();
         if (!ai.ok) throw new Error(aiData.error ?? "The selected AI model failed.");
         searchData.synthesis = aiData.text;
+        searchData.orchestration = aiData.orchestration;
       }
       setResponse(searchData);
     } catch (cause) {
@@ -171,7 +176,12 @@ export function DiscoveryAgentPanel({ country, setCountry }: DiscoveryAgentPanel
                 <input value={modelId} onChange={e => setModelId(e.target.value)} placeholder="Exact vision model ID" className="h-9 rounded-md border border-input bg-background px-3 text-sm" />
                 <input value={baseUrl} onChange={e => setBaseUrl(e.target.value)} placeholder="API base URL, e.g. https://api.openai.com/v1" className="h-9 rounded-md border border-input bg-background px-3 text-sm md:col-span-2" />
                 <input type="password" value={apiKey} onChange={e => setApiKey(e.target.value)} placeholder="API key" className="h-9 rounded-md border border-input bg-background px-3 text-sm md:col-span-2" />
+                <input type="number" min="2048" value={contextWindow} onChange={e => setContextWindow(e.target.value)} placeholder="Context window tokens (optional)" className="h-9 rounded-md border border-input bg-background px-3 text-sm" />
+                <input type="number" min="256" value={maxOutputTokens} onChange={e => setMaxOutputTokens(e.target.value)} placeholder="Maximum output tokens (optional)" className="h-9 rounded-md border border-input bg-background px-3 text-sm" />
+                <input type="number" min="1" value={maxInputTokensPerMinute} onChange={e => setMaxInputTokensPerMinute(e.target.value)} placeholder="Input tokens per minute (optional)" className="h-9 rounded-md border border-input bg-background px-3 text-sm" />
+                <input type="number" min="1" value={requestsPerMinute} onChange={e => setRequestsPerMinute(e.target.value)} placeholder="Requests per minute (optional)" className="h-9 rounded-md border border-input bg-background px-3 text-sm" />
               </div>
+              <p className="text-[11px] text-muted-foreground">Leave limits blank when unknown. Atlas uses conservative defaults and provider rate-limit headers instead of assuming unverified quotas.</p>
               <label className="flex items-start gap-2 text-xs"><input type="checkbox" checked={visionConfirmed} onChange={e => setVisionConfirmed(e.target.checked)} className="mt-0.5 size-4" /><span>I confirm this model supports image/vision inputs. Atlas will verify it by sending a test image before saving.</span></label>
               <div className="flex flex-wrap items-center gap-2">
                 <Button size="sm" disabled={testingModel || !providerName.trim() || !modelId.trim() || !baseUrl.trim() || !apiKey.trim() || !visionConfirmed} onClick={async () => {
