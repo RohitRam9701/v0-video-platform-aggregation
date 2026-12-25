@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowUp, FilePlus2, Loader2, SlidersHorizontal, Sparkles, Video, X, Plus, Trash2, KeyRound, Eye } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import type { MediaItem } from "@/lib/aggregator/types";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
 import { deleteAtlasVisionModel, listAtlasVisionModels, saveAtlasVisionModel, type AtlasVisionModel } from "@/lib/atlas-models";
 
@@ -73,7 +72,7 @@ export function DiscoveryAgentPanel({ country, setCountry }: DiscoveryAgentPanel
     try {
       const result = await fetch("/api/atlas-search", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ q: query.trim().slice(0, 500), country, keys: { BRAVE_SEARCH_API_KEY: braveKey, SEARXNG_URL: searxUrl } }),
+        body: JSON.stringify({ q: (query.trim() || "Analyze the attached image").slice(0, 500), country, keys: { BRAVE_SEARCH_API_KEY: braveKey, SEARXNG_URL: searxUrl } }),
       });
       const data = await result.json();
       if (!result.ok) throw new Error(data.error ?? "Search failed.");
@@ -139,7 +138,7 @@ export function DiscoveryAgentPanel({ country, setCountry }: DiscoveryAgentPanel
           {showSettings && <section className="mx-auto grid w-full max-w-3xl gap-4 rounded-xl border border-border p-4 md:grid-cols-2">
             <div className="space-y-2">
               <label className="text-xs font-semibold">Research region</label>
-              <select value={country} onChange={event => { setCountry(event.target.value); setSelectedEngines(getSearchEnginesForCountry(event.target.value).map(engine => engine.id)); }} className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm">
+              <select value={country} onChange={event => { setCountry(event.target.value); }} className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm">
                 {COUNTRY_OPTIONS.map(option => <option key={option.code} value={option.code}>{option.name}</option>)}
               </select>
               <label className="mt-3 block text-xs font-semibold">AI model</label>
