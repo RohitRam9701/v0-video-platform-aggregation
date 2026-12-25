@@ -37,7 +37,9 @@ export function DiscoveryAgentPanel({ country, setCountry }: DiscoveryAgentPanel
   const [response, setResponse] = useState<SearchResponse | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
-    setModels(listAtlasVisionModels(activeProfile.id));
+    const savedModels = listAtlasVisionModels(activeProfile.id);
+    setModels(savedModels);
+    setModel(savedModels[0]?.id ?? "search-only");
     try { const saved = JSON.parse(localStorage.getItem("omnvid.atlas.search.v1." + activeProfile.id) ?? "{}"); setBraveKey(typeof saved.braveKey === "string" ? saved.braveKey : ""); setSearxUrl(typeof saved.searxUrl === "string" ? saved.searxUrl : ""); }
     catch { setBraveKey(""); setSearxUrl(""); }
   }, [activeProfile.id]);
