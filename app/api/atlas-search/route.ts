@@ -2,10 +2,12 @@ import { NextResponse } from "next/server";
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 import { runSearch } from "@/lib/aggregator/aggregate";
+import { searchRegisteredEngines } from "@/lib/atlas-engine-scraper";
 import { DEFAULT_COUNTRY, isCountryCode } from "@/lib/countries";
 import { mergeVideoResults, mergeWebResults, sourceDomain, type AtlasVideoResult, type AtlasWebResult } from "@/lib/atlas-evidence";
 
 export const runtime = "nodejs";
+export const maxDuration = 60;
 const MAX_QUERY_LENGTH = 500;
 
 type SearchKeys = Record<string, string | undefined> & { BRAVE_SEARCH_API_KEY?: string; SEARXNG_URL?: string };
@@ -116,6 +118,7 @@ export async function POST(request: Request) {
     const keys = sanitizeKeys(body.keys);
     const disabledProviders = (body.disabledProviders ?? []).filter(id => /^[a-z0-9-]{1,40}$/.test(id));
     const videoPromise = runSearch(query, country, undefined, { envOverrides: keys, disabledProviders });
+    const directoryPromise = searchRegisteredEngines(query, country);
     const braveKey = (keys.BRAVE_SEARCH_API_KEY ?? "").trim();
     const configuredSearxUrl = (keys.SEARXNG_URL ?? "").trim();
     const searxUrl = await safeSearxUrl(configuredSearxUrl);
@@ -126,7 +129,7 @@ export async function POST(request: Request) {
     else if (configuredSearxUrl) webTasks.push(Promise.resolve({ provider: "searxng", error: "SearXNG must use HTTPS and resolve only to public IP addresses." }));
     else webTasks.push(Promise.resolve({ provider: "searxng", unavailable: "SearXNG endpoint not configured" }));
 
-    const [videoData, webOutcomes] = await Promise.all([videoPromise, Promise.all(webTasks)]);
+    const [videoData, webOutcomes, directoryData] = await Promise.all([videoPromise, Promise.all(webTasks), directoryPromise]);
     const providerNames = new Map(videoData.sources.map(source => [source.platformId, source.name]));
     const videos: AtlasVideoResult[] = videoData.items.map(item => ({
       id: item.id, title: item.title, url: item.url, snippet: item.description ?? "",
@@ -149,16 +152,21 @@ export async function POST(request: Request) {
         webStatuses.push({ id: outcome.provider, name: outcome.provider === "brave" ? "Brave Search" : "SearXNG", state: outcome.error ? "error" : "no-key", count: 0, message: outcome.error ?? outcome.unavailable });
       }
     }
+    videos.push(...directoryData.videos);
+    articles.push(...directoryData.articles);
     const mergedVideos = mergeVideoResults(videos);
     const mergedArticles = mergeWebResults(articles);
     return NextResponse.json({
       query, country, videos: mergedVideos, articles: mergedArticles,
-      sources: [...videoData.sources, ...webStatuses],
+      sources: [...videoData.sources, ...directoryData.statuses, ...webStatuses],
       coverage: {
         videoProvidersAttempted: videoData.sources.filter(source => !["no-key", "unsupported"].includes(source.state)).length,
         videoProvidersConfigured: videoData.sources.filter(source => source.state !== "no-key").length,
         webProvidersAttempted: webStatuses.filter(source => !["no-key", "unsupported"].includes(source.state)).length,
         webProvidersConfigured: webStatuses.filter(source => source.state !== "no-key").length,
+        directoryEnginesAttempted: directoryData.statuses.length,
+        directoryEnginesReturnedResults: directoryData.statuses.filter(source => source.state === "ok").length,
+        directoryEnginesBlocked: directoryData.statuses.filter(source => source.state === "blocked").length,
       },
       fetchedAt: new Date().toISOString(),
     });
