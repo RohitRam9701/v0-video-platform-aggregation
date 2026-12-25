@@ -167,6 +167,9 @@ export async function POST(request: Request) {
         directoryEnginesAttempted: directoryData.statuses.length,
         directoryEnginesReturnedResults: directoryData.statuses.filter(source => source.state === "ok").length,
         directoryEnginesBlocked: directoryData.statuses.filter(source => source.state === "blocked").length,
+        directoryEnginesUnparsed: directoryData.statuses.filter(source => source.state === "unparsed").length,
+        directoryEnginesEmpty: directoryData.statuses.filter(source => source.state === "empty").length,
+        directoryEnginesErrors: directoryData.statuses.filter(source => source.state === "error").length,
       },
       fetchedAt: new Date().toISOString(),
     });
