@@ -50,7 +50,7 @@ function unwrapRedirect(href: string, base: URL): URL | null {
   } catch { return null; }
 }
 
-function extractAnchors(html: string, base: URL, engineId: string): Array<{ url: string; title: string; snippet: string }> {
+function extractAnchors(html: string, base: URL, engineId: string): Array<{ url: string; title: string; snippet: string; publishedAt?: string }> {
   const output: Array<{ url: string; title: string; snippet: string }> = [];
   const cleaned = html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, " ").replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, " ");
   const anchors = cleaned.match(/<a\b[^>]*>[\s\S]*?<\/a>/gi) ?? [];
@@ -77,7 +77,8 @@ function extractAnchors(html: string, base: URL, engineId: string): Array<{ url:
       hasHeading || hasResultMarker;
     if (!engineSpecificMarker) continue;
     const snippet = plainText(parent).replace(title, "").slice(0, 420);
-    output.push({ url: url.toString(), title, snippet });
+    const publishedAt = parent.match(/<time\b[^>]*datetime=["']([^"']+)["']/i)?.[1];
+    output.push({ url: url.toString(), title, snippet, publishedAt });
     if (output.length >= MAX_RESULTS_PER_ENGINE) break;
   }
   // Search result providers often emit their result cards as JSON-LD or embedded JSON.
@@ -118,7 +119,7 @@ async function searchOne(engine: { id: string; name: string; kind?: string; sear
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
     if (!response.ok) {
-      const state = response.status === 401 || response.status === 403 || response.status === 429 || response.status === 503 ? "blocked" : "error";
+      const state = response.status === 401 || response.status === 403 || response.status === 429 ? "blocked" : "error";
       return { videos: [], articles: [], status: { id: engine.id, name: engine.name, state, count: 0, durationMs: Date.now() - started, httpStatus: response.status, message: "The engine declined or could not serve this automated request. Atlas does not bypass access controls." } satisfies EngineSearchStatus };
     }
     const contentType = response.headers.get("content-type") ?? "";
@@ -132,13 +133,15 @@ async function searchOne(engine: { id: string; name: string; kind?: string; sear
     for (const record of records) {
       const domain = sourceDomain(record.url);
       if (looksLikeVideo(record.url, engine.kind ?? "")) {
-        videos.push({ id: record.url, title: record.title, url: record.url, snippet: record.snippet, platform: domain, discoveredBy: [engine.name] });
+        videos.push({ id: record.url, title: record.title, url: record.url, snippet: record.snippet, platform: domain, publishedAt: record.publishedAt, discoveredBy: [engine.name] });
       } else {
-        articles.push({ id: record.url, title: record.title, url: record.url, snippet: record.snippet, domain, resultType: /\/(news|article|story)\//i.test(new URL(record.url).pathname) ? "article" : "website", discoveredBy: [engine.name], originalSource: domain });
+        articles.push({ id: record.url, title: record.title, url: record.url, snippet: record.snippet, domain, publishedAt: record.publishedAt, resultType: /\/(news|article|story)\//i.test(new URL(record.url).pathname) ? "article" : "website", discoveredBy: [engine.name], originalSource: domain });
       }
     }
     const count = videos.length + articles.length;
-    return { videos, articles, status: { id: engine.id, name: engine.name, state: count ? "ok" : "empty", count, durationMs: Date.now() - started, httpStatus: response.status, message: count ? undefined : "The page loaded, but Atlas could not identify result links in its current page structure." } satisfies EngineSearchStatus };
+    const explicitlyEmpty = /no results|did not match any documents|nothing found|0 results|no web pages found/i.test(plainText(html).slice(0, 30000));
+    const state = count ? "ok" : explicitlyEmpty ? "empty" : "unparsed";
+    return { videos, articles, status: { id: engine.id, name: engine.name, state, count, durationMs: Date.now() - started, httpStatus: response.status, message: count || explicitlyEmpty ? undefined : "The page loaded, but its result structure was not recognised. This is not counted as a confirmed zero-result search." } satisfies EngineSearchStatus };
   } catch (error) {
     const message = error instanceof Error ? error.message : "Request failed.";
     const timedOut = /timeout|abort/i.test(message);
