@@ -39,6 +39,8 @@ async function fetchBrave(query: string, apiKey: string) {
     id: item.url, title: item.title ?? "Untitled video", url: item.url,
     snippet: item.description ?? "", thumbnail: item.thumbnail?.src ?? item.thumbnail,
     creator: item.author ?? item.publisher, platform: sourceDomain(item.url),
+    durationSeconds: typeof item.duration === "number" ? item.duration : undefined,
+    publishedAt: item.page_age ?? item.page_fetched,
     discoveredBy: ["Brave Video Search"],
   }));
   return { articles, videos: videoItems, statuses: [
@@ -65,6 +67,8 @@ async function fetchSearx(query: string, baseUrl: string) {
     id: item.url, title: item.title ?? "Untitled video", url: item.url,
     snippet: item.content ?? "", thumbnail: item.thumbnail ?? undefined,
     creator: item.author ?? undefined, platform: sourceDomain(item.url),
+    durationSeconds: typeof item.length === "number" ? item.length : undefined,
+    publishedAt: item.publishedDate ?? undefined,
     discoveredBy: ["SearXNG", ...(Array.isArray(item.engines) ? item.engines.map((engine: string) => "SearXNG engine: " + engine) : [])],
   }));
   return { articles, videos };
@@ -93,6 +97,7 @@ export async function POST(request: Request) {
     const videos: AtlasVideoResult[] = videoData.items.map(item => ({
       id: item.id, title: item.title, url: item.url, snippet: item.description ?? "",
       thumbnail: item.thumbnail, creator: item.creator, platform: item.platformId,
+      views: item.views, likes: item.likes, durationSeconds: item.durationSeconds, publishedAt: item.publishedAt,
       discoveredBy: ["OmniVid " + (providerNames.get(item.platformId) ?? item.platformId)],
     }));
     const articles: AtlasWebResult[] = [];
