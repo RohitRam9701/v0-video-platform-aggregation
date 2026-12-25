@@ -98,7 +98,7 @@ export async function POST(request: Request) {
     const articles: AtlasWebResult[] = [];
     const webStatuses: any[] = [];
     for (const outcome of webOutcomes) {
-      if (outcome.value?.articles) {
+      if (outcome.provider === "brave" && outcome.value) {
         articles.push(...outcome.value.articles);
         videos.push(...outcome.value.videos);
         webStatuses.push(...outcome.value.statuses);
