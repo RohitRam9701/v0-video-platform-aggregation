@@ -33,7 +33,7 @@ function unwrapRedirect(href: string, base: URL): URL | null {
 }
 
 export function extractSearchResultAnchors(html: string, base: URL, engineId: string): Array<{ url: string; title: string; snippet: string; publishedAt?: string }> {
-  const output: Array<{ url: string; title: string; snippet: string }> = [];
+  const output: Array<{ url: string; title: string; snippet: string; publishedAt?: string }> = [];
   const cleaned = html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, " ").replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, " ");
   const anchors = cleaned.match(/<a\b[^>]*>[\s\S]*?<\/a>/gi) ?? [];
   for (const anchor of anchors) {
