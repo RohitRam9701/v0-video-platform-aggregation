@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
 import { getProfileApiConfig } from "@/lib/profile-store";
+import { getSearchEnginesForCountry } from "@/lib/discovery-agent";
 import { deleteAtlasVisionModel, listAtlasVisionModels, saveAtlasVisionModel, type AtlasVisionModel } from "@/lib/atlas-models";
 
 interface DiscoveryAgentPanelProps {
@@ -13,7 +14,7 @@ interface DiscoveryAgentPanelProps {
   setCountry: (code: string) => void;
 }
 
-type SearchResponse = { videos?: Array<{ id: string; title: string; url: string; snippet: string; thumbnail?: string; creator?: string; platform: string; views?: number; likes?: number; durationSeconds?: number; publishedAt?: string; discoveredBy: string[] }>; articles?: Array<{ id: string; title: string; url: string; snippet: string; domain: string; publishedAt?: string; resultType: "article" | "website"; discoveredBy: string[]; originalSource: string }>; sources?: Array<{ platformId?: string; id?: string; name: string; state: string; count: number; message?: string }>; synthesis?: string };
+type SearchResponse = { videos?: Array<{ id: string; title: string; url: string; snippet: string; thumbnail?: string; creator?: string; platform: string; views?: number; likes?: number; durationSeconds?: number; publishedAt?: string; discoveredBy: string[] }>; articles?: Array<{ id: string; title: string; url: string; snippet: string; domain: string; publishedAt?: string; resultType: "article" | "website"; discoveredBy: string[]; originalSource: string }>; sources?: Array<{ platformId?: string; id?: string; name: string; state: string; count: number; durationMs?: number; message?: string }>; synthesis?: string };
 
 export function DiscoveryAgentPanel({ country, setCountry }: DiscoveryAgentPanelProps) {
   const [query, setQuery] = useState("");
@@ -34,9 +35,17 @@ export function DiscoveryAgentPanel({ country, setCountry }: DiscoveryAgentPanel
   const { activeProfile } = useOmnvid();
   const [showSettings, setShowSettings] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [error, setError] = useState("");
   const [response, setResponse] = useState<SearchResponse | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const applicableEngineCount = getSearchEnginesForCountry(country).length;
+  useEffect(() => {
+    if (!loading) { setElapsedSeconds(0); return; }
+    const startedAt = Date.now();
+    const timer = window.setInterval(() => setElapsedSeconds(Math.floor((Date.now() - startedAt) / 1000)), 250);
+    return () => window.clearInterval(timer);
+  }, [loading]);
   useEffect(() => {
     const savedModels = listAtlasVisionModels(activeProfile.id);
     setModels(savedModels);
@@ -135,7 +144,7 @@ export function DiscoveryAgentPanel({ country, setCountry }: DiscoveryAgentPanel
               <Button variant="ghost" size="sm" onClick={() => fileRef.current?.click()}><FilePlus2 className="mr-1.5 size-4" />Attach file</Button>
               <Button variant="ghost" size="sm" onClick={() => setShowSettings(value => !value)}><SlidersHorizontal className="mr-1.5 size-4" />Sources & models</Button>
               <span className="flex-1" />
-              <Button size="sm" onClick={() => void run()} disabled={loading || query.trim().length < 2}><span>{loading ? <Loader2 className="mr-1.5 size-4 animate-spin" /> : <ArrowUp className="mr-1.5 size-4" />}</span>{loading ? "Searching" : "Search with Atlas"}</Button>
+              <Button size="sm" onClick={() => void run()} disabled={loading || query.trim().length < 2}><span>{loading ? <Loader2 className="mr-1.5 size-4 animate-spin" /> : <ArrowUp className="mr-1.5 size-4" />}</span>{loading ? `Searching · ${elapsedSeconds}s` : "Search with Atlas"}</Button>
             </div>
           </section>
 
@@ -193,7 +202,7 @@ export function DiscoveryAgentPanel({ country, setCountry }: DiscoveryAgentPanel
 
           {response && <section className="w-full space-y-4">
             {response.synthesis && <article className="rounded-xl border border-primary/30 bg-card p-4"><h3 className="mb-2 text-sm font-semibold">Atlas evidence assessment</h3><p className="whitespace-pre-wrap text-sm leading-relaxed">{response.synthesis}</p><p className="mt-2 text-[10px] text-muted-foreground">AI-generated analysis of retrieved material. Source claims are not automatically verified facts.</p></article>}
-            <div className="rounded-xl border border-border p-3"><h3 className="mb-2 text-sm font-semibold">Search coverage and provider status</h3><div className="flex flex-wrap gap-1.5">{response.sources?.map((source, index) => <div key={source.platformId ?? source.id ?? index} className="rounded-md border border-border px-2 py-1 text-xs"><span className="font-medium">{source.name}</span>: {source.state} ({source.count}){source.message ? <span className="text-muted-foreground"> · {source.message}</span> : null}</div>)}</div><p className="mt-2 text-[10px] text-muted-foreground">A provider is counted as searched only when its retrieval request was attempted. Missing credentials and failed requests are shown separately.</p></div>
+            <div className="rounded-xl border border-border p-3"><h3 className="mb-2 text-sm font-semibold">Search coverage and provider status</h3><div className="flex flex-wrap gap-1.5">{response.sources?.map((source, index) => <div key={source.platformId ?? source.id ?? index} className="rounded-md border border-border px-2 py-1 text-xs"><span className="font-medium">{source.name}</span>: {source.state} ({source.count}){source.durationMs != null ? ` · ${(source.durationMs / 1000).toFixed(1)}s` : ""}{source.message ? <span className="text-muted-foreground"> · {source.message}</span> : null}</div>)}</div><p className="mt-2 text-[10px] text-muted-foreground">A provider is counted as searched only when its retrieval request was attempted. Missing credentials and failed requests are shown separately.</p></div>
             <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="flex items-center gap-2 text-base font-semibold"><Video className="size-4" />Video results</h3><Badge variant="secondary">{response.videos?.length ?? 0} results</Badge></div>
             {response.videos?.length ? <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{response.videos.map(item => <article key={item.id} className="overflow-hidden rounded-xl border border-border bg-card"><a href={item.url} target="_blank" rel="noreferrer" className="block aspect-video bg-muted">{item.thumbnail ? <img src={item.thumbnail} alt="" className="size-full object-cover" /> : <div className="flex size-full items-center justify-center"><Video className="size-8 text-muted-foreground" /></div>}</a><div className="space-y-1 p-3"><a href={item.url} target="_blank" rel="noreferrer" className="line-clamp-2 text-sm font-semibold hover:underline">{item.title}</a><p className="text-xs text-muted-foreground">{item.creator ?? item.platform} · {item.platform}</p><p className="line-clamp-3 text-xs text-muted-foreground">{item.snippet}</p><p className="text-[10px] text-muted-foreground">{item.views != null ? `${item.views.toLocaleString()} views` : "Views unavailable"}{item.likes != null ? ` · ${item.likes.toLocaleString()} likes` : ""}{item.durationSeconds != null ? ` · ${Math.floor(item.durationSeconds / 60)}m ${item.durationSeconds % 60}s` : ""}{item.publishedAt ? ` · ${item.publishedAt}` : ""}</p><p className="text-[10px] text-muted-foreground">Found by: {item.discoveredBy.join(", ")}</p></div></article>)}</div> : <p className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">No relevant video was found in the video sources searched for this query. This does not prove that no such video exists elsewhere.</p>}
             <div className="flex items-center justify-between gap-2"><h3 className="text-base font-semibold">Articles and web sources</h3><Badge variant="secondary">{response.articles?.length ?? 0} results</Badge></div>
