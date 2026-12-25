@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
+import { runAtlasAnalysis, type AtlasModelLimits } from "@/lib/atlas-ai-orchestrator";
 
 export const runtime = "nodejs";
+export const maxDuration = 300;
 
 interface Body {
   baseUrl?: string;
@@ -10,6 +12,7 @@ interface Body {
   imageData?: string;
   test?: boolean;
   maxTokens?: number;
+  limits?: AtlasModelLimits;
 }
 
 function validateEndpoint(raw: string): URL {
@@ -25,6 +28,11 @@ function validateEndpoint(raw: string): URL {
   return url;
 }
 
+function chatCompletionsUrl(endpoint: URL): string {
+  const pathname = endpoint.pathname.replace(/\/+$/, "");
+  return endpoint.toString().replace(/\/+$/, "") + (pathname.endsWith("/chat/completions") ? "" : "/chat/completions");
+}
+
 export async function POST(request: Request) {
   try {
     const body = await request.json() as Body;
@@ -34,48 +42,74 @@ export async function POST(request: Request) {
     if (!baseUrl || !model || !apiKey) {
       return NextResponse.json({ error: "Provider URL, model ID and API key are required." }, { status: 400 });
     }
+
     const endpoint = validateEndpoint(baseUrl);
-    const url = endpoint.toString().replace(/\/+$/, "") + (endpoint.pathname.replace(/\/+$/, "").endsWith("/chat/completions") ? "" : "/chat/completions");
-    const rawPrompt = body.prompt ?? "";
-    if (!body.test && rawPrompt.length > 250000) return NextResponse.json({ error: "The complete evidence set exceeds the 250,000-character analysis limit. Search results remain available, but this model request was not silently truncated." }, { status: 413 });
-    const prompt = body.test
-      ? "Look at the supplied image. It is a solid blue square. If you can process the image input, reply exactly BLUE_SQUARE_SEEN. If image input is unavailable, reply NO_IMAGE."
-      : rawPrompt;
-    if (!prompt.trim()) return NextResponse.json({ error: "A prompt is required." }, { status: 400 });
-    const content: Array<Record<string, unknown>> = [{ type: "text", text: prompt }];
-    if (body.imageData) {
-      if (!/^data:image\/(png|jpeg|webp|gif);base64,/.test(body.imageData) || body.imageData.length > 8_000_000) {
-        return NextResponse.json({ error: "Image must be a supported image under 6 MB." }, { status: 400 });
+    const url = chatCompletionsUrl(endpoint);
+
+    // Keep the existing vision-capability onboarding test small and isolated.
+    // It deliberately uses one user message for classification-model compatibility.
+    if (body.test) {
+      const content: Array<Record<string, unknown>> = [{
+        type: "text",
+        text: "Look at the supplied image. It is a solid blue square. If you can process the image input, reply exactly BLUE_SQUARE_SEEN. If image input is unavailable, reply NO_IMAGE.",
+      }, {
+        type: "image_url",
+        image_url: { url: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAAK0lEQVR42u3NQQEAQAQAMC6IdGILcyX4bQWW1ROXXhwTCAQCgUAgEAgEWz4hdAGeOhdHjwAAAABJRU5ErkJggg==" },
+      }];
+      const response = await fetch(url, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ model, messages: [{ role: "user", content }], max_tokens: 128 }),
+        signal: AbortSignal.timeout(45000),
+      });
+      const data = await response.json().catch(() => ({})) as {
+        error?: { message?: string } | string;
+        choices?: Array<{ message?: { content?: string | Array<{ text?: string }> } }>;
+      };
+      if (!response.ok) {
+        const message = typeof data.error === "string" ? data.error : data.error?.message;
+        return NextResponse.json({ error: message ?? `Provider request failed (${response.status}).` }, { status: 502 });
       }
-      content.push({ type: "image_url", image_url: { url: body.imageData } });
-    } else if (body.test) {
-      content.push({ type: "image_url", image_url: { url: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAAK0lEQVR42u3NQQEAQAQAMC6IdGILcyX4bQWW1ROXXhwTCAQCgUAgEAgEWz4hdAGeOhdHjwAAAABJRU5ErkJggg==" } });
+      const message = data.choices?.[0]?.message?.content;
+      const text = typeof message === "string" ? message : Array.isArray(message) ? message.map(part => part.text ?? "").join("\\n") : "";
+      if (!text.toUpperCase().includes("BLUE_SQUARE_SEEN")) {
+        return NextResponse.json({ error: "The model did not confirm that it could process the test image. Choose a vision-capable model." }, { status: 422 });
+      }
+      return NextResponse.json({ ok: true, text });
     }
-    const response = await fetch(url, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model,
-        messages: [{ role: "user", content: body.test ? content : content }],
-        max_tokens: Math.max(256, Math.min(4000, Math.round(body.maxTokens ?? 900))),
-      }),
-      signal: AbortSignal.timeout(45000),
+
+    const prompt = body.prompt ?? "";
+    if (!prompt.trim()) return NextResponse.json({ error: "A prompt is required." }, { status: 400 });
+    if (prompt.length > 2_000_000) {
+      return NextResponse.json({ error: "The evidence payload exceeds Atlas's 2-million-character safety limit. Search results remain available; the payload was not truncated." }, { status: 413 });
+    }
+    if (body.imageData && (!/^data:image\/(png|jpeg|webp|gif);base64,/.test(body.imageData) || body.imageData.length > 8_000_000)) {
+      return NextResponse.json({ error: "Image must be a supported image under 6 MB." }, { status: 400 });
+    }
+
+    const result = await runAtlasAnalysis({
+      endpoint: url,
+      apiKey,
+      model,
+      prompt,
+      imageData: body.imageData,
+      limits: body.limits,
     });
-    const data = await response.json().catch(() => ({})) as {
-      error?: { message?: string } | string;
-      choices?: Array<{ message?: { content?: string | Array<{ type?: string; text?: string }> } }>;
-    };
-    if (!response.ok) {
-      const message = typeof data.error === "string" ? data.error : data.error?.message;
-      return NextResponse.json({ error: message ?? `Provider request failed (${response.status}).` }, { status: 502 });
-    }
-    const message = data.choices?.[0]?.message?.content;
-    const text = typeof message === "string" ? message : Array.isArray(message) ? message.map(part => part.text ?? "").join("\n") : "";
-    if (!text) return NextResponse.json({ error: "The provider returned no text response." }, { status: 502 });
-    if (body.test && !text.toUpperCase().includes("BLUE_SQUARE_SEEN")) {
-      return NextResponse.json({ error: "The model did not confirm that it could process the test image. Choose a vision-capable model." }, { status: 422 });
-    }
-    return NextResponse.json({ ok: true, text });
+
+    return NextResponse.json({
+      ok: true,
+      text: result.text,
+      orchestration: {
+        provider: result.provider,
+        model: result.model,
+        batchesProcessed: result.batchesProcessed,
+        evidenceRecords: result.evidenceRecords,
+        evidenceIds: result.evidenceIds,
+        elapsedMs: result.elapsedMs,
+        rateLimitWaitMs: result.rateLimitWaitMs,
+        retries: result.retries,
+      },
+    });
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : "Atlas model request failed." }, { status: 400 });
   }
