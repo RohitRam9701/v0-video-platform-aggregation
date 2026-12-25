@@ -66,7 +66,8 @@ async function searchOne(engine: { id: string; name: string; kind?: string; sear
 }
 
 export async function searchRegisteredEngines(query: string, country: string): Promise<EngineSearchResult> {
-  // Every directory entry is queried. The selected country is passed into each engine URL builder; regional entries are not silently skipped.\n  const engines = SEARCH_ENGINES;
+  // Every directory entry is queried. The selected country is passed into each engine URL builder; regional entries are not silently skipped.
+  const engines = SEARCH_ENGINES;
   const videos: AtlasVideoResult[] = [];
   const articles: AtlasWebResult[] = [];
   const statuses: EngineSearchStatus[] = [];
