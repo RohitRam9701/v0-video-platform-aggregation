@@ -76,8 +76,8 @@ async function fetchBrave(query: string, apiKey: string, country: string) {
     discoveredBy: ["Brave Video Search"],
   }));
   return { articles, videos: videoItems, statuses: [
-    { id: "brave-web", name: "Brave Web Search", state: webResponse.ok ? (articles.length ? "ok" : "empty") : "error", count: articles.length, message: webResponse.ok ? undefined : "HTTP " + webResponse.status },
-    { id: "brave-video", name: "Brave Video Search", state: videoResponse.ok ? (videoItems.length ? "ok" : "empty") : "error", count: videoItems.length, message: videoResponse.ok ? undefined : "HTTP " + videoResponse.status },
+    { id: "brave-api-web", name: "Brave Search API (Web)", state: webResponse.ok ? (articles.length ? "ok" : "empty") : "error", count: articles.length, message: webResponse.ok ? undefined : "HTTP " + webResponse.status },
+    { id: "brave-api-video", name: "Brave Search API (Video)", state: videoResponse.ok ? (videoItems.length ? "ok" : "empty") : "error", count: videoItems.length, message: videoResponse.ok ? undefined : "HTTP " + videoResponse.status },
   ] };
 }
 
@@ -147,9 +147,9 @@ export async function POST(request: Request) {
       } else if (outcome.value) {
         articles.push(...outcome.value.articles);
         videos.push(...outcome.value.videos);
-        webStatuses.push({ id: "searxng", name: "SearXNG", state: outcome.value.articles.length || outcome.value.videos.length ? "ok" : "empty", count: outcome.value.articles.length + outcome.value.videos.length });
+        webStatuses.push({ id: "searxng-configured", name: "Configured SearXNG instance", state: outcome.value.articles.length || outcome.value.videos.length ? "ok" : "empty", count: outcome.value.articles.length + outcome.value.videos.length });
       } else {
-        webStatuses.push({ id: outcome.provider, name: outcome.provider === "brave" ? "Brave Search" : "SearXNG", state: outcome.error ? "error" : "no-key", count: 0, message: outcome.error ?? outcome.unavailable });
+        webStatuses.push({ id: outcome.provider, name: outcome.provider === "brave" ? "Brave Search API" : "Configured SearXNG instance", state: outcome.error ? "error" : "no-key", count: 0, message: outcome.error ?? outcome.unavailable });
       }
     }
     videos.push(...directoryData.videos);
