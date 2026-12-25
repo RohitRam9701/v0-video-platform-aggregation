@@ -85,11 +85,13 @@ export async function POST(request: Request) {
 
     const videoPromise = runSearch(query, country, undefined, { disabledProviders: body.disabledProviders });
     const braveKey = (body.keys?.BRAVE_SEARCH_API_KEY ?? "").trim();
-    const searxUrl = safeSearxUrl(body.keys?.SEARXNG_URL);
+    const configuredSearxUrl = (body.keys?.SEARXNG_URL ?? "").trim();
+    const searxUrl = safeSearxUrl(configuredSearxUrl);
     const webTasks: Promise<any>[] = [];
     if (braveKey) webTasks.push(fetchBrave(query, braveKey).then(value => ({ provider: "brave", value })).catch(error => ({ provider: "brave", error: error instanceof Error ? error.message : "Request failed" })));
     else webTasks.push(Promise.resolve({ provider: "brave", unavailable: "API key not configured" }));
     if (searxUrl) webTasks.push(fetchSearx(query, searxUrl).then(value => ({ provider: "searxng", value })).catch(error => ({ provider: "searxng", error: error instanceof Error ? error.message : "Request failed" })));
+    else if (configuredSearxUrl) webTasks.push(Promise.resolve({ provider: "searxng", error: "SearXNG must use a public HTTPS endpoint." }));
     else webTasks.push(Promise.resolve({ provider: "searxng", unavailable: "SearXNG endpoint not configured" }));
 
     const [videoData, webOutcomes] = await Promise.all([videoPromise, Promise.all(webTasks)]);
