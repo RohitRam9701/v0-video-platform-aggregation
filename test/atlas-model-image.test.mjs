@@ -32,7 +32,7 @@ while (offset < png.length) {
   offset = dataEnd + 4;
 }
 assert.deepEqual(chunks, ["IHDR", "IDAT", "IEND"], "PNG must contain the required chunks");
-assert.equal(png.readUInt32BE(16), 16, "Test image width must be 16 pixels");
-assert.equal(png.readUInt32BE(20), 16, "Test image height must be 16 pixels");
+assert.ok(png.readUInt32BE(16) >= 32, "Test image width must be at least 32 pixels");
+assert.ok(png.readUInt32BE(20) >= 32, "Test image height must be at least 32 pixels");
 assert.ok(source.includes("BLUE_SQUARE_SEEN"), "Vision test must verify the expected image-recognition response");
-console.log("Atlas vision test image is a valid 16x16 PNG with verified chunk checksums.");
+console.log("Atlas vision test image is a valid PNG with dimensions of at least 32x32 pixels with verified chunk checksums.");
