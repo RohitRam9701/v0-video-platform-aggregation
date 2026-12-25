@@ -101,7 +101,6 @@ export function buildAtlasModelPrompt(input: BuildAtlasModelPromptInput) {
     provider: clean(status.name, 70) ?? "Unknown provider",
     state: clean(status.state, 24) ?? "unknown",
     results: Number.isFinite(status.count) ? status.count : 0,
-    ...(status.message ? { note: clean(status.message, 80) } : {}),
   }));
   const candidates = [
     ...input.videos.map((item) => ({
