@@ -12,6 +12,31 @@ interface Body {
   maxTokens?: number;
 }
 
+function parseResetDuration(value: string | null): number | null {
+  if (!value) return null;
+  const matches = [...value.matchAll(/(\d+(?:\.\d+)?)(ms|s|m)/gi)];
+  if (!matches.length) return null;
+  return matches.reduce((total, match) => {
+    const amount = Number(match[1]);
+    const unit = match[2].toLowerCase();
+    return total + amount * (unit === "m" ? 60000 : unit === "s" ? 1000 : 1);
+  }, 0);
+}
+
+function readRateLimit(response: Response) {
+  const numberHeader = (name: string) => {
+    const value = response.headers.get(name);
+    if (value == null) return null;
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : null;
+  };
+  return {
+    limitTokens: numberHeader("x-ratelimit-limit-tokens"),
+    remainingTokens: numberHeader("x-ratelimit-remaining-tokens"),
+    resetMs: parseResetDuration(response.headers.get("x-ratelimit-reset-tokens") ?? response.headers.get("retry-after")),
+  };
+}
+
 function validateEndpoint(raw: string): URL {
   let url: URL;
   try { url = new URL(raw); } catch { throw new Error("Enter a valid OpenAI-compatible API base URL."); }
@@ -61,13 +86,14 @@ export async function POST(request: Request) {
       }),
       signal: AbortSignal.timeout(45000),
     });
+    const rateLimit = readRateLimit(response);
     const data = await response.json().catch(() => ({})) as {
       error?: { message?: string } | string;
       choices?: Array<{ message?: { content?: string | Array<{ type?: string; text?: string }> } }>;
     };
     if (!response.ok) {
       const message = typeof data.error === "string" ? data.error : data.error?.message;
-      return NextResponse.json({ error: message ?? `Provider request failed (${response.status}).` }, { status: 502 });
+      return NextResponse.json({ error: message ?? `Provider request failed (${response.status}).`, upstreamStatus: response.status, rateLimit }, { status: 502 });
     }
     const message = data.choices?.[0]?.message?.content;
     const text = typeof message === "string" ? message : Array.isArray(message) ? message.map(part => part.text ?? "").join("\n") : "";
@@ -75,7 +101,7 @@ export async function POST(request: Request) {
     if (body.test && !text.toUpperCase().includes("BLUE_SQUARE_SEEN")) {
       return NextResponse.json({ error: "The model did not confirm that it could process the test image. Choose a vision-capable model." }, { status: 422 });
     }
-    return NextResponse.json({ ok: true, text });
+    return NextResponse.json({ ok: true, text, rateLimit });
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : "Atlas model request failed." }, { status: 400 });
   }
