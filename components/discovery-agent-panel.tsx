@@ -178,9 +178,9 @@ export function DiscoveryAgentPanel({ country, setCountry, unrestricted = false 
     const basePrompt = [
       query.trim(),
       notes.trim() ? "Additional instructions and exclusions: " + notes.trim() : "",
-      fileContext ? "Reference material and visual attachment details:\\n" + fileContext : "",
+      fileContext ? "Reference material and visual attachment details:\n" + fileContext : "",
       imageData ? "Use the attached image or sampled video frames as visual context. Do not assume video audio has been transcribed." : "",
-    ].filter(Boolean).join("\\n\\n");
+    ].filter(Boolean).join("\n\n");
     if (basePrompt.length < 2 && !imageData) { setError("Enter a topic or attach an image or text file."); return; }
 
     setLoading(true);
@@ -197,11 +197,11 @@ export function DiscoveryAgentPanel({ country, setCountry, unrestricted = false 
         if (!selectedModel) throw new Error("Select a saved vision-capable model in the Atlas search bar to search from an image or video.");
         searchQuery = await inferVisualSearchQuery(imageData, query, fileContext, selectedModel);
       } else if (searchQuery.length < 2 && fileContext) {
-        searchQuery = fileContext.replace(/\\s+/g, " ").trim().slice(0, 100);
+        searchQuery = fileContext.replace(/\s+/g, " ").trim().slice(0, 100);
       }
       if (searchQuery.length < 2) throw new Error("Add a search phrase or attach a supported file with searchable content.");
 
-      const prompt = [basePrompt, imageData ? "Visual search query generated for provider retrieval: " + searchQuery : ""].filter(Boolean).join("\\n\\n");
+      const prompt = [basePrompt, imageData ? "Visual search query generated for provider retrieval: " + searchQuery : ""].filter(Boolean).join("\n\n");
       analysisContextRef.current = { prompt, imageData: imageData || undefined, thinkMode };
       const apiConfig = getProfileApiConfig(activeProfile.id);
       const result = await fetch("/api/atlas-search", {
@@ -346,6 +346,7 @@ export function DiscoveryAgentPanel({ country, setCountry, unrestricted = false 
                 <select value={model} onChange={event => setModel(event.target.value)} aria-label="Vision-capable AI models" title="Vision-capable AI models" className="h-8 min-w-0 w-full bg-transparent text-xs outline-none"><option value="search-only">Search only</option>{models.map(entry => <option key={entry.id} value={entry.id}>{entry.provider} · {entry.model}</option>)}</select>
                 <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
               </div>
+<p className="w-full px-2 text-[10px] leading-relaxed text-muted-foreground">Images: up to 6 MB. Videos: up to 25 MB and 10 minutes, analysed as sampled visual frames only (no audio transcription). Text files: up to 2 MB, first 12,000 characters. PDF and Office documents are not extracted.</p>
               <div className="flex-1" />
               <Button size="icon" variant={thinkMode ? "default" : "ghost"} onClick={() => setThinkMode(value => !value)} aria-label="Toggle Think mode" title="Think mode" aria-pressed={thinkMode}><Brain className="size-4" /></Button>
               <div className="relative flex size-7 shrink-0 items-center justify-center"><VirtualKeyboard value={query} onChange={setQuery} inputRef={queryRef} onSubmit={() => void run()} triggerClassName="relative z-10 flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground aria-expanded:bg-primary/15 aria-expanded:text-primary" /></div>
