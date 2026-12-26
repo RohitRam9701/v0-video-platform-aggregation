@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
-import { Video, FileText, ChevronDown } from "lucide-react";
+import { Video, ChevronDown } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { AtlasVideoResult, AtlasWebResult } from "@/lib/atlas-evidence";
@@ -55,8 +55,8 @@ export function AtlasResults({ videos, articles, query, onAnalyse, analysing, so
   useEffect(() => { setKind("video"); setSite(""); setText(""); setSourceFilter("all"); }, [rows]);
 
   const visibleSources = sources.filter(source => kind === "all" || (kind === "video" ? Boolean(source.platformId) : !source.platformId));
-  const videoCount = rows.filter(row => row.kind === "video").length;
-  const webCount = rows.filter(row => row.kind === "web").length;
+  const videoCount = rows.filter(row => row.kind === "video" && row.discoveredBy.some(name => name.startsWith("OmniVid "))).length;
+  const webCount = rows.filter(row => row.kind === "video" && row.discoveredBy.some(name => !name.startsWith("OmniVid "))).length;
   const sourcesWithResults = sources.filter(source => source.count > 0).length;
   const sourceSummary = `${sourcesWithResults} of ${sources.length} sources returned results`;
   return <div className="space-y-2">
@@ -82,7 +82,7 @@ export function AtlasResults({ videos, articles, query, onAnalyse, analysing, so
       <Button size="sm" variant="ghost" onClick={() => void navigator.clipboard.writeText(shown.map(row => row.url).join("\n"))}>Copy links</Button>
       <Button size="sm" variant="ghost" onClick={() => download("atlas-results.csv", "\ufeff" + toCsv(shown), "text/csv")}>CSV</Button>
       <Button size="sm" variant="ghost" onClick={() => download("atlas-results.json", JSON.stringify(shown, null, 2), "application/json")}>JSON</Button>
-      {onAnalyse && <Button size="sm" disabled={analysing || !shown.length} onClick={() => onAnalyse(shown.slice(0, limit))}>{analysing ? "Analysing…" : `AI: analyse ${Math.min(limit, shown.length)} shown`}</Button>}
+      {onAnalyse && <Button size="sm" disabled={analysing || (!shown.length && !articles.length)} onClick={() => onAnalyse(shown.slice(0, limit))}>{analysing ? "Analysing…" : `AI: analyse ${Math.min(limit, shown.length)} videos + ${articles.length} sources`}</Button>}
     </div>
 
     <section className="rounded-xl border border-border bg-card/60 p-3">
@@ -98,13 +98,13 @@ export function AtlasResults({ videos, articles, query, onAnalyse, analysing, so
     </section>
     <div className="grid min-w-0 gap-3 xl:grid-cols-[minmax(0,1.65fr)_minmax(280px,0.85fr)]">
       <div className="min-w-0 space-y-2">
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{[["Video results",String(videoCount)],["Web results",String(webCount)],["Search engines attempted",String(enginesAttempted ?? 0)],["Search duration",searchDurationMs == null ? "Not reported" : (searchDurationMs/1000).toFixed(1)+"s"]].map(([label,value])=><div key={label} className="rounded-lg border border-border bg-card px-3 py-2"><span className="block text-[10px] text-muted-foreground">{label}</span><strong className="text-sm">{value}</strong></div>)}</div>
-        <p className="text-xs text-muted-foreground" aria-live="polite">Showing {Math.min(limit, shown.length)} of {shown.length} matching · {rows.length} unique links retrieved</p>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{[["Video results",String(videoCount)],["Research sources",String(articles.length)],["Search engines attempted",String(enginesAttempted ?? 0)],["Search duration",searchDurationMs == null ? "Not reported" : (searchDurationMs/1000).toFixed(1)+"s"]].map(([label,value])=><div key={label} className="rounded-lg border border-border bg-card px-3 py-2"><span className="block text-[10px] text-muted-foreground">{label}</span><strong className="text-sm">{value}</strong></div>)}</div>
+        <p className="text-xs text-muted-foreground" aria-live="polite">Showing {Math.min(limit, shown.length)} of {shown.length} matching videos · {articles.length} research sources kept separately</p>
         <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
           {shown.slice(0, limit).map((row, index) => <article key={row.kind + row.url} className="group flex min-w-0 flex-col gap-2 rounded-xl border border-border bg-card p-3 transition-colors hover:border-primary/40 hover:bg-muted/20">
             <div className="flex min-w-0 items-center justify-between gap-2 text-[11px] text-muted-foreground">
-              <div className="flex min-w-0 items-center gap-1.5 truncate"><span className="flex size-4 shrink-0 items-center justify-center rounded-full bg-muted text-[9px] font-bold uppercase">{rowSite(row).charAt(0)}</span><span className="shrink-0 font-medium text-foreground">{rowSite(row)}</span><span className="truncate">› {row.kind === "video" ? "video" : "web"}</span></div>
-              <span className="shrink-0 text-[10px]">{row.kind === "video" ? "VIDEO" : "WEB"}</span>
+              <div className="flex min-w-0 items-center gap-1.5 truncate"><span className="flex size-4 shrink-0 items-center justify-center rounded-full bg-muted text-[9px] font-bold uppercase">{rowSite(row).charAt(0)}</span><span className="shrink-0 font-medium text-foreground">{rowSite(row)}</span><span className="truncate">› video</span></div>
+              <span className="shrink-0 text-[10px]">VIDEO</span>
             </div>
             <a href={row.url} target="_blank" rel="noreferrer" className="line-clamp-2 text-sm font-semibold leading-snug text-foreground hover:text-primary hover:underline">{row.title}</a>
             <div className="flex min-w-0 items-start gap-3">
@@ -112,16 +112,16 @@ export function AtlasResults({ videos, articles, query, onAnalyse, analysing, so
               <div className="flex min-w-0 flex-1 flex-col justify-between gap-2 self-stretch">
                 <p className="line-clamp-3 text-xs leading-relaxed text-muted-foreground">{row.snippet}</p>
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] text-muted-foreground">
-                  {row.kind === "video" && row.creator && <span className="truncate">{row.creator}</span>}
+                  {row.creator && <span className="truncate">{row.creator}</span>}
                   {row.publishedAt && <span>{row.publishedAt}</span>}
-                  {row.kind === "video" && row.views != null && <span>{row.views.toLocaleString()} views</span>}
+                  {row.views != null && <span>{row.views.toLocaleString()} views</span>}
                 </div>
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-1 border-t border-border/70 pt-2">{row.discoveredBy.map(name => <Badge key={name} variant="outline" className="text-[10px]">{name}</Badge>)}</div>
           </article>)}
         </div>
-        {kind === "video" && !videos.length && <p className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">No videos found in the sources that answered. Some sources may have been blocked or failed; check provider status. Web links, if any, are under the Web tab.</p>}
+        {kind === "video" && !videos.length && <p className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">No videos were returned by the providers that completed this search. Written sources are retained for research and cross-verification, not listed as main results.</p>}
         {shown.length > limit && <Button variant="outline" className="w-full" onClick={() => setLimit(value => value + PAGE_SIZE)}>Show {Math.min(PAGE_SIZE, shown.length - limit)} more</Button>}
       </div>
       {researchPanel}
