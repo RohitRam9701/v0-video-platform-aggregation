@@ -121,6 +121,7 @@ export function TopBar({
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [aiPanelOpen, setAiPanelOpen] = useState(false);
   const [aiQuery, setAiQuery] = useState("");
+  const [aiRequestKey, setAiRequestKey] = useState(0);
   const [aiImageData, setAiImageData] = useState<string | undefined>();
   const [history, setHistory] = useState<SearchHistoryEntry[]>([]);
   const { theme, setTheme } = useTheme();
@@ -185,6 +186,7 @@ export function TopBar({
       if (trimmedQuery.length < 2 && !visualAttachment) return;
       const prompt = trimmedQuery || "Describe the attached image or video frames and explain the visible content.";
       setAiQuery(prompt);
+      setAiRequestKey(value => value + 1);
       setAiImageData(visualAttachment?.imageData);
       setAiPanelOpen(true);
       setHistory(recordSearchHistory(activeProfile.id, prompt, "ai", selectedModel.id));
@@ -403,7 +405,7 @@ export function TopBar({
               if (entry.mode === "ai") {
                 const match = models.find(item => item.id === entry.modelId);
                 if (!match) { setSearchMode("ai"); setMediaError("Select an AI model before repeating this search."); return; }
-                setSearchMode("ai"); setSelectedModelId(match.id); localStorage.setItem("omnvid.atlas.selected-model.v1." + activeProfile.id, match.id); window.dispatchEvent(new CustomEvent("omnvid:ai-model-selected", { detail: { modelId: match.id } })); setAiQuery(entry.query); setAiImageData(undefined); setAiPanelOpen(true);
+                setSearchMode("ai"); setSelectedModelId(match.id); localStorage.setItem("omnvid.atlas.selected-model.v1." + activeProfile.id, match.id); window.dispatchEvent(new CustomEvent("omnvid:ai-model-selected", { detail: { modelId: match.id } })); setAiQuery(entry.query); setAiRequestKey(value => value + 1); setAiImageData(undefined); setAiPanelOpen(true);
               } else { setSearchMode("browse"); setAiPanelOpen(false); setAiImageData(undefined); dispatchSearch(entry.query); }
             }}>
               <History className="mr-2 size-3.5 shrink-0 text-muted-foreground" /><span className="min-w-0 flex-1 truncate">{entry.query}</span><span className="ml-2 text-[10px] text-muted-foreground">{entry.mode === "ai" ? "AI" : "Browse"}</span>
@@ -542,7 +544,7 @@ export function TopBar({
         </DropdownMenu>
       </div>
       <AiModelSettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} />
-      <AiResponsePanel open={aiPanelOpen} onOpenChange={setAiPanelOpen} query={aiQuery} model={selectedModel} imageData={aiImageData} />
+      <AiResponsePanel open={aiPanelOpen} onOpenChange={setAiPanelOpen} query={aiQuery} model={selectedModel} imageData={aiImageData} requestKey={aiRequestKey} />
     </header>
   );
 }
