@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowUp, Paperclip, Loader2, Sparkles, X, Plus, Trash2, KeyRound, Eye, PanelTop, PanelBottom, History, Brain, Mic, Search, ChevronDown, Clock3, ExternalLink, BookOpen } from "lucide-react";
+import { ArrowUp, Paperclip, Loader2, Sparkles, X, Plus, Trash2, KeyRound, Eye, PanelTop, PanelBottom, History, Mic, Search, ChevronDown, Clock3, ExternalLink, BookOpen } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
@@ -23,7 +23,7 @@ type SearchResponse = { searxngVideoEngines?: string[]; videos?: Array<{ id: str
 
 type AnalysisContext = { prompt: string; imageData?: string; thinkMode: boolean };
 
-async function readAtlasJson<T extends { error?: unknown }>(response: Response, operation: string): Promise<T> {
+async function readAtlasJson<T>(response: Response, operation: string): Promise<T> {
   const body = await response.text();
   let data: unknown;
   try {
@@ -437,7 +437,8 @@ export function DiscoveryAgentPanel({ country, setCountry, unrestricted = false 
                           : analysisError ? <><p className="text-[11px] font-medium text-destructive">Automatic research analysis could not be completed.</p><p className="mt-1 text-[10px] leading-relaxed text-muted-foreground">{analysisError}</p></>
                           : !models.some(entry => entry.id === model) ? <><p className="text-[11px] font-medium text-foreground">Automatic analysis is not configured.</p><p className="mt-1 text-[10px] leading-relaxed text-muted-foreground">Add a vision-capable AI model in Manage API Keys and select it in the search bar. Once configured, Atlas will analyse new searches automatically.</p></>
                           : <><p className="text-[11px] font-medium text-foreground">Preparing automatic research analysis…</p><p className="mt-1 text-[10px] leading-relaxed text-muted-foreground">Atlas will classify the search, apply relevant verification checks, and summarize the available findings. Sources remain available separately.</p></>}
-                      </div>}                  <div className="mt-3 grid grid-cols-2 gap-1.5">
+                      </div>}
+                  <div className="mt-3 grid grid-cols-2 gap-1.5">
                     <div className="rounded-md bg-muted/40 px-2 py-1.5"><span className="block text-[9px] text-muted-foreground">Videos found</span><strong className="text-xs">{response.videos?.length ?? 0}</strong></div>
                     <div className="rounded-md bg-muted/40 px-2 py-1.5"><span className="block text-[9px] text-muted-foreground">Research pages</span><strong className="text-xs">{response.articles?.length ?? 0}</strong></div>
                   </div>
