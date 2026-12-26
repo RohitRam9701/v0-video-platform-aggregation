@@ -22,6 +22,10 @@ import {
   Sun,
   Moon,
   Upload,
+  Sparkles,
+  History,
+  ListX,
+  KeyRound,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -41,6 +45,10 @@ import { SearchMediaCaptureActions } from "@/components/omnvid/search-media-capt
 import { useOmnvid } from "@/hooks/use-omnvid-state";
 import { listAtlasVisionModels } from "@/lib/atlas-models";
 import { inferVisualSearchQuery, prepareSearchMediaAttachment, type SearchMediaAttachment } from "@/lib/search-media";
+import { listAtlasVisionModels, type AtlasVisionModel } from "@/lib/atlas-models";
+import { AiModelSettingsDialog } from "@/components/omnvid/ai-model-settings-dialog";
+import { AiResponsePanel } from "@/components/omnvid/ai-response-panel";
+import { listSearchHistory, recordSearchHistory, type SearchHistoryEntry } from "@/lib/search-history";
 
 /** Minimal shape of the Web Speech API's SpeechRecognition (not in TS DOM lib). */
 interface SpeechRecognitionInstance {
@@ -107,12 +115,12 @@ export function TopBar({
   const [voiceError, setVoiceError] = useState("");
   const [mediaError, setMediaError] = useState("");
   const [visualAttachment, setVisualAttachment] = useState<SearchMediaAttachment | null>(null);
-  const [preparingVisualSearch, setPreparingVisualSearch] = useState(false);
+  const [preparingVisualSearch, setPreparingVisualSearch] = useState(false);\n  const [searchMode, setSearchMode] = useState<"browse" | "ai">("browse");\n  const [models, setModels] = useState<AtlasVisionModel[]>([]);\n  const [selectedModelId, setSelectedModelId] = useState("");\n  const [settingsOpen, setSettingsOpen] = useState(false);\n  const [aiPanelOpen, setAiPanelOpen] = useState(false);\n  const [aiQuery, setAiQuery] = useState("");\n  const [aiImageData, setAiImageData] = useState<string | undefined>();\n  const [history, setHistory] = useState<SearchHistoryEntry[]>([]);
   const { theme, setTheme } = useTheme();
   const { t } = useTranslation(language);
   const recognitionRef = useRef<unknown>(null);
   const searchInputRef = useRef<HTMLTextAreaElement>(null);
-  const { activeProfile } = useOmnvid();
+  const { activeProfile } = useOmnvid();\n  const selectedModel = models.find(entry => entry.id === selectedModelId) ?? null;\n\n  useEffect(() => {\n    const saved = listAtlasVisionModels(activeProfile.id);\n    setModels(saved);\n    setSelectedModelId(current => saved.some(entry => entry.id === current) ? current : "");\n    setHistory(listSearchHistory(activeProfile.id));\n  }, [activeProfile.id]);\n\n  useEffect(() => {\n    const refresh = () => {\n      const saved = listAtlasVisionModels(activeProfile.id);\n      setModels(saved);\n      setSelectedModelId(current => saved.some(entry => entry.id === current) ? current : "");\n    };\n    window.addEventListener("omnvid:ai-models-updated", refresh);\n    return () => window.removeEventListener("omnvid:ai-models-updated", refresh);\n  }, [activeProfile.id]);
 
   useEffect(() => {
     const field = searchInputRef.current;
@@ -178,7 +186,7 @@ export function TopBar({
   // Clear the search input when the mainframe's "Clear search" is triggered,
   // so the top bar stays in sync with the inline search results.
   useEffect(() => {
-    const handler = () => { setQuery(""); setVisualAttachment(null); setMediaError(""); };
+    const handler = () => { setQuery(""); setVisualAttachment(null); setMediaError(""); setAiPanelOpen(false); };
     window.addEventListener("omnvid:clear-search", handler);
     return () => window.removeEventListener("omnvid:clear-search", handler);
   }, []);
@@ -276,7 +284,26 @@ export function TopBar({
         {/* Expanded search bar with multiline input and direct visual capture. */}
         <div className="relative flex min-w-0 max-w-4xl flex-1 flex-col">
           <div className="flex min-w-0 items-end gap-1 rounded-2xl border border-border/80 bg-background/70 p-1.5 shadow-sm focus-within:ring-2 focus-within:ring-ring">
-            <Search className="mb-2 ml-1 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button type="button" size="icon" variant="ghost" className="mb-0.5 size-8 shrink-0" aria-label="Choose search mode" title={searchMode === "ai" ? (selectedModel ? selectedModel.provider + " · " + selectedModel.model : "AI Models") : "Default Search"}>
+                  {searchMode === "ai" ? <Sparkles className="size-4 text-primary" /> : <Search className="size-4" />}
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" sideOffset={8} className="w-72">
+                <DropdownMenuLabel>Search mode</DropdownMenuLabel>
+                <DropdownMenuItem onSelect={() => { setSearchMode("browse"); setVisualAttachment(null); setMediaError(""); }}>
+                  <Search className="mr-2 size-4" />Default Search {searchMode === "browse" && <Check className="ml-auto size-4" />}
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuLabel>AI Models</DropdownMenuLabel>
+                {models.length ? models.map(entry => <DropdownMenuItem key={entry.id} onSelect={() => { setSearchMode("ai"); setSelectedModelId(entry.id); setMediaError(""); }}>
+                  <Sparkles className="mr-2 size-4" /><span className="min-w-0 flex-1 truncate">{entry.provider} · {entry.model}</span>{searchMode === "ai" && selectedModelId === entry.id && <Check className="ml-2 size-4" />}
+                </DropdownMenuItem>) : <div className="px-2 py-2 text-xs text-muted-foreground">No AI models configured yet.</div>}
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onSelect={() => setSettingsOpen(true)}><KeyRound className="mr-2 size-4" />Manage API Keys</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
             <textarea
               ref={searchInputRef}
               rows={1}
@@ -291,7 +318,7 @@ export function TopBar({
               onFocus={() => {
                 if (query.trim().length < 2 && !visualAttachment) onOpenSearch();
               }}
-              placeholder={preparingVisualSearch ? "Preparing visual search…" : listening ? t("search.listening") : adult ? t("search.placeholderAdult") : t("search.placeholder")}
+              placeholder={preparingVisualSearch ? "Preparing visual search…" : searchMode === "ai" ? "Ask AI anything..." : listening ? t("search.listening") : adult ? t("search.placeholderAdult") : t("search.placeholder")}
               aria-label="Search videos"
               className="max-h-24 min-h-8 min-w-0 flex-1 resize-none overflow-y-hidden bg-transparent px-1 py-1.5 text-sm leading-5 text-foreground outline-none placeholder:text-muted-foreground"
             />
@@ -300,23 +327,40 @@ export function TopBar({
                 <X className="size-4" />
               </Button>
             )}
-            <SearchMediaCaptureActions onCapture={attachVisual} disabled={preparingVisualSearch} showFilePicker accept="image/*,video/*,.mp4,.webm,.mov,.m4v,.ogv,.ogg" />
+            {searchMode === "ai" && <SearchMediaCaptureActions onCapture={attachVisual} disabled={preparingVisualSearch} showFilePicker accept="image/*,video/*,.mp4,.webm,.mov,.m4v,.ogv,.ogg" />}
             <VirtualKeyboard value={query} onChange={setQuery} inputRef={searchInputRef} onSubmit={() => void submitSearch()} />
             <Button type="button" variant="ghost" size="icon" className={`size-8 shrink-0 ${listening ? "text-destructive animate-pulse" : "text-muted-foreground hover:text-foreground"}`} onClick={() => (listening ? stopListening() : startListening())} aria-label={listening ? "Stop voice search" : "Search with your voice"} title={listening ? "Listening…" : "Search with your voice"} aria-pressed={listening}>
               <Mic className="size-4" />
             </Button>
-            <Button type="button" size="icon" className="size-8 shrink-0" disabled={preparingVisualSearch} onClick={() => void submitSearch()} aria-label={preparingVisualSearch ? "Preparing visual search" : "Search"} title={preparingVisualSearch ? "Preparing visual search" : "Search"}>
+            <Button type="button" size="icon" className="size-8 shrink-0" disabled={preparingVisualSearch || (searchMode === "ai" && !selectedModel)} onClick={() => void submitSearch()} aria-label={preparingVisualSearch ? "Preparing visual search" : "Search"} title={preparingVisualSearch ? "Preparing visual search" : "Search"}>
               {preparingVisualSearch ? <Loader2 className="size-4 animate-spin" /> : <Search className="size-4" />}
             </Button>
           </div>
-          {visualAttachment && <div className="mt-1.5 flex items-center gap-2 rounded-lg bg-muted/70 px-2.5 py-1.5 text-[10px]">
+          {searchMode === "ai" && visualAttachment && <div className="mt-1.5 flex items-center gap-2 rounded-lg bg-muted/70 px-2.5 py-1.5 text-[10px]">
             <span className="font-medium text-foreground">{visualAttachment.kind === "video" ? "Video" : "Image"} attached</span>
             <span className="min-w-0 flex-1 truncate text-muted-foreground">{visualAttachment.fileName}</span>
             <Button type="button" size="icon" variant="ghost" className="size-6 shrink-0" onClick={() => setVisualAttachment(null)} aria-label="Remove visual attachment"><X className="size-3.5" /></Button>
           </div>}
-          {visualAttachment && <p className="px-2 pt-1 text-[10px] text-muted-foreground">A saved vision model turns this visual input into a text query for the video providers. Video audio is not analysed.</p>}
+          {searchMode === "ai" && visualAttachment && <p className="px-2 pt-1 text-[10px] text-muted-foreground">Visual input is sent to the selected vision-capable model. Video audio is not analysed.</p>}
           {(mediaError || voiceError) && <span role="alert" className="absolute top-full right-0 z-20 mt-1 max-w-[min(90vw,420px)] rounded-md border border-border bg-background px-2 py-1 text-[10px] text-destructive shadow">{mediaError || voiceError}</span>}
         </div>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild><Button type="button" variant="outline" size="icon" className="h-9 w-9 shrink-0 border-border/80 bg-background/50" aria-label="Search history" title="Search history"><History className="size-4" /></Button></DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-80 max-h-[min(70vh,520px)] overflow-y-auto">
+            <DropdownMenuLabel>Recent searches</DropdownMenuLabel><DropdownMenuSeparator />
+            {history.length ? history.map(entry => <DropdownMenuItem key={entry.id} onSelect={() => {
+              setQuery(entry.query);
+              if (entry.mode === "ai") {
+                const match = models.find(item => item.id === entry.modelId) ?? models[0];
+                if (!match) { setSearchMode("ai"); setMediaError("Select an AI model before repeating this search."); return; }
+                setSearchMode("ai"); setSelectedModelId(match.id); setAiQuery(entry.query); setAiImageData(undefined); setAiPanelOpen(true);
+              } else { setSearchMode("browse"); dispatchSearch(entry.query); }
+            }}>
+              <History className="mr-2 size-3.5 shrink-0 text-muted-foreground" /><span className="min-w-0 flex-1 truncate">{entry.query}</span><span className="ml-2 text-[10px] text-muted-foreground">{entry.mode === "ai" ? "AI" : "Browse"}</span>
+            </DropdownMenuItem>) : <div className="px-2 py-4 text-center text-xs text-muted-foreground">No recent searches.</div>}
+          </DropdownMenuContent>
+        </DropdownMenu>
+        <Button type="button" variant="outline" size="icon" className="h-9 w-9 shrink-0 border-border/80 bg-background/50" aria-label="Clear results" title="Clear results" onClick={clearSearch}><ListX className="size-4" /></Button>
 
         <Button
           variant="outline"
@@ -447,6 +491,8 @@ export function TopBar({
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
+      <AiModelSettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} />
+      <AiResponsePanel open={aiPanelOpen} onOpenChange={setAiPanelOpen} query={aiQuery} model={selectedModel} imageData={aiImageData} />
     </header>
   );
 }
