@@ -1,14 +1,16 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowUp, Paperclip, Loader2, Sparkles, X, Plus, Trash2, KeyRound, Eye, PanelTop, PanelBottom, History, Brain, Mic, Keyboard, Search, ChevronDown, Clock3 } from "lucide-react";
+import { ArrowUp, Paperclip, Loader2, Sparkles, X, Plus, Trash2, KeyRound, Eye, PanelTop, PanelBottom, History, Brain, Mic, Search, ChevronDown, Clock3, ExternalLink, BookOpen } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
 import { getProfileApiConfig, setProfileProviderDisabled, setProfileProvidersDisabled } from "@/lib/profile-store";
 import { deleteAtlasVisionModel, listAtlasVisionModels, saveAtlasVisionModel, type AtlasVisionModel } from "@/lib/atlas-models";
 import { AtlasResults } from "@/components/atlas-results";
-import type { AtlasRow } from "@/lib/atlas-results";
+import { VirtualKeyboard } from "@/components/omnvid/virtual-keyboard";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { toRows, type AtlasRow } from "@/lib/atlas-results";
 import { clearAtlasSearchHistory, listAtlasSearchHistory, recordAtlasSearch, removeAtlasSearchHistoryEntry, type AtlasSearchHistoryEntry } from "@/lib/atlas-search-history";
 
 interface DiscoveryAgentPanelProps {
@@ -44,6 +46,7 @@ export function DiscoveryAgentPanel({ country, setCountry, unrestricted = false 
   const [thinkMode, setThinkMode] = useState(false);
   const [voiceActive, setVoiceActive] = useState(false);
   const queryRef = useRef<HTMLTextAreaElement>(null);
+  const [sourcesOpen, setSourcesOpen] = useState(false);
   const recognitionRef = useRef<{ stop: () => void } | null>(null);
   const [braveKey, setBraveKey] = useState("");
   const [searxUrl, setSearxUrl] = useState("");
@@ -190,7 +193,7 @@ export function DiscoveryAgentPanel({ country, setCountry, unrestricted = false 
       <header className="sticky top-0 z-30 border-b border-border bg-background/95 px-4 py-3 backdrop-blur">
         <div className="flex w-full items-center gap-3">
           <div className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary"><Sparkles className="size-5" /></div>
-          <div className="min-w-0 flex-1"><h1 className="text-base font-semibold">Atlas Discovery Agent</h1><p className="text-xs text-muted-foreground">Video-first discovery with evidence-based cross-verification.</p></div>
+          <div className="min-w-0 flex-1"><h1 className="text-sm font-semibold">Atlas Discovery Agent</h1><p className="text-[10px] text-muted-foreground">Video-first discovery with evidence-based cross-verification.</p></div>
           <div className="flex shrink-0 items-center gap-1.5">
             <Button size="sm" variant="outline" onClick={() => setDockPosition(value => value === "top" ? "bottom" : "top")}>{dockPosition === "top" ? <PanelTop className="mr-1 size-3.5" /> : <PanelBottom className="mr-1 size-3.5" />}Dock</Button>
             <Button size="sm" variant="outline" onClick={() => { setResponse(null); setQuery(""); setNotes(""); setError(""); setFileName(""); setFileContext(""); setImageData(""); if (fileRef.current) fileRef.current.value = ""; queryRef.current?.focus(); }} title="Clear the current search and all displayed results"><X className="mr-1 size-3.5" />Clear results</Button>
@@ -203,7 +206,7 @@ export function DiscoveryAgentPanel({ country, setCountry, unrestricted = false 
       <main className="min-h-0 flex-1 overflow-y-auto">
         <div className="w-full flex flex-col gap-3 px-3 py-4 md:px-4 md:py-5">
           <section className="w-full pt-1 text-center">
-            <h2 className="text-2xl font-semibold tracking-tight md:text-3xl">What do you want to watch and understand?</h2>
+            <h2 className="text-xl font-semibold tracking-tight md:text-2xl">What do you want to watch and understand?</h2>
             <p className="mt-2 text-sm text-muted-foreground">Search videos across video platforms and web search engines. Written web pages are reserved for research and cross-verification, not main result listings.</p>
           </section>
 
@@ -223,7 +226,7 @@ export function DiscoveryAgentPanel({ country, setCountry, unrestricted = false 
               </div>
               <div className="flex-1" />
               <Button size="icon" variant={thinkMode ? "default" : "ghost"} onClick={() => setThinkMode(value => !value)} aria-label="Toggle Think mode" title="Think mode" aria-pressed={thinkMode}><Brain className="size-4" /></Button>
-              <Button size="icon" variant="ghost" onClick={() => queryRef.current?.focus()} aria-label="Open keyboard input" title="Keyboard input"><Keyboard className="size-4" /></Button>
+              <div className="relative flex size-7 shrink-0 items-center justify-center"><VirtualKeyboard value={query} onChange={setQuery} inputRef={queryRef} onSubmit={() => void run()} triggerClassName="relative z-10 flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground aria-expanded:bg-primary/15 aria-expanded:text-primary" /></div>
               <Button size="icon" variant="ghost" onClick={() => { if (voiceActive) recognitionRef.current?.stop(); else startVoiceInput(); }} aria-pressed={voiceActive} aria-label={voiceActive ? "Stop microphone" : "Start microphone"} title={voiceActive ? "Listening…" : "Voice input"}><Mic className={"size-4 " + (voiceActive ? "text-primary" : "")} /></Button>
             </div>
             {fileName && <div className="mt-2 flex items-center gap-2 rounded-lg bg-muted px-3 py-2 text-xs"><Paperclip className="size-4" /><span className="min-w-0 flex-1 truncate">{fileName}</span><button type="button" onClick={() => { setFileName(""); setFileContext(""); setImageData(""); if (fileRef.current) fileRef.current.value = ""; }} aria-label="Remove attachment"><X className="size-4" /></button></div>}
@@ -334,35 +337,53 @@ export function DiscoveryAgentPanel({ country, setCountry, unrestricted = false 
                   setDisabledVideoProviders(current => enabled ? current.filter(id => !platformIds.includes(id)) : [...new Set([...current, ...platformIds])]);
                 }
               }}
-              researchPanel={<aside className="h-fit min-w-0 rounded-xl border border-border bg-card p-3 xl:sticky xl:top-16">
-                <div className="mb-3 flex items-center justify-between border-b border-border pb-2">
-                  <h3 className="text-xs font-semibold uppercase tracking-wide">Research &amp; cross-verification</h3>
-                  <Badge variant="outline">{response.sources?.filter(source => source.count > 0).length ?? 0} sources with results</Badge>
-                </div>
-                {response.synthesis
-                  ? <>
-                      <h4 className="mb-2 text-sm font-semibold">Evidence assessment</h4>
-                      {response.orchestration && <p className="mb-3 text-[10px] text-muted-foreground">Model: {response.orchestration.provider} / {response.orchestration.model} · {response.orchestration.batchesProcessed} batches · {response.orchestration.evidenceRecords} records · {(response.orchestration.elapsedMs / 1000).toFixed(1)}s</p>}
-                      <p className="whitespace-pre-wrap text-xs leading-relaxed">{response.synthesis}</p>
-                      <p className="mt-3 border-t border-border pt-2 text-[10px] text-muted-foreground">AI-generated assessment of retrieved snippets and metadata. It is not independent verification of linked pages.</p>
-                    </>
-                  : <div className="space-y-2 text-xs text-muted-foreground">
-                      <p>Cross-verification has not been generated yet.</p>
-                      <p>Choose a vision-capable AI model in the search bar, then use AI: analyse on the result set.</p>
-                    </div>}
-                {!!response.articles?.length && <section className="mt-3 border-t border-border pt-3">
-                  <div className="mb-2 flex items-center justify-between gap-2"><h4 className="text-xs font-semibold">Research sources</h4><Badge variant="outline">{response.articles.length}</Badge></div>
-                  <p className="mb-2 text-[10px] text-muted-foreground">Articles and written pages are supporting evidence only. They are not shown as main search-result cards.</p>
-                  <div className="max-h-72 space-y-2 overflow-y-auto">
-                    {response.articles.slice(0, 30).map((source,index) => <a key={source.id ?? source.url ?? index} href={source.url} target="_blank" rel="noreferrer" className="block rounded-lg border border-border/70 p-2 transition-colors hover:bg-muted/40">
-                      <span className="line-clamp-2 text-xs font-medium hover:text-primary">{source.title}</span>
-                      <span className="mt-1 block truncate text-[10px] text-muted-foreground">{source.domain} · {source.resultType === "article" ? "Article" : "Web source"}</span>
-                      <span className="mt-1 flex flex-wrap gap-1">{source.discoveredBy.map(name => <Badge key={name} variant="outline" className="text-[9px]">{name}</Badge>)}</span>
-                    </a>)}
-                    {response.articles.length > 30 && <p className="text-[10px] text-muted-foreground">Showing 30 of {response.articles.length} research sources.</p>}
+              researchPanel={<>
+                <aside className="h-fit min-w-0 rounded-xl border border-border/80 bg-card/80 p-3 shadow-sm xl:sticky xl:top-16">
+                  <div className="mb-3 flex items-start justify-between gap-2 border-b border-border/70 pb-2">
+                    <div className="min-w-0">
+                      <h3 className="text-xs font-semibold">Research &amp; cross-verification</h3>
+                      <p className="mt-0.5 text-[10px] text-muted-foreground">Evidence summary and source assessment</p>
+                    </div>
+                    <button type="button" onClick={() => setSourcesOpen(true)} className="inline-flex shrink-0 items-center gap-1 rounded-md border border-border bg-background px-2 py-1 text-[10px] font-medium transition-colors hover:bg-accent" aria-label={`Open ${response.articles?.length ?? 0} research sources`}>
+                      <BookOpen className="size-3" />Sources {response.articles?.length ?? 0}<ExternalLink className="size-2.5 opacity-60" />
+                    </button>
                   </div>
-                </section>}
-              </aside>}
+                  {response.synthesis
+                    ? <div className="space-y-2">
+                        {response.orchestration && <p className="text-[9px] text-muted-foreground">Analysis by {response.orchestration.provider} / {response.orchestration.model} · {response.orchestration.batchesProcessed} batches · {response.orchestration.evidenceRecords} evidence records · {(response.orchestration.elapsedMs / 1000).toFixed(1)}s</p>}
+                        <div className="whitespace-pre-wrap text-[11px] leading-relaxed text-foreground/90">{response.synthesis}</div>
+                        <p className="border-t border-border/70 pt-2 text-[9px] leading-relaxed text-muted-foreground">Assessment based on retrieved snippets and metadata. Open Sources to inspect the original pages.</p>
+                      </div>
+                    : <div className="rounded-lg bg-muted/30 px-3 py-4">
+                        <p className="text-[11px] font-medium text-foreground">Your evidence summary will appear here.</p>
+                        <p className="mt-1 text-[10px] leading-relaxed text-muted-foreground">Run AI analysis to get a structured summary, compare claims, identify disagreements, and discuss what the available evidence supports. Source links are kept in the separate Sources drawer.</p>\n                        <Button size="sm" className="mt-3 h-7 text-[10px]" disabled={model === "search-only" || analysing} onClick={() => void analyse(toRows(response.videos ?? [], response.articles ?? []))}>{analysing ? <Loader2 className="mr-1 size-3 animate-spin" /> : <Brain className="mr-1 size-3" />}Generate evidence summary</Button>
+                      </div>}
+                  <div className="mt-3 grid grid-cols-2 gap-1.5">
+                    <div className="rounded-md bg-muted/40 px-2 py-1.5"><span className="block text-[9px] text-muted-foreground">Videos found</span><strong className="text-xs">{response.videos?.length ?? 0}</strong></div>
+                    <div className="rounded-md bg-muted/40 px-2 py-1.5"><span className="block text-[9px] text-muted-foreground">Research pages</span><strong className="text-xs">{response.articles?.length ?? 0}</strong></div>
+                  </div>
+                </aside>
+                <Sheet open={sourcesOpen} onOpenChange={setSourcesOpen}>
+                  <SheetContent side="right" className="w-[min(92vw,480px)] gap-0 overflow-hidden p-0 sm:max-w-[480px]">
+                    <SheetHeader className="border-b border-border px-4 py-4 pr-12">
+                      <SheetTitle className="text-sm">Research sources</SheetTitle>
+                      <SheetDescription className="text-[11px]">{response.articles?.length ?? 0} original web pages retrieved for this search. These support the evidence assessment and are not main video results.</SheetDescription>
+                    </SheetHeader>
+                    <div className="min-h-0 flex-1 space-y-2 overflow-y-auto p-3">
+                      {(response.articles ?? []).map((source,index) => <article key={source.id ?? source.url ?? index} className="rounded-lg border border-border/80 bg-card p-3">
+                        <a href={source.url} target="_blank" rel="noreferrer" className="group flex items-start justify-between gap-2 text-[11px] font-semibold leading-snug hover:text-primary">
+                          <span>{source.title}</span><ExternalLink className="mt-0.5 size-3 shrink-0 opacity-60 group-hover:opacity-100" />
+                        </a>
+                        <p className="mt-1 text-[9px] text-muted-foreground">{source.domain} · {source.resultType === "article" ? "Article" : "Web page"}</p>
+                        {source.snippet && <p className="mt-2 text-[10px] leading-relaxed text-muted-foreground">{source.snippet}</p>}
+                        <div className="mt-2 flex flex-wrap gap-1">{source.discoveredBy.map(name => <Badge key={name} variant="outline" className="px-1.5 py-0 text-[9px]">{name}</Badge>)}</div>
+                        <a href={source.url} target="_blank" rel="noreferrer" className="mt-2 block truncate text-[9px] text-primary/80 hover:underline">{source.url}</a>
+                      </article>)}
+                      {!response.articles?.length && <p className="rounded-lg border border-dashed border-border p-5 text-center text-[11px] text-muted-foreground">No written research sources were returned for this search.</p>}
+                    </div>
+                  </SheetContent>
+                </Sheet>
+              </>}
             />
           </section>}
         </div>
