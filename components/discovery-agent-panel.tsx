@@ -158,7 +158,7 @@ export function DiscoveryAgentPanel({ country, setCountry, unrestricted = false 
     try {
       const selected = models.find(entry => entry.id === model);
       if (!selected) throw new Error("Select a vision-capable AI model in the search bar.");
-      const evidence = { videos: rows.filter(row => row.kind === "video"), articles: rows.filter(row => row.kind === "web"), providerStatuses: response.sources ?? [] };
+      const evidence = { videos: rows.filter(row => row.kind === "video"), articles: response.articles ?? [], providerStatuses: response.sources ?? [] };
       const ai = await fetch("/api/atlas-model", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -342,6 +342,18 @@ export function DiscoveryAgentPanel({ country, setCountry, unrestricted = false 
                       <p>Cross-verification has not been generated yet.</p>
                       <p>Choose a vision-capable AI model in the search bar, then use AI: analyse on the result set.</p>
                     </div>}
+                {!!response.articles?.length && <section className="mt-3 border-t border-border pt-3">
+                  <div className="mb-2 flex items-center justify-between gap-2"><h4 className="text-xs font-semibold">Research sources</h4><Badge variant="outline">{response.articles.length}</Badge></div>
+                  <p className="mb-2 text-[10px] text-muted-foreground">Articles and written pages are supporting evidence only. They are not shown as main search-result cards.</p>
+                  <div className="max-h-72 space-y-2 overflow-y-auto">
+                    {response.articles.slice(0, 30).map((source,index) => <a key={source.id ?? source.url ?? index} href={source.url} target="_blank" rel="noreferrer" className="block rounded-lg border border-border/70 p-2 transition-colors hover:bg-muted/40">
+                      <span className="line-clamp-2 text-xs font-medium hover:text-primary">{source.title}</span>
+                      <span className="mt-1 block truncate text-[10px] text-muted-foreground">{source.domain} · {source.resultType === "article" ? "Article" : "Web source"}</span>
+                      <span className="mt-1 flex flex-wrap gap-1">{source.discoveredBy.map(name => <Badge key={name} variant="outline" className="text-[9px]">{name}</Badge>)}</span>
+                    </a>)}
+                    {response.articles.length > 30 && <p className="text-[10px] text-muted-foreground">Showing 30 of {response.articles.length} research sources.</p>}
+                  </div>
+                </section>}
               </aside>}
             />
           </section>}
