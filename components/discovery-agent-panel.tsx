@@ -284,28 +284,66 @@ export function DiscoveryAgentPanel({ country, setCountry, unrestricted = false 
 
           {error && <p role="alert" className="w-full rounded-lg border border-destructive/30 p-3 text-sm text-destructive">{error}</p>}
 
-          {response && <section className={"w-full space-y-3 " + (dockPosition === "top" ? "order-3" : "order-2")}>
-            <div className="grid min-w-0 gap-3 xl:grid-cols-[minmax(0,1.65fr)_minmax(280px,0.85fr)]">
-              <div className="min-w-0"><AtlasResults videos={response.videos ?? []} articles={response.articles ?? []} query={query} analysing={analysing} onAnalyse={model !== "search-only" ? rows => void analyse(rows) : undefined}
-                  sources={response.sources ?? []} searchDurationMs={response.searchDurationMs} enginesAttempted={response.coverage?.directoryEnginesAttempted} disabledEngines={disabledEngines} disabledVideoProviders={disabledVideoProviders} canToggleSources={!activeProfile.isChild}
-                  onToggleSource={(source, enabled) => {
-                    const rawId = source.id ?? source.name;
-                    const id = source.platformId ?? (rawId.startsWith("brave-api-") ? "brave" : rawId === "searxng-configured" ? "searxng" : rawId);
-                    if (!source.platformId) setDisabledEngines(current => { const next = enabled ? current.filter(value => value !== id) : [...new Set([...current, id])]; localStorage.setItem("omnvid.atlas.disabled-engines.v1." + activeProfile.id, JSON.stringify(next)); return next; });
-                    else { setProfileProviderDisabled(activeProfile.id, id, !enabled); setDisabledVideoProviders(current => enabled ? current.filter(value => value !== id) : [...new Set([...current, id])]); }
-                  }}
-                  onToggleAllSources={(items, enabled) => {
-                    const engineIds = items.filter(source => !source.platformId && source.id).map(source => { const id = source.id!; return id.startsWith("brave-api-") ? "brave" : id === "searxng-configured" ? "searxng" : id; });
-                    const platformIds = items.map(source => source.platformId).filter((id): id is string => Boolean(id));
-                    if (engineIds.length) setDisabledEngines(current => { const next = enabled ? current.filter(id => !engineIds.includes(id)) : [...new Set([...current, ...engineIds])]; localStorage.setItem("omnvid.atlas.disabled-engines.v1." + activeProfile.id, JSON.stringify(next)); return next; });
-                    if (platformIds.length) { setProfileProvidersDisabled(activeProfile.id, platformIds, !enabled); setDisabledVideoProviders(current => enabled ? current.filter(id => !platformIds.includes(id)) : [...new Set([...current, ...platformIds])]); }
-                  }} /></div>
-              <aside className="h-fit min-w-0 rounded-xl border border-border bg-card p-3 xl:sticky xl:top-16">
-                <div className="mb-3 flex items-center justify-between border-b border-border pb-2"><h3 className="text-xs font-semibold uppercase tracking-wide">Research & cross-verification</h3><Badge variant="outline">{response.sources?.filter(source => source.count > 0).length ?? 0} sources with results</Badge></div>
-                {response.synthesis ? <><h4 className="mb-2 text-sm font-semibold">Evidence assessment</h4>{response.orchestration && <p className="mb-3 text-[10px] text-muted-foreground">Model: {response.orchestration.provider} / {response.orchestration.model} · {response.orchestration.batchesProcessed} batches · {response.orchestration.evidenceRecords} records · {(response.orchestration.elapsedMs / 1000).toFixed(1)}s</p>}<p className="whitespace-pre-wrap text-xs leading-relaxed">{response.synthesis}</p><p className="mt-3 border-t border-border pt-2 text-[10px] text-muted-foreground">AI-generated assessment of retrieved snippets and metadata. It is not independent verification of linked pages.</p></> : <div className="space-y-2 text-xs text-muted-foreground"><p>Cross-verification has not been generated yet.</p><p>Choose a vision-capable AI model in the search bar, then use AI: analyse on the result set.</p></div>}
-                
-              </aside>
-            </div>
+          {response && <section className={"w-full " + (dockPosition === "top" ? "order-3" : "order-2")}>
+            <AtlasResults
+              videos={response.videos ?? []}
+              articles={response.articles ?? []}
+              query={query}
+              analysing={analysing}
+              onAnalyse={model !== "search-only" ? rows => void analyse(rows) : undefined}
+              sources={response.sources ?? []}
+              searchDurationMs={response.searchDurationMs}
+              enginesAttempted={response.coverage?.directoryEnginesAttempted}
+              disabledEngines={disabledEngines}
+              disabledVideoProviders={disabledVideoProviders}
+              canToggleSources={!activeProfile.isChild}
+              onToggleSource={(source, enabled) => {
+                const rawId = source.id ?? source.name;
+                const id = source.platformId ?? (rawId.startsWith("brave-api-") ? "brave" : rawId === "searxng-configured" ? "searxng" : rawId);
+                if (!source.platformId) setDisabledEngines(current => {
+                  const next = enabled ? current.filter(value => value !== id) : [...new Set([...current, id])];
+                  localStorage.setItem("omnvid.atlas.disabled-engines.v1." + activeProfile.id, JSON.stringify(next));
+                  return next;
+                });
+                else {
+                  setProfileProviderDisabled(activeProfile.id, id, !enabled);
+                  setDisabledVideoProviders(current => enabled ? current.filter(value => value !== id) : [...new Set([...current, id])]);
+                }
+              }}
+              onToggleAllSources={(items, enabled) => {
+                const engineIds = items.filter(source => !source.platformId && source.id).map(source => {
+                  const id = source.id!;
+                  return id.startsWith("brave-api-") ? "brave" : id === "searxng-configured" ? "searxng" : id;
+                });
+                const platformIds = items.map(source => source.platformId).filter((id): id is string => Boolean(id));
+                if (engineIds.length) setDisabledEngines(current => {
+                  const next = enabled ? current.filter(id => !engineIds.includes(id)) : [...new Set([...current, ...engineIds])];
+                  localStorage.setItem("omnvid.atlas.disabled-engines.v1." + activeProfile.id, JSON.stringify(next));
+                  return next;
+                });
+                if (platformIds.length) {
+                  setProfileProvidersDisabled(activeProfile.id, platformIds, !enabled);
+                  setDisabledVideoProviders(current => enabled ? current.filter(id => !platformIds.includes(id)) : [...new Set([...current, ...platformIds])]);
+                }
+              }}
+              researchPanel={<aside className="h-fit min-w-0 rounded-xl border border-border bg-card p-3 xl:sticky xl:top-16">
+                <div className="mb-3 flex items-center justify-between border-b border-border pb-2">
+                  <h3 className="text-xs font-semibold uppercase tracking-wide">Research &amp; cross-verification</h3>
+                  <Badge variant="outline">{response.sources?.filter(source => source.count > 0).length ?? 0} sources with results</Badge>
+                </div>
+                {response.synthesis
+                  ? <>
+                      <h4 className="mb-2 text-sm font-semibold">Evidence assessment</h4>
+                      {response.orchestration && <p className="mb-3 text-[10px] text-muted-foreground">Model: {response.orchestration.provider} / {response.orchestration.model} · {response.orchestration.batchesProcessed} batches · {response.orchestration.evidenceRecords} records · {(response.orchestration.elapsedMs / 1000).toFixed(1)}s</p>}
+                      <p className="whitespace-pre-wrap text-xs leading-relaxed">{response.synthesis}</p>
+                      <p className="mt-3 border-t border-border pt-2 text-[10px] text-muted-foreground">AI-generated assessment of retrieved snippets and metadata. It is not independent verification of linked pages.</p>
+                    </>
+                  : <div className="space-y-2 text-xs text-muted-foreground">
+                      <p>Cross-verification has not been generated yet.</p>
+                      <p>Choose a vision-capable AI model in the search bar, then use AI: analyse on the result set.</p>
+                    </div>}
+              </aside>}
+            />
           </section>}
         </div>
       </main>
