@@ -331,10 +331,7 @@ export function DiscoveryAgentPanel({ country, unrestricted = false, initialQuer
               <input ref={fileRef} type="file" className="hidden" accept="image/*,video/*,.txt,.md,.csv,.json,.html,.xml,.yaml,.yml,.log,text/*" onChange={event => { void attachFile(event.target.files?.[0]); event.target.value = ""; }} />
               <Button size="sm" variant="ghost" onClick={() => fileRef.current?.click()} title="Attach image, video or text file"><Paperclip className="mr-1.5 size-4" />Attach</Button>
               <SearchMediaCaptureActions onCapture={attachFile} disabled={loading} />
-              <div className="flex min-w-0 max-w-72 flex-1 items-center gap-2 rounded-lg border border-border bg-background px-2">
-                <select value={model} onChange={event => setModel(event.target.value)} aria-label="Vision-capable AI models" title="Vision-capable AI models" className="h-8 min-w-0 w-full bg-transparent text-xs outline-none"><option value="search-only">Search only</option>{models.map(entry => <option key={entry.id} value={entry.id}>{entry.provider} · {entry.model}</option>)}</select>
-                <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
-              </div>
+
 <p className="w-full px-2 text-[10px] leading-relaxed text-muted-foreground">Images: up to 6 MB. Videos: up to 25 MB and 10 minutes, analysed as sampled frames only (no audio). Text: TXT, MD, CSV, JSON, HTML, XML, YAML, YML, LOG or text/* (up to 2 MB; first 12,000 characters). PDF and Office documents are not extracted.</p>
               <div className="flex-1" />
               <Button size="icon" variant={thinkMode ? "default" : "ghost"} onClick={() => setThinkMode(value => !value)} aria-label="Toggle Think mode" title="Think mode" aria-pressed={thinkMode}><Brain className="size-4" /></Button>
