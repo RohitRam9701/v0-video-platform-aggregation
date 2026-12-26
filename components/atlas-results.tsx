@@ -54,7 +54,6 @@ export function AtlasResults({ videos, articles, query, onAnalyse, analysing, so
   // A new search always opens on videos with no leftover filters.
   useEffect(() => { setKind("video"); setSite(""); setText(""); setSourceFilter("all"); }, [rows]);
 
-  const visibleSources = sources.filter(source => kind === "all" || (kind === "video" ? Boolean(source.platformId) : !source.platformId));
   const videoCount = rows.filter(row => row.kind === "video" && row.discoveredVia?.includes("video-provider")).length;
   const webCount = rows.filter(row => row.kind === "video" && row.discoveredVia?.includes("search-engine")).length;
   const sourcesWithResults = sources.filter(source => source.count > 0).length;
