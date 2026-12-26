@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
-import { Video, FileText, ChevronDown, MoreVertical } from "lucide-react";
+import { Video, FileText, ChevronDown } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { AtlasVideoResult, AtlasWebResult } from "@/lib/atlas-evidence";
@@ -67,7 +67,7 @@ export function AtlasResults({ videos, articles, query, onAnalyse, analysing, so
       </button>
       {sourceStatusOpen && <div className="flex flex-wrap gap-1.5 border-t border-border bg-background/50 px-3 py-2.5">
         {sources.map((source,index) => <span key={(source.id ?? source.name)+index} title={source.message ?? source.state} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/30 px-2 py-1 text-[11px]">
-          <span className={"size-1.5 rounded-full " + (source.state === "returned" ? "bg-emerald-400" : source.state === "empty" ? "bg-sky-400" : source.state === "blocked" || source.state === "error" ? "bg-amber-400" : "bg-muted-foreground")} />
+          <span className={"size-1.5 rounded-full " + (source.state === "ok" ? "bg-emerald-400" : source.state === "empty" ? "bg-sky-400" : source.state === "blocked" || source.state === "error" ? "bg-amber-400" : "bg-muted-foreground")} />
           <span className="font-medium">{source.name}</span><span className="text-muted-foreground">{source.state} · {source.count}</span>
         </span>)}
         {!sources.length && <p className="text-xs text-muted-foreground">No source status was reported for this search.</p>}
@@ -115,7 +115,6 @@ export function AtlasResults({ videos, articles, query, onAnalyse, analysing, so
                   {row.kind === "video" && row.creator && <span className="truncate">{row.creator}</span>}
                   {row.publishedAt && <span>{row.publishedAt}</span>}
                   {row.kind === "video" && row.views != null && <span>{row.views.toLocaleString()} views</span>}
-                  {row.score != null && <span className="ml-auto text-primary">{Math.round(row.score * 100)}% match</span>}
                 </div>
               </div>
             </div>
