@@ -44,7 +44,7 @@ export function AiResponsePanel({ open, onOpenChange, query, model, imageData, i
     <SheetContent side="right" className="flex w-[min(94vw,560px)] flex-col gap-0 overflow-hidden p-0 sm:max-w-[560px]">
       <SheetHeader className="border-b border-border px-4 py-4 pr-12">
         <SheetTitle className="flex items-center gap-2 text-sm"><Sparkles className="size-4 text-primary" />AI response</SheetTitle>
-        <SheetDescription className="text-xs">{model ? `${model.provider} · ${model.model}` : "No model selected"} · ${query}</SheetDescription>
+        <SheetDescription className="text-xs">{model ? `${model.provider} · ${model.model}` : "No model selected"} · {query}</SheetDescription>
       </SheetHeader>
       <div className="min-h-0 flex-1 overflow-y-auto p-4">
         {loading ? <div className="flex items-center gap-2 py-4 text-sm text-muted-foreground"><Loader2 className="size-4 animate-spin" />Waiting for the selected model…</div>
