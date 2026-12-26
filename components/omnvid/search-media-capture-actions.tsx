@@ -35,6 +35,7 @@ export function SearchMediaCaptureActions({ onCapture, disabled = false, showFil
   useEffect(() => {
     if (!open) return;
     let active = true;
+    let cameraStream: MediaStream | null = null;
     setCameraError("");
     setStream(null);
 
@@ -46,12 +47,13 @@ export function SearchMediaCaptureActions({ onCapture, disabled = false, showFil
       try {
         const nextStream = await navigator.mediaDevices.getUserMedia({
           video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } },
-          audio: mode === "video",
+          audio: false,
         });
         if (!active) {
           nextStream.getTracks().forEach(track => track.stop());
           return;
         }
+        cameraStream = nextStream;
         setStream(nextStream);
       } catch (cause) {
         const name = cause instanceof DOMException ? cause.name : "";
@@ -67,10 +69,7 @@ export function SearchMediaCaptureActions({ onCapture, disabled = false, showFil
     void start();
     return () => {
       active = false;
-      setStream(current => {
-        current?.getTracks().forEach(track => track.stop());
-        return null;
-      });
+      cameraStream?.getTracks().forEach(track => track.stop());
     };
   }, [open, mode]);
 
@@ -206,12 +205,12 @@ export function SearchMediaCaptureActions({ onCapture, disabled = false, showFil
         </Button>
       </div>
 
-      <Dialog open={open} onOpenChange={next => { if (!next) { stopRecording(); setRecording(false); setOpen(false); } }}>
+      <Dialog open={open} onOpenChange={next => { if (!next) { stopRecording(); setRecording(false); setStream(null); setOpen(false); } }}>
         <DialogContent className="w-[min(94vw,720px)] max-w-[720px] p-4">
           <DialogHeader>
             <DialogTitle>{mode === "photo" ? "Capture a photo" : "Record a video"}</DialogTitle>
             <DialogDescription>
-              {mode === "photo" ? "Take a picture and use it as visual search context." : "Record up to 30 seconds. The video will be represented by sampled frames; audio is not transcribed."}
+              {mode === "photo" ? "Take a picture and use it as visual search context." : "Record up to 30 seconds. The video will be represented by sampled frames. Camera recording does not request microphone access."}
             </DialogDescription>
           </DialogHeader>
           {cameraError ? (
@@ -232,7 +231,7 @@ export function SearchMediaCaptureActions({ onCapture, disabled = false, showFil
                 {recording ? <><Circle className="mr-2 size-3 fill-current" />Stop recording</> : <><Circle className="mr-2 size-3" />Start recording</>}
               </Button>
             )}
-            <Button type="button" variant="ghost" onClick={() => { stopRecording(); setRecording(false); setOpen(false); }}><X className="mr-1 size-4" />Close</Button>
+            <Button type="button" variant="ghost" onClick={() => { stopRecording(); setRecording(false); setStream(null); setOpen(false); }}><X className="mr-1 size-4" />Close</Button>
           </div>
         </DialogContent>
       </Dialog>
