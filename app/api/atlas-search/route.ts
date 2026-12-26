@@ -118,10 +118,11 @@ async function fetchSearx(query: string, baseUrl: string) {
 export async function POST(request: Request) {
   const startedAt = Date.now();
   try {
-    const body = await request.json() as { q?: string; country?: string; keys?: SearchKeys; disabledProviders?: string[]; mode?: string };
-    const query = (body.q ?? "").trim();
+    const body = await request.json() as { q?: string; country?: string; keys?: SearchKeys; disabledProviders?: string[]; disabledEngines?: string[]; constraints?: string; mode?: string };
+    const primaryQuery = (body.q ?? "").trim();
+    const query = [primaryQuery, body.constraints?.trim() ? "Additional constraints: " + body.constraints.trim().slice(0, 1200) : ""].filter(Boolean).join("\n\n");
     const country = body.country ?? DEFAULT_COUNTRY;
-    if (query.length < 2 || query.length > MAX_QUERY_LENGTH)
+    if (primaryQuery.length < 2 || primaryQuery.length > MAX_QUERY_LENGTH)
       return NextResponse.json({ error: "Search query must contain 2 to 500 characters." }, { status: 400 });
     // Strict unless the unrestricted workspace explicitly asks otherwise.
     const unrestricted = body.mode === "unrestricted";
@@ -131,14 +132,17 @@ export async function POST(request: Request) {
     const keys = sanitizeKeys(body.keys);
     const disabledProviders = (body.disabledProviders ?? []).filter(id => /^[a-z0-9-]{1,40}$/.test(id));
     const videoPromise = runSearch(query, country, undefined, { envOverrides: keys, disabledProviders });
-    const directoryPromise = searchRegisteredEngines(query, country);
+    const disabledEngines = (body.disabledEngines ?? []).filter(id => /^[a-z0-9-]{1,60}$/.test(id));
+    const directoryPromise = searchRegisteredEngines(query, country, disabledEngines);
     const braveKey = (keys.BRAVE_SEARCH_API_KEY ?? "").trim();
     const configuredSearxUrl = (keys.SEARXNG_URL ?? "").trim();
     const searxUrl = await safeSearxUrl(configuredSearxUrl);
     const webTasks: Promise<any>[] = [];
-    if (braveKey) webTasks.push(fetchBrave(query, braveKey, country).then(value => ({ provider: "brave", value })).catch(error => ({ provider: "brave", error: error instanceof Error ? error.message : "Request failed" })));
+    if (disabledEngines.includes("brave")) webTasks.push(Promise.resolve({ provider: "brave", unavailable: "Turned off in Atlas provider controls" }));
+    else if (braveKey) webTasks.push(fetchBrave(query, braveKey, country).then(value => ({ provider: "brave", value })).catch(error => ({ provider: "brave", error: error instanceof Error ? error.message : "Request failed" })));
     else webTasks.push(Promise.resolve({ provider: "brave", unavailable: "API key not configured" }));
-    if (searxUrl) webTasks.push(fetchSearx(query, searxUrl).then(value => ({ provider: "searxng", value })).catch(error => ({ provider: "searxng", error: error instanceof Error ? error.message : "Request failed" })));
+    if (disabledEngines.includes("searxng")) webTasks.push(Promise.resolve({ provider: "searxng", unavailable: "Turned off in Atlas provider controls" }));
+    else if (searxUrl) webTasks.push(fetchSearx(query, searxUrl).then(value => ({ provider: "searxng", value })).catch(error => ({ provider: "searxng", error: error instanceof Error ? error.message : "Request failed" })));
     else if (configuredSearxUrl) webTasks.push(Promise.resolve({ provider: "searxng", error: "SearXNG must use HTTPS and resolve only to public IP addresses." }));
     else webTasks.push(Promise.resolve({ provider: "searxng", unavailable: "SearXNG endpoint not configured" }));
 
@@ -162,7 +166,7 @@ export async function POST(request: Request) {
         videos.push(...outcome.value.videos);
         webStatuses.push({ id: "searxng-configured", name: "Configured SearXNG instance", state: outcome.value.articles.length || outcome.value.videos.length ? "ok" : "empty", count: outcome.value.articles.length + outcome.value.videos.length });
       } else {
-        webStatuses.push({ id: outcome.provider, name: outcome.provider === "brave" ? "Brave Search API" : "Configured SearXNG instance", state: outcome.error ? "error" : "no-key", count: 0, message: outcome.error ?? outcome.unavailable });
+        webStatuses.push({ id: outcome.provider, name: outcome.provider === "brave" ? "Brave Search API" : "Configured SearXNG instance", state: outcome.error ? "error" : outcome.unavailable?.startsWith("Turned off") ? "disabled" : "no-key", count: 0, message: outcome.error ?? outcome.unavailable });
       }
     }
     videos.push(...directoryData.videos);
@@ -178,7 +182,7 @@ export async function POST(request: Request) {
         videoProvidersConfigured: videoData.sources.filter(source => source.state !== "no-key").length,
         webProvidersAttempted: webStatuses.filter(source => !["no-key", "unsupported"].includes(source.state)).length,
         webProvidersConfigured: webStatuses.filter(source => source.state !== "no-key").length,
-        directoryEnginesAttempted: directoryData.statuses.length,
+        directoryEnginesAttempted: directoryData.statuses.filter(source => source.state !== "disabled").length,
         directoryEnginesReturnedResults: directoryData.statuses.filter(source => source.state === "ok").length,
         directoryEnginesBlocked: directoryData.statuses.filter(source => source.state === "blocked").length,
         directoryEnginesUnparsed: directoryData.statuses.filter(source => source.state === "unparsed").length,
