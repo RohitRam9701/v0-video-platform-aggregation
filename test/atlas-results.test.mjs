@@ -8,7 +8,7 @@ assert.equal(canonicalizeUrl("https://youtu.be/abc123?utm_source=x"), canonicali
 const item = (url, engine, title = "Battery test") => ({ id: url, url, title, snippet: "", domain: "a.com", resultType: "website", discoveredBy: [engine], originalSource: "a.com" });
 const merged = mergeWebResults([item("https://a.com/1", "Bing"), item("https://a.com/2", "Bing"), item("https://a.com/2", "MetaGer")]);
 assert.equal(merged.length, 2);
-const video = (url, engine, title = "Battery test") => ({ id: url, url, title, snippet: "", platform: "youtube.com", discoveredBy: [engine] });
+const video = (url, engine, title = "Battery test") => ({ id: url, url, title, snippet: "", platform: "youtube.com", discoveredBy: [engine], discoveredVia: [engine.startsWith("OmniVid ") ? "video-provider" : "search-engine"] });
 const webOnlyVideo = video("https://youtube.com/watch?v=web1", "Brave Video Search");
 const platformVideo = video("https://youtube.com/watch?v=platform1", "OmniVid YouTube");
 const crossFoundVideo = video("https://youtube.com/watch?v=both1", "Brave Video Search");
