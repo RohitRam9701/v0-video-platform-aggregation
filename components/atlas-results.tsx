@@ -24,7 +24,7 @@ export function AtlasResults({ videos, articles, query, onAnalyse, analysing, so
   query: string;
   onAnalyse?: (rows: AtlasRow[]) => void;
   analysing: boolean;
-  sources: Array<{ id?: string; platformId?: string; name: string; state: string; count: number; durationMs?: number }>;
+  sources: Array<{ id?: string; platformId?: string; name: string; state: string; count: number; durationMs?: number; message?: string }>;
   searchDurationMs?: number;
   enginesAttempted?: number;
   disabledEngines: string[];
