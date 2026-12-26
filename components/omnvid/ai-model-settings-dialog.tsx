@@ -97,7 +97,7 @@ export function AiModelSettingsDialog({ open, onOpenChange }: { open: boolean; o
         <label className="flex items-start gap-2 text-xs"><input type="checkbox" checked={confirmed} onChange={e => setConfirmed(e.target.checked)} className="mt-0.5 size-4" /><span>I confirm that this exact model supports image/vision inputs.</span></label>
         <div className="flex flex-wrap items-center gap-2">
           <Button size="sm" disabled={testing || !provider.trim() || !modelId.trim() || !baseUrl.trim() || !apiKey.trim() || !confirmed} onClick={() => void addModel()}>{testing ? <Loader2 className="mr-1.5 size-3.5 animate-spin" /> : editingId ? <Pencil className="mr-1.5 size-3.5" /> : <Plus className="mr-1.5 size-3.5" />}{editingId ? "Test & save changes" : "Test & add model"}</Button>
-          {editingId && <Button size="sm" variant="ghost" disabled={testing} onClick={() => { setEditingId(null); setProvider(""); setModelId(""); setBaseUrl("https://api.openai.com/v1"); setApiKey(""); setConfirmed(false); setContextWindow(""); setMaxOutputTokens(""); setMaxInputTokensPerMinute(""); setRequestsPerMinute(""); setMessage(""); }}><X className="mr-1 size-3.5" />Cancel edit</Button>
+          {editingId && <Button size="sm" variant="ghost" disabled={testing} onClick={() => { setEditingId(null); setProvider(""); setModelId(""); setBaseUrl("https://api.openai.com/v1"); setApiKey(""); setConfirmed(false); setContextWindow(""); setMaxOutputTokens(""); setMaxInputTokensPerMinute(""); setRequestsPerMinute(""); setMessage(""); }}><X className="mr-1 size-3.5" />Cancel edit</Button>}
           {message && <span role="status" className="text-xs text-muted-foreground">{message}</span>}
         </div>
       </section>
