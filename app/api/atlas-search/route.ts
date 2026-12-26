@@ -83,42 +83,91 @@ async function fetchBrave(query: string, apiKey: string, country: string) {
 }
 
 const SEARX_PAGES = 5;
+const SEARX_ENGINE_ID = /^[a-z0-9_-]{1,60}$/i;
 
-async function fetchSearxPage(query: string, baseUrl: string, page: number) {
-  const url = baseUrl + "/search?format=json&categories=general,videos,news&pageno=" + page + "&q=" + encodeURIComponent(query);
-  const response = await fetch(url, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(15000) });
+type SearxVideoOutcome = {
+  videos: AtlasVideoResult[];
+  articles: AtlasWebResult[];
+  engineNames: string[];
+  statuses: Array<{ id: string; name: string; state: "ok" | "empty" | "error" | "disabled"; count: number; durationMs: number; message?: string }>;
+};
+
+async function fetchSearxPage(query: string, baseUrl: string, page: number, engine?: string) {
+  const params = new URLSearchParams({ format: "json", categories: "videos", pageno: String(page), q: engine ? "!" + engine + " " + query : query });
+  const response = await fetch(baseUrl + "/search?" + params.toString(), { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(15000) });
   if (!response.ok) throw new Error("SearXNG returned HTTP " + response.status + ".");
-  const data = await response.json();
-  return (data.results ?? []) as any[];
+  return await response.json() as { results?: any[]; unresponsive_engines?: Array<[string, string]> };
 }
 
-async function fetchSearx(query: string, baseUrl: string) {
-  const pages = await Promise.allSettled(Array.from({ length: SEARX_PAGES }, (_, index) => fetchSearxPage(query, baseUrl, index + 1)));
-  if (pages[0].status === "rejected") throw pages[0].reason;
-  const results = pages.flatMap(page => page.status === "fulfilled" ? page.value : []);
-  const articles: AtlasWebResult[] = results.filter((item: any) => !["videos", "video"].includes(String(item.category ?? "").toLowerCase())).map((item: any) => ({
-    id: item.url, title: item.title ?? "Untitled result", url: item.url,
-    snippet: item.content ?? "", domain: sourceDomain(item.url),
-    publishedAt: item.publishedDate ?? undefined,
-    resultType: item.category === "news" ? "article" : "website",
-    discoveredBy: ["SearXNG", ...(Array.isArray(item.engines) ? item.engines.map((engine: string) => "SearXNG engine: " + engine) : [])],
-    originalSource: sourceDomain(item.url),
-  }));
-  const videos: AtlasVideoResult[] = results.filter((item: any) => ["videos", "video"].includes(String(item.category ?? "").toLowerCase())).map((item: any) => ({
+function mapSearxVideo(item: any): AtlasVideoResult | null {
+  if (!item || !item.url || !/^https?:\/\//i.test(item.url)) return null;
+  return {
     id: item.url, title: item.title ?? "Untitled video", url: item.url,
     snippet: item.content ?? "", thumbnail: item.thumbnail ?? undefined,
     creator: item.author ?? undefined, platform: sourceDomain(item.url),
     durationSeconds: typeof item.length === "number" ? item.length : undefined,
     publishedAt: item.publishedDate ?? undefined,
-    discoveredBy: ["SearXNG", ...(Array.isArray(item.engines) ? item.engines.map((engine: string) => "SearXNG engine: " + engine) : [])], discoveredVia: ["search-engine"],
+    discoveredBy: ["SearXNG", ...(Array.isArray(item.engines) ? item.engines.map((engine: string) => "SearXNG · " + engine) : [])],
+    discoveredVia: ["search-engine"],
+  };
+}
+
+async function fetchSearx(query: string, baseUrl: string, configuredEngines: string[] = [], disabledEngines: string[] = []): Promise<SearxVideoOutcome> {
+  const disabled = new Set(disabledEngines);
+  const selected = configuredEngines.filter(name => SEARX_ENGINE_ID.test(name) && !disabled.has("searxng-engine-" + name));
+  const started = Date.now();
+
+  // First run: let the instance execute its own configured Videos category.
+  // Later runs: issue one SearXNG bang query per engine discovered from that
+  // instance's own video results. This avoids relying on the deprecated
+  // engines request parameter and keeps every request in categories=videos.
+  if (!configuredEngines.length) {
+    const pages = await Promise.allSettled(Array.from({ length: SEARX_PAGES }, (_, index) => fetchSearxPage(query, baseUrl, index + 1)));
+    if (pages[0].status === "rejected") throw pages[0].reason;
+    const fulfilled = pages.filter((page): page is PromiseFulfilledResult<Awaited<ReturnType<typeof fetchSearxPage>>> => page.status === "fulfilled");
+    const results = fulfilled.flatMap(page => page.value.results ?? []);
+    const counts = new Map<string, number>();
+    for (const item of results) {
+      for (const name of Array.isArray(item.engines) ? item.engines : []) counts.set(name, (counts.get(name) ?? 0) + 1);
+    }
+    const engineNames = [...counts.keys()].filter(name => SEARX_ENGINE_ID.test(name)).sort();
+    const statuses = engineNames.map(name => ({ id: "searxng-engine-" + name, name: "SearXNG · " + name, state: "ok" as const, count: counts.get(name) ?? 0, durationMs: Date.now() - started }));
+    for (const page of fulfilled) for (const [name, reason] of page.value.unresponsive_engines ?? []) {
+      if (!SEARX_ENGINE_ID.test(name)) continue;
+      const id = "searxng-engine-" + name;
+      if (!statuses.some(status => status.id === id)) statuses.push({ id, name: "SearXNG · " + name, state: "error", count: 0, durationMs: Date.now() - started, message: String(reason).slice(0, 180) });
+    }
+    return { videos: results.map(mapSearxVideo).filter((item): item is AtlasVideoResult => Boolean(item)), articles: [], engineNames, statuses };
+  }
+
+  if (!selected.length) {
+    return {
+      videos: [], articles: [], engineNames: configuredEngines,
+      statuses: configuredEngines.map(name => ({ id: "searxng-engine-" + name, name: "SearXNG · " + name, state: "disabled" as const, count: 0, durationMs: 0, message: "Turned off in Atlas video-engine controls." })),
+    };
+  }
+
+  const outcomes = await Promise.all(selected.map(async name => {
+    const engineStarted = Date.now();
+    try {
+      const page = await fetchSearxPage(query, baseUrl, 1, name);
+      const videos = (page.results ?? []).map(mapSearxVideo).filter((item): item is AtlasVideoResult => Boolean(item));
+      const unresponsive = (page.unresponsive_engines ?? []).find(entry => entry[0] === name);
+      return {
+        name, videos,
+        status: { id: "searxng-engine-" + name, name: "SearXNG · " + name, state: unresponsive ? "error" as const : videos.length ? "ok" as const : "empty" as const, count: videos.length, durationMs: Date.now() - engineStarted, message: unresponsive ? String(unresponsive[1]).slice(0, 180) : undefined },
+      };
+    } catch (error) {
+      return { name, videos: [], status: { id: "searxng-engine-" + name, name: "SearXNG · " + name, state: "error" as const, count: 0, durationMs: Date.now() - engineStarted, message: error instanceof Error ? error.message.slice(0, 180) : "Request failed" } };
+    }
   }));
-  return { articles, videos };
+  return { videos: outcomes.flatMap(outcome => outcome.videos), articles: [], engineNames: configuredEngines, statuses: outcomes.map(outcome => outcome.status) };
 }
 
 export async function POST(request: Request) {
   const startedAt = Date.now();
   try {
-    const body = await request.json() as { q?: string; country?: string; keys?: SearchKeys; disabledProviders?: string[]; disabledEngines?: string[]; constraints?: string; mode?: string };
+    const body = await request.json() as { q?: string; country?: string; keys?: SearchKeys; disabledProviders?: string[]; disabledEngines?: string[]; constraints?: string; mode?: string; searxngVideoEngines?: string[] };
     const primaryQuery = (body.q ?? "").trim();
     const query = [primaryQuery, body.constraints?.trim() ? "Additional constraints: " + body.constraints.trim().slice(0, 1200) : ""].filter(Boolean).join("\n\n");
     const country = body.country ?? DEFAULT_COUNTRY;
@@ -133,6 +182,7 @@ export async function POST(request: Request) {
     const disabledProviders = (body.disabledProviders ?? []).filter(id => /^[a-z0-9-]{1,40}$/.test(id));
     const videoPromise = runSearch(query, country, undefined, { envOverrides: keys, disabledProviders });
     const disabledEngines = (body.disabledEngines ?? []).filter(id => /^[a-z0-9-]{1,60}$/.test(id));
+    const searxngVideoEngines = (body.searxngVideoEngines ?? []).filter(name => SEARX_ENGINE_ID.test(name)).slice(0, 80);
     const directoryPromise = searchRegisteredEngines(query, country, disabledEngines);
     const braveKey = (keys.BRAVE_SEARCH_API_KEY ?? "").trim();
     const configuredSearxUrl = (keys.SEARXNG_URL ?? "").trim();
@@ -142,7 +192,7 @@ export async function POST(request: Request) {
     else if (braveKey) webTasks.push(fetchBrave(query, braveKey, country).then(value => ({ provider: "brave", value })).catch(error => ({ provider: "brave", error: error instanceof Error ? error.message : "Request failed" })));
     else webTasks.push(Promise.resolve({ provider: "brave", unavailable: "API key not configured" }));
     if (disabledEngines.includes("searxng")) webTasks.push(Promise.resolve({ provider: "searxng", unavailable: "Turned off in Atlas provider controls" }));
-    else if (searxUrl) webTasks.push(fetchSearx(query, searxUrl).then(value => ({ provider: "searxng", value })).catch(error => ({ provider: "searxng", error: error instanceof Error ? error.message : "Request failed" })));
+    else if (searxUrl) webTasks.push(fetchSearx(query, searxUrl, searxngVideoEngines, disabledEngines).then(value => ({ provider: "searxng", value })).catch(error => ({ provider: "searxng", error: error instanceof Error ? error.message : "Request failed" })));
     else if (configuredSearxUrl) webTasks.push(Promise.resolve({ provider: "searxng", error: "SearXNG must use HTTPS and resolve only to public IP addresses." }));
     else webTasks.push(Promise.resolve({ provider: "searxng", unavailable: "SearXNG endpoint not configured" }));
 
@@ -164,7 +214,8 @@ export async function POST(request: Request) {
       } else if (outcome.value) {
         articles.push(...outcome.value.articles);
         videos.push(...outcome.value.videos);
-        webStatuses.push({ id: "searxng-configured", name: "Configured SearXNG instance", state: outcome.value.articles.length || outcome.value.videos.length ? "ok" : "empty", count: outcome.value.articles.length + outcome.value.videos.length });
+        webStatuses.push({ id: "searxng-configured", name: "SearXNG Videos category", state: outcome.value.videos.length ? "ok" : "empty", count: outcome.value.videos.length });
+        webStatuses.push(...outcome.value.statuses);
       } else {
         webStatuses.push({ id: outcome.provider, name: outcome.provider === "brave" ? "Brave Search API" : "Configured SearXNG instance", state: outcome.error ? "error" : outcome.unavailable?.startsWith("Turned off") ? "disabled" : "no-key", count: 0, message: outcome.error ?? outcome.unavailable });
       }
@@ -176,6 +227,7 @@ export async function POST(request: Request) {
     const mergedArticles = mergeWebResults(articles.filter(allowed));
     return NextResponse.json({
       query, country, videos: mergedVideos, articles: mergedArticles,
+      searxngVideoEngines: webOutcomes.find(outcome => outcome.provider === "searxng" && outcome.value)?.value.engineNames ?? searxngVideoEngines,
       sources: [...videoData.sources, ...directoryData.statuses, ...webStatuses],
       coverage: {
         videoProvidersAttempted: videoData.sources.filter(source => !["no-key", "unsupported"].includes(source.state)).length,
