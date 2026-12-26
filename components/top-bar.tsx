@@ -353,7 +353,7 @@ export function TopBar({
                 const match = models.find(item => item.id === entry.modelId);
                 if (!match) { setSearchMode("ai"); setMediaError("Select an AI model before repeating this search."); return; }
                 setSearchMode("ai"); setSelectedModelId(match.id); localStorage.setItem("omnvid.atlas.selected-model.v1." + activeProfile.id, match.id); window.dispatchEvent(new CustomEvent("omnvid:ai-model-selected", { detail: { modelId: match.id } })); setAiQuery(entry.query); setAiImageData(undefined); setAiPanelOpen(true);
-              } else { setSearchMode("browse"); dispatchSearch(entry.query); }
+              } else { setSearchMode("browse"); setAiPanelOpen(false); setAiImageData(undefined); dispatchSearch(entry.query); }
             }}>
               <History className="mr-2 size-3.5 shrink-0 text-muted-foreground" /><span className="min-w-0 flex-1 truncate">{entry.query}</span><span className="ml-2 text-[10px] text-muted-foreground">{entry.mode === "ai" ? "AI" : "Browse"}</span>
             </DropdownMenuItem>) : <div className="px-2 py-4 text-center text-xs text-muted-foreground">No recent searches.</div>}
