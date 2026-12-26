@@ -40,14 +40,14 @@ function cleanAtlasHost(host: string): string {
 
 function atlasPlatformId(url: string): string {
   let host = "";
-  try { host = new URL(url).hostname.toLowerCase().replace(/^www\\./, ""); } catch { return "atlas-external"; }
+  try { host = cleanAtlasHost(new URL(url).hostname.toLowerCase()); } catch { return "atlas-external"; }
   const alias = ATLAS_PLATFORM_HOST_ALIASES[host];
   if (alias) return alias;
   if (host.endsWith(".peertube.host") || host.endsWith(".tube")) return "peertube";
 
   const match = platforms
     .map(platform => {
-      try { return { id: platform.id, host: new URL(platform.url).hostname.toLowerCase().replace(/^www\\./, "") }; }
+      try { return { id: platform.id, host: cleanAtlasHost(new URL(platform.url).hostname.toLowerCase()) }; }
       catch { return null; }
     })
     .filter((entry): entry is { id: string; host: string } => Boolean(entry))
