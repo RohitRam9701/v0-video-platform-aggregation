@@ -6,7 +6,7 @@ import { extractSearchResultAnchors, isVideoSearchResult, plainText } from "@/li
 export type EngineSearchStatus = {
   id: string;
   name: string;
-  state: "ok" | "empty" | "blocked" | "error" | "unparsed";
+  state: "ok" | "empty" | "blocked" | "error" | "unparsed" | "disabled";
   count: number;
   durationMs: number;
   httpStatus?: number;
@@ -76,9 +76,10 @@ async function searchOne(engine: { id: string; name: string; kind?: string; sear
   }
 }
 
-export async function searchRegisteredEngines(query: string, country: string): Promise<EngineSearchResult> {
-  // Every directory entry is queried. The selected country is passed into each engine URL builder; regional entries are not silently skipped.
-  const engines = SEARCH_ENGINES;
+export async function searchRegisteredEngines(query: string, country: string, disabledIds: string[] = []): Promise<EngineSearchResult> {
+  // Enabled engines are queried; disabled entries remain visible in the provider ledger.
+  const disabled = new Set(disabledIds);
+  const engines = SEARCH_ENGINES.filter(engine => !disabled.has(engine.id));
   const videos: AtlasVideoResult[] = [];
   const articles: AtlasWebResult[] = [];
   const statuses: EngineSearchStatus[] = [];
@@ -92,5 +93,6 @@ export async function searchRegisteredEngines(query: string, country: string): P
       statuses.push(outcome.status);
     }
   }
+  statuses.push(...SEARCH_ENGINES.filter(engine => disabled.has(engine.id)).map(engine => ({ id: engine.id, name: engine.name, state: "disabled" as const, count: 0, durationMs: 0, message: "Turned off in Atlas provider controls." })));
   return { videos, articles, statuses };
 }
