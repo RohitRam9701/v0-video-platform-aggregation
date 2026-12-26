@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Camera, Circle, Loader2, Video, X } from "lucide-react";
+import { Camera, Circle, Loader2, Paperclip, Video, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -14,9 +14,11 @@ import {
 type SearchMediaCaptureActionsProps = {
   onCapture: (file: File) => void | Promise<void>;
   disabled?: boolean;
+  showFilePicker?: boolean;
+  accept?: string;
 };
 
-export function SearchMediaCaptureActions({ onCapture, disabled = false }: SearchMediaCaptureActionsProps) {
+export function SearchMediaCaptureActions({ onCapture, disabled = false, showFilePicker = false, accept = "image/*,video/*" }: SearchMediaCaptureActionsProps) {
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<"photo" | "video">("photo");
   const [stream, setStream] = useState<MediaStream | null>(null);
@@ -24,6 +26,7 @@ export function SearchMediaCaptureActions({ onCapture, disabled = false }: Searc
   const [recording, setRecording] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
   const stopTimerRef = useRef<number | null>(null);
@@ -189,6 +192,12 @@ export function SearchMediaCaptureActions({ onCapture, disabled = false }: Searc
   return (
     <>
       <div className="flex items-center gap-0.5">
+        {showFilePicker && <>
+          <input ref={fileInputRef} type="file" className="hidden" accept={accept} onChange={event => { const file = event.target.files?.[0]; if (file) void onCapture(file); event.target.value = ""; }} />
+          <Button type="button" size="icon" variant="ghost" className="size-8 shrink-0" disabled={disabled} onClick={() => fileInputRef.current?.click()} aria-label="Attach an image or video" title="Attach an image or video">
+            <Paperclip className="size-4" />
+          </Button>
+        </>}
         <Button type="button" size="icon" variant="ghost" className="size-8 shrink-0" disabled={disabled} onClick={() => openCapture("photo")} aria-label="Open camera to capture a photo" title="Take a photo">
           <Camera className="size-4" />
         </Button>
