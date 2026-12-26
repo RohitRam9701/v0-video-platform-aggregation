@@ -293,7 +293,7 @@ export function TopBar({
               <DropdownMenuContent align="start" sideOffset={8} className="w-72">
                 <DropdownMenuLabel>Search mode</DropdownMenuLabel>
                 <DropdownMenuItem onSelect={() => { setSearchMode("browse"); setVisualAttachment(null); setMediaError(""); }}>
-                  <Search className="mr-2 size-4" />Default Search {searchMode === "browse" && <Check className="ml-auto size-4" />}
+                  <Search className="mr-2 size-4" />Search only {searchMode === "browse" && <Check className="ml-auto size-4" />}
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuLabel>AI Models</DropdownMenuLabel>
@@ -316,7 +316,7 @@ export function TopBar({
                 }
               }}
               onFocus={() => {
-                if (query.trim().length < 2 && !visualAttachment) onOpenSearch();
+                if (searchMode === "browse" && query.trim().length < 2 && !visualAttachment) onOpenSearch();
               }}
               placeholder={preparingVisualSearch ? "Preparing visual search…" : searchMode === "ai" ? "Ask AI anything..." : listening ? t("search.listening") : adult ? t("search.placeholderAdult") : t("search.placeholder")}
               aria-label="Search videos"
@@ -351,7 +351,7 @@ export function TopBar({
             {history.length ? history.map(entry => <DropdownMenuItem key={entry.id} onSelect={() => {
               setQuery(entry.query);
               if (entry.mode === "ai") {
-                const match = models.find(item => item.id === entry.modelId) ?? models[0];
+                const match = models.find(item => item.id === entry.modelId);
                 if (!match) { setSearchMode("ai"); setMediaError("Select an AI model before repeating this search."); return; }
                 setSearchMode("ai"); setSelectedModelId(match.id); localStorage.setItem("omnvid.atlas.selected-model.v1." + activeProfile.id, match.id); window.dispatchEvent(new CustomEvent("omnvid:ai-model-selected", { detail: { modelId: match.id } })); setAiQuery(entry.query); setAiImageData(undefined); setAiPanelOpen(true);
               } else { setSearchMode("browse"); dispatchSearch(entry.query); }
