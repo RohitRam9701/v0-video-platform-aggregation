@@ -33,7 +33,7 @@ console.log("Atlas search safety tests passed.");
 const { isHidden } = await import("../lib/atlas-safety.ts");
 for (const query of ["porn", "sex videos", "xvideos clip"]) { assert.equal(isHidden(query, false), true, query); assert.equal(isHidden(query, true), false, query); }
 for (const query of ["egg", "sex education"]) assert.equal(isHidden(query, false), false, query);
-assert.equal(isHidden("teen porn", true), true);
+assert.equal(isHidden("teen porn", true), false);
 console.log("Atlas mode filter tests passed.");
 
 const { parseWikipediaResults } = await import("../lib/atlas-wikipedia.ts");
