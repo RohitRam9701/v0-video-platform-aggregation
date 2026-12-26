@@ -119,7 +119,8 @@ export async function POST(request: Request) {
   const startedAt = Date.now();
   try {
     const body = await request.json() as { q?: string; country?: string; keys?: SearchKeys; disabledProviders?: string[]; disabledEngines?: string[]; constraints?: string; mode?: string };
-    const primaryQuery = (body.q ?? "").trim();\n    const query = [primaryQuery, body.constraints?.trim() ? "Additional constraints: " + body.constraints.trim().slice(0, 1200) : ""].filter(Boolean).join("\n\n");
+    const primaryQuery = (body.q ?? "").trim();
+    const query = [primaryQuery, body.constraints?.trim() ? "Additional constraints: " + body.constraints.trim().slice(0, 1200) : ""].filter(Boolean).join("\n\n");
     const country = body.country ?? DEFAULT_COUNTRY;
     if (primaryQuery.length < 2 || primaryQuery.length > MAX_QUERY_LENGTH)
       return NextResponse.json({ error: "Search query must contain 2 to 500 characters." }, { status: 400 });
