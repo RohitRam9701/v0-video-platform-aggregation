@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
-import { Video, ChevronDown } from "lucide-react";
+import { Video, ChevronDown, SlidersHorizontal } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { AtlasVideoResult, AtlasWebResult } from "@/lib/atlas-evidence";
@@ -41,7 +41,6 @@ export function AtlasResults({ videos, articles, query, onAnalyse, analysing, so
   const [sort, setSort] = useState<AtlasSort>("best");
   const [limit, setLimit] = useState(PAGE_SIZE);
   const [sourceFilter, setSourceFilter] = useState("all");
-  const [sourceStatusOpen, setSourceStatusOpen] = useState(false);
 
   const rows = useMemo(() => toRows(videos, articles), [videos, articles]);
   const shown = useMemo(() => selectRows(rows, { kind, site, text, sort, query }).filter(row => sourceFilter === "all" || row.discoveredBy.includes(sourceFilter)), [rows, kind, site, text, sort, query, sourceFilter]);
@@ -57,21 +56,12 @@ export function AtlasResults({ videos, articles, query, onAnalyse, analysing, so
   const videoCount = rows.filter(row => row.kind === "video" && row.discoveredVia?.includes("video-provider")).length;
   const webCount = rows.filter(row => row.kind === "video" && row.discoveredVia?.includes("search-engine")).length;
   const visibleSources = sources.filter(source => kind === "all" || (kind === "video" ? Boolean(source.platformId) : !source.platformId));
-  const sourcesWithResults = sources.filter(source => source.count > 0).length;
-  const sourceSummary = `${sourcesWithResults} of ${sources.length} sources returned results`;
   return <div className="space-y-2">
-    <div className="sticky top-0 z-10 flex flex-wrap items-center gap-2 rounded-xl border border-border bg-background p-2">
-      {(["video", "web", "all"] as const).map(value => <Button key={value} size="sm" variant={kind === value ? "default" : "ghost"} onClick={() => setKind(value)}>{value === "all" ? "All" : value === "video" ? "Videos" : "Web"} ({value === "all" ? rows.length : value === "video" ? videoCount : webCount})</Button>)}
-      <Button size="sm" variant={sourceStatusOpen ? "secondary" : "ghost"} onClick={() => setSourceStatusOpen(value => !value)} aria-expanded={sourceStatusOpen} title="Show provider and source status"><ChevronDown className={"mr-1 size-3.5 transition-transform " + (sourceStatusOpen ? "rotate-180" : "")} />{sourceSummary}</Button>
-      {sourceStatusOpen && <div className="basis-full flex flex-wrap gap-1.5 border-t border-border pt-2">
-        {sources.map((source,index) => <span key={(source.id ?? source.name)+index} title={source.message ?? source.state} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/30 px-2 py-1 text-[11px]">
-          <span className={"size-1.5 rounded-full " + (source.state === "ok" ? "bg-emerald-400" : source.state === "empty" ? "bg-sky-400" : source.state === "blocked" || source.state === "error" ? "bg-amber-400" : "bg-muted-foreground")} />
-          <span className="font-medium">{source.name}</span><span className="text-muted-foreground">{source.state} · {source.count}</span>
-        </span>)}
-        {!sources.length && <p className="text-xs text-muted-foreground">No source status was reported for this search.</p>}
-      </div>}
-      <input value={text} onChange={event => setText(event.target.value)} placeholder="Filter these results" aria-label="Filter results" className={field + " min-w-40 flex-1"} />
-      <select value={sourceFilter} onChange={event => setSourceFilter(event.target.value)} aria-label="Discovery source" className={field}><option value="all">All sources ({sources.filter(source => source.count > 0).length})</option>{[...new Set(rows.flatMap(row => row.discoveredBy))].sort().map(name => <option key={name} value={name}>{name}</option>)}</select>
+    <div className="sticky top-0 z-10 flex flex-wrap items-center gap-1.5 rounded-lg border border-border/80 bg-background/95 p-1.5 shadow-sm backdrop-blur">
+      {(["video", "web", "all"] as const).map(value => <Button key={value} size="sm" variant={kind === value ? "default" : "ghost"} className="h-7 px-2.5 text-[11px]" onClick={() => setKind(value)}>{value === "all" ? "All" : value === "video" ? "Videos" : "Web"} ({value === "all" ? rows.length : value === "video" ? videoCount : webCount})</Button>)}
+
+      <input value={text} onChange={event => setText(event.target.value)} placeholder="Filter these results" aria-label="Filter results" className={field + " h-7 min-w-32 flex-1 text-[11px]"} />
+      <select value={sourceFilter} onChange={event => setSourceFilter(event.target.value)} aria-label="Discovery source" className={field + " h-7 text-[11px]"}><option value="all">All sources ({sources.filter(source => source.count > 0).length})</option>{[...new Set(rows.flatMap(row => row.discoveredBy))].sort().map(name => <option key={name} value={name}>{name}</option>)}</select>
       <select value={site} onChange={event => setSite(event.target.value)} aria-label="Hosted website" className={field}><option value="">All sites</option>{sites.map(([name, count]) => <option key={name} value={name}>{name} ({count})</option>)}</select>
       <select value={sort} onChange={event => setSort(event.target.value as AtlasSort)} aria-label="Sort" className={field}><option value="best">Best match</option><option value="agreement">Found by most sources</option><option value="newest">Newest</option><option value="views">Most viewed</option></select>
       <Button size="sm" variant="ghost" onClick={() => void navigator.clipboard.writeText(shown.map(row => row.url).join("\n"))}>Copy links</Button>
@@ -80,18 +70,24 @@ export function AtlasResults({ videos, articles, query, onAnalyse, analysing, so
       {onAnalyse && <Button size="sm" disabled={analysing || (!shown.length && !articles.length)} onClick={() => onAnalyse(shown.slice(0, limit))}>{analysing ? "Analysing…" : `AI: analyse ${Math.min(limit, shown.length)} videos + ${articles.length} sources`}</Button>}
     </div>
 
-    <section className="rounded-xl border border-border bg-card/60 p-3">
-      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <div><h3 className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{kind === "video" ? "Video providers" : kind === "web" ? "Search engines" : "Sources"} · Click to toggle</h3><p className="text-[10px] text-muted-foreground">Active providers are highlighted. Changes apply to your next search.</p></div>
-        <div className="flex gap-1.5"><Button size="sm" variant="ghost" disabled={!canToggleSources || !visibleSources.length} onClick={() => onToggleAllSources(visibleSources, true)}>All on</Button><Button size="sm" variant="ghost" disabled={!canToggleSources || !visibleSources.length} onClick={() => onToggleAllSources(visibleSources, false)}>All off</Button></div>
+    <details className="group rounded-lg border border-border/80 bg-card/70 px-3 py-2">
+      <summary className="flex cursor-pointer list-none items-center gap-2 text-xs font-medium text-foreground [&::-webkit-details-marker]:hidden">
+        <SlidersHorizontal className="size-3.5 text-muted-foreground" />
+        <span>Manage providers</span>
+        <span className="text-[10px] font-normal text-muted-foreground">{visibleSources.length} available · changes apply to the next search</span>
+        <ChevronDown className="ml-auto size-3.5 text-muted-foreground transition-transform group-open:rotate-180" />
+      </summary>
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-2">
+        <p className="text-[10px] text-muted-foreground">Choose which video providers or search engines Atlas uses.</p>
+        <div className="flex gap-1"><Button size="sm" variant="ghost" className="h-7 px-2 text-[10px]" disabled={!canToggleSources || !visibleSources.length} onClick={() => onToggleAllSources(visibleSources, true)}>All on</Button><Button size="sm" variant="ghost" className="h-7 px-2 text-[10px]" disabled={!canToggleSources || !visibleSources.length} onClick={() => onToggleAllSources(visibleSources, false)}>All off</Button></div>
       </div>
-      <div className="flex flex-wrap gap-1.5">{visibleSources.map((source,index) => {
+      <div className="mt-2 flex flex-wrap gap-1.5">{visibleSources.map((source,index) => {
         const rawId=source.id ?? source.name; const id=source.platformId ?? (rawId.startsWith("brave-api-") ? "brave" : rawId==="searxng-configured" ? "searxng" : rawId);
         const enabled=source.platformId ? !disabledVideoProviders.includes(id) : !disabledEngines.includes(id);
-        return <button key={id+index} type="button" title={source.name + " · " + source.state + (source.message ? " · " + source.message : "")} disabled={!canToggleSources} onClick={() => onToggleSource(source,!enabled)} aria-pressed={enabled} className={"rounded-full border px-3 py-1.5 text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-60 "+(enabled?"border-emerald-500/40 bg-emerald-500/15 text-emerald-300":"border-border bg-muted/30 text-muted-foreground")}><span className={"mr-1.5 inline-block size-1.5 rounded-full "+(enabled?"bg-emerald-400":"bg-muted-foreground")} /><span className="mr-1 rounded px-1 text-[9px] font-bold opacity-70">{source.platformId ? "VID" : "WEB"}</span>{source.name} <span className="opacity-70">({source.count})</span></button>;
-      })}{!visibleSources.length && <p className="text-xs text-muted-foreground">No provider status is available for this result category.</p>}</div>
-    </section>
-    <div className="grid min-w-0 gap-3 xl:grid-cols-[minmax(0,1.65fr)_minmax(280px,0.85fr)]">
+        return <button key={id+index} type="button" title={source.name + " · " + source.state + (source.message ? " · " + source.message : "")} disabled={!canToggleSources} onClick={() => onToggleSource(source,!enabled)} aria-pressed={enabled} className={"rounded-full border px-2.5 py-1 text-[10px] transition-colors disabled:cursor-not-allowed disabled:opacity-60 "+(enabled?"border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300":"border-border bg-muted/30 text-muted-foreground")}><span className={"mr-1 inline-block size-1.5 rounded-full "+(enabled?"bg-emerald-500":"bg-muted-foreground")} />{source.name}<span className="ml-1 opacity-65">· {source.count}</span></button>;
+      })}{!visibleSources.length && <p className="text-[10px] text-muted-foreground">No provider status is available for this category.</p>}</div>
+    </details>
+    <div className="grid min-w-0 gap-2.5 xl:grid-cols-[minmax(0,1.8fr)_minmax(260px,0.72fr)]">
       <div className="min-w-0 space-y-2">
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{[["Video results",String(videoCount)],["Research sources",String(articles.length)],["Search engines attempted",String(enginesAttempted ?? 0)],["Search duration",searchDurationMs == null ? "Not reported" : (searchDurationMs/1000).toFixed(1)+"s"]].map(([label,value])=><div key={label} className="rounded-lg border border-border bg-card px-3 py-2"><span className="block text-[10px] text-muted-foreground">{label}</span><strong className="text-sm">{value}</strong></div>)}</div>
         <p className="text-xs text-muted-foreground" aria-live="polite">Showing {Math.min(limit, shown.length)} of {shown.length} matching videos · {articles.length} research sources kept separately</p>
