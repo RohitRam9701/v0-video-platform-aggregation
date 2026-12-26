@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowUp, FilePlus2, Loader2, SlidersHorizontal, Sparkles, Video, X, Plus, Trash2, KeyRound, Eye, PanelTop, PanelBottom } from "lucide-react";
+import { ArrowUp, FilePlus2, Loader2, SlidersHorizontal, Sparkles, Video, X, Plus, Trash2, KeyRound, Eye, PanelTop, PanelBottom, History, Clock3 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
@@ -11,6 +11,7 @@ import { deleteAtlasVisionModel, listAtlasVisionModels, saveAtlasVisionModel, ty
 import { SourceStatus } from "@/components/atlas-source-status";
 import { AtlasResults } from "@/components/atlas-results";
 import type { AtlasRow } from "@/lib/atlas-results";
+import { clearAtlasSearchHistory, listAtlasSearchHistory, recordAtlasSearch, removeAtlasSearchHistoryEntry, type AtlasSearchHistoryEntry } from "@/lib/atlas-search-history";
 
 interface DiscoveryAgentPanelProps {
   unrestricted?: boolean;
@@ -52,6 +53,11 @@ export function DiscoveryAgentPanel({ country, setCountry, unrestricted = false 
   const [error, setError] = useState("");
   const [response, setResponse] = useState<SearchResponse | null>(null);
   const [analysing, setAnalysing] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [searchHistory, setSearchHistory] = useState<AtlasSearchHistoryEntry[]>([]);
+  const atlasMode = unrestricted ? "unrestricted" : "normal";
+  const historyScopeRef = useRef({ profileId: activeProfile.id, mode: atlasMode });
+  historyScopeRef.current = { profileId: activeProfile.id, mode: atlasMode };
   const fileRef = useRef<HTMLInputElement>(null);
   const applicableEngineCount = SEARCH_ENGINES.length;
   useEffect(() => {
@@ -60,6 +66,10 @@ export function DiscoveryAgentPanel({ country, setCountry, unrestricted = false 
     const timer = window.setInterval(() => setElapsedSeconds(Math.floor((Date.now() - startedAt) / 1000)), 250);
     return () => window.clearInterval(timer);
   }, [loading]);
+  useEffect(() => {
+    setSearchHistory(listAtlasSearchHistory(activeProfile.id, atlasMode));
+    setHistoryOpen(false);
+  }, [activeProfile.id, atlasMode]);
   useEffect(() => {
     try { const saved = JSON.parse(localStorage.getItem("omnvid.atlas.disabled-engines.v1." + activeProfile.id) ?? "[]"); setDisabledEngines(Array.isArray(saved) ? saved.filter((id): id is string => typeof id === "string") : []); } catch { setDisabledEngines([]); }
     setDisabledVideoProviders(getProfileApiConfig(activeProfile.id).disabledProviders);
@@ -92,6 +102,7 @@ export function DiscoveryAgentPanel({ country, setCountry, unrestricted = false 
   };
 
   const run = async () => {
+    const searchMode = atlasMode;
     const prompt = [query.trim(), notes.trim() ? "Additional instructions and exclusions: " + notes.trim() : "", fileContext ? "Reference material:\n" + fileContext : "", imageData ? "Analyze the attached image as part of this research." : ""].filter(Boolean).join("\n\n");
     if (prompt.length < 2 && !imageData) { setError("Enter a topic or attach an image or text file."); return; }
     setLoading(true);
@@ -101,12 +112,18 @@ export function DiscoveryAgentPanel({ country, setCountry, unrestricted = false 
       const apiConfig = getProfileApiConfig(activeProfile.id);
       const result = await fetch("/api/atlas-search", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ q: (query.trim() || "Analyze the attached image").slice(0, 500), constraints: notes.trim().slice(0, 1200), country, keys: { ...apiConfig.keys, BRAVE_SEARCH_API_KEY: braveKey, SEARXNG_URL: searxUrl }, disabledProviders: disabledVideoProviders, disabledEngines, mode: unrestricted ? "unrestricted" : "normal" }),
+        body: JSON.stringify({ q: (query.trim() || "Analyze the attached image").slice(0, 500), constraints: notes.trim().slice(0, 1200), country, keys: { ...apiConfig.keys, BRAVE_SEARCH_API_KEY: braveKey, SEARXNG_URL: searxUrl }, disabledProviders: disabledVideoProviders, disabledEngines, mode: searchMode }),
       });
       const data = await result.json();
       if (!result.ok) throw new Error(data.error ?? "Search failed.");
       const searchData = data as SearchResponse;
       setResponse(searchData);
+      // Record only successful Atlas searches. Do not store notes, attachments,
+      // API keys, or retrieved content in the search history.
+      const nextHistory = recordAtlasSearch(activeProfile.id, searchMode, query.trim() || "Analyze the attached image");
+      if (historyScopeRef.current.profileId === activeProfile.id && historyScopeRef.current.mode === searchMode) {
+        setSearchHistory(nextHistory);
+      }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Atlas could not complete the search.");
     } finally {
@@ -173,11 +190,22 @@ export function DiscoveryAgentPanel({ country, setCountry, unrestricted = false 
               <input ref={fileRef} type="file" className="hidden" accept="image/*,.txt,.md,.csv,.json,.html,.xml,text/*,application/pdf" onChange={event => void attachFile(event.target.files?.[0])} />
               <Button variant="ghost" size="sm" onClick={() => fileRef.current?.click()}><FilePlus2 className="mr-1.5 size-4" />Attach file</Button>
               <Button variant="ghost" size="sm" onClick={() => setShowSettings(value => !value)}><SlidersHorizontal className="mr-1.5 size-4" />Sources & models</Button>
+              <Button variant="ghost" size="sm" onClick={() => setHistoryOpen(value => !value)}><History className="mr-1.5 size-4" />History ({searchHistory.length})</Button>
               <span className="flex-1" />
               <Button size="sm" onClick={() => void run()} disabled={loading || query.trim().length < 2}><span>{loading ? <Loader2 className="mr-1.5 size-4 animate-spin" /> : <ArrowUp className="mr-1.5 size-4" />}</span>{loading ? `Searching · ${elapsedSeconds}s` : "Search with Atlas"}</Button>
             </div>
             {loading && <p className="mt-2 text-xs text-muted-foreground" aria-live="polite">Atlas is querying all {applicableEngineCount} registered search engines, alongside configured video and web providers. Elapsed: {elapsedSeconds} seconds.</p>}
           </section>
+
+          {historyOpen && <section className="w-full rounded-xl border border-border bg-card p-3 shadow-sm">
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <div><h3 className="text-sm font-semibold">Atlas search history</h3><p className="text-[11px] text-muted-foreground">Only this profile and {atlasMode === "normal" ? "Normal" : "Unrestricted"} Mode · separate from OmniVid search history</p></div>
+              <div className="flex items-center gap-1.5"><Badge variant="outline">{searchHistory.length} / 50</Badge><Button size="sm" variant="ghost" disabled={searchHistory.length === 0} onClick={() => { clearAtlasSearchHistory(activeProfile.id, atlasMode); setSearchHistory([]); }}>Clear this mode</Button><Button size="sm" variant="ghost" onClick={() => setHistoryOpen(false)}><X className="mr-1 size-3.5" />Close</Button></div>
+            </div>
+            {searchHistory.length === 0 ? <p className="rounded-lg bg-muted/40 px-3 py-5 text-center text-xs text-muted-foreground">No Atlas searches in this mode yet. Successful searches will appear here.</p> : <div className="max-h-64 space-y-1 overflow-y-auto">{searchHistory.map(entry => <div key={entry.id} className="flex items-center gap-2 rounded-lg border border-border/70 px-2.5 py-2 hover:bg-muted/40">
+              <Clock3 className="size-3.5 shrink-0 text-muted-foreground" /><button type="button" className="min-w-0 flex-1 text-left" onClick={() => { setQuery(entry.query); setNotes(""); setResponse(null); setError(""); setHistoryOpen(false); }}><span className="block truncate text-xs font-medium">{entry.query}</span><span className="block text-[10px] text-muted-foreground">{new Date(entry.searchedAt).toLocaleString()}</span></button><Button size="icon" variant="ghost" className="size-7 shrink-0" aria-label={"Remove search " + entry.query} onClick={() => setSearchHistory(removeAtlasSearchHistoryEntry(activeProfile.id, atlasMode, entry.id))}><X className="size-3.5" /></Button>
+            </div>)}</div>}
+          </section>}
 
           {showSettings && <section className="mx-auto grid w-full max-w-3xl gap-4 rounded-xl border border-border p-4 md:grid-cols-2">
             <div className="space-y-2">
