@@ -19,7 +19,8 @@ export function AiResponsePanel({ open, onOpenChange, query, model, imageData, i
     setAnswer(""); setError(""); setLoading(true);
     const prompt = [
       "Answer the user's request directly and accurately. Distinguish established facts from uncertainty. If current information is needed, explain that this model does not have live web retrieval through this interface.",
-      query.trim(),\n      imageContext ?? "",
+      query.trim(),
+      imageContext ?? "",
     ].join("\n\n");
     void fetch("/api/atlas-model", {
       method: "POST", headers: { "Content-Type": "application/json" },
