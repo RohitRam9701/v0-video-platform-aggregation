@@ -120,7 +120,7 @@ export function TopBar({
   const { t } = useTranslation(language);
   const recognitionRef = useRef<unknown>(null);
   const searchInputRef = useRef<HTMLTextAreaElement>(null);
-  const { activeProfile } = useOmnvid();\n  const selectedModel = models.find(entry => entry.id === selectedModelId) ?? null;\n\n  useEffect(() => {\n    const saved = listAtlasVisionModels(activeProfile.id);\n    setModels(saved);\n    setSelectedModelId(current => saved.some(entry => entry.id === current) ? current : "");\n    setHistory(listSearchHistory(activeProfile.id));\n  }, [activeProfile.id]);\n\n  useEffect(() => {\n    const refresh = () => {\n      const saved = listAtlasVisionModels(activeProfile.id);\n      setModels(saved);\n      setSelectedModelId(current => saved.some(entry => entry.id === current) ? current : "");\n    };\n    window.addEventListener("omnvid:ai-models-updated", refresh);\n    return () => window.removeEventListener("omnvid:ai-models-updated", refresh);\n  }, [activeProfile.id]);
+  const { activeProfile } = useOmnvid();\n  const selectedModel = models.find(entry => entry.id === selectedModelId) ?? null;\n\n  useEffect(() => {\n    const saved = listAtlasVisionModels(activeProfile.id);\n    setModels(saved);\n    const savedSelection = localStorage.getItem("omnvid.atlas.selected-model.v1." + activeProfile.id) ?? "";\n    setSelectedModelId(saved.some(entry => entry.id === savedSelection) ? savedSelection : "");\n    setHistory(listSearchHistory(activeProfile.id));\n  }, [activeProfile.id]);\n\n  useEffect(() => {\n    const refresh = () => {\n      const saved = listAtlasVisionModels(activeProfile.id);\n      setModels(saved);\n      setSelectedModelId(current => saved.some(entry => entry.id === current) ? current : "");\n    };\n    window.addEventListener("omnvid:ai-models-updated", refresh);\n    return () => window.removeEventListener("omnvid:ai-models-updated", refresh);\n  }, [activeProfile.id]);
 
   useEffect(() => {
     const field = searchInputRef.current;
@@ -297,7 +297,7 @@ export function TopBar({
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuLabel>AI Models</DropdownMenuLabel>
-                {models.length ? models.map(entry => <DropdownMenuItem key={entry.id} onSelect={() => { setSearchMode("ai"); setSelectedModelId(entry.id); setMediaError(""); }}>
+                {models.length ? models.map(entry => <DropdownMenuItem key={entry.id} onSelect={() => { setSearchMode("ai"); setSelectedModelId(entry.id); localStorage.setItem("omnvid.atlas.selected-model.v1." + activeProfile.id, entry.id); window.dispatchEvent(new CustomEvent("omnvid:ai-model-selected", { detail: { modelId: entry.id } })); setMediaError(""); }}>
                   <Sparkles className="mr-2 size-4" /><span className="min-w-0 flex-1 truncate">{entry.provider} · {entry.model}</span>{searchMode === "ai" && selectedModelId === entry.id && <Check className="ml-2 size-4" />}
                 </DropdownMenuItem>) : <div className="px-2 py-2 text-xs text-muted-foreground">No AI models configured yet.</div>}
                 <DropdownMenuSeparator />
@@ -353,7 +353,7 @@ export function TopBar({
               if (entry.mode === "ai") {
                 const match = models.find(item => item.id === entry.modelId) ?? models[0];
                 if (!match) { setSearchMode("ai"); setMediaError("Select an AI model before repeating this search."); return; }
-                setSearchMode("ai"); setSelectedModelId(match.id); setAiQuery(entry.query); setAiImageData(undefined); setAiPanelOpen(true);
+                setSearchMode("ai"); setSelectedModelId(match.id); localStorage.setItem("omnvid.atlas.selected-model.v1." + activeProfile.id, match.id); window.dispatchEvent(new CustomEvent("omnvid:ai-model-selected", { detail: { modelId: match.id } })); setAiQuery(entry.query); setAiImageData(undefined); setAiPanelOpen(true);
               } else { setSearchMode("browse"); dispatchSearch(entry.query); }
             }}>
               <History className="mr-2 size-3.5 shrink-0 text-muted-foreground" /><span className="min-w-0 flex-1 truncate">{entry.query}</span><span className="ml-2 text-[10px] text-muted-foreground">{entry.mode === "ai" ? "AI" : "Browse"}</span>
