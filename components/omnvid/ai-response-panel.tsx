@@ -6,8 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import type { AtlasVisionModel } from "@/lib/atlas-models";
 
-export function AiResponsePanel({ open, onOpenChange, query, model, imageData }: {
-  open: boolean; onOpenChange: (open: boolean) => void; query: string; model: AtlasVisionModel | null; imageData?: string;
+export function AiResponsePanel({ open, onOpenChange, query, model, imageData, requestKey }: {
+  open: boolean; onOpenChange: (open: boolean) => void; query: string; model: AtlasVisionModel | null; imageData?: string; requestKey: number;
 }) {
   const [answer, setAnswer] = useState("");
   const [error, setError] = useState("");
@@ -38,7 +38,7 @@ export function AiResponsePanel({ open, onOpenChange, query, model, imageData }:
       if (!cancelled) setError(cause instanceof Error ? cause.message : "The AI request failed.");
     }).finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, [open, query, model?.id, imageData]);
+  }, [open, query, model?.id, imageData, requestKey]);
 
   return <Sheet open={open} onOpenChange={onOpenChange}>
     <SheetContent side="right" className="flex w-[min(94vw,560px)] flex-col gap-0 overflow-hidden p-0 sm:max-w-[560px]">
