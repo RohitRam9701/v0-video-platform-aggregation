@@ -411,7 +411,7 @@ export function TopBar({
               setQuery(entry.query);
               if (entry.mode === "ai") {
                 const match = models.find(item => item.id === entry.modelId);
-                if (!match) { setSearchMode("ai"); setMediaError("Select an AI model before repeating this search."); return; }
+                if (!match) { setSearchMode("browse"); setMediaError("The AI model used for this search is no longer configured. Choose another model to repeat it."); return; }
                 setSearchMode("ai"); setSelectedModelId(match.id); localStorage.setItem("omnvid.atlas.selected-model.v1." + activeProfile.id, match.id); window.dispatchEvent(new CustomEvent("omnvid:ai-model-selected", { detail: { modelId: match.id } })); setAiQuery(entry.query); setAiRequestKey(value => value + 1); setAiImageData(undefined); setAiImageContext(undefined); setAiPanelOpen(true);
               } else { setSearchMode("browse"); setAiPanelOpen(false); setAiImageData(undefined); setAiImageContext(undefined); dispatchSearch(entry.query); }
             }}>
