@@ -213,6 +213,7 @@ export async function runAtlasAnalysis(input: {
   let lastRequestAt = 0;
   let lastRemainingTokens: number | null = null;
   let lastResetMs: number | null = null;
+  let providerOutputCap = Number.POSITIVE_INFINITY;
 
   const callModel = async (prompt: string, maxTokens: number, image?: string): Promise<string> => {
     const estimatedInput = estimateAtlasTokens(prompt) + (image ? 1200 : 0);
@@ -237,7 +238,7 @@ export async function runAtlasAnalysis(input: {
     const content: Array<Record<string, unknown>> = [{ type: "text", text: prompt }];
     if (image) content.push({ type: "image_url", image_url: { url: image } });
 
-    for (let attempt = 0; attempt < 2; attempt++) {
+    for (let attempt = 0; attempt < 4; attempt++) {
       const response = await fetcher(input.endpoint, {
         method: "POST",
         headers: {
@@ -249,7 +250,7 @@ export async function runAtlasAnalysis(input: {
           // Keep a single user message for compatibility with classification
           // models and providers that reject system/developer role messages.
           messages: [{ role: "user", content }],
-          max_tokens: maxTokens,
+          max_tokens: Math.min(maxTokens, providerOutputCap),
         }),
         signal: AbortSignal.timeout(90000),
       });
@@ -260,9 +261,19 @@ export async function runAtlasAnalysis(input: {
       const data = await response.json().catch(() => ({})) as ProviderResponse;
       if (!response.ok) {
         const retryable = response.status === 429 || response.status === 408 || response.status >= 500;
-        if (retryable && attempt === 0) {
+        // A request larger than the per-minute output quota can never succeed
+        // by waiting, so shrink it to fit and remember the cap.
+        const quotaError = getProviderError(data, response.status);
+        const outputLimit = Number(quotaError.match(/output tokens per minute[^]*?Limit:? (\d+)/i)?.[1]);
+        const cap = Math.floor(outputLimit * 0.9);
+        if (cap >= 1 && cap < Math.min(maxTokens, providerOutputCap)) {
+          providerOutputCap = cap;
           retries += 1;
-          const retryMs = quota.resetMs ?? 5000;
+          continue;
+        }
+        if (retryable && attempt < 3) {
+          retries += 1;
+          const retryMs = parseAtlasResetDuration(response.headers.get("retry-after")) ?? quota.resetMs ?? 5000;
           rateLimitWaitMs += retryMs;
           await sleep(retryMs);
           continue;

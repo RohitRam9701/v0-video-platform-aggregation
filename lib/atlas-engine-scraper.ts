@@ -1,5 +1,6 @@
 import { SEARCH_ENGINES } from "@/lib/discovery-agent";
 import { sourceDomain, type AtlasVideoResult, type AtlasWebResult } from "@/lib/atlas-evidence";
+import { parseWikipediaResults, wikipediaSearchUrl } from "@/lib/atlas-wikipedia";
 import { extractSearchResultAnchors, isVideoSearchResult, plainText } from "@/lib/atlas-engine-parser";
 
 export type EngineSearchStatus = {
@@ -22,10 +23,21 @@ const REQUEST_TIMEOUT_MS = 8_000;
 const MAX_HTML_BYTES = 2_000_000;
 const USER_AGENT = "OmniVid-Atlas/1.0 (+https://github.com/RohitRam9701/v0-video-platform-aggregation; metasearch result retrieval)";
 
+// The HTML results page was not parseable, so use Wikipedia's official search API.
+async function searchWikipedia(name: string, query: string) {
+  const started = Date.now();
+  const response = await fetch(wikipediaSearchUrl(query), { headers: { "User-Agent": USER_AGENT, Accept: "application/json" }, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
+  if (!response.ok) throw new Error("Wikipedia returned HTTP " + response.status + ".");
+  const articles = parseWikipediaResults(await response.json(), name);
+  return { videos: [], articles, status: { id: "wikipedia", name, state: articles.length ? "ok" : "empty", count: articles.length, durationMs: Date.now() - started, httpStatus: response.status } satisfies EngineSearchStatus };
+}
+
 async function searchOne(engine: { id: string; name: string; kind?: string; searchUrl: (query: string, countryCode: string) => string }, query: string, country: string) {
   const started = Date.now();
   try {
-    const searchUrl = engine.searchUrl(query, country);
+    if (engine.id === "wikipedia") return await searchWikipedia(engine.name, query);
+    // Ask general engines for videos; this is a video-first search.
+    const searchUrl = engine.searchUrl(/\bvideos?\b/i.test(query) ? query : query + " video", country);
     const target = new URL(searchUrl);
     const response = await fetch(searchUrl, {
       method: "GET",
