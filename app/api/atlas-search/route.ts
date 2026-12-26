@@ -191,7 +191,7 @@ async function fetchSearx(query: string, baseUrl: string, configuredEngines: str
     if (SEARX_ENGINE_ID.test(name)) counts.set(name, (counts.get(name) ?? 0) + 1);
   }
   const engineNames = [...counts.keys()].sort();
-  const statuses = engineNames.map(name => ({ id: "searxng-engine-" + name, name: "SearXNG · " + name, state: "ready" as const, count: counts.get(name) ?? 0, durationMs: Date.now() - started }));
+  const statuses: SearxVideoOutcome["statuses"] = engineNames.map(name => ({ id: "searxng-engine-" + name, name: "SearXNG · " + name, state: "ready", count: counts.get(name) ?? 0, durationMs: Date.now() - started }));
   for (const [name, reason] of page.unresponsive_engines ?? []) if (SEARX_ENGINE_ID.test(name) && !statuses.some(status => status.id === "searxng-engine-" + name)) {
     engineNames.push(name);
     statuses.push({ id: "searxng-engine-" + name, name: "SearXNG · " + name, state: "error", count: 0, durationMs: Date.now() - started, message: String(reason).slice(0, 180) });
