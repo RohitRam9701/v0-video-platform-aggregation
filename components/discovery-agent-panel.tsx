@@ -123,14 +123,24 @@ export function DiscoveryAgentPanel({ country, unrestricted = false, initialQuer
     }
   }, [initialQuery]);
   useEffect(() => {
-    const handler = (event: Event) => {
+    const selectHandler = (event: Event) => {
       const detail = (event as CustomEvent<{ modelId?: string }>).detail;
       if (detail?.modelId && listAtlasVisionModels(activeProfile.id).some(entry => entry.id === detail.modelId)) {
         setModel(detail.modelId);
       }
     };
-    window.addEventListener("omnvid:ai-model-selected", handler);
-    return () => window.removeEventListener("omnvid:ai-model-selected", handler);
+    const refreshHandler = () => {
+      const saved = listAtlasVisionModels(activeProfile.id);
+      setModels(saved);
+      const selected = localStorage.getItem("omnvid.atlas.selected-model.v1." + activeProfile.id) ?? "";
+      setModel(saved.some(entry => entry.id === selected) ? selected : "search-only");
+    };
+    window.addEventListener("omnvid:ai-model-selected", selectHandler);
+    window.addEventListener("omnvid:ai-models-updated", refreshHandler);
+    return () => {
+      window.removeEventListener("omnvid:ai-model-selected", selectHandler);
+      window.removeEventListener("omnvid:ai-models-updated", refreshHandler);
+    };
   }, [activeProfile.id]);
 
   const attachFile = async (file?: File) => {
