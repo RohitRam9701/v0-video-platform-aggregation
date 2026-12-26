@@ -10,11 +10,11 @@ export function toRows(videos: AtlasVideoResult[], _articles: AtlasWebResult[]):
 }
 
 function discoveredThroughWebSearch(row: AtlasRow): boolean {
-  return row.kind === "video" && row.discoveredBy.some(source => !source.startsWith("OmniVid "));
+  return row.kind === "video" && row.discoveredVia?.includes("search-engine") === true;
 }
 
 function discoveredThroughVideoProvider(row: AtlasRow): boolean {
-  return row.kind === "video" && row.discoveredBy.some(source => source.startsWith("OmniVid "));
+  return row.kind === "video" && row.discoveredVia?.includes("video-provider") === true;
 }
 
 export function rowSite(row: AtlasRow): string {
