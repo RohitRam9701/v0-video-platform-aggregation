@@ -11,6 +11,7 @@ interface Body {
   prompt?: string;
   imageData?: string;
   test?: boolean;
+  direct?: boolean;
   maxTokens?: number;
   limits?: AtlasModelLimits;
 }
@@ -85,6 +86,33 @@ export async function POST(request: Request) {
     }
     if (body.imageData && (!/^data:image\/(png|jpeg|webp|gif);base64,/.test(body.imageData) || body.imageData.length > 8_000_000)) {
       return NextResponse.json({ error: "Image must be a supported image under 6 MB." }, { status: 400 });
+    }
+
+    if (body.direct) {
+      const content: Array<Record<string, unknown>> = [{ type: "text", text: prompt }];
+      if (body.imageData) content.push({ type: "image_url", image_url: { url: body.imageData } });
+      const response = await fetch(url, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model,
+          messages: [{ role: "user", content }],
+          max_tokens: Math.max(256, Math.min(8192, body.limits?.maxOutputTokens ?? body.maxTokens ?? 2048)),
+        }),
+        signal: AbortSignal.timeout(90000),
+      });
+      const data = await response.json().catch(() => ({})) as {
+        error?: { message?: string } | string;
+        choices?: Array<{ message?: { content?: string | Array<{ text?: string }> } }>;
+      };
+      if (!response.ok) {
+        const message = typeof data.error === "string" ? data.error : data.error?.message;
+        return NextResponse.json({ error: message ?? `Provider request failed (${response.status}).` }, { status: 502 });
+      }
+      const message = data.choices?.[0]?.message?.content;
+      const text = typeof message === "string" ? message : Array.isArray(message) ? message.map(part => part.text ?? "").join("\\n") : "";
+      if (!text.trim()) return NextResponse.json({ error: "The selected model returned an empty response." }, { status: 502 });
+      return NextResponse.json({ ok: true, text });
     }
 
     const result = await runAtlasAnalysis({
