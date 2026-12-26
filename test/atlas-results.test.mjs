@@ -8,9 +8,17 @@ assert.equal(canonicalizeUrl("https://youtu.be/abc123?utm_source=x"), canonicali
 const item = (url, engine, title = "Battery test") => ({ id: url, url, title, snippet: "", domain: "a.com", resultType: "website", discoveredBy: [engine], originalSource: "a.com" });
 const merged = mergeWebResults([item("https://a.com/1", "Bing"), item("https://a.com/2", "Bing"), item("https://a.com/2", "MetaGer")]);
 assert.equal(merged.length, 2);
-const rows = selectRows(toRows([], merged), { kind: "all", site: "", text: "", sort: "best", query: "battery" });
-assert.equal(rows[0].url, "https://a.com/2");
-assert.match(toCsv(toRows([], [item("https://a.com/3", "Bing", "=HYPERLINK(1)")])), /"'=HYPERLINK/);
+const video = (url, engine, title = "Battery test") => ({ id: url, url, title, snippet: "", platform: "youtube.com", discoveredBy: [engine] });
+const webOnlyVideo = video("https://youtube.com/watch?v=web1", "Brave Video Search");
+const platformVideo = video("https://youtube.com/watch?v=platform1", "OmniVid YouTube");
+const crossFoundVideo = video("https://youtube.com/watch?v=both1", "Brave Video Search");
+crossFoundVideo.discoveredBy.push("OmniVid YouTube");
+const videoRows = toRows([webOnlyVideo, platformVideo, crossFoundVideo], merged);
+assert.equal(videoRows.length, 3, "articles must never become main result cards");
+assert.equal(selectRows(videoRows, { kind: "web", site: "", text: "", sort: "best", query: "battery" }).length, 2, "Web tab contains videos discovered through search engines");
+assert.equal(selectRows(videoRows, { kind: "video", site: "", text: "", sort: "best", query: "battery" }).length, 2, "Videos tab contains videos discovered through video providers");
+assert.equal(selectRows(videoRows, { kind: "all", site: "", text: "", sort: "best", query: "battery" }).length, 3, "All tab deduplicates video results from both routes");
+assert.match(toCsv(toRows([video("https://youtube.com/watch?v=csv", "OmniVid YouTube", "=HYPERLINK(1)")], [])), /"'=HYPERLINK/);
 
 const requested = [];
 const fetchImpl = async (_url, init) => {
