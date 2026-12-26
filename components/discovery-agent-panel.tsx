@@ -48,7 +48,6 @@ export function DiscoveryAgentPanel({ country, setCountry, unrestricted = false 
   const [braveKey, setBraveKey] = useState("");
   const [searxUrl, setSearxUrl] = useState("");
   const [searxngVideoEngines, setSearxngVideoEngines] = useState<string[] | null>(null);
-  const [searxngVideoEngines, setSearxngVideoEngines] = useState<string[] | null>(null);
   const { activeProfile } = useOmnvid();
   const [showSettings, setShowSettings] = useState(false);
   const [loading, setLoading] = useState(false);
