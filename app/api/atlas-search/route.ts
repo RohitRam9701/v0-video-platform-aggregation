@@ -118,8 +118,8 @@ async function fetchSearx(query: string, baseUrl: string) {
 export async function POST(request: Request) {
   const startedAt = Date.now();
   try {
-    const body = await request.json() as { q?: string; country?: string; keys?: SearchKeys; disabledProviders?: string[]; mode?: string };
-    const query = (body.q ?? "").trim();
+    const body = await request.json() as { q?: string; country?: string; keys?: SearchKeys; disabledProviders?: string[]; disabledEngines?: string[]; constraints?: string; mode?: string };
+    const query = [(body.q ?? "").trim(), body.constraints?.trim() ? "Additional constraints: " + body.constraints.trim().slice(0, 1200) : ""].filter(Boolean).join("\n\n");
     const country = body.country ?? DEFAULT_COUNTRY;
     if (query.length < 2 || query.length > MAX_QUERY_LENGTH)
       return NextResponse.json({ error: "Search query must contain 2 to 500 characters." }, { status: 400 });
@@ -131,7 +131,8 @@ export async function POST(request: Request) {
     const keys = sanitizeKeys(body.keys);
     const disabledProviders = (body.disabledProviders ?? []).filter(id => /^[a-z0-9-]{1,40}$/.test(id));
     const videoPromise = runSearch(query, country, undefined, { envOverrides: keys, disabledProviders });
-    const directoryPromise = searchRegisteredEngines(query, country);
+    const disabledEngines = (body.disabledEngines ?? []).filter(id => /^[a-z0-9-]{1,60}$/.test(id));
+    const directoryPromise = searchRegisteredEngines(query, country, disabledEngines);
     const braveKey = (keys.BRAVE_SEARCH_API_KEY ?? "").trim();
     const configuredSearxUrl = (keys.SEARXNG_URL ?? "").trim();
     const searxUrl = await safeSearxUrl(configuredSearxUrl);
