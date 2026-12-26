@@ -100,7 +100,7 @@ export function AppShell() {
   const [activeTab, setActiveTab] = useState("browse");
   const [browsePlatform, setBrowsePlatform] = useState<Platform | null>(null);
   const [searchMode, setSearchMode] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
+  const [searchQuery, setSearchQuery] = useState("");\n  const [atlasPrefillQuery, setAtlasPrefillQuery] = useState("");
   const [uploadOpen, setUploadOpen] = useState(false);
 
   // Track the separate Unrestricted Mode state for this profile.
@@ -153,6 +153,18 @@ export function AppShell() {
     };
     window.addEventListener("omnvid:open-profile-manager", handler);
     return () => window.removeEventListener("omnvid:open-profile-manager", handler);
+  }, []);
+
+  // AI responses can hand off their original query to Atlas explicitly.
+  useEffect(() => {
+    const handler = (event: Event) => {
+      const detail = (event as CustomEvent<{ query?: string }>).detail;
+      setAtlasPrefillQuery(detail?.query ?? "");
+      setSearchMode(false);
+      setActiveTab("discover");
+    };
+    window.addEventListener("omnvid:open-atlas-research", handler);
+    return () => window.removeEventListener("omnvid:open-atlas-research", handler);
   }, []);
 
   // The expanded search bar in the top bar dispatches this event with a query.
@@ -306,7 +318,7 @@ export function AppShell() {
                   <UnrestrictedPlatformsTab country={country} setCountry={setCountry} platform={browsePlatform} onSelectPlatform={handleSelectPlatform} />
                 </TabsContent>
                 <TabsContent value="discover" className="flex-1 overflow-hidden">
-                  <DiscoveryAgentPanel key="unrestricted" unrestricted country={country} setCountry={setCountry} />
+                  <DiscoveryAgentPanel key="unrestricted" unrestricted country={country} setCountry={setCountry} initialQuery={atlasPrefillQuery} />
                 </TabsContent>
                 <ManageTabs />
               </>
@@ -345,7 +357,7 @@ export function AppShell() {
                   />
                 </TabsContent>
                 <TabsContent value="discover" className="flex-1 overflow-hidden">
-                  <DiscoveryAgentPanel key="normal" country={country} setCountry={setCountry} />
+                  <DiscoveryAgentPanel key="normal" country={country} setCountry={setCountry} initialQuery={atlasPrefillQuery} />
                 </TabsContent>
                 <TabsContent value="adult" className="flex-1 overflow-auto">
                   <AdultModePanel />
