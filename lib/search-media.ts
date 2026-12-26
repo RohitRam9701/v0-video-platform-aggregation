@@ -90,7 +90,7 @@ async function createVideoContactSheet(file: File): Promise<{ imageData: string;
 
     const frameCount = Math.min(9, Math.max(1, Math.ceil(duration / 4)));
     const timestamps = Array.from({ length: frameCount }, (_, index) =>
-      frameCount === 1 ? 0 : Math.min(duration - 0.05, (duration * index) / (frameCount - 1)),
+      frameCount === 1 ? duration / 2 : (duration * (index + 0.5)) / frameCount,
     );
     const columns = 3;
     const rows = Math.ceil(frameCount / columns);
