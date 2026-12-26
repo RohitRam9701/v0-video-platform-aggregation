@@ -197,7 +197,7 @@ export function DiscoveryAgentPanel({ country, setCountry, unrestricted = false 
         <div className="w-full flex flex-col gap-3 px-3 py-4 md:px-4 md:py-5">
           <section className="w-full pt-1 text-center">
             <h2 className="text-2xl font-semibold tracking-tight md:text-3xl">What do you want to watch and understand?</h2>
-            <p className="mt-2 text-sm text-muted-foreground">Search videos and web sources together. Atlas reports what was actually searched, what was found, and what remains uncertain.</p>
+            <p className="mt-2 text-sm text-muted-foreground">Search videos across video platforms and web search engines. Written web pages are reserved for research and cross-verification, not main result listings.</p>
           </section>
 
           <section className={"w-full rounded-2xl border border-border bg-card p-2 shadow-sm " + (dockPosition === "top" ? "order-2" : "order-4")}>
