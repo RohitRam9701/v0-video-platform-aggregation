@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowUp, Paperclip, Loader2, Sparkles, X, KeyRound, PanelTop, PanelBottom, History, Brain, Mic, Search, ChevronDown, Clock3, ExternalLink, BookOpen } from "lucide-react";
+import { ArrowUp, Paperclip, Loader2, Sparkles, X, SlidersHorizontal, PanelTop, PanelBottom, History, Brain, Mic, Search, ChevronDown, Clock3, ExternalLink, BookOpen } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
@@ -338,7 +338,7 @@ export function DiscoveryAgentPanel({ country, unrestricted = false, initialQuer
           <div className="flex shrink-0 items-center gap-1.5">
             <Button size="sm" variant="outline" onClick={() => setDockPosition(value => value === "top" ? "bottom" : "top")}>{dockPosition === "top" ? <PanelTop className="mr-1 size-3.5" /> : <PanelBottom className="mr-1 size-3.5" />}Dock</Button>
             <Button size="sm" variant="outline" onClick={() => { analysisRunRef.current += 1; analysisContextRef.current = null; automaticAnalysisRef.current = null; setAnalysing(false); setAnalysisError(""); setResponse(null); setQuery(""); setNotes(""); setError(""); setFileName(""); setFileContext(""); setImageData(""); if (fileRef.current) fileRef.current.value = ""; queryRef.current?.focus(); }} title="Clear the current search and all displayed results"><X className="mr-1 size-3.5" />Clear results</Button>
-            <Button size="sm" variant={showSettings ? "default" : "outline"} onClick={() => setShowSettings(value => !value)}><KeyRound className="mr-1.5 size-3.5" />Manage API Keys</Button>
+            <Button size="sm" variant={showSettings ? "default" : "outline"} onClick={() => setShowSettings(value => !value)}><SlidersHorizontal className="mr-1.5 size-3.5" />Search provider settings</Button>
             <Button size="icon" variant="outline" aria-label="Search history" title="Search history" onClick={() => setHistoryOpen(value => !value)}><History className="size-4" /></Button>
           </div>
         </div>
