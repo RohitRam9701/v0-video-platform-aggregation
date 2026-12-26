@@ -100,7 +100,8 @@ export function AppShell() {
   const [activeTab, setActiveTab] = useState("browse");
   const [browsePlatform, setBrowsePlatform] = useState<Platform | null>(null);
   const [searchMode, setSearchMode] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");\n  const [atlasPrefillQuery, setAtlasPrefillQuery] = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [atlasPrefillQuery, setAtlasPrefillQuery] = useState("");
   const [uploadOpen, setUploadOpen] = useState(false);
 
   // Track the separate Unrestricted Mode state for this profile.
@@ -326,6 +327,7 @@ export function AppShell() {
               <>
                 <TabsContent value="browse" className="flex-1 overflow-auto">
                   <CategoryBrowseView
+                    onOpenAi={() => window.dispatchEvent(new CustomEvent("omnvid:open-atlas-research", { detail: { query: searchQuery } }))}
                     onOpenPlatform={handleOpenPlatform}
                     globalPopular={globalPopular}
                     setGlobalPopular={setGlobalPopular}
