@@ -19,6 +19,7 @@ interface DiscoveryAgentPanelProps {
   unrestricted?: boolean;
   country: string;
   setCountry: (code: string) => void;
+  initialQuery?: string;
 }
 
 type SearchResponse = { searxngVideoEngines?: string[]; videos?: Array<{ id: string; title: string; url: string; snippet: string; thumbnail?: string; creator?: string; platform: string; views?: number; likes?: number; durationSeconds?: number; publishedAt?: string; discoveredBy: string[] }>; articles?: Array<{ id: string; title: string; url: string; snippet: string; domain: string; publishedAt?: string; resultType: "article" | "website"; discoveredBy: string[]; originalSource: string }>; sources?: Array<{ platformId?: string; id?: string; name: string; state: string; count: number; durationMs?: number; message?: string }>; synthesis?: string; orchestration?: { provider: string; model: string; batchesProcessed: number; evidenceRecords: number; elapsedMs: number; rateLimitWaitMs: number; retries: number }; searchDurationMs?: number; coverage?: { directoryEnginesAttempted: number; directoryEnginesReturnedResults: number; directoryEnginesBlocked: number; directoryEnginesUnparsed: number; directoryEnginesEmpty: number; directoryEnginesErrors: number } };
@@ -105,14 +106,34 @@ export function DiscoveryAgentPanel({ country, unrestricted = false, initialQuer
     setDisabledVideoProviders(getProfileApiConfig(activeProfile.id).disabledProviders);
     const savedModels = listAtlasVisionModels(activeProfile.id);
     setModels(savedModels);
-    setModel(savedModels[0]?.id ?? "search-only");
+    const selectedModelId = localStorage.getItem("omnvid.atlas.selected-model.v1." + activeProfile.id) ?? "";
+    setModel(savedModels.some(entry => entry.id === selectedModelId) ? selectedModelId : "search-only");
     try { const saved = JSON.parse(localStorage.getItem("omnvid.atlas.search.v1." + activeProfile.id) ?? "{}"); setBraveKey(typeof saved.braveKey === "string" ? saved.braveKey : ""); setSearxUrl(typeof saved.searxUrl === "string" ? saved.searxUrl : ""); }
     catch { setBraveKey(""); setSearxUrl(""); }
     try { const savedEngines = JSON.parse(localStorage.getItem("omnvid.atlas.searxng-video-engines.v1." + activeProfile.id) ?? "null"); setSearxngVideoEngines(Array.isArray(savedEngines) ? savedEngines.filter((name): name is string => typeof name === "string") : null); } catch { setSearxngVideoEngines(null); }
   }, [activeProfile.id]);
 
 
-  useEffect(() => { if (initialQuery.trim()) { setQuery(initialQuery); setNotes(""); setResponse(null); setError(""); } }, [initialQuery]);\n  useEffect(() => {\n    const handler = (event: Event) => {\n      const detail = (event as CustomEvent<{ modelId?: string }>).detail;\n      if (detail?.modelId && listAtlasVisionModels(activeProfile.id).some(entry => entry.id === detail.modelId)) setModel(detail.modelId);\n    };\n    window.addEventListener("omnvid:ai-model-selected", handler);\n    return () => window.removeEventListener("omnvid:ai-model-selected", handler);\n  }, [activeProfile.id]);\n\n  const attachFile = async (file?: File) => {
+  useEffect(() => { if (initialQuery.trim()) { setQuery(initialQuery); setNotes(""); setResponse(null); setError(""); } }, [initialQuery]);\n  useEffect(() => {\n    const handler = (event: Event) => {\n      const detail = (event as CustomEvent<{ modelId?: string }>).detail;\n      if (detail?.modelId && listAtlasVisionModels(activeProfile.id).some(entry => entry.id === detail.modelId)) setModel(detail.modelId);\n    };\n    window.addEventListener("omnvid:ai-model-selected", handler);\n    return () => window.removeEventListener("omnvid:ai-model-selected", handler);\n  }, [activeProfile.id]);\n\n  useEffect(() => {
+    if (initialQuery.trim()) {
+      setQuery(initialQuery);
+      setNotes("");
+      setResponse(null);
+      setError("");
+    }
+  }, [initialQuery]);
+  useEffect(() => {
+    const handler = (event: Event) => {
+      const detail = (event as CustomEvent<{ modelId?: string }>).detail;
+      if (detail?.modelId && listAtlasVisionModels(activeProfile.id).some(entry => entry.id === detail.modelId)) {
+        setModel(detail.modelId);
+      }
+    };
+    window.addEventListener("omnvid:ai-model-selected", handler);
+    return () => window.removeEventListener("omnvid:ai-model-selected", handler);
+  }, [activeProfile.id]);
+
+  const attachFile = async (file?: File) => {
     if (!file) return;
     setError("");
     try {
