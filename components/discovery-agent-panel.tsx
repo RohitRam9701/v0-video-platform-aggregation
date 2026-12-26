@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowUp, FilePlus2, Loader2, SlidersHorizontal, Sparkles, Video, X, Plus, Trash2, KeyRound, Eye } from "lucide-react";
+import { ArrowUp, FilePlus2, Loader2, SlidersHorizontal, Sparkles, Video, X, Plus, Trash2, KeyRound, Eye, PanelTop, PanelBottom } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
-import { getProfileApiConfig } from "@/lib/profile-store";
+import { getProfileApiConfig, setProfileProviderDisabled, setProfileProvidersDisabled } from "@/lib/profile-store";
 import { SEARCH_ENGINES } from "@/lib/discovery-agent";
 import { deleteAtlasVisionModel, listAtlasVisionModels, saveAtlasVisionModel, type AtlasVisionModel } from "@/lib/atlas-models";
 import { SourceStatus } from "@/components/atlas-source-status";
@@ -22,6 +22,10 @@ type SearchResponse = { videos?: Array<{ id: string; title: string; url: string;
 
 export function DiscoveryAgentPanel({ country, setCountry, unrestricted = false }: DiscoveryAgentPanelProps) {
   const [query, setQuery] = useState("");
+  const [notes, setNotes] = useState("");
+  const [dockPosition, setDockPosition] = useState<"top" | "bottom">("top");
+  const [providersOpen, setProvidersOpen] = useState(true);
+  const [disabledEngines, setDisabledEngines] = useState<string[]>([]);
   const [fileName, setFileName] = useState("");
   const [fileContext, setFileContext] = useState("");
   const [model, setModel] = useState("search-only");
@@ -56,6 +60,7 @@ export function DiscoveryAgentPanel({ country, setCountry, unrestricted = false 
     return () => window.clearInterval(timer);
   }, [loading]);
   useEffect(() => {
+    try { const saved = JSON.parse(localStorage.getItem("omnvid.atlas.disabled-engines.v1." + activeProfile.id) ?? "[]"); setDisabledEngines(Array.isArray(saved) ? saved.filter((id): id is string => typeof id === "string") : []); } catch { setDisabledEngines([]); }
     const savedModels = listAtlasVisionModels(activeProfile.id);
     setModels(savedModels);
     setModel(savedModels[0]?.id ?? "search-only");
@@ -94,7 +99,7 @@ export function DiscoveryAgentPanel({ country, setCountry, unrestricted = false 
       const apiConfig = getProfileApiConfig(activeProfile.id);
       const result = await fetch("/api/atlas-search", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ q: (query.trim() || "Analyze the attached image").slice(0, 500), country, keys: { ...apiConfig.keys, BRAVE_SEARCH_API_KEY: braveKey, SEARXNG_URL: searxUrl }, disabledProviders: apiConfig.disabledProviders, mode: unrestricted ? "unrestricted" : "normal" }),
+        body: JSON.stringify({ q: (query.trim() || "Analyze the attached image").slice(0, 500), constraints: notes.trim().slice(0, 1200), country, keys: { ...apiConfig.keys, BRAVE_SEARCH_API_KEY: braveKey, SEARXNG_URL: searxUrl }, disabledProviders: apiConfig.disabledProviders, disabledEngines, mode: unrestricted ? "unrestricted" : "normal" }),
       });
       const data = await result.json();
       if (!result.ok) throw new Error(data.error ?? "Search failed.");
@@ -140,27 +145,27 @@ export function DiscoveryAgentPanel({ country, setCountry, unrestricted = false 
 
   return (
     <div className="flex h-full min-h-0 flex-col overflow-hidden">
-      <header className="border-b border-border px-5 py-4">
+      <header className="sticky top-0 z-30 border-b border-border bg-background/95 px-4 py-3 backdrop-blur">
         <div className="w-full flex items-center gap-3">
           <div className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary"><Sparkles className="size-5" /></div>
           <div className="min-w-0 flex-1">
             <h1 className="text-base font-semibold">Atlas Discovery Agent</h1>
             <p className="text-xs text-muted-foreground">Video-first discovery with evidence-based cross-verification.</p>
           </div>
-          <Badge variant="outline">Research workspace</Badge>
+          <div className="flex items-center gap-2"><Button size="sm" variant="outline" onClick={() => setDockPosition(value => value === "top" ? "bottom" : "top")}>{dockPosition === "top" ? <PanelTop className="mr-1 size-3.5" /> : <PanelBottom className="mr-1 size-3.5" />}Dock: {dockPosition === "top" ? "Top" : "Bottom"}</Button><Badge variant="outline">Research workspace</Badge></div>
         </div>
       </header>
 
       <main className="min-h-0 flex-1 overflow-y-auto">
-        <div className="w-full flex flex-col gap-5 px-4 py-8 md:px-6">
-          <section className="w-full pt-4 text-center">
+        <div className="w-full flex flex-col gap-3 px-3 py-4 md:px-4 md:py-5">
+          <section className="w-full pt-1 text-center">
             <h2 className="text-2xl font-semibold tracking-tight md:text-3xl">What do you want to watch and understand?</h2>
             <p className="mt-2 text-sm text-muted-foreground">Search videos and web sources together. Atlas reports what was actually searched, what was found, and what remains uncertain.</p>
           </section>
 
-          <section className="w-full rounded-2xl border border-border bg-card p-3 shadow-sm">
+          <section className={"w-full rounded-xl border border-border bg-card p-3 shadow-sm " + (dockPosition === "top" ? "order-2" : "order-4")}>
             <label htmlFor="atlas-query" className="sr-only">Describe what you want to discover</label>
-            <textarea id="atlas-query" value={query} onChange={event => setQuery(event.target.value)} onKeyDown={event => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void run(); } }} placeholder="Example: Compare videos explaining how solid-state batteries work, including independent tests and recent news coverage..." className="min-h-28 w-full resize-y bg-transparent px-2 py-2 text-sm outline-none placeholder:text-muted-foreground" />
+            <div className="mb-1 flex items-center justify-between"><label htmlFor="atlas-query" className="text-[11px] font-semibold uppercase tracking-wide text-primary">Section 1 · Primary query</label><span className="text-[10px] text-muted-foreground">Main search intent</span></div><textarea id="atlas-query" value={query} onChange={event => setQuery(event.target.value)} onKeyDown={event => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void run(); } }} placeholder="What videos and sources should Atlas find?" className="min-h-20 w-full resize-y bg-transparent px-2 py-2 text-sm outline-none placeholder:text-muted-foreground" /><div className="my-2 border-t border-border pt-2"><div className="mb-1 flex items-center justify-between"><label htmlFor="atlas-notes" className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Section 2 · Manual notes & constraints</label><span className="text-[10px] text-muted-foreground">Follow-ups, exclusions, context</span></div><textarea id="atlas-notes" value={notes} onChange={event => setNotes(event.target.value)} placeholder="Add constraints, preferred dates, exclusions, or specific aspects to compare..." className="min-h-14 w-full resize-y bg-transparent px-2 py-2 text-xs outline-none placeholder:text-muted-foreground" /></div>
             {fileName && <div className="mx-2 mb-2 flex items-center gap-2 rounded-lg bg-muted px-3 py-2 text-xs"><FilePlus2 className="size-4" /><span className="min-w-0 flex-1 truncate">{fileName}</span><button type="button" onClick={() => { setFileName(""); setFileContext(""); setImageData(""); if (fileRef.current) fileRef.current.value = ""; }} aria-label="Remove attachment"><X className="size-4" /></button></div>}
             <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3">
               <input ref={fileRef} type="file" className="hidden" accept="image/*,.txt,.md,.csv,.json,.html,.xml,text/*,application/pdf" onChange={event => void attachFile(event.target.files?.[0])} />
@@ -229,10 +234,55 @@ export function DiscoveryAgentPanel({ country, setCountry, unrestricted = false 
 
           {error && <p role="alert" className="w-full rounded-lg border border-destructive/30 p-3 text-sm text-destructive">{error}</p>}
 
-          {response && <section className="w-full space-y-4">
-            {response.synthesis && <article className="rounded-xl border border-primary/30 bg-card p-4"><h3 className="mb-2 text-sm font-semibold">Atlas evidence assessment</h3>{response.orchestration && <p className="mb-3 text-[11px] text-muted-foreground">Model: {response.orchestration.provider} / {response.orchestration.model} · {response.orchestration.batchesProcessed} evidence batches · {response.orchestration.evidenceRecords} records · {(response.orchestration.elapsedMs / 1000).toFixed(1)}s · {response.orchestration.retries} retries · {(response.orchestration.rateLimitWaitMs / 1000).toFixed(1)}s quota wait</p>}<p className="whitespace-pre-wrap text-sm leading-relaxed">{response.synthesis}</p><p className="mt-2 text-[10px] text-muted-foreground">AI-generated analysis of retrieved material. Source claims are not automatically verified facts.</p></article>}
+          {response && <section className={"w-full space-y-3 " + (dockPosition === "top" ? "order-3" : "order-2")}>
             <SourceStatus sources={response.sources ?? []} durationMs={response.searchDurationMs} />
-            <AtlasResults videos={response.videos ?? []} articles={response.articles ?? []} query={query} analysing={analysing} onAnalyse={model !== "search-only" ? rows => void analyse(rows) : undefined} />
+            <section className="rounded-xl border border-border bg-card/60 p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div><h3 className="text-sm font-semibold">Providers · Toggle On / Off</h3><p className="text-[11px] text-muted-foreground">Control individual video providers and search engines for the next search. Changes are saved to this profile.</p></div>
+                <div className="flex gap-1.5">
+                  <Button size="sm" variant="outline" onClick={() => {
+                    const engineIds = (response.sources ?? []).filter(source => !source.platformId && source.id && !["brave-api-web","brave-api-video","searxng-configured","brave","searxng"].includes(source.id)).map(source => source.id!);
+                    setDisabledEngines([]); localStorage.setItem("omnvid.atlas.disabled-engines.v1." + activeProfile.id, "[]");
+                    const platformIds = (response.sources ?? []).map(source => source.platformId).filter((id): id is string => Boolean(id));
+                    setProfileProvidersDisabled(activeProfile.id, platformIds, false);
+                  }}>All on</Button>
+                  <Button size="sm" variant="outline" onClick={() => {
+                    const engineIds = (response.sources ?? []).filter(source => !source.platformId && source.id && !["brave-api-web","brave-api-video","searxng-configured","brave","searxng"].includes(source.id)).map(source => source.id!);
+                    setDisabledEngines(engineIds); localStorage.setItem("omnvid.atlas.disabled-engines.v1." + activeProfile.id, JSON.stringify(engineIds));
+                    const platformIds = (response.sources ?? []).map(source => source.platformId).filter((id): id is string => Boolean(id));
+                    setProfileProvidersDisabled(activeProfile.id, platformIds, true);
+                  }}>All off</Button>
+                  <Button size="sm" variant="ghost" onClick={() => setProvidersOpen(value => !value)}>{providersOpen ? "Collapse" : "Expand"}</Button>
+                </div>
+              </div>
+              {providersOpen && <div className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+                {(response.sources ?? []).map((source, index) => {
+                  const engine = !source.platformId && Boolean(source.id) && !["brave-api-web","brave-api-video","searxng-configured","brave","searxng"].includes(source.id!);
+                  const id = source.platformId ?? source.id ?? source.name;
+                  const enabled = engine ? !disabledEngines.includes(id) : !getProfileApiConfig(activeProfile.id).disabledProviders.includes(id);
+                  return <label key={id + index} className="flex min-w-0 items-center gap-2 rounded-lg border border-border px-2.5 py-2 text-xs hover:bg-muted/40">
+                    <input type="checkbox" checked={enabled} onChange={event => {
+                      const nextEnabled = event.target.checked;
+                      if (engine) setDisabledEngines(current => {
+                        const next = nextEnabled ? current.filter(value => value !== id) : [...new Set([...current, id])];
+                        localStorage.setItem("omnvid.atlas.disabled-engines.v1." + activeProfile.id, JSON.stringify(next));
+                        return next;
+                      });
+                      else if (source.platformId) setProfileProviderDisabled(activeProfile.id, id, !nextEnabled);
+                    }} className="size-4 shrink-0 accent-primary" />
+                    <span className="min-w-0 flex-1 truncate">{source.name}</span><Badge variant="outline" className="shrink-0 text-[10px]">{enabled ? "On" : "Off"}</Badge><span className="shrink-0 text-[10px] text-muted-foreground">{source.count}</span>
+                  </label>;
+                })}
+              </div>}
+            </section>
+            <div className="grid min-w-0 gap-3 xl:grid-cols-[minmax(0,1.65fr)_minmax(280px,0.85fr)]">
+              <div className="min-w-0"><AtlasResults videos={response.videos ?? []} articles={response.articles ?? []} query={query} analysing={analysing} onAnalyse={model !== "search-only" ? rows => void analyse(rows) : undefined} /></div>
+              <aside className="h-fit min-w-0 rounded-xl border border-border bg-card p-3 xl:sticky xl:top-16">
+                <div className="mb-3 flex items-center justify-between border-b border-border pb-2"><h3 className="text-xs font-semibold uppercase tracking-wide">Research & cross-verification</h3><Badge variant="outline">{response.sources?.filter(source => source.count > 0).length ?? 0} sources with results</Badge></div>
+                {response.synthesis ? <><h4 className="mb-2 text-sm font-semibold">Evidence assessment</h4>{response.orchestration && <p className="mb-3 text-[10px] text-muted-foreground">Model: {response.orchestration.provider} / {response.orchestration.model} · {response.orchestration.batchesProcessed} batches · {response.orchestration.evidenceRecords} records · {(response.orchestration.elapsedMs / 1000).toFixed(1)}s</p>}<p className="whitespace-pre-wrap text-xs leading-relaxed">{response.synthesis}</p><p className="mt-3 border-t border-border pt-2 text-[10px] text-muted-foreground">AI-generated assessment of retrieved snippets and metadata. It is not independent verification of linked pages.</p></> : <div className="space-y-2 text-xs text-muted-foreground"><p>Cross-verification has not been generated yet.</p><p>Choose a configured vision-capable model in Sources & models, then use AI: analyse on the result set.</p></div>}
+                <div className="mt-3 grid grid-cols-2 gap-2 border-t border-border pt-3 text-xs"><div className="rounded-lg bg-muted/50 p-2"><span className="block text-muted-foreground">Video results</span><strong>{response.videos?.length ?? 0}</strong></div><div className="rounded-lg bg-muted/50 p-2"><span className="block text-muted-foreground">Web results</span><strong>{response.articles?.length ?? 0}</strong></div><div className="rounded-lg bg-muted/50 p-2"><span className="block text-muted-foreground">Search engines attempted</span><strong>{response.coverage?.directoryEnginesAttempted ?? 0}</strong></div><div className="rounded-lg bg-muted/50 p-2"><span className="block text-muted-foreground">Search duration</span><strong>{((response.searchDurationMs ?? 0) / 1000).toFixed(1)}s</strong></div></div>
+              </aside>
+            </div>
           </section>}
         </div>
       </main>
