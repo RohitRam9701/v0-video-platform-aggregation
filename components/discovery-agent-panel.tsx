@@ -10,7 +10,7 @@ import { deleteAtlasVisionModel, listAtlasVisionModels, saveAtlasVisionModel, ty
 import { AtlasResults } from "@/components/atlas-results";
 import { VirtualKeyboard } from "@/components/omnvid/virtual-keyboard";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import type { AtlasRow } from "@/lib/atlas-results";
+import { toRows, type AtlasRow } from "@/lib/atlas-results";
 import { clearAtlasSearchHistory, listAtlasSearchHistory, recordAtlasSearch, removeAtlasSearchHistoryEntry, type AtlasSearchHistoryEntry } from "@/lib/atlas-search-history";
 
 interface DiscoveryAgentPanelProps {
@@ -193,7 +193,7 @@ export function DiscoveryAgentPanel({ country, setCountry, unrestricted = false 
       <header className="sticky top-0 z-30 border-b border-border bg-background/95 px-4 py-3 backdrop-blur">
         <div className="flex w-full items-center gap-3">
           <div className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary"><Sparkles className="size-5" /></div>
-          <div className="min-w-0 flex-1"><h1 className="text-base font-semibold">Atlas Discovery Agent</h1><p className="text-xs text-muted-foreground">Video-first discovery with evidence-based cross-verification.</p></div>
+          <div className="min-w-0 flex-1"><h1 className="text-sm font-semibold">Atlas Discovery Agent</h1><p className="text-[10px] text-muted-foreground">Video-first discovery with evidence-based cross-verification.</p></div>
           <div className="flex shrink-0 items-center gap-1.5">
             <Button size="sm" variant="outline" onClick={() => setDockPosition(value => value === "top" ? "bottom" : "top")}>{dockPosition === "top" ? <PanelTop className="mr-1 size-3.5" /> : <PanelBottom className="mr-1 size-3.5" />}Dock</Button>
             <Button size="sm" variant="outline" onClick={() => { setResponse(null); setQuery(""); setNotes(""); setError(""); setFileName(""); setFileContext(""); setImageData(""); if (fileRef.current) fileRef.current.value = ""; queryRef.current?.focus(); }} title="Clear the current search and all displayed results"><X className="mr-1 size-3.5" />Clear results</Button>
@@ -206,7 +206,7 @@ export function DiscoveryAgentPanel({ country, setCountry, unrestricted = false 
       <main className="min-h-0 flex-1 overflow-y-auto">
         <div className="w-full flex flex-col gap-3 px-3 py-4 md:px-4 md:py-5">
           <section className="w-full pt-1 text-center">
-            <h2 className="text-2xl font-semibold tracking-tight md:text-3xl">What do you want to watch and understand?</h2>
+            <h2 className="text-xl font-semibold tracking-tight md:text-2xl">What do you want to watch and understand?</h2>
             <p className="mt-2 text-sm text-muted-foreground">Search videos across video platforms and web search engines. Written web pages are reserved for research and cross-verification, not main result listings.</p>
           </section>
 
@@ -356,7 +356,7 @@ export function DiscoveryAgentPanel({ country, setCountry, unrestricted = false 
                       </div>
                     : <div className="rounded-lg bg-muted/30 px-3 py-4">
                         <p className="text-[11px] font-medium text-foreground">Your evidence summary will appear here.</p>
-                        <p className="mt-1 text-[10px] leading-relaxed text-muted-foreground">Run AI analysis to get a structured summary, compare claims, identify disagreements, and discuss what the available evidence supports. Source links are kept in the separate Sources drawer.</p>
+                        <p className="mt-1 text-[10px] leading-relaxed text-muted-foreground">Run AI analysis to get a structured summary, compare claims, identify disagreements, and discuss what the available evidence supports. Source links are kept in the separate Sources drawer.</p>\n                        <Button size="sm" className="mt-3 h-7 text-[10px]" disabled={model === "search-only" || analysing} onClick={() => void analyse(toRows(response.videos ?? [], response.articles ?? []))}>{analysing ? <Loader2 className="mr-1 size-3 animate-spin" /> : <Brain className="mr-1 size-3" />}Generate evidence summary</Button>
                       </div>}
                   <div className="mt-3 grid grid-cols-2 gap-1.5">
                     <div className="rounded-md bg-muted/40 px-2 py-1.5"><span className="block text-[9px] text-muted-foreground">Videos found</span><strong className="text-xs">{response.videos?.length ?? 0}</strong></div>
