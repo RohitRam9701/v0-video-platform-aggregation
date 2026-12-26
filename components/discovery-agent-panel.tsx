@@ -17,7 +17,7 @@ interface DiscoveryAgentPanelProps {
   setCountry: (code: string) => void;
 }
 
-type SearchResponse = { videos?: Array<{ id: string; title: string; url: string; snippet: string; thumbnail?: string; creator?: string; platform: string; views?: number; likes?: number; durationSeconds?: number; publishedAt?: string; discoveredBy: string[] }>; articles?: Array<{ id: string; title: string; url: string; snippet: string; domain: string; publishedAt?: string; resultType: "article" | "website"; discoveredBy: string[]; originalSource: string }>; sources?: Array<{ platformId?: string; id?: string; name: string; state: string; count: number; durationMs?: number; message?: string }>; synthesis?: string; orchestration?: { provider: string; model: string; batchesProcessed: number; evidenceRecords: number; elapsedMs: number; rateLimitWaitMs: number; retries: number }; searchDurationMs?: number; coverage?: { directoryEnginesAttempted: number; directoryEnginesReturnedResults: number; directoryEnginesBlocked: number; directoryEnginesUnparsed: number; directoryEnginesEmpty: number; directoryEnginesErrors: number } };
+type SearchResponse = { searxngVideoEngines?: string[]; videos?: Array<{ id: string; title: string; url: string; snippet: string; thumbnail?: string; creator?: string; platform: string; views?: number; likes?: number; durationSeconds?: number; publishedAt?: string; discoveredBy: string[] }>; articles?: Array<{ id: string; title: string; url: string; snippet: string; domain: string; publishedAt?: string; resultType: "article" | "website"; discoveredBy: string[]; originalSource: string }>; sources?: Array<{ platformId?: string; id?: string; name: string; state: string; count: number; durationMs?: number; message?: string }>; synthesis?: string; orchestration?: { provider: string; model: string; batchesProcessed: number; evidenceRecords: number; elapsedMs: number; rateLimitWaitMs: number; retries: number }; searchDurationMs?: number; coverage?: { directoryEnginesAttempted: number; directoryEnginesReturnedResults: number; directoryEnginesBlocked: number; directoryEnginesUnparsed: number; directoryEnginesEmpty: number; directoryEnginesErrors: number } };
 
 export function DiscoveryAgentPanel({ country, setCountry, unrestricted = false }: DiscoveryAgentPanelProps) {
   const [query, setQuery] = useState("");
@@ -47,6 +47,7 @@ export function DiscoveryAgentPanel({ country, setCountry, unrestricted = false 
   const recognitionRef = useRef<{ stop: () => void } | null>(null);
   const [braveKey, setBraveKey] = useState("");
   const [searxUrl, setSearxUrl] = useState("");
+  const [searxngVideoEngines, setSearxngVideoEngines] = useState<string[] | null>(null);
   const { activeProfile } = useOmnvid();
   const [showSettings, setShowSettings] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -78,6 +79,7 @@ export function DiscoveryAgentPanel({ country, setCountry, unrestricted = false 
     setModel(savedModels[0]?.id ?? "search-only");
     try { const saved = JSON.parse(localStorage.getItem("omnvid.atlas.search.v1." + activeProfile.id) ?? "{}"); setBraveKey(typeof saved.braveKey === "string" ? saved.braveKey : ""); setSearxUrl(typeof saved.searxUrl === "string" ? saved.searxUrl : ""); }
     catch { setBraveKey(""); setSearxUrl(""); }
+    try { const savedEngines = JSON.parse(localStorage.getItem("omnvid.atlas.searxng-video-engines.v1." + activeProfile.id) ?? "null"); setSearxngVideoEngines(Array.isArray(savedEngines) ? savedEngines.filter((name): name is string => typeof name === "string") : null); } catch { setSearxngVideoEngines(null); }
   }, [activeProfile.id]);
 
 
@@ -129,11 +131,15 @@ export function DiscoveryAgentPanel({ country, setCountry, unrestricted = false 
       const apiConfig = getProfileApiConfig(activeProfile.id);
       const result = await fetch("/api/atlas-search", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ q: (query.trim() || "Analyze the attached image").slice(0, 500), constraints: notes.trim().slice(0, 1200), country, keys: { ...apiConfig.keys, BRAVE_SEARCH_API_KEY: braveKey, SEARXNG_URL: searxUrl }, disabledProviders: disabledVideoProviders, disabledEngines, mode: searchMode }),
+        body: JSON.stringify({ q: (query.trim() || "Analyze the attached image").slice(0, 500), constraints: notes.trim().slice(0, 1200), country, keys: { ...apiConfig.keys, BRAVE_SEARCH_API_KEY: braveKey, SEARXNG_URL: searxUrl }, disabledProviders: disabledVideoProviders, disabledEngines, searxngVideoEngines: searxngVideoEngines ?? undefined, mode: searchMode }),
       });
       const data = await result.json();
       if (!result.ok) throw new Error(data.error ?? "Search failed.");
       const searchData = data as SearchResponse;
+      if (Array.isArray(searchData.searxngVideoEngines)) {
+        setSearxngVideoEngines(searchData.searxngVideoEngines);
+        localStorage.setItem("omnvid.atlas.searxng-video-engines.v1." + activeProfile.id, JSON.stringify(searchData.searxngVideoEngines));
+      }
       setResponse(searchData);
       // Record only successful Atlas searches. Do not store notes, attachments,
       // API keys, or retrieved content in the search history.
@@ -187,6 +193,7 @@ export function DiscoveryAgentPanel({ country, setCountry, unrestricted = false 
           <div className="min-w-0 flex-1"><h1 className="text-base font-semibold">Atlas Discovery Agent</h1><p className="text-xs text-muted-foreground">Video-first discovery with evidence-based cross-verification.</p></div>
           <div className="flex shrink-0 items-center gap-1.5">
             <Button size="sm" variant="outline" onClick={() => setDockPosition(value => value === "top" ? "bottom" : "top")}>{dockPosition === "top" ? <PanelTop className="mr-1 size-3.5" /> : <PanelBottom className="mr-1 size-3.5" />}Dock</Button>
+            <Button size="sm" variant="outline" onClick={() => { setResponse(null); setQuery(""); setNotes(""); setError(""); setFileName(""); setFileContext(""); setImageData(""); if (fileRef.current) fileRef.current.value = ""; queryRef.current?.focus(); }} title="Clear the current search and all displayed results"><X className="mr-1 size-3.5" />Clear results</Button>
             <Button size="sm" variant={showSettings ? "default" : "outline"} onClick={() => setShowSettings(value => !value)}><KeyRound className="mr-1.5 size-3.5" />Manage API Keys</Button>
             <Button size="icon" variant="outline" aria-label="Search history" title="Search history" onClick={() => setHistoryOpen(value => !value)}><History className="size-4" /></Button>
           </div>
@@ -204,22 +211,23 @@ export function DiscoveryAgentPanel({ country, setCountry, unrestricted = false 
             <div className="flex items-center gap-2 px-2">
               <Search className="size-4 shrink-0 text-muted-foreground" />
               <textarea ref={queryRef} id="atlas-query" value={query} onChange={event => setQuery(event.target.value)} onKeyDown={event => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void run(); } }} placeholder="Ask Atlas anything..." rows={1} className="max-h-32 min-h-11 flex-1 resize-y bg-transparent py-3 text-sm outline-none placeholder:text-muted-foreground" aria-label="Search Atlas" />
-              {query && <Button size="icon" variant="ghost" aria-label="Clear search" title="Clear search" onClick={() => { setQuery(""); queryRef.current?.focus(); }}><X className="size-4" /></Button>}
+              {query && <Button size="icon" variant="ghost" aria-label="Clear search text" title="Clear search text" onClick={() => { setQuery(""); queryRef.current?.focus(); }}><X className="size-4" /></Button>}
+              <Button size="icon" onClick={() => void run()} disabled={loading || (query.trim().length < 2 && !imageData && !fileContext)} aria-label={loading ? "Searching" : "Search"} title={loading ? `Searching · ${elapsedSeconds}s` : "Search"}>{loading ? <Loader2 className="size-4 animate-spin" /> : <ArrowUp className="size-4" />}</Button>
             </div>
             <div className="flex flex-wrap items-center gap-2 border-t border-border px-2 pt-2">
-              <Button size="sm" variant={thinkMode ? "default" : "ghost"} onClick={() => setThinkMode(value => !value)} aria-pressed={thinkMode}><Brain className="mr-1.5 size-4" />Think</Button>
-              <Button size="sm" variant="ghost" onClick={() => { if (voiceActive) recognitionRef.current?.stop(); else startVoiceInput(); }} aria-pressed={voiceActive} title="Voice input"><Mic className={"mr-1.5 size-4 " + (voiceActive ? "text-primary" : "")} />{voiceActive ? "Listening…" : "Mic"}</Button>
-              <Button size="icon" variant="ghost" aria-label="Focus search keyboard" title="Focus search" onClick={() => queryRef.current?.focus()}><Keyboard className="size-4" /></Button>
-              <div className="flex min-w-52 flex-1 items-center gap-2 rounded-lg border border-border bg-background px-2">
-                <span className="shrink-0 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Vision-capable AI models</span>
-                <select value={model} onChange={event => setModel(event.target.value)} aria-label="Vision-capable AI models" className="h-8 min-w-0 flex-1 bg-transparent text-xs outline-none"><option value="search-only">Search only</option>{models.map(entry => <option key={entry.id} value={entry.id}>{entry.provider} · {entry.model}</option>)}</select><ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
-              </div>
               <input ref={fileRef} type="file" className="hidden" accept="image/*,.txt,.md,.csv,.json,.html,.xml,text/*,application/pdf" onChange={event => void attachFile(event.target.files?.[0])} />
               <Button size="sm" variant="ghost" onClick={() => fileRef.current?.click()} title="Attach files"><Paperclip className="mr-1.5 size-4" />Attach</Button>
-              <Button size="sm" onClick={() => void run()} disabled={loading || (query.trim().length < 2 && !imageData && !fileContext)}>{loading ? <Loader2 className="mr-1.5 size-4 animate-spin" /> : <ArrowUp className="mr-1.5 size-4" />}{loading ? `Searching · ${elapsedSeconds}s` : "Search"}</Button>
+              <div className="flex min-w-0 max-w-72 flex-1 items-center gap-2 rounded-lg border border-border bg-background px-2">
+                <select value={model} onChange={event => setModel(event.target.value)} aria-label="Vision-capable AI models" title="Vision-capable AI models" className="h-8 min-w-0 w-full bg-transparent text-xs outline-none"><option value="search-only">Search only</option>{models.map(entry => <option key={entry.id} value={entry.id}>{entry.provider} · {entry.model}</option>)}</select>
+                <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
+              </div>
+              <div className="flex-1" />
+              <Button size="icon" variant={thinkMode ? "default" : "ghost"} onClick={() => setThinkMode(value => !value)} aria-label="Toggle Think mode" title="Think mode" aria-pressed={thinkMode}><Brain className="size-4" /></Button>
+              <Button size="icon" variant="ghost" onClick={() => queryRef.current?.focus()} aria-label="Open keyboard input" title="Keyboard input"><Keyboard className="size-4" /></Button>
+              <Button size="icon" variant="ghost" onClick={() => { if (voiceActive) recognitionRef.current?.stop(); else startVoiceInput(); }} aria-pressed={voiceActive} aria-label={voiceActive ? "Stop microphone" : "Start microphone"} title={voiceActive ? "Listening…" : "Voice input"}><Mic className={"size-4 " + (voiceActive ? "text-primary" : "")} /></Button>
             </div>
             {fileName && <div className="mt-2 flex items-center gap-2 rounded-lg bg-muted px-3 py-2 text-xs"><Paperclip className="size-4" /><span className="min-w-0 flex-1 truncate">{fileName}</span><button type="button" onClick={() => { setFileName(""); setFileContext(""); setImageData(""); if (fileRef.current) fileRef.current.value = ""; }} aria-label="Remove attachment"><X className="size-4" /></button></div>}
-            <div className="mt-2 border-t border-border px-2 pt-2"><label htmlFor="atlas-notes" className="mb-1 block text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Research instructions and constraints</label><textarea id="atlas-notes" value={notes} onChange={event => setNotes(event.target.value)} placeholder="Add preferred dates, exclusions, context, or comparison criteria..." className="min-h-10 w-full resize-y bg-transparent text-xs outline-none placeholder:text-muted-foreground" /></div>
+            <details className="mt-2 border-t border-border px-2 pt-2"><summary className="flex cursor-pointer list-none items-center justify-between gap-2 py-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground"><span>Research instructions and constraints</span><ChevronDown className="size-3.5 shrink-0" /></summary><div className="pt-1"><textarea id="atlas-notes" value={notes} onChange={event => setNotes(event.target.value)} placeholder="Add preferred dates, exclusions, context, or comparison criteria..." className="min-h-10 w-full resize-y bg-transparent text-xs outline-none placeholder:text-muted-foreground" /></div></details>
             {loading && <p className="px-2 pt-2 text-xs text-muted-foreground" aria-live="polite">Atlas is querying configured video and web providers. Elapsed: {elapsedSeconds} seconds.</p>}
           </section>
           {historyOpen && <section className="w-full rounded-xl border border-border bg-card p-3 shadow-sm">
@@ -278,7 +286,7 @@ export function DiscoveryAgentPanel({ country, setCountry, unrestricted = false 
               <div><label className="text-xs font-semibold">Live web search providers</label><p className="mt-1 text-[11px] text-muted-foreground">Configure actual retrieval providers. Credentials are stored in this browser for the active profile and sent only with Atlas search requests. Video-platform API providers remain managed separately.</p></div>
               <input type="password" value={braveKey} onChange={event => { const value = event.target.value; setBraveKey(value); localStorage.setItem("omnvid.atlas.search.v1." + activeProfile.id, JSON.stringify({ braveKey: value, searxUrl })); }} placeholder="Brave Search API key (web + video results)" className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm" />
               <input value={searxUrl} onChange={event => { const value = event.target.value; setSearxUrl(value); localStorage.setItem("omnvid.atlas.search.v1." + activeProfile.id, JSON.stringify({ braveKey, searxUrl: value })); }} placeholder="SearXNG HTTPS instance URL (optional)" className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm" />
-              <p className="text-[11px] text-muted-foreground">This implementation has live adapters for configured Brave Search and SearXNG, plus existing OmniVid video APIs. Other search-engine directory entries are not claimed as searched.</p>
+              <p className="text-[11px] text-muted-foreground">SearXNG runs the Videos category only. After the first search, Atlas remembers engine names reported by your instance and exposes them as individual on/off controls in the Search engines provider row. Engine availability is instance-specific.</p>
             </div>
           </section>}
 
