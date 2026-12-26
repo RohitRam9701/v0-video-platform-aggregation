@@ -238,15 +238,14 @@ export function DiscoveryAgentPanel({ country, setCountry, unrestricted = false 
             <SourceStatus sources={response.sources ?? []} durationMs={response.searchDurationMs} />
             <section className="rounded-xl border border-border bg-card/60 p-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div><h3 className="text-sm font-semibold">Providers · Toggle On / Off</h3><p className="text-[11px] text-muted-foreground">Control individual video providers and search engines for the next search. Changes are saved to this profile.</p></div>
+                <div><h3 className="text-sm font-semibold">Providers · Toggle On / Off</h3><p className="text-[11px] text-muted-foreground">Control individual video providers and search engines for the next search. Changes are saved to this profile. Child profiles cannot change provider access.</p></div>
                 <div className="flex gap-1.5">
-                  <Button size="sm" variant="outline" onClick={() => {
-                    const engineIds = [...new Set((response.sources ?? []).filter(source => !source.platformId && source.id).map(source => source.id!.startsWith("brave-api-") ? "brave" : source.id === "searxng-configured" ? "searxng" : source.id!))];
+                  <Button size="sm" variant="outline" disabled={activeProfile.isChild} onClick={() => {
                     setDisabledEngines([]); localStorage.setItem("omnvid.atlas.disabled-engines.v1." + activeProfile.id, "[]");
                     const platformIds = (response.sources ?? []).map(source => source.platformId).filter((id): id is string => Boolean(id));
                     setProfileProvidersDisabled(activeProfile.id, platformIds, false);
                   }}>All on</Button>
-                  <Button size="sm" variant="outline" onClick={() => {
+                  <Button size="sm" variant="outline" disabled={activeProfile.isChild} onClick={() => {
                     const engineIds = [...new Set((response.sources ?? []).filter(source => !source.platformId && source.id).map(source => source.id!.startsWith("brave-api-") ? "brave" : source.id === "searxng-configured" ? "searxng" : source.id!))];
                     setDisabledEngines(engineIds); localStorage.setItem("omnvid.atlas.disabled-engines.v1." + activeProfile.id, JSON.stringify(engineIds));
                     const platformIds = (response.sources ?? []).map(source => source.platformId).filter((id): id is string => Boolean(id));
@@ -262,7 +261,7 @@ export function DiscoveryAgentPanel({ country, setCountry, unrestricted = false 
                   const id = source.platformId ?? (rawId.startsWith("brave-api-") ? "brave" : rawId === "searxng-configured" ? "searxng" : rawId);
                   const enabled = engine ? !disabledEngines.includes(id) : !getProfileApiConfig(activeProfile.id).disabledProviders.includes(id);
                   return <label key={id + index} className="flex min-w-0 items-center gap-2 rounded-lg border border-border px-2.5 py-2 text-xs hover:bg-muted/40">
-                    <input type="checkbox" checked={enabled} onChange={event => {
+                    <input type="checkbox" checked={enabled} disabled={activeProfile.isChild} onChange={event => {
                       const nextEnabled = event.target.checked;
                       if (engine) setDisabledEngines(current => {
                         const next = nextEnabled ? current.filter(value => value !== id) : [...new Set([...current, id])];
