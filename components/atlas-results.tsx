@@ -18,13 +18,15 @@ function download(name: string, content: string, type: string) {
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }
 
-export function AtlasResults({ videos, articles, query, onAnalyse, analysing, sources, disabledEngines, disabledVideoProviders, canToggleSources, onToggleSource, onToggleAllSources }: {
+export function AtlasResults({ videos, articles, query, onAnalyse, analysing, sources, disabledEngines, disabledVideoProviders, canToggleSources, onToggleSource, onToggleAllSources, searchDurationMs, enginesAttempted }: {
   videos: AtlasVideoResult[];
   articles: AtlasWebResult[];
   query: string;
   onAnalyse?: (rows: AtlasRow[]) => void;
   analysing: boolean;
   sources: Array<{ id?: string; platformId?: string; name: string; state: string; count: number; durationMs?: number }>;
+  searchDurationMs?: number;
+  enginesAttempted?: number;
   disabledEngines: string[];
   disabledVideoProviders: string[];
   canToggleSources: boolean;
@@ -56,7 +58,7 @@ export function AtlasResults({ videos, articles, query, onAnalyse, analysing, so
     <div className="sticky top-0 z-10 flex flex-wrap items-center gap-2 rounded-xl border border-border bg-background p-2">
       {(["video", "web", "all"] as const).map(value => <Button key={value} size="sm" variant={kind === value ? "default" : "ghost"} onClick={() => setKind(value)}>{value === "all" ? "All" : value === "video" ? "Videos" : "Web"} ({value === "all" ? rows.length : rows.filter(row => row.kind === value).length})</Button>)}
       <input value={text} onChange={event => setText(event.target.value)} placeholder="Filter these results" aria-label="Filter results" className={field + " min-w-40 flex-1"} />
-      <select value={sourceFilter} onChange={event => setSourceFilter(event.target.value)} aria-label="Discovery source" className={field}><option value="all">All sources ({rows.length})</option>{[...new Set(rows.flatMap(row => row.discoveredBy))].sort().map(name => <option key={name} value={name}>{name}</option>)}</select>
+      <select value={sourceFilter} onChange={event => setSourceFilter(event.target.value)} aria-label="Discovery source" className={field}><option value="all">All sources ({sources.filter(source => source.count > 0).length})</option>{[...new Set(rows.flatMap(row => row.discoveredBy))].sort().map(name => <option key={name} value={name}>{name}</option>)}</select>
       <select value={site} onChange={event => setSite(event.target.value)} aria-label="Hosted website" className={field}><option value="">All sites</option>{sites.map(([name, count]) => <option key={name} value={name}>{name} ({count})</option>)}</select>
       <select value={sort} onChange={event => setSort(event.target.value as AtlasSort)} aria-label="Sort" className={field}><option value="best">Best match</option><option value="agreement">Found by most sources</option><option value="newest">Newest</option><option value="views">Most viewed</option></select>
       <Button size="sm" variant="ghost" onClick={() => void navigator.clipboard.writeText(shown.map(row => row.url).join("\n"))}>Copy links</Button>
@@ -76,7 +78,7 @@ export function AtlasResults({ videos, articles, query, onAnalyse, analysing, so
         return <button key={id+index} type="button" disabled={!canToggleSources} onClick={() => onToggleSource(source,!enabled)} aria-pressed={enabled} className={"rounded-full border px-3 py-1.5 text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-60 "+(enabled?"border-emerald-500/40 bg-emerald-500/15 text-emerald-300":"border-border bg-muted/30 text-muted-foreground")}><span className={"mr-1.5 inline-block size-1.5 rounded-full "+(enabled?"bg-emerald-400":"bg-muted-foreground")} />{source.name} <span className="opacity-70">({source.count})</span></button>;
       })}{!visibleSources.length && <p className="text-xs text-muted-foreground">No provider status is available for this result category.</p>}</div>
     </section>
-    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{[["Video results",String(videoCount)],["Web results",String(webCount)],["Search engines attempted",String(sources.filter(source=>!source.platformId).length)],["Search duration",sources.length?(Math.max(0,...sources.map(source=>source.durationMs??0))/1000).toFixed(1)+"s":"Not reported"]].map(([label,value])=><div key={label} className="rounded-lg border border-border bg-card px-3 py-2"><span className="block text-[10px] text-muted-foreground">{label}</span><strong className="text-sm">{value}</strong></div>)}</div>
+    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{[["Video results",String(videoCount)],["Web results",String(webCount)],["Search engines attempted",String(enginesAttempted ?? 0)],["Search duration",searchDurationMs == null ? "Not reported" : (searchDurationMs/1000).toFixed(1)+"s"]].map(([label,value])=><div key={label} className="rounded-lg border border-border bg-card px-3 py-2"><span className="block text-[10px] text-muted-foreground">{label}</span><strong className="text-sm">{value}</strong></div>)}</div>
     <p className="text-xs text-muted-foreground" aria-live="polite">Showing {Math.min(limit, shown.length)} of {shown.length} matching · {rows.length} unique links retrieved</p>
 
     {shown.slice(0, limit).map((row, index) => <article key={row.kind + row.url} className="flex gap-3 rounded-lg border border-border p-2">
