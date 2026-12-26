@@ -3,12 +3,18 @@ import type { AtlasVideoResult, AtlasWebResult } from "./atlas-evidence";
 export type AtlasRow = (AtlasVideoResult & { kind: "video" }) | (AtlasWebResult & { kind: "web" });
 export type AtlasSort = "best" | "agreement" | "newest" | "views";
 
-export function toRows(videos: AtlasVideoResult[], articles: AtlasWebResult[]): AtlasRow[] {
-  const videoUrls = new Set(videos.map(item => item.url));
-  return [
-    ...videos.map(item => ({ ...item, kind: "video" as const })),
-    ...articles.filter(item => !videoUrls.has(item.url)).map(item => ({ ...item, kind: "web" as const })),
-  ];
+export function toRows(videos: AtlasVideoResult[], _articles: AtlasWebResult[]): AtlasRow[] {
+  // Atlas is video-first: written web results are evidence sources, never
+  // standalone cards in the main discovery list.
+  return videos.map(item => ({ ...item, kind: "video" as const }));
+}
+
+function discoveredThroughWebSearch(row: AtlasRow): boolean {
+  return row.kind === "video" && row.discoveredBy.some(source => !source.startsWith("OmniVid "));
+}
+
+function discoveredThroughVideoProvider(row: AtlasRow): boolean {
+  return row.kind === "video" && row.discoveredBy.some(source => source.startsWith("OmniVid "));
 }
 
 export function rowSite(row: AtlasRow): string {
@@ -38,7 +44,7 @@ export function selectRows(rows: AtlasRow[], options: { kind: "all" | "video" | 
     views: (a, b) => (b.kind === "video" ? b.views ?? -1 : -1) - (a.kind === "video" ? a.views ?? -1 : -1),
   };
   return rows
-    .filter(row => options.kind === "all" || row.kind === options.kind)
+    .filter(row => options.kind === "all" || (options.kind === "web" ? discoveredThroughWebSearch(row) : discoveredThroughVideoProvider(row)))
     .filter(row => !options.site || rowSite(row) === options.site)
     .filter(row => !text || (row.title + " " + row.snippet + " " + row.url).toLowerCase().includes(text))
     .sort(compare[options.sort]);
