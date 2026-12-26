@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowUp, Paperclip, Loader2, Sparkles, X, Plus, Trash2, KeyRound, Eye, PanelTop, PanelBottom, History, Mic, Search, ChevronDown, Clock3, ExternalLink, BookOpen } from "lucide-react";
+import { ArrowUp, Paperclip, Loader2, Sparkles, X, Plus, Trash2, KeyRound, Eye, PanelTop, PanelBottom, History, Brain, Mic, Search, ChevronDown, Clock3, ExternalLink, BookOpen } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
@@ -381,8 +381,6 @@ export function DiscoveryAgentPanel({ country, setCountry, unrestricted = false 
               articles={response.articles ?? []}
               query={query}
               sources={response.sources ?? []}
-              searchDurationMs={response.searchDurationMs}
-              enginesAttempted={response.coverage?.directoryEnginesAttempted}
               disabledEngines={disabledEngines}
               disabledVideoProviders={disabledVideoProviders}
               canToggleSources={!activeProfile.isChild}
