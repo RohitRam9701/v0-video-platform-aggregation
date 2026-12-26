@@ -116,7 +116,7 @@ export function DiscoveryAgentPanel({ country, setCountry, unrestricted = false 
   const analyse = async (rows: AtlasRow[]) => {
     if (!response) return;
     const target = response;
-    const prompt = [query.trim(), fileContext ? "Reference material:\n" + fileContext : "", imageData ? "Analyze the attached image as part of this research." : ""].filter(Boolean).join("\n\n");
+    const prompt = [query.trim(), notes.trim() ? "Additional instructions and exclusions: " + notes.trim() : "", fileContext ? "Reference material:\n" + fileContext : "", imageData ? "Analyze the attached image as part of this research." : ""].filter(Boolean).join("\n\n");
     setAnalysing(true);
     setError("");
     try {
