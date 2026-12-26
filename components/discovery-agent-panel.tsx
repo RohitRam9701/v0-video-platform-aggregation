@@ -1,12 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowUp, Paperclip, Loader2, Sparkles, X, Plus, Trash2, KeyRound, Eye, PanelTop, PanelBottom, History, Brain, Mic, Search, ChevronDown, Clock3, ExternalLink, BookOpen } from "lucide-react";
+import { ArrowUp, Paperclip, Loader2, Sparkles, X, KeyRound, PanelTop, PanelBottom, History, Brain, Mic, Search, ChevronDown, Clock3, ExternalLink, BookOpen } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
 import { getProfileApiConfig, setProfileProviderDisabled, setProfileProvidersDisabled } from "@/lib/profile-store";
-import { deleteAtlasVisionModel, listAtlasVisionModels, saveAtlasVisionModel, type AtlasVisionModel } from "@/lib/atlas-models";
+import { listAtlasVisionModels, type AtlasVisionModel } from "@/lib/atlas-models";
 import { AtlasResults } from "@/components/atlas-results";
 import { VirtualKeyboard } from "@/components/omnvid/virtual-keyboard";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -45,7 +45,7 @@ async function readAtlasJson<T>(response: Response, operation: string): Promise<
   return data as T;
 }
 
-export function DiscoveryAgentPanel({ country, setCountry, unrestricted = false, initialQuery = "" }: DiscoveryAgentPanelProps) {
+export function DiscoveryAgentPanel({ country, unrestricted = false, initialQuery = "" }: DiscoveryAgentPanelProps) {
   const [query, setQuery] = useState("");
   const [notes, setNotes] = useState("");
   const [dockPosition, setDockPosition] = useState<"top" | "bottom">("top");
@@ -55,17 +55,6 @@ export function DiscoveryAgentPanel({ country, setCountry, unrestricted = false,
   const [fileContext, setFileContext] = useState("");
   const [model, setModel] = useState("search-only");
   const [models, setModels] = useState<AtlasVisionModel[]>([]);
-  const [providerName, setProviderName] = useState("");
-  const [baseUrl, setBaseUrl] = useState("https://api.openai.com/v1");
-  const [modelId, setModelId] = useState("");
-  const [apiKey, setApiKey] = useState("");
-  const [visionConfirmed, setVisionConfirmed] = useState(false);
-  const [contextWindow, setContextWindow] = useState("");
-  const [maxOutputTokens, setMaxOutputTokens] = useState("");
-  const [maxInputTokensPerMinute, setMaxInputTokensPerMinute] = useState("");
-  const [requestsPerMinute, setRequestsPerMinute] = useState("");
-  const [testingModel, setTestingModel] = useState(false);
-  const [modelMessage, setModelMessage] = useState("");
   const [imageData, setImageData] = useState("");
   const [thinkMode, setThinkMode] = useState(false);
   const [voiceActive, setVoiceActive] = useState(false);
@@ -472,9 +461,3 @@ export function DiscoveryAgentPanel({ country, setCountry, unrestricted = false,
   );
 }
 
-const COUNTRY_OPTIONS = [
-  { code: "IN", name: "India" }, { code: "US", name: "United States" }, { code: "GB", name: "United Kingdom" },
-  { code: "CA", name: "Canada" }, { code: "AU", name: "Australia" }, { code: "DE", name: "Germany" },
-  { code: "FR", name: "France" }, { code: "JP", name: "Japan" }, { code: "KR", name: "South Korea" },
-  { code: "CN", name: "China" }, { code: "BR", name: "Brazil" }, { code: "RU", name: "Russia" },
-];
