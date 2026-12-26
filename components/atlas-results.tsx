@@ -121,7 +121,7 @@ export function AtlasResults({ videos, articles, query, onAnalyse, analysing, so
             <div className="flex flex-wrap items-center gap-1 border-t border-border/70 pt-2">{row.discoveredBy.map(name => <Badge key={name} variant="outline" className="text-[10px]">{name}</Badge>)}</div>
           </article>)}
         </div>
-        {kind === "video" && !videos.length && <p className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">No videos were returned by the providers that completed this search. Written sources are retained for research and cross-verification, not listed as main results.</p>}
+        {!shown.length && <p className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">{kind === "web" ? "No videos were discovered through the enabled web search engines. Written pages remain available in Research & cross-verification." : "No videos match this view. Written sources are retained for research and cross-verification, not listed as main results."}</p>}
         {shown.length > limit && <Button variant="outline" className="w-full" onClick={() => setLimit(value => value + PAGE_SIZE)}>Show {Math.min(PAGE_SIZE, shown.length - limit)} more</Button>}
       </div>
       {researchPanel}
