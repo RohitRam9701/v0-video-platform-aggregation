@@ -114,12 +114,39 @@ export function TopBar({
   const [voiceError, setVoiceError] = useState("");
   const [mediaError, setMediaError] = useState("");
   const [visualAttachment, setVisualAttachment] = useState<SearchMediaAttachment | null>(null);
-  const [preparingVisualSearch, setPreparingVisualSearch] = useState(false);\n  const [searchMode, setSearchMode] = useState<"browse" | "ai">("browse");\n  const [models, setModels] = useState<AtlasVisionModel[]>([]);\n  const [selectedModelId, setSelectedModelId] = useState("");\n  const [settingsOpen, setSettingsOpen] = useState(false);\n  const [aiPanelOpen, setAiPanelOpen] = useState(false);\n  const [aiQuery, setAiQuery] = useState("");\n  const [aiImageData, setAiImageData] = useState<string | undefined>();\n  const [history, setHistory] = useState<SearchHistoryEntry[]>([]);
+  const [preparingVisualSearch, setPreparingVisualSearch] = useState(false);
+  const [searchMode, setSearchMode] = useState<"browse" | "ai">("browse");
+  const [models, setModels] = useState<AtlasVisionModel[]>([]);
+  const [selectedModelId, setSelectedModelId] = useState("");
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [aiPanelOpen, setAiPanelOpen] = useState(false);
+  const [aiQuery, setAiQuery] = useState("");
+  const [aiImageData, setAiImageData] = useState<string | undefined>();
+  const [history, setHistory] = useState<SearchHistoryEntry[]>([]);
   const { theme, setTheme } = useTheme();
   const { t } = useTranslation(language);
   const recognitionRef = useRef<unknown>(null);
   const searchInputRef = useRef<HTMLTextAreaElement>(null);
-  const { activeProfile } = useOmnvid();\n  const selectedModel = models.find(entry => entry.id === selectedModelId) ?? null;\n\n  useEffect(() => {\n    const saved = listAtlasVisionModels(activeProfile.id);\n    setModels(saved);\n    const savedSelection = localStorage.getItem("omnvid.atlas.selected-model.v1." + activeProfile.id) ?? "";\n    setSelectedModelId(saved.some(entry => entry.id === savedSelection) ? savedSelection : "");\n    setHistory(listSearchHistory(activeProfile.id));\n  }, [activeProfile.id]);\n\n  useEffect(() => {\n    const refresh = () => {\n      const saved = listAtlasVisionModels(activeProfile.id);\n      setModels(saved);\n      setSelectedModelId(current => saved.some(entry => entry.id === current) ? current : "");\n    };\n    window.addEventListener("omnvid:ai-models-updated", refresh);\n    return () => window.removeEventListener("omnvid:ai-models-updated", refresh);\n  }, [activeProfile.id]);
+  const { activeProfile } = useOmnvid();
+  const selectedModel = models.find(entry => entry.id === selectedModelId) ?? null;
+
+  useEffect(() => {
+    const saved = listAtlasVisionModels(activeProfile.id);
+    setModels(saved);
+    const savedSelection = localStorage.getItem("omnvid.atlas.selected-model.v1." + activeProfile.id) ?? "";
+    setSelectedModelId(saved.some(entry => entry.id === savedSelection) ? savedSelection : "");
+    setHistory(listSearchHistory(activeProfile.id));
+  }, [activeProfile.id]);
+
+  useEffect(() => {
+    const refresh = () => {
+      const saved = listAtlasVisionModels(activeProfile.id);
+      setModels(saved);
+      setSelectedModelId(current => saved.some(entry => entry.id === current) ? current : "");
+    };
+    window.addEventListener("omnvid:ai-models-updated", refresh);
+    return () => window.removeEventListener("omnvid:ai-models-updated", refresh);
+  }, [activeProfile.id]);
 
   useEffect(() => {
     const field = searchInputRef.current;
@@ -145,6 +172,18 @@ export function TopBar({
 
   const submitSearch = async (searchTerm = query) => {
     const trimmedQuery = searchTerm.trim();
+    if (searchMode === "ai") {
+      if (!selectedModel) { setMediaError("Choose an AI model or add one through Manage API Keys."); return; }
+      if (trimmedQuery.length < 2 && !visualAttachment) return;
+      const prompt = trimmedQuery || "Describe the attached image or video frames and explain the visible content.";
+      setAiQuery(prompt);
+      setAiImageData(visualAttachment?.imageData);
+      setAiPanelOpen(true);
+      setHistory(recordSearchHistory(activeProfile.id, prompt, "ai", selectedModel.id));
+      setVisualAttachment(null);
+      setMediaError("");
+      return;
+    }
     if (visualAttachment) {
       const model = listAtlasVisionModels(activeProfile.id)[0];
       if (!model) {
@@ -170,14 +209,18 @@ export function TopBar({
       }
       return;
     }
-    if (trimmedQuery.length >= 2) dispatchSearch(trimmedQuery);
-    else onOpenSearch();
+    if (trimmedQuery.length >= 2) {
+      dispatchSearch(trimmedQuery);
+      setHistory(recordSearchHistory(activeProfile.id, trimmedQuery, "browse"));
+    } else onOpenSearch();
   };
 
   const clearSearch = () => {
     setQuery("");
     setVisualAttachment(null);
     setMediaError("");
+    setAiPanelOpen(false);
+    setAiImageData(undefined);
     window.dispatchEvent(new CustomEvent("omnvid:clear-search"));
     searchInputRef.current?.focus();
   };
