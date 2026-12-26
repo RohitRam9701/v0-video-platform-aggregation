@@ -58,7 +58,7 @@ export function AtlasResults({ videos, articles, query, onAnalyse, analysing, so
   const videoCount = rows.filter(row => row.kind === "video").length;
   const webCount = rows.filter(row => row.kind === "web").length;
   const sourcesWithResults = sources.filter(source => source.count > 0).length;
-  const sourceSummary = `${sourcesWithResults} of ${sources.length} sources returned results${searchDurationMs == null ? "" : ` · ${(searchDurationMs / 1000).toFixed(1)}s`}`;
+  const sourceSummary = `${sourcesWithResults} of ${sources.length} sources returned results`;
   return <div className="space-y-2">
     <section className="overflow-hidden rounded-xl border border-border bg-card/60">
       <button type="button" onClick={() => setSourceStatusOpen(value => !value)} aria-expanded={sourceStatusOpen} className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-xs transition-colors hover:bg-muted/30">
