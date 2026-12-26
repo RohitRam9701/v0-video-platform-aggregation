@@ -18,21 +18,28 @@ function download(name: string, content: string, type: string) {
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }
 
-export function AtlasResults({ videos, articles, query, onAnalyse, analysing }: {
+export function AtlasResults({ videos, articles, query, onAnalyse, analysing, sources, disabledEngines, disabledVideoProviders, canToggleSources, onToggleSource, onToggleAllSources }: {
   videos: AtlasVideoResult[];
   articles: AtlasWebResult[];
   query: string;
   onAnalyse?: (rows: AtlasRow[]) => void;
   analysing: boolean;
+  sources: Array<{ id?: string; platformId?: string; name: string; state: string; count: number; durationMs?: number }>;
+  disabledEngines: string[];
+  disabledVideoProviders: string[];
+  canToggleSources: boolean;
+  onToggleSource: (source: { id?: string; platformId?: string; name: string; state: string; count: number; durationMs?: number }, enabled: boolean) => void;
+  onToggleAllSources: (sources: Array<{ id?: string; platformId?: string; name: string; state: string; count: number; durationMs?: number }>, enabled: boolean) => void;
 }) {
   const [kind, setKind] = useState<"all" | "video" | "web">("video");
   const [site, setSite] = useState("");
   const [text, setText] = useState("");
   const [sort, setSort] = useState<AtlasSort>("best");
   const [limit, setLimit] = useState(PAGE_SIZE);
+  const [sourceFilter, setSourceFilter] = useState("all");
 
   const rows = useMemo(() => toRows(videos, articles), [videos, articles]);
-  const shown = useMemo(() => selectRows(rows, { kind, site, text, sort, query }), [rows, kind, site, text, sort, query]);
+  const shown = useMemo(() => selectRows(rows, { kind, site, text, sort, query }).filter(row => sourceFilter === "all" || row.discoveredBy.includes(sourceFilter)), [rows, kind, site, text, sort, query, sourceFilter]);
   const sites = useMemo(() => {
     const counts = new Map<string, number>();
     for (const row of rows) counts.set(rowSite(row), (counts.get(rowSite(row)) ?? 0) + 1);
@@ -40,13 +47,17 @@ export function AtlasResults({ videos, articles, query, onAnalyse, analysing }: 
   }, [rows]);
   useEffect(() => setLimit(PAGE_SIZE), [kind, site, text, sort, rows]);
   // A new search always opens on videos with no leftover filters.
-  useEffect(() => { setKind("video"); setSite(""); setText(""); }, [rows]);
+  useEffect(() => { setKind("video"); setSite(""); setText(""); setSourceFilter("all"); }, [rows]);
 
+  const visibleSources = sources.filter(source => kind === "all" || (kind === "video" ? Boolean(source.platformId) : !source.platformId));
+  const videoCount = rows.filter(row => row.kind === "video").length;
+  const webCount = rows.filter(row => row.kind === "web").length;
   return <div className="space-y-2">
     <div className="sticky top-0 z-10 flex flex-wrap items-center gap-2 rounded-xl border border-border bg-background p-2">
       {(["video", "web", "all"] as const).map(value => <Button key={value} size="sm" variant={kind === value ? "default" : "ghost"} onClick={() => setKind(value)}>{value === "all" ? "All" : value === "video" ? "Videos" : "Web"} ({value === "all" ? rows.length : rows.filter(row => row.kind === value).length})</Button>)}
       <input value={text} onChange={event => setText(event.target.value)} placeholder="Filter these results" aria-label="Filter results" className={field + " min-w-40 flex-1"} />
-      <select value={site} onChange={event => setSite(event.target.value)} aria-label="Site" className={field}><option value="">All sites</option>{sites.map(([name, count]) => <option key={name} value={name}>{name} ({count})</option>)}</select>
+      <select value={sourceFilter} onChange={event => setSourceFilter(event.target.value)} aria-label="Discovery source" className={field}><option value="all">All sources ({rows.length})</option>{[...new Set(rows.flatMap(row => row.discoveredBy))].sort().map(name => <option key={name} value={name}>{name}</option>)}</select>
+      <select value={site} onChange={event => setSite(event.target.value)} aria-label="Hosted website" className={field}><option value="">All sites</option>{sites.map(([name, count]) => <option key={name} value={name}>{name} ({count})</option>)}</select>
       <select value={sort} onChange={event => setSort(event.target.value as AtlasSort)} aria-label="Sort" className={field}><option value="best">Best match</option><option value="agreement">Found by most sources</option><option value="newest">Newest</option><option value="views">Most viewed</option></select>
       <Button size="sm" variant="ghost" onClick={() => void navigator.clipboard.writeText(shown.map(row => row.url).join("\n"))}>Copy links</Button>
       <Button size="sm" variant="ghost" onClick={() => download("atlas-results.csv", "\ufeff" + toCsv(shown), "text/csv")}>CSV</Button>
@@ -54,6 +65,18 @@ export function AtlasResults({ videos, articles, query, onAnalyse, analysing }: 
       {onAnalyse && <Button size="sm" disabled={analysing || !shown.length} onClick={() => onAnalyse(shown.slice(0, limit))}>{analysing ? "Analysing…" : `AI: analyse ${Math.min(limit, shown.length)} shown`}</Button>}
     </div>
 
+    <section className="rounded-xl border border-border bg-card/60 p-3">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <div><h3 className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{kind === "video" ? "Video providers" : kind === "web" ? "Search engines" : "Sources"} · Click to toggle</h3><p className="text-[10px] text-muted-foreground">Active providers are highlighted. Changes apply to your next search.</p></div>
+        <div className="flex gap-1.5"><Button size="sm" variant="ghost" disabled={!canToggleSources || !visibleSources.length} onClick={() => onToggleAllSources(visibleSources, true)}>All on</Button><Button size="sm" variant="ghost" disabled={!canToggleSources || !visibleSources.length} onClick={() => onToggleAllSources(visibleSources, false)}>All off</Button></div>
+      </div>
+      <div className="flex flex-wrap gap-1.5">{visibleSources.map((source,index) => {
+        const rawId=source.id ?? source.name; const id=source.platformId ?? (rawId.startsWith("brave-api-") ? "brave" : rawId==="searxng-configured" ? "searxng" : rawId);
+        const enabled=source.platformId ? !disabledVideoProviders.includes(id) : !disabledEngines.includes(id);
+        return <button key={id+index} type="button" disabled={!canToggleSources} onClick={() => onToggleSource(source,!enabled)} aria-pressed={enabled} className={"rounded-full border px-3 py-1.5 text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-60 "+(enabled?"border-emerald-500/40 bg-emerald-500/15 text-emerald-300":"border-border bg-muted/30 text-muted-foreground")}><span className={"mr-1.5 inline-block size-1.5 rounded-full "+(enabled?"bg-emerald-400":"bg-muted-foreground")} />{source.name} <span className="opacity-70">({source.count})</span></button>;
+      })}{!visibleSources.length && <p className="text-xs text-muted-foreground">No provider status is available for this result category.</p>}</div>
+    </section>
+    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{[["Video results",String(videoCount)],["Web results",String(webCount)],["Search engines attempted",String(sources.filter(source=>!source.platformId).length)],["Search duration",sources.length?(Math.max(0,...sources.map(source=>source.durationMs??0))/1000).toFixed(1)+"s":"Not reported"]].map(([label,value])=><div key={label} className="rounded-lg border border-border bg-card px-3 py-2"><span className="block text-[10px] text-muted-foreground">{label}</span><strong className="text-sm">{value}</strong></div>)}</div>
     <p className="text-xs text-muted-foreground" aria-live="polite">Showing {Math.min(limit, shown.length)} of {shown.length} matching · {rows.length} unique links retrieved</p>
 
     {shown.slice(0, limit).map((row, index) => <article key={row.kind + row.url} className="flex gap-3 rounded-lg border border-border p-2">
