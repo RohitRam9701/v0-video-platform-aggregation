@@ -8,7 +8,6 @@ import { useOmnvid } from "@/hooks/use-omnvid-state";
 import { getProfileApiConfig, setProfileProviderDisabled, setProfileProvidersDisabled } from "@/lib/profile-store";
 import { SEARCH_ENGINES } from "@/lib/discovery-agent";
 import { deleteAtlasVisionModel, listAtlasVisionModels, saveAtlasVisionModel, type AtlasVisionModel } from "@/lib/atlas-models";
-import { SourceStatus } from "@/components/atlas-source-status";
 import { AtlasResults } from "@/components/atlas-results";
 import type { AtlasRow } from "@/lib/atlas-results";
 import { clearAtlasSearchHistory, listAtlasSearchHistory, recordAtlasSearch, removeAtlasSearchHistoryEntry, type AtlasSearchHistoryEntry } from "@/lib/atlas-search-history";
@@ -25,7 +24,6 @@ export function DiscoveryAgentPanel({ country, setCountry, unrestricted = false 
   const [query, setQuery] = useState("");
   const [notes, setNotes] = useState("");
   const [dockPosition, setDockPosition] = useState<"top" | "bottom">("top");
-  const [providersOpen, setProvidersOpen] = useState(true);
   const [disabledEngines, setDisabledEngines] = useState<string[]>([]);
   const [disabledVideoProviders, setDisabledVideoProviders] = useState<string[]>([]);
   const [fileName, setFileName] = useState("");
@@ -294,52 +292,25 @@ export function DiscoveryAgentPanel({ country, setCountry, unrestricted = false 
           {error && <p role="alert" className="w-full rounded-lg border border-destructive/30 p-3 text-sm text-destructive">{error}</p>}
 
           {response && <section className={"w-full space-y-3 " + (dockPosition === "top" ? "order-3" : "order-2")}>
-            <SourceStatus sources={response.sources ?? []} durationMs={response.searchDurationMs} />
-            <section className="rounded-xl border border-border bg-card/60 p-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div><h3 className="text-sm font-semibold">Providers · Toggle On / Off</h3><p className="text-[11px] text-muted-foreground">Control individual video providers and search engines for the next search. Changes are saved to this profile. Child profiles cannot change provider access.</p></div>
-                <div className="flex gap-1.5">
-                  <Button size="sm" variant="outline" disabled={activeProfile.isChild} onClick={() => {
-                    setDisabledEngines([]); localStorage.setItem("omnvid.atlas.disabled-engines.v1." + activeProfile.id, "[]");
-                    const platformIds = (response.sources ?? []).map(source => source.platformId).filter((id): id is string => Boolean(id));
-                    setProfileProvidersDisabled(activeProfile.id, platformIds, false); setDisabledVideoProviders(current => current.filter(id => !platformIds.includes(id)));
-                  }}>All on</Button>
-                  <Button size="sm" variant="outline" disabled={activeProfile.isChild} onClick={() => {
-                    const engineIds = [...new Set((response.sources ?? []).filter(source => !source.platformId && source.id).map(source => source.id!.startsWith("brave-api-") ? "brave" : source.id === "searxng-configured" ? "searxng" : source.id!))];
-                    setDisabledEngines(engineIds); localStorage.setItem("omnvid.atlas.disabled-engines.v1." + activeProfile.id, JSON.stringify(engineIds));
-                    const platformIds = (response.sources ?? []).map(source => source.platformId).filter((id): id is string => Boolean(id));
-                    setProfileProvidersDisabled(activeProfile.id, platformIds, true); setDisabledVideoProviders(current => [...new Set([...current, ...platformIds])]);
-                  }}>All off</Button>
-                  <Button size="sm" variant="ghost" onClick={() => setProvidersOpen(value => !value)}>{providersOpen ? "Collapse" : "Expand"}</Button>
-                </div>
-              </div>
-              {providersOpen && <div className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
-                {(response.sources ?? []).map((source, index) => {
-                  const engine = !source.platformId && Boolean(source.id);
-                  const rawId = source.id ?? source.name;
-                  const id = source.platformId ?? (rawId.startsWith("brave-api-") ? "brave" : rawId === "searxng-configured" ? "searxng" : rawId);
-                  const enabled = engine ? !disabledEngines.includes(id) : !disabledVideoProviders.includes(id);
-                  return <label key={id + index} className="flex min-w-0 items-center gap-2 rounded-lg border border-border px-2.5 py-2 text-xs hover:bg-muted/40">
-                    <input type="checkbox" checked={enabled} disabled={activeProfile.isChild} onChange={event => {
-                      const nextEnabled = event.target.checked;
-                      if (engine) setDisabledEngines(current => {
-                        const next = nextEnabled ? current.filter(value => value !== id) : [...new Set([...current, id])];
-                        localStorage.setItem("omnvid.atlas.disabled-engines.v1." + activeProfile.id, JSON.stringify(next));
-                        return next;
-                      });
-                      else if (source.platformId) { setProfileProviderDisabled(activeProfile.id, id, !nextEnabled); setDisabledVideoProviders(current => nextEnabled ? current.filter(value => value !== id) : [...new Set([...current, id])]); }
-                    }} className="size-4 shrink-0 accent-primary" />
-                    <span className="min-w-0 flex-1 truncate">{source.name}</span><Badge variant="outline" className="shrink-0 text-[10px]">{enabled ? "On" : "Off"}</Badge><span className="shrink-0 text-[10px] text-muted-foreground">{source.count}</span>
-                  </label>;
-                })}
-              </div>}
-            </section>
             <div className="grid min-w-0 gap-3 xl:grid-cols-[minmax(0,1.65fr)_minmax(280px,0.85fr)]">
-              <div className="min-w-0"><AtlasResults videos={response.videos ?? []} articles={response.articles ?? []} query={query} analysing={analysing} onAnalyse={model !== "search-only" ? rows => void analyse(rows) : undefined} /></div>
+              <div className="min-w-0"><AtlasResults videos={response.videos ?? []} articles={response.articles ?? []} query={query} analysing={analysing} onAnalyse={model !== "search-only" ? rows => void analyse(rows) : undefined}
+                  sources={response.sources ?? []} disabledEngines={disabledEngines} disabledVideoProviders={disabledVideoProviders} canToggleSources={!activeProfile.isChild}
+                  onToggleSource={(source, enabled) => {
+                    const rawId = source.id ?? source.name;
+                    const id = source.platformId ?? (rawId.startsWith("brave-api-") ? "brave" : rawId === "searxng-configured" ? "searxng" : rawId);
+                    if (!source.platformId) setDisabledEngines(current => { const next = enabled ? current.filter(value => value !== id) : [...new Set([...current, id])]; localStorage.setItem("omnvid.atlas.disabled-engines.v1." + activeProfile.id, JSON.stringify(next)); return next; });
+                    else { setProfileProviderDisabled(activeProfile.id, id, !enabled); setDisabledVideoProviders(current => enabled ? current.filter(value => value !== id) : [...new Set([...current, id])]); }
+                  }}
+                  onToggleAllSources={(items, enabled) => {
+                    const engineIds = items.filter(source => !source.platformId && source.id).map(source => { const id = source.id!; return id.startsWith("brave-api-") ? "brave" : id === "searxng-configured" ? "searxng" : id; });
+                    const platformIds = items.map(source => source.platformId).filter((id): id is string => Boolean(id));
+                    if (engineIds.length) setDisabledEngines(current => { const next = enabled ? current.filter(id => !engineIds.includes(id)) : [...new Set([...current, ...engineIds])]; localStorage.setItem("omnvid.atlas.disabled-engines.v1." + activeProfile.id, JSON.stringify(next)); return next; });
+                    if (platformIds.length) { setProfileProvidersDisabled(activeProfile.id, platformIds, !enabled); setDisabledVideoProviders(current => enabled ? current.filter(id => !platformIds.includes(id)) : [...new Set([...current, ...platformIds])]); }
+                  }} /></div>
               <aside className="h-fit min-w-0 rounded-xl border border-border bg-card p-3 xl:sticky xl:top-16">
                 <div className="mb-3 flex items-center justify-between border-b border-border pb-2"><h3 className="text-xs font-semibold uppercase tracking-wide">Research & cross-verification</h3><Badge variant="outline">{response.sources?.filter(source => source.count > 0).length ?? 0} sources with results</Badge></div>
-                {response.synthesis ? <><h4 className="mb-2 text-sm font-semibold">Evidence assessment</h4>{response.orchestration && <p className="mb-3 text-[10px] text-muted-foreground">Model: {response.orchestration.provider} / {response.orchestration.model} · {response.orchestration.batchesProcessed} batches · {response.orchestration.evidenceRecords} records · {(response.orchestration.elapsedMs / 1000).toFixed(1)}s</p>}<p className="whitespace-pre-wrap text-xs leading-relaxed">{response.synthesis}</p><p className="mt-3 border-t border-border pt-2 text-[10px] text-muted-foreground">AI-generated assessment of retrieved snippets and metadata. It is not independent verification of linked pages.</p></> : <div className="space-y-2 text-xs text-muted-foreground"><p>Cross-verification has not been generated yet.</p><p>Choose a configured vision-capable model in Sources & models, then use AI: analyse on the result set.</p></div>}
-                <div className="mt-3 grid grid-cols-2 gap-2 border-t border-border pt-3 text-xs"><div className="rounded-lg bg-muted/50 p-2"><span className="block text-muted-foreground">Video results</span><strong>{response.videos?.length ?? 0}</strong></div><div className="rounded-lg bg-muted/50 p-2"><span className="block text-muted-foreground">Web results</span><strong>{response.articles?.length ?? 0}</strong></div><div className="rounded-lg bg-muted/50 p-2"><span className="block text-muted-foreground">Search engines attempted</span><strong>{response.coverage?.directoryEnginesAttempted ?? 0}</strong></div><div className="rounded-lg bg-muted/50 p-2"><span className="block text-muted-foreground">Search duration</span><strong>{((response.searchDurationMs ?? 0) / 1000).toFixed(1)}s</strong></div></div>
+                {response.synthesis ? <><h4 className="mb-2 text-sm font-semibold">Evidence assessment</h4>{response.orchestration && <p className="mb-3 text-[10px] text-muted-foreground">Model: {response.orchestration.provider} / {response.orchestration.model} · {response.orchestration.batchesProcessed} batches · {response.orchestration.evidenceRecords} records · {(response.orchestration.elapsedMs / 1000).toFixed(1)}s</p>}<p className="whitespace-pre-wrap text-xs leading-relaxed">{response.synthesis}</p><p className="mt-3 border-t border-border pt-2 text-[10px] text-muted-foreground">AI-generated assessment of retrieved snippets and metadata. It is not independent verification of linked pages.</p></> : <div className="space-y-2 text-xs text-muted-foreground"><p>Cross-verification has not been generated yet.</p><p>Choose a vision-capable AI model in the search bar, then use AI: analyse on the result set.</p></div>}
+                
               </aside>
             </div>
           </section>}
