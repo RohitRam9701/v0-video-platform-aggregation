@@ -6,8 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import type { AtlasVisionModel } from "@/lib/atlas-models";
 
-export function AiResponsePanel({ open, onOpenChange, query, model, imageData, requestKey }: {
-  open: boolean; onOpenChange: (open: boolean) => void; query: string; model: AtlasVisionModel | null; imageData?: string; requestKey: number;
+export function AiResponsePanel({ open, onOpenChange, query, model, imageData, imageContext, requestKey }: {
+  open: boolean; onOpenChange: (open: boolean) => void; query: string; model: AtlasVisionModel | null; imageData?: string; imageContext?: string; requestKey: number;
 }) {
   const [answer, setAnswer] = useState("");
   const [error, setError] = useState("");
@@ -19,7 +19,7 @@ export function AiResponsePanel({ open, onOpenChange, query, model, imageData, r
     setAnswer(""); setError(""); setLoading(true);
     const prompt = [
       "Answer the user's request directly and accurately. Distinguish established facts from uncertainty. If current information is needed, explain that this model does not have live web retrieval through this interface.",
-      query.trim(),
+      query.trim(),\n      imageContext ?? "",
     ].join("\n\n");
     void fetch("/api/atlas-model", {
       method: "POST", headers: { "Content-Type": "application/json" },
@@ -38,7 +38,7 @@ export function AiResponsePanel({ open, onOpenChange, query, model, imageData, r
       if (!cancelled) setError(cause instanceof Error ? cause.message : "The AI request failed.");
     }).finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, [open, query, model?.id, imageData, requestKey]);
+  }, [open, query, model?.id, imageData, imageContext, requestKey]);
 
   return <Sheet open={open} onOpenChange={onOpenChange}>
     <SheetContent side="right" className="flex w-[min(94vw,560px)] flex-col gap-0 overflow-hidden p-0 sm:max-w-[560px]">
