@@ -48,6 +48,7 @@ export function DiscoveryAgentPanel({ country, setCountry, unrestricted = false 
   const [braveKey, setBraveKey] = useState("");
   const [searxUrl, setSearxUrl] = useState("");
   const [searxngVideoEngines, setSearxngVideoEngines] = useState<string[] | null>(null);
+  const [searxngVideoEngines, setSearxngVideoEngines] = useState<string[] | null>(null);
   const { activeProfile } = useOmnvid();
   const [showSettings, setShowSettings] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -79,6 +80,7 @@ export function DiscoveryAgentPanel({ country, setCountry, unrestricted = false 
     setModel(savedModels[0]?.id ?? "search-only");
     try { const saved = JSON.parse(localStorage.getItem("omnvid.atlas.search.v1." + activeProfile.id) ?? "{}"); setBraveKey(typeof saved.braveKey === "string" ? saved.braveKey : ""); setSearxUrl(typeof saved.searxUrl === "string" ? saved.searxUrl : ""); }
     catch { setBraveKey(""); setSearxUrl(""); }
+    try { const savedEngines = JSON.parse(localStorage.getItem("omnvid.atlas.searxng-video-engines.v1." + activeProfile.id) ?? "null"); setSearxngVideoEngines(Array.isArray(savedEngines) ? savedEngines.filter((name): name is string => typeof name === "string") : null); } catch { setSearxngVideoEngines(null); }
   }, [activeProfile.id]);
 
 
@@ -135,6 +137,10 @@ export function DiscoveryAgentPanel({ country, setCountry, unrestricted = false 
       const data = await result.json();
       if (!result.ok) throw new Error(data.error ?? "Search failed.");
       const searchData = data as SearchResponse;
+      if (Array.isArray(searchData.searxngVideoEngines)) {
+        setSearxngVideoEngines(searchData.searxngVideoEngines);
+        localStorage.setItem("omnvid.atlas.searxng-video-engines.v1." + activeProfile.id, JSON.stringify(searchData.searxngVideoEngines));
+      }
       setResponse(searchData);
       // Record only successful Atlas searches. Do not store notes, attachments,
       // API keys, or retrieved content in the search history.
