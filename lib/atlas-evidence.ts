@@ -24,6 +24,7 @@ export interface AtlasVideoResult {
   durationSeconds?: number;
   publishedAt?: string;
   discoveredBy: string[];
+  discoveredVia?: Array<"video-provider" | "search-engine">;
   score?: number;
 }
 
@@ -97,6 +98,7 @@ export function mergeVideoResults(results: AtlasVideoResult[]): AtlasVideoResult
     if (existing) {
       existing.score = (existing.score ?? 0) + score;
       existing.discoveredBy = [...new Set([...existing.discoveredBy, ...item.discoveredBy])];
+      existing.discoveredVia = [...new Set([...(existing.discoveredVia ?? []), ...(item.discoveredVia ?? [])])];
       if (!existing.snippet && item.snippet) existing.snippet = item.snippet;
       if (!existing.thumbnail && item.thumbnail) existing.thumbnail = item.thumbnail;
       existing.creator ??= item.creator;
