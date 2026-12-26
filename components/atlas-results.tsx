@@ -6,7 +6,7 @@ import { Video, ChevronDown, SlidersHorizontal } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { AtlasVideoResult, AtlasWebResult } from "@/lib/atlas-evidence";
-import { rowSite, selectRows, toCsv, toRows, type AtlasRow, type AtlasSort } from "@/lib/atlas-results";
+import { rowSite, selectRows, toCsv, toRows, type AtlasSort } from "@/lib/atlas-results";
 
 const PAGE_SIZE = 50;
 const field = "h-8 rounded-md border border-input bg-background px-2 text-xs";
@@ -19,12 +19,10 @@ function download(name: string, content: string, type: string) {
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }
 
-export function AtlasResults({ videos, articles, query, onAnalyse, analysing, sources, disabledEngines, disabledVideoProviders, canToggleSources, onToggleSource, onToggleAllSources, searchDurationMs, enginesAttempted, researchPanel }: {
+export function AtlasResults({ videos, articles, query, sources, disabledEngines, disabledVideoProviders, canToggleSources, onToggleSource, onToggleAllSources, searchDurationMs, enginesAttempted, researchPanel }: {
   videos: AtlasVideoResult[];
   articles: AtlasWebResult[];
   query: string;
-  onAnalyse?: (rows: AtlasRow[]) => void;
-  analysing: boolean;
   sources: Array<{ id?: string; platformId?: string; name: string; state: string; count: number; durationMs?: number; message?: string }>;
   searchDurationMs?: number;
   enginesAttempted?: number;
@@ -67,7 +65,6 @@ export function AtlasResults({ videos, articles, query, onAnalyse, analysing, so
       <Button size="sm" variant="ghost" onClick={() => void navigator.clipboard.writeText(shown.map(row => row.url).join("\n"))}>Copy links</Button>
       <Button size="sm" variant="ghost" onClick={() => download("atlas-results.csv", "\ufeff" + toCsv(shown), "text/csv")}>CSV</Button>
       <Button size="sm" variant="ghost" onClick={() => download("atlas-results.json", JSON.stringify(shown, null, 2), "application/json")}>JSON</Button>
-      {onAnalyse && <Button size="sm" disabled={analysing || (!shown.length && !articles.length)} onClick={() => onAnalyse(shown.slice(0, limit))}>{analysing ? "Analysing…" : `AI: analyse ${Math.min(limit, shown.length)} videos + ${articles.length} sources`}</Button>}
     </div>
 
     <details className="group rounded-lg border border-border/80 bg-card/70 px-3 py-2">
