@@ -13,6 +13,7 @@ const webOnlyVideo = video("https://youtube.com/watch?v=web1", "Brave Video Sear
 const platformVideo = video("https://youtube.com/watch?v=platform1", "OmniVid YouTube");
 const crossFoundVideo = video("https://youtube.com/watch?v=both1", "Brave Video Search");
 crossFoundVideo.discoveredBy.push("OmniVid YouTube");
+crossFoundVideo.discoveredVia.push("video-provider");
 const videoRows = toRows([webOnlyVideo, platformVideo, crossFoundVideo], merged);
 assert.equal(videoRows.length, 3, "articles must never become main result cards");
 assert.equal(selectRows(videoRows, { kind: "web", site: "", text: "", sort: "best", query: "battery" }).length, 2, "Web tab contains videos discovered through search engines");
