@@ -240,12 +240,7 @@ export function DiscoveryAgentPanel({ country, setCountry, unrestricted = false 
               <select value={country} onChange={event => { setCountry(event.target.value); }} className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm">
                 {COUNTRY_OPTIONS.map(option => <option key={option.code} value={option.code}>{option.name}</option>)}
               </select>
-              <label className="mt-3 block text-xs font-semibold">AI model</label>
-              <select value={model} onChange={event => setModel(event.target.value)} className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm">
-                <option value="search-only">Search only (no AI synthesis)</option>
-                {models.map(entry => <option key={entry.id} value={entry.id}>{entry.provider} · {entry.model} (Vision)</option>)}
-              </select>
-              <p className="text-[11px] text-muted-foreground">The selected AI model analyses retrieved evidence. It does not perform web retrieval itself.</p>
+              <p className="mt-3 text-[11px] text-muted-foreground">Choose the vision-capable AI model from the selector in the main search bar. The model analyses retrieved evidence; it does not perform web retrieval itself.</p>
             </div>
             <div className="space-y-3 md:col-span-2">
               <div className="flex items-center justify-between"><label className="text-xs font-semibold"><KeyRound className="mr-1 inline size-3.5" />API · Add your own vision model</label><Badge variant="outline">OpenAI-compatible</Badge></div>
@@ -294,7 +289,7 @@ export function DiscoveryAgentPanel({ country, setCountry, unrestricted = false 
           {response && <section className={"w-full space-y-3 " + (dockPosition === "top" ? "order-3" : "order-2")}>
             <div className="grid min-w-0 gap-3 xl:grid-cols-[minmax(0,1.65fr)_minmax(280px,0.85fr)]">
               <div className="min-w-0"><AtlasResults videos={response.videos ?? []} articles={response.articles ?? []} query={query} analysing={analysing} onAnalyse={model !== "search-only" ? rows => void analyse(rows) : undefined}
-                  sources={response.sources ?? []} disabledEngines={disabledEngines} disabledVideoProviders={disabledVideoProviders} canToggleSources={!activeProfile.isChild}
+                  sources={response.sources ?? []} searchDurationMs={response.searchDurationMs} enginesAttempted={response.coverage?.directoryEnginesAttempted} disabledEngines={disabledEngines} disabledVideoProviders={disabledVideoProviders} canToggleSources={!activeProfile.isChild}
                   onToggleSource={(source, enabled) => {
                     const rawId = source.id ?? source.name;
                     const id = source.platformId ?? (rawId.startsWith("brave-api-") ? "brave" : rawId === "searxng-configured" ? "searxng" : rawId);
