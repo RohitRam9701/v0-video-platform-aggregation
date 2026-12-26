@@ -306,7 +306,7 @@ export function AppShell() {
                   <UnrestrictedPlatformsTab country={country} setCountry={setCountry} platform={browsePlatform} onSelectPlatform={handleSelectPlatform} />
                 </TabsContent>
                 <TabsContent value="discover" className="flex-1 overflow-hidden">
-                  <DiscoveryAgentPanel country={country} setCountry={setCountry} />
+                  <DiscoveryAgentPanel key="unrestricted" unrestricted country={country} setCountry={setCountry} />
                 </TabsContent>
                 <ManageTabs />
               </>
@@ -345,7 +345,7 @@ export function AppShell() {
                   />
                 </TabsContent>
                 <TabsContent value="discover" className="flex-1 overflow-hidden">
-                  <DiscoveryAgentPanel country={country} setCountry={setCountry} />
+                  <DiscoveryAgentPanel key="normal" country={country} setCountry={setCountry} />
                 </TabsContent>
                 <TabsContent value="adult" className="flex-1 overflow-auto">
                   <AdultModePanel />

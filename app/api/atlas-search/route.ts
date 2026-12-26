@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 import { runSearch } from "@/lib/aggregator/aggregate";
+import { isHidden } from "@/lib/atlas-safety";
 import { searchRegisteredEngines } from "@/lib/atlas-engine-scraper";
 import { DEFAULT_COUNTRY, isCountryCode } from "@/lib/countries";
 import { mergeVideoResults, mergeWebResults, sourceDomain, type AtlasVideoResult, type AtlasWebResult } from "@/lib/atlas-evidence";
@@ -81,12 +82,20 @@ async function fetchBrave(query: string, apiKey: string, country: string) {
   ] };
 }
 
-async function fetchSearx(query: string, baseUrl: string) {
-  const url = baseUrl + "/search?format=json&categories=general,videos,news&q=" + encodeURIComponent(query);
+const SEARX_PAGES = 5;
+
+async function fetchSearxPage(query: string, baseUrl: string, page: number) {
+  const url = baseUrl + "/search?format=json&categories=general,videos,news&pageno=" + page + "&q=" + encodeURIComponent(query);
   const response = await fetch(url, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(15000) });
   if (!response.ok) throw new Error("SearXNG returned HTTP " + response.status + ".");
   const data = await response.json();
-  const results = data.results ?? [];
+  return (data.results ?? []) as any[];
+}
+
+async function fetchSearx(query: string, baseUrl: string) {
+  const pages = await Promise.allSettled(Array.from({ length: SEARX_PAGES }, (_, index) => fetchSearxPage(query, baseUrl, index + 1)));
+  if (pages[0].status === "rejected") throw pages[0].reason;
+  const results = pages.flatMap(page => page.status === "fulfilled" ? page.value : []);
   const articles: AtlasWebResult[] = results.filter((item: any) => !["videos", "video"].includes(String(item.category ?? "").toLowerCase())).map((item: any) => ({
     id: item.url, title: item.title ?? "Untitled result", url: item.url,
     snippet: item.content ?? "", domain: sourceDomain(item.url),
@@ -109,11 +118,14 @@ async function fetchSearx(query: string, baseUrl: string) {
 export async function POST(request: Request) {
   const startedAt = Date.now();
   try {
-    const body = await request.json() as { q?: string; country?: string; keys?: SearchKeys; disabledProviders?: string[] };
+    const body = await request.json() as { q?: string; country?: string; keys?: SearchKeys; disabledProviders?: string[]; mode?: string };
     const query = (body.q ?? "").trim();
     const country = body.country ?? DEFAULT_COUNTRY;
     if (query.length < 2 || query.length > MAX_QUERY_LENGTH)
       return NextResponse.json({ error: "Search query must contain 2 to 500 characters." }, { status: 400 });
+    // Strict unless the unrestricted workspace explicitly asks otherwise.
+    const unrestricted = body.mode === "unrestricted";
+    if (isHidden(query, unrestricted)) return NextResponse.json({ error: "Atlas does not run this search." }, { status: 400 });
     if (!isCountryCode(country)) return NextResponse.json({ error: "Unknown country." }, { status: 400 });
 
     const keys = sanitizeKeys(body.keys);
@@ -155,8 +167,9 @@ export async function POST(request: Request) {
     }
     videos.push(...directoryData.videos);
     articles.push(...directoryData.articles);
-    const mergedVideos = mergeVideoResults(videos);
-    const mergedArticles = mergeWebResults(articles);
+    const allowed = (item: { title: string; snippet: string; url: string }) => !isHidden(item.title + " " + item.snippet + " " + item.url, unrestricted);
+    const mergedVideos = mergeVideoResults(videos.filter(allowed));
+    const mergedArticles = mergeWebResults(articles.filter(allowed));
     return NextResponse.json({
       query, country, videos: mergedVideos, articles: mergedArticles,
       sources: [...videoData.sources, ...directoryData.statuses, ...webStatuses],
