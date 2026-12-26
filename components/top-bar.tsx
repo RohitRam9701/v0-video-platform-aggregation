@@ -123,6 +123,7 @@ export function TopBar({
   const [aiQuery, setAiQuery] = useState("");
   const [aiRequestKey, setAiRequestKey] = useState(0);
   const [aiImageData, setAiImageData] = useState<string | undefined>();
+  const [aiImageContext, setAiImageContext] = useState<string | undefined>();
   const [history, setHistory] = useState<SearchHistoryEntry[]>([]);
   const { theme, setTheme } = useTheme();
   const { t } = useTranslation(language);
@@ -188,6 +189,7 @@ export function TopBar({
       setAiQuery(prompt);
       setAiRequestKey(value => value + 1);
       setAiImageData(visualAttachment?.imageData);
+      setAiImageContext(visualAttachment?.context);
       setAiPanelOpen(true);
       setHistory(recordSearchHistory(activeProfile.id, prompt, "ai", selectedModel.id));
       setVisualAttachment(null);
@@ -231,6 +233,7 @@ export function TopBar({
     setMediaError("");
     setAiPanelOpen(false);
     setAiImageData(undefined);
+    setAiImageContext(undefined);
     window.dispatchEvent(new CustomEvent("omnvid:clear-search"));
     searchInputRef.current?.focus();
   };
@@ -344,7 +347,7 @@ export function TopBar({
               </DropdownMenuTrigger>
               <DropdownMenuContent align="start" sideOffset={8} className="w-72">
                 <DropdownMenuLabel>Search mode</DropdownMenuLabel>
-                <DropdownMenuItem onSelect={() => { setSearchMode("browse"); setVisualAttachment(null); setAiPanelOpen(false); setAiImageData(undefined); setMediaError(""); }}>
+                <DropdownMenuItem onSelect={() => { setSearchMode("browse"); setVisualAttachment(null); setAiPanelOpen(false); setAiImageData(undefined); setAiImageContext(undefined); setMediaError(""); }}>
                   <Search className="mr-2 size-4" />Search only {searchMode === "browse" && <Check className="ml-auto size-4" />}
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
@@ -405,8 +408,8 @@ export function TopBar({
               if (entry.mode === "ai") {
                 const match = models.find(item => item.id === entry.modelId);
                 if (!match) { setSearchMode("ai"); setMediaError("Select an AI model before repeating this search."); return; }
-                setSearchMode("ai"); setSelectedModelId(match.id); localStorage.setItem("omnvid.atlas.selected-model.v1." + activeProfile.id, match.id); window.dispatchEvent(new CustomEvent("omnvid:ai-model-selected", { detail: { modelId: match.id } })); setAiQuery(entry.query); setAiRequestKey(value => value + 1); setAiImageData(undefined); setAiPanelOpen(true);
-              } else { setSearchMode("browse"); setAiPanelOpen(false); setAiImageData(undefined); dispatchSearch(entry.query); }
+                setSearchMode("ai"); setSelectedModelId(match.id); localStorage.setItem("omnvid.atlas.selected-model.v1." + activeProfile.id, match.id); window.dispatchEvent(new CustomEvent("omnvid:ai-model-selected", { detail: { modelId: match.id } })); setAiQuery(entry.query); setAiRequestKey(value => value + 1); setAiImageData(undefined); setAiImageContext(undefined); setAiPanelOpen(true);
+              } else { setSearchMode("browse"); setAiPanelOpen(false); setAiImageData(undefined); setAiImageContext(undefined); dispatchSearch(entry.query); }
             }}>
               <History className="mr-2 size-3.5 shrink-0 text-muted-foreground" /><span className="min-w-0 flex-1 truncate">{entry.query}</span><span className="ml-2 text-[10px] text-muted-foreground">{entry.mode === "ai" ? "AI" : "Browse"}</span>
             </DropdownMenuItem>) : <div className="px-2 py-4 text-center text-xs text-muted-foreground">No recent searches.</div>}
@@ -544,7 +547,7 @@ export function TopBar({
         </DropdownMenu>
       </div>
       <AiModelSettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} />
-      <AiResponsePanel open={aiPanelOpen} onOpenChange={setAiPanelOpen} query={aiQuery} model={selectedModel} imageData={aiImageData} requestKey={aiRequestKey} />
+      <AiResponsePanel open={aiPanelOpen} onOpenChange={setAiPanelOpen} query={aiQuery} model={selectedModel} imageData={aiImageData} imageContext={aiImageContext} requestKey={aiRequestKey} />
     </header>
   );
 }
