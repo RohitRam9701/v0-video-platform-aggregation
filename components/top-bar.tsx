@@ -314,6 +314,7 @@ export function TopBar({
             <span className="min-w-0 flex-1 truncate text-muted-foreground">{visualAttachment.fileName}</span>
             <Button type="button" size="icon" variant="ghost" className="size-6 shrink-0" onClick={() => setVisualAttachment(null)} aria-label="Remove visual attachment"><X className="size-3.5" /></Button>
           </div>}
+          {visualAttachment && <p className="px-2 pt-1 text-[10px] text-muted-foreground">A saved vision model turns this visual input into a text query for the video providers. Video audio is not analysed.</p>}
           {(mediaError || voiceError) && <span role="alert" className="absolute top-full right-0 z-20 mt-1 max-w-[min(90vw,420px)] rounded-md border border-border bg-background px-2 py-1 text-[10px] text-destructive shadow">{mediaError || voiceError}</span>}
         </div>
 
