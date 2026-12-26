@@ -11,6 +11,8 @@ import { AtlasResults } from "@/components/atlas-results";
 import { VirtualKeyboard } from "@/components/omnvid/virtual-keyboard";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { toRows } from "@/lib/atlas-results";
+import { SearchMediaCaptureActions } from "@/components/omnvid/search-media-capture-actions";
+import { inferVisualSearchQuery, prepareSearchMediaAttachment } from "@/lib/search-media";
 import { clearAtlasSearchHistory, listAtlasSearchHistory, recordAtlasSearch, removeAtlasSearchHistoryEntry, type AtlasSearchHistoryEntry } from "@/lib/atlas-search-history";
 
 interface DiscoveryAgentPanelProps {
@@ -90,6 +92,15 @@ export function DiscoveryAgentPanel({ country, setCountry, unrestricted = false 
   const historyScopeRef = useRef({ profileId: activeProfile.id, mode: atlasMode });
   historyScopeRef.current = { profileId: activeProfile.id, mode: atlasMode };
   const fileRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const field = queryRef.current;
+    if (!field) return;
+    field.style.height = "auto";
+    const nextHeight = Math.min(field.scrollHeight, 144);
+    field.style.height = `${nextHeight}px`;
+    field.style.overflowY = field.scrollHeight > 144 ? "auto" : "hidden";
+  }, [query]);
   useEffect(() => {
     if (!loading) { setElapsedSeconds(0); return; }
     const startedAt = Date.now();
@@ -114,21 +125,34 @@ export function DiscoveryAgentPanel({ country, setCountry, unrestricted = false 
 
   const attachFile = async (file?: File) => {
     if (!file) return;
-    setFileName(file.name);
-    if (file.type.startsWith("image/")) {
-      if (file.size > 6 * 1024 * 1024) { setError("Images must be 6 MB or smaller."); return; }
-      const reader = new FileReader();
-      reader.onload = () => { setImageData(typeof reader.result === "string" ? reader.result : ""); setFileContext(""); setError(""); };
-      reader.onerror = () => setError("Could not read this image file.");
-      reader.readAsDataURL(file);
-      return;
-    }
-    setImageData("");
-    if (file.type.startsWith("text/") || /\.(txt|md|csv|json|html|xml)$/i.test(file.name)) {
-      setFileContext((await file.text()).slice(0, 12000));
-    } else {
+    setError("");
+    try {
+      if (file.type.startsWith("image/") || file.type.startsWith("video/") || /\.(mp4|webm|mov|m4v|ogv|ogg)$/i.test(file.name)) {
+        const attachment = await prepareSearchMediaAttachment(file);
+        setFileName(attachment.fileName);
+        setImageData(attachment.imageData);
+        setFileContext(attachment.context);
+        return;
+      }
+
+      if (file.size > 2 * 1024 * 1024) {
+        throw new Error("Text attachments must be 2 MB or smaller.");
+      }
+      if (file.type.startsWith("text/") || /\.(txt|md|csv|json|html|xml|yaml|yml|log)$/i.test(file.name)) {
+        const text = (await file.text()).slice(0, 12000);
+        setFileName(file.name);
+        setImageData("");
+        setFileContext(text);
+        setError("");
+        return;
+      }
+
+      throw new Error("Unsupported attachment. Use an image (max 6 MB), video (max 25 MB and 10 minutes), or a text file (max 2 MB). PDF and Office documents are not extracted.");
+    } catch (cause) {
+      setFileName("");
+      setImageData("");
       setFileContext("");
-      setError("This file type is shown as an attachment, but text extraction is not enabled for it yet. Use TXT, Markdown, CSV, JSON or HTML for searchable file context.");
+      setError(cause instanceof Error ? cause.message : "Could not process this attachment.");
     }
   };
 
@@ -151,21 +175,38 @@ export function DiscoveryAgentPanel({ country, setCountry, unrestricted = false 
 
   const run = async () => {
     const searchMode = atlasMode;
-    const prompt = [query.trim(), notes.trim() ? "Additional instructions and exclusions: " + notes.trim() : "", fileContext ? "Reference material:\n" + fileContext : "", imageData ? "Analyze the attached image as part of this research." : ""].filter(Boolean).join("\n\n");
-    if (prompt.length < 2 && !imageData) { setError("Enter a topic or attach an image or text file."); return; }
+    const basePrompt = [
+      query.trim(),
+      notes.trim() ? "Additional instructions and exclusions: " + notes.trim() : "",
+      fileContext ? "Reference material and visual attachment details:\\n" + fileContext : "",
+      imageData ? "Use the attached image or sampled video frames as visual context. Do not assume video audio has been transcribed." : "",
+    ].filter(Boolean).join("\\n\\n");
+    if (basePrompt.length < 2 && !imageData) { setError("Enter a topic or attach an image or text file."); return; }
+
     setLoading(true);
     setError("");
     setAnalysisError("");
     setAnalysing(false);
     analysisRunRef.current += 1;
     automaticAnalysisRef.current = null;
-    analysisContextRef.current = { prompt, imageData: imageData || undefined, thinkMode };
     setResponse(null);
     try {
+      let searchQuery = query.trim();
+      if (imageData) {
+        const selectedModel = models.find(entry => entry.id === model);
+        if (!selectedModel) throw new Error("Select a saved vision-capable model in the Atlas search bar to search from an image or video.");
+        searchQuery = await inferVisualSearchQuery(imageData, query, fileContext, selectedModel);
+      } else if (searchQuery.length < 2 && fileContext) {
+        searchQuery = fileContext.replace(/\\s+/g, " ").trim().slice(0, 100);
+      }
+      if (searchQuery.length < 2) throw new Error("Add a search phrase or attach a supported file with searchable content.");
+
+      const prompt = [basePrompt, imageData ? "Visual search query generated for provider retrieval: " + searchQuery : ""].filter(Boolean).join("\\n\\n");
+      analysisContextRef.current = { prompt, imageData: imageData || undefined, thinkMode };
       const apiConfig = getProfileApiConfig(activeProfile.id);
       const result = await fetch("/api/atlas-search", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ q: (query.trim() || "Analyze the attached image").slice(0, 500), constraints: notes.trim().slice(0, 1200), country, keys: { ...apiConfig.keys, BRAVE_SEARCH_API_KEY: braveKey, SEARXNG_URL: searxUrl }, disabledProviders: disabledVideoProviders, disabledEngines, searxngVideoEngines: searxngVideoEngines ?? undefined, mode: searchMode }),
+        body: JSON.stringify({ q: searchQuery.slice(0, 500), constraints: notes.trim().slice(0, 1200), country, keys: { ...apiConfig.keys, BRAVE_SEARCH_API_KEY: braveKey, SEARXNG_URL: searxUrl }, disabledProviders: disabledVideoProviders, disabledEngines, searxngVideoEngines: searxngVideoEngines ?? undefined, mode: searchMode }),
       });
       const searchData = await readAtlasJson<SearchResponse>(result, "Atlas search");
       if (Array.isArray(searchData.searxngVideoEngines)) {
@@ -175,7 +216,7 @@ export function DiscoveryAgentPanel({ country, setCountry, unrestricted = false 
       setResponse(searchData);
       // Record only successful Atlas searches. Do not store notes, attachments,
       // API keys, or retrieved content in the search history.
-      const nextHistory = recordAtlasSearch(activeProfile.id, searchMode, query.trim() || "Analyze the attached image");
+      const nextHistory = recordAtlasSearch(activeProfile.id, searchMode, searchQuery);
       if (historyScopeRef.current.profileId === activeProfile.id && historyScopeRef.current.mode === searchMode) {
         setSearchHistory(nextHistory);
       }
@@ -185,7 +226,6 @@ export function DiscoveryAgentPanel({ country, setCountry, unrestricted = false 
       setLoading(false);
     }
   };
-
 
   const analyse = useCallback(async (target: SearchResponse, context: AnalysisContext, selected: AtlasVisionModel) => {
     if (target.synthesis) return;
@@ -294,13 +334,14 @@ export function DiscoveryAgentPanel({ country, setCountry, unrestricted = false 
           <section className={"w-full rounded-2xl border border-border bg-card p-2 shadow-sm " + (dockPosition === "top" ? "order-2" : "order-4")}>
             <div className="flex items-center gap-2 px-2">
               <Search className="size-4 shrink-0 text-muted-foreground" />
-              <textarea ref={queryRef} id="atlas-query" value={query} onChange={event => setQuery(event.target.value)} onKeyDown={event => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void run(); } }} placeholder="Ask Atlas anything..." rows={1} className="max-h-32 min-h-11 flex-1 resize-y bg-transparent py-3 text-sm outline-none placeholder:text-muted-foreground" aria-label="Search Atlas" />
+              <textarea ref={queryRef} id="atlas-query" value={query} onChange={event => setQuery(event.target.value)} onKeyDown={event => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void run(); } }} placeholder="Ask Atlas anything..." rows={1} className="max-h-36 min-h-11 flex-1 resize-none overflow-y-hidden bg-transparent py-3 text-sm outline-none placeholder:text-muted-foreground" aria-label="Search Atlas" />
               {query && <Button size="icon" variant="ghost" aria-label="Clear search text" title="Clear search text" onClick={() => { setQuery(""); queryRef.current?.focus(); }}><X className="size-4" /></Button>}
               <Button size="icon" onClick={() => void run()} disabled={loading || (query.trim().length < 2 && !imageData && !fileContext)} aria-label={loading ? "Searching" : "Search"} title={loading ? `Searching · ${elapsedSeconds}s` : "Search"}>{loading ? <Loader2 className="size-4 animate-spin" /> : <ArrowUp className="size-4" />}</Button>
             </div>
             <div className="flex flex-wrap items-center gap-2 border-t border-border px-2 pt-2">
-              <input ref={fileRef} type="file" className="hidden" accept="image/*,.txt,.md,.csv,.json,.html,.xml,text/*,application/pdf" onChange={event => void attachFile(event.target.files?.[0])} />
-              <Button size="sm" variant="ghost" onClick={() => fileRef.current?.click()} title="Attach files"><Paperclip className="mr-1.5 size-4" />Attach</Button>
+              <input ref={fileRef} type="file" className="hidden" accept="image/*,video/*,.txt,.md,.csv,.json,.html,.xml,.yaml,.yml,.log,text/*" onChange={event => { void attachFile(event.target.files?.[0]); event.target.value = ""; }} />
+              <Button size="sm" variant="ghost" onClick={() => fileRef.current?.click()} title="Attach image, video or text file"><Paperclip className="mr-1.5 size-4" />Attach</Button>
+              <SearchMediaCaptureActions onCapture={attachFile} disabled={loading} />
               <div className="flex min-w-0 max-w-72 flex-1 items-center gap-2 rounded-lg border border-border bg-background px-2">
                 <select value={model} onChange={event => setModel(event.target.value)} aria-label="Vision-capable AI models" title="Vision-capable AI models" className="h-8 min-w-0 w-full bg-transparent text-xs outline-none"><option value="search-only">Search only</option>{models.map(entry => <option key={entry.id} value={entry.id}>{entry.provider} · {entry.model}</option>)}</select>
                 <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
