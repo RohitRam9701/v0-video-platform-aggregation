@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowUp, Paperclip, Loader2, Sparkles, X, Plus, Trash2, KeyRound, Eye, PanelTop, PanelBottom, History, Mic, Keyboard, Brain, Search, ChevronDown, Clock3 } from "lucide-react";
+import { ArrowUp, Paperclip, Loader2, Sparkles, X, Plus, Trash2, KeyRound, Eye, PanelTop, PanelBottom, History, Brain, Mic, Keyboard, Search, ChevronDown, Clock3 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
@@ -209,9 +209,9 @@ export function DiscoveryAgentPanel({ country, setCountry, unrestricted = false 
               {query && <Button size="icon" variant="ghost" aria-label="Clear search" title="Clear search" onClick={() => { setQuery(""); queryRef.current?.focus(); }}><X className="size-4" /></Button>}
             </div>
             <div className="flex flex-wrap items-center gap-2 border-t border-border px-2 pt-2">
+              <Button size="sm" variant={thinkMode ? "default" : "ghost"} onClick={() => setThinkMode(value => !value)} aria-pressed={thinkMode}><Brain className="mr-1.5 size-4" />Think</Button>
               <Button size="sm" variant="ghost" onClick={() => { if (voiceActive) recognitionRef.current?.stop(); else startVoiceInput(); }} aria-pressed={voiceActive} title="Voice input"><Mic className={"mr-1.5 size-4 " + (voiceActive ? "text-primary" : "")} />{voiceActive ? "Listening…" : "Mic"}</Button>
               <Button size="icon" variant="ghost" aria-label="Focus search keyboard" title="Focus search" onClick={() => queryRef.current?.focus()}><Keyboard className="size-4" /></Button>
-              <Button size="sm" variant={thinkMode ? "default" : "ghost"} onClick={() => setThinkMode(value => !value)} aria-pressed={thinkMode}><Brain className="mr-1.5 size-4" />Think</Button>
               <div className="flex min-w-52 flex-1 items-center gap-2 rounded-lg border border-border bg-background px-2">
                 <span className="shrink-0 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Vision-capable AI models</span>
                 <select value={model} onChange={event => setModel(event.target.value)} aria-label="Vision-capable AI models" className="h-8 min-w-0 flex-1 bg-transparent text-xs outline-none"><option value="search-only">Search only</option>{models.map(entry => <option key={entry.id} value={entry.id}>{entry.provider} · {entry.model}</option>)}</select><ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
