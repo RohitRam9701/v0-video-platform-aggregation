@@ -45,7 +45,7 @@ async function readAtlasJson<T>(response: Response, operation: string): Promise<
   return data as T;
 }
 
-export function DiscoveryAgentPanel({ country, setCountry, unrestricted = false }: DiscoveryAgentPanelProps) {
+export function DiscoveryAgentPanel({ country, setCountry, unrestricted = false, initialQuery = "" }: DiscoveryAgentPanelProps) {
   const [query, setQuery] = useState("");
   const [notes, setNotes] = useState("");
   const [dockPosition, setDockPosition] = useState<"top" | "bottom">("top");
@@ -123,7 +123,7 @@ export function DiscoveryAgentPanel({ country, setCountry, unrestricted = false 
   }, [activeProfile.id]);
 
 
-  const attachFile = async (file?: File) => {
+  useEffect(() => { if (initialQuery.trim()) { setQuery(initialQuery); setNotes(""); setResponse(null); setError(""); } }, [initialQuery]);\n  useEffect(() => {\n    const handler = (event: Event) => {\n      const detail = (event as CustomEvent<{ modelId?: string }>).detail;\n      if (detail?.modelId && listAtlasVisionModels(activeProfile.id).some(entry => entry.id === detail.modelId)) setModel(detail.modelId);\n    };\n    window.addEventListener("omnvid:ai-model-selected", handler);\n    return () => window.removeEventListener("omnvid:ai-model-selected", handler);\n  }, [activeProfile.id]);\n\n  const attachFile = async (file?: File) => {
     if (!file) return;
     setError("");
     try {
@@ -366,48 +366,8 @@ export function DiscoveryAgentPanel({ country, setCountry, unrestricted = false 
             </div>)}</div>}
           </section>}
 
-          {showSettings && <section className="mx-auto grid w-full max-w-3xl gap-4 rounded-xl border border-border p-4 md:grid-cols-2">
-            <div className="space-y-2">
-              <label className="text-xs font-semibold">Research region</label>
-              <select value={country} onChange={event => { setCountry(event.target.value); }} className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm">
-                {COUNTRY_OPTIONS.map(option => <option key={option.code} value={option.code}>{option.name}</option>)}
-              </select>
-              <p className="mt-3 text-[11px] text-muted-foreground">Choose the vision-capable AI model from the selector in the main search bar. The model analyses retrieved evidence; it does not perform web retrieval itself.</p>
-            </div>
-            <div className="space-y-3 md:col-span-2">
-              <div className="flex items-center justify-between"><label className="text-xs font-semibold"><KeyRound className="mr-1 inline size-3.5" />API · Add your own vision model</label><Badge variant="outline">OpenAI-compatible</Badge></div>
-              <p className="text-[11px] text-muted-foreground">Connect any provider exposing the OpenAI Chat Completions format with image_url support. API keys are stored in this browser, scoped to the active profile, and sent to the server only for Atlas requests.</p>
-              <div className="grid gap-2 md:grid-cols-2">
-                <input value={providerName} onChange={e => setProviderName(e.target.value)} placeholder="Provider name (e.g. OpenRouter)" className="h-9 rounded-md border border-input bg-background px-3 text-sm" />
-                <input value={modelId} onChange={e => setModelId(e.target.value)} placeholder="Exact vision model ID" className="h-9 rounded-md border border-input bg-background px-3 text-sm" />
-                <input value={baseUrl} onChange={e => setBaseUrl(e.target.value)} placeholder="API base URL, e.g. https://api.openai.com/v1" className="h-9 rounded-md border border-input bg-background px-3 text-sm md:col-span-2" />
-                <input type="password" value={apiKey} onChange={e => setApiKey(e.target.value)} placeholder="API key" className="h-9 rounded-md border border-input bg-background px-3 text-sm md:col-span-2" />
-                <input type="number" min="2048" value={contextWindow} onChange={e => setContextWindow(e.target.value)} placeholder="Context window tokens (optional)" className="h-9 rounded-md border border-input bg-background px-3 text-sm" />
-                <input type="number" min="256" value={maxOutputTokens} onChange={e => setMaxOutputTokens(e.target.value)} placeholder="Maximum output tokens (optional)" className="h-9 rounded-md border border-input bg-background px-3 text-sm" />
-                <input type="number" min="1" value={maxInputTokensPerMinute} onChange={e => setMaxInputTokensPerMinute(e.target.value)} placeholder="Input tokens per minute (optional)" className="h-9 rounded-md border border-input bg-background px-3 text-sm" />
-                <input type="number" min="1" value={requestsPerMinute} onChange={e => setRequestsPerMinute(e.target.value)} placeholder="Requests per minute (optional)" className="h-9 rounded-md border border-input bg-background px-3 text-sm" />
-              </div>
-              <p className="text-[11px] text-muted-foreground">Leave limits blank when unknown. Atlas uses conservative defaults and provider rate-limit headers instead of assuming unverified quotas.</p>
-              <label className="flex items-start gap-2 text-xs"><input type="checkbox" checked={visionConfirmed} onChange={e => setVisionConfirmed(e.target.checked)} className="mt-0.5 size-4" /><span>I confirm this model supports image/vision inputs. Atlas will verify it by sending a test image before saving.</span></label>
-              <div className="flex flex-wrap items-center gap-2">
-                <Button size="sm" disabled={testingModel || !providerName.trim() || !modelId.trim() || !baseUrl.trim() || !apiKey.trim() || !visionConfirmed} onClick={async () => {
-                  setTestingModel(true); setModelMessage("");
-                  try {
-                    const response = await fetch("/api/atlas-model", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ baseUrl, model: modelId, apiKey, test: true }) });
-                    await readAtlasJson<{ ok?: boolean; text?: string }>(response, "Vision model test");
-                    const entry: AtlasVisionModel = { id: crypto.randomUUID(), provider: providerName.trim(), model: modelId.trim(), baseUrl: baseUrl.trim(), apiKey: apiKey.trim(), visionCapable: true, contextWindow: Number(contextWindow) || undefined, maxOutputTokens: Number(maxOutputTokens) || undefined, maxInputTokensPerMinute: Number(maxInputTokensPerMinute) || undefined, requestsPerMinute: Number(requestsPerMinute) || undefined };
-                    saveAtlasVisionModel(activeProfile.id, entry);
-                    setModels(listAtlasVisionModels(activeProfile.id)); setModel(entry.id);
-                    setProviderName(""); setModelId(""); setApiKey(""); setVisionConfirmed(false); setContextWindow(""); setMaxOutputTokens(""); setMaxInputTokensPerMinute(""); setRequestsPerMinute("");
-                    setModelMessage("Vision test passed. Model saved.");
-                  } catch (cause) { setModelMessage(cause instanceof Error ? cause.message : "Vision test failed."); }
-                  finally { setTestingModel(false); }
-                }}>{testingModel ? <Loader2 className="mr-1 size-3.5 animate-spin" /> : <Plus className="mr-1 size-3.5" />}Test & add model</Button>
-                {modelMessage && <span className="text-xs text-muted-foreground">{modelMessage}</span>}
-              </div>
-              {models.length > 0 && <div className="space-y-1">{models.map(entry => <div key={entry.id} className="flex items-center gap-2 rounded-md border border-border px-2 py-1.5 text-xs"><Eye className="size-3.5 text-primary" /><span className="min-w-0 flex-1 truncate">{entry.provider} · {entry.model}</span><Badge variant="secondary">Vision verified</Badge><Button variant="ghost" size="icon" className="size-7 text-destructive" onClick={() => { deleteAtlasVisionModel(activeProfile.id, entry.id); setModels(listAtlasVisionModels(activeProfile.id)); if (model === entry.id) setModel("search-only"); }} aria-label={"Remove " + entry.model}><Trash2 className="size-3.5" /></Button></div>)}</div>}
-            </div>
-            <div className="space-y-3 md:col-span-2">
+          {showSettings && <section className="mx-auto grid w-full max-w-3xl gap-3 rounded-xl border border-border p-4">
+            <div className="space-y-3">
               <div><label className="text-xs font-semibold">Live web search providers</label><p className="mt-1 text-[11px] text-muted-foreground">Configure actual retrieval providers. Credentials are stored in this browser for the active profile and sent only with Atlas search requests. Video-platform API providers remain managed separately.</p></div>
               <input type="password" value={braveKey} onChange={event => { const value = event.target.value; setBraveKey(value); localStorage.setItem("omnvid.atlas.search.v1." + activeProfile.id, JSON.stringify({ braveKey: value, searxUrl })); }} placeholder="Brave Search API key (web + video results)" className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm" />
               <input value={searxUrl} onChange={event => { const value = event.target.value; setSearxUrl(value); localStorage.setItem("omnvid.atlas.search.v1." + activeProfile.id, JSON.stringify({ braveKey, searxUrl: value })); }} placeholder="SearXNG HTTPS instance URL (optional)" className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm" />
