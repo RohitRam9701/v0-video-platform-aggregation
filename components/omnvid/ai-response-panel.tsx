@@ -24,7 +24,7 @@ export function AiResponsePanel({ open, onOpenChange, query, model, imageData }:
     void fetch("/api/atlas-model", {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        baseUrl: model.baseUrl, model: model.model, apiKey: model.apiKey, prompt, imageData,
+        baseUrl: model.baseUrl, model: model.model, apiKey: model.apiKey, prompt, imageData, direct: true,
         limits: { contextWindow: model.contextWindow, maxOutputTokens: model.maxOutputTokens, maxInputTokensPerMinute: model.maxInputTokensPerMinute, requestsPerMinute: model.requestsPerMinute },
       }),
     }).then(async response => {
