@@ -26,6 +26,7 @@ export function DiscoveryAgentPanel({ country, setCountry, unrestricted = false 
   const [dockPosition, setDockPosition] = useState<"top" | "bottom">("top");
   const [providersOpen, setProvidersOpen] = useState(true);
   const [disabledEngines, setDisabledEngines] = useState<string[]>([]);
+  const [disabledVideoProviders, setDisabledVideoProviders] = useState<string[]>([]);
   const [fileName, setFileName] = useState("");
   const [fileContext, setFileContext] = useState("");
   const [model, setModel] = useState("search-only");
@@ -61,6 +62,7 @@ export function DiscoveryAgentPanel({ country, setCountry, unrestricted = false 
   }, [loading]);
   useEffect(() => {
     try { const saved = JSON.parse(localStorage.getItem("omnvid.atlas.disabled-engines.v1." + activeProfile.id) ?? "[]"); setDisabledEngines(Array.isArray(saved) ? saved.filter((id): id is string => typeof id === "string") : []); } catch { setDisabledEngines([]); }
+    setDisabledVideoProviders(getProfileApiConfig(activeProfile.id).disabledProviders);
     const savedModels = listAtlasVisionModels(activeProfile.id);
     setModels(savedModels);
     setModel(savedModels[0]?.id ?? "search-only");
@@ -99,7 +101,7 @@ export function DiscoveryAgentPanel({ country, setCountry, unrestricted = false 
       const apiConfig = getProfileApiConfig(activeProfile.id);
       const result = await fetch("/api/atlas-search", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ q: (query.trim() || "Analyze the attached image").slice(0, 500), constraints: notes.trim().slice(0, 1200), country, keys: { ...apiConfig.keys, BRAVE_SEARCH_API_KEY: braveKey, SEARXNG_URL: searxUrl }, disabledProviders: apiConfig.disabledProviders, disabledEngines, mode: unrestricted ? "unrestricted" : "normal" }),
+        body: JSON.stringify({ q: (query.trim() || "Analyze the attached image").slice(0, 500), constraints: notes.trim().slice(0, 1200), country, keys: { ...apiConfig.keys, BRAVE_SEARCH_API_KEY: braveKey, SEARXNG_URL: searxUrl }, disabledProviders: disabledVideoProviders, disabledEngines, mode: unrestricted ? "unrestricted" : "normal" }),
       });
       const data = await result.json();
       if (!result.ok) throw new Error(data.error ?? "Search failed.");
@@ -243,13 +245,13 @@ export function DiscoveryAgentPanel({ country, setCountry, unrestricted = false 
                   <Button size="sm" variant="outline" disabled={activeProfile.isChild} onClick={() => {
                     setDisabledEngines([]); localStorage.setItem("omnvid.atlas.disabled-engines.v1." + activeProfile.id, "[]");
                     const platformIds = (response.sources ?? []).map(source => source.platformId).filter((id): id is string => Boolean(id));
-                    setProfileProvidersDisabled(activeProfile.id, platformIds, false);
+                    setProfileProvidersDisabled(activeProfile.id, platformIds, false); setDisabledVideoProviders(current => current.filter(id => !platformIds.includes(id)));
                   }}>All on</Button>
                   <Button size="sm" variant="outline" disabled={activeProfile.isChild} onClick={() => {
                     const engineIds = [...new Set((response.sources ?? []).filter(source => !source.platformId && source.id).map(source => source.id!.startsWith("brave-api-") ? "brave" : source.id === "searxng-configured" ? "searxng" : source.id!))];
                     setDisabledEngines(engineIds); localStorage.setItem("omnvid.atlas.disabled-engines.v1." + activeProfile.id, JSON.stringify(engineIds));
                     const platformIds = (response.sources ?? []).map(source => source.platformId).filter((id): id is string => Boolean(id));
-                    setProfileProvidersDisabled(activeProfile.id, platformIds, true);
+                    setProfileProvidersDisabled(activeProfile.id, platformIds, true); setDisabledVideoProviders(current => [...new Set([...current, ...platformIds])]);
                   }}>All off</Button>
                   <Button size="sm" variant="ghost" onClick={() => setProvidersOpen(value => !value)}>{providersOpen ? "Collapse" : "Expand"}</Button>
                 </div>
@@ -259,7 +261,7 @@ export function DiscoveryAgentPanel({ country, setCountry, unrestricted = false 
                   const engine = !source.platformId && Boolean(source.id);
                   const rawId = source.id ?? source.name;
                   const id = source.platformId ?? (rawId.startsWith("brave-api-") ? "brave" : rawId === "searxng-configured" ? "searxng" : rawId);
-                  const enabled = engine ? !disabledEngines.includes(id) : !getProfileApiConfig(activeProfile.id).disabledProviders.includes(id);
+                  const enabled = engine ? !disabledEngines.includes(id) : !disabledVideoProviders.includes(id);
                   return <label key={id + index} className="flex min-w-0 items-center gap-2 rounded-lg border border-border px-2.5 py-2 text-xs hover:bg-muted/40">
                     <input type="checkbox" checked={enabled} disabled={activeProfile.isChild} onChange={event => {
                       const nextEnabled = event.target.checked;
@@ -268,7 +270,7 @@ export function DiscoveryAgentPanel({ country, setCountry, unrestricted = false 
                         localStorage.setItem("omnvid.atlas.disabled-engines.v1." + activeProfile.id, JSON.stringify(next));
                         return next;
                       });
-                      else if (source.platformId) setProfileProviderDisabled(activeProfile.id, id, !nextEnabled);
+                      else if (source.platformId) { setProfileProviderDisabled(activeProfile.id, id, !nextEnabled); setDisabledVideoProviders(current => nextEnabled ? current.filter(value => value !== id) : [...new Set([...current, id])]); }
                     }} className="size-4 shrink-0 accent-primary" />
                     <span className="min-w-0 flex-1 truncate">{source.name}</span><Badge variant="outline" className="shrink-0 text-[10px]">{enabled ? "On" : "Off"}</Badge><span className="shrink-0 text-[10px] text-muted-foreground">{source.count}</span>
                   </label>;
