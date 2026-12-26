@@ -60,7 +60,7 @@ async function searchOne(engine: { id: string; name: string; kind?: string; sear
     for (const record of records) {
       const domain = sourceDomain(record.url);
       if (isVideoSearchResult(record.url, engine.kind ?? "")) {
-        videos.push({ id: record.url, title: record.title, url: record.url, snippet: record.snippet, platform: domain, publishedAt: record.publishedAt, discoveredBy: [engine.name] });
+        videos.push({ id: record.url, title: record.title, url: record.url, snippet: record.snippet, platform: domain, publishedAt: record.publishedAt, discoveredBy: [engine.name], discoveredVia: ["search-engine"] });
       } else {
         articles.push({ id: record.url, title: record.title, url: record.url, snippet: record.snippet, domain, publishedAt: record.publishedAt, resultType: /\/(news|article|story)\//i.test(new URL(record.url).pathname) ? "article" : "website", discoveredBy: [engine.name], originalSource: domain });
       }
