@@ -43,7 +43,6 @@ import { VirtualKeyboard } from "@/components/omnvid/virtual-keyboard";
 import { GoLiveButton } from "@/components/omnvid/go-live-dialog";
 import { SearchMediaCaptureActions } from "@/components/omnvid/search-media-capture-actions";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
-import { listAtlasVisionModels } from "@/lib/atlas-models";
 import { inferVisualSearchQuery, prepareSearchMediaAttachment, type SearchMediaAttachment } from "@/lib/search-media";
 import { listAtlasVisionModels, type AtlasVisionModel } from "@/lib/atlas-models";
 import { AiModelSettingsDialog } from "@/components/omnvid/ai-model-settings-dialog";
@@ -292,12 +291,12 @@ export function TopBar({
               </DropdownMenuTrigger>
               <DropdownMenuContent align="start" sideOffset={8} className="w-72">
                 <DropdownMenuLabel>Search mode</DropdownMenuLabel>
-                <DropdownMenuItem onSelect={() => { setSearchMode("browse"); setVisualAttachment(null); setMediaError(""); }}>
+                <DropdownMenuItem onSelect={() => { setSearchMode("browse"); setVisualAttachment(null); setAiPanelOpen(false); setAiImageData(undefined); setMediaError(""); }}>
                   <Search className="mr-2 size-4" />Search only {searchMode === "browse" && <Check className="ml-auto size-4" />}
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuLabel>AI Models</DropdownMenuLabel>
-                {models.length ? models.map(entry => <DropdownMenuItem key={entry.id} onSelect={() => { setSearchMode("ai"); setSelectedModelId(entry.id); localStorage.setItem("omnvid.atlas.selected-model.v1." + activeProfile.id, entry.id); window.dispatchEvent(new CustomEvent("omnvid:ai-model-selected", { detail: { modelId: entry.id } })); setMediaError(""); }}>
+                {models.length ? models.map(entry => <DropdownMenuItem key={entry.id} onSelect={() => { setSearchMode("ai"); setAiPanelOpen(false); setSelectedModelId(entry.id); localStorage.setItem("omnvid.atlas.selected-model.v1." + activeProfile.id, entry.id); window.dispatchEvent(new CustomEvent("omnvid:ai-model-selected", { detail: { modelId: entry.id } })); setMediaError(""); }}>
                   <Sparkles className="mr-2 size-4" /><span className="min-w-0 flex-1 truncate">{entry.provider} · {entry.model}</span>{searchMode === "ai" && selectedModelId === entry.id && <Check className="ml-2 size-4" />}
                 </DropdownMenuItem>) : <div className="px-2 py-2 text-xs text-muted-foreground">No AI models configured yet.</div>}
                 <DropdownMenuSeparator />
