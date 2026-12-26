@@ -57,11 +57,12 @@ const extraKeys: Record<string, string[]> = {
 type Size = "compact" | "standard" | "large";
 const widths: Record<Size, number> = { compact: 330, standard: 470, large: 650 };
 
-export function VirtualKeyboard({ value, onChange, inputRef, onSubmit }: {
+export function VirtualKeyboard<T extends HTMLInputElement | HTMLTextAreaElement>({ value, onChange, inputRef, onSubmit, triggerClassName }: {
   value: string;
   onChange: (value: string) => void;
-  inputRef: RefObject<HTMLInputElement | null>;
+  inputRef: RefObject<T | null>;
   onSubmit: () => void;
+  triggerClassName?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [language, setLanguage] = useState("en");
@@ -115,7 +116,7 @@ export function VirtualKeyboard({ value, onChange, inputRef, onSubmit }: {
         aria-expanded={open}
         aria-controls="omnivid-virtual-keyboard"
         title={open ? "Close on-screen keyboard" : "Open on-screen keyboard"}
-        className={`absolute right-[4.25rem] top-1/2 z-10 flex size-7 -translate-y-1/2 items-center justify-center rounded-full transition-colors ${open ? "bg-primary/15 text-primary" : "text-muted-foreground hover:bg-accent hover:text-foreground"}`}
+        className={triggerClassName ?? `absolute right-[4.25rem] top-1/2 z-10 flex size-7 -translate-y-1/2 items-center justify-center rounded-full transition-colors ${open ? "bg-primary/15 text-primary" : "text-muted-foreground hover:bg-accent hover:text-foreground"}`}
       >
         <Keyboard className="size-4" />
       </button>
