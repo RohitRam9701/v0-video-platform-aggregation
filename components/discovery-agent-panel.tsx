@@ -114,7 +114,7 @@ export function DiscoveryAgentPanel({ country, unrestricted = false, initialQuer
   }, [activeProfile.id]);
 
 
-  useEffect(() => { if (initialQuery.trim()) { setQuery(initialQuery); setNotes(""); setResponse(null); setError(""); } }, [initialQuery]);\n  useEffect(() => {\n    const handler = (event: Event) => {\n      const detail = (event as CustomEvent<{ modelId?: string }>).detail;\n      if (detail?.modelId && listAtlasVisionModels(activeProfile.id).some(entry => entry.id === detail.modelId)) setModel(detail.modelId);\n    };\n    window.addEventListener("omnvid:ai-model-selected", handler);\n    return () => window.removeEventListener("omnvid:ai-model-selected", handler);\n  }, [activeProfile.id]);\n\n  useEffect(() => {
+  useEffect(() => {
     if (initialQuery.trim()) {
       setQuery(initialQuery);
       setNotes("");
