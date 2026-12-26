@@ -33,6 +33,7 @@ import { setHydrated } from "@/lib/hydration";
 const ACTIVE_PROFILE_KEY = "omnvid.activeProfileId";
 const ACTIVE_CATEGORY_KEY = "omnvid.activeCategory";
 const ACTIVE_COUNTRY_KEY = "omnvid.activeCountry";
+const COUNTRY_SOURCE_KEY = "omnvid.countrySource";
 const ACTIVE_LANGUAGE_KEY = "omnvid.activeLanguage";
 const GLOBAL_POPULAR_KEY = "omnvid.globalPopular";
 const ADULT_CATEGORY_KEY = "omnvid.adultCategory";
@@ -104,7 +105,28 @@ export function OmnvidProvider({ children }: { children: ReactNode }) {
     const storedCategory = readLocalStorage(ACTIVE_CATEGORY_KEY);
     if (storedCategory) setActiveCategoryState(storedCategory);
     const storedCountry = readLocalStorage(ACTIVE_COUNTRY_KEY);
+    const countrySource = readLocalStorage(COUNTRY_SOURCE_KEY);
     if (storedCountry) setCountryState(storedCountry);
+
+    // Respect an explicit user choice. Otherwise silently refresh the
+    // coarse country estimate from trusted hosting geolocation headers.
+    const hasManualCountry = Boolean(storedCountry) && countrySource !== "auto";
+    if (!hasManualCountry) {
+      void fetch("/api/atlas-location", { cache: "no-store" })
+        .then((response) => response.ok ? response.json() : null)
+        .then((location: { detected?: boolean; countryCode?: string | null } | null) => {
+          const detected = location?.countryCode;
+          if (!location?.detected || !detected) return;
+          // Do not overwrite a manual selection made while lookup was pending.
+          if (readLocalStorage(COUNTRY_SOURCE_KEY) === "manual") return;
+          setCountryState(detected);
+          window.localStorage.setItem(ACTIVE_COUNTRY_KEY, detected);
+          window.localStorage.setItem(COUNTRY_SOURCE_KEY, "auto");
+        })
+        .catch(() => {
+          // Keep the existing country/global setting if geolocation is unavailable.
+        });
+    }
     const storedLanguage = readLocalStorage(ACTIVE_LANGUAGE_KEY);
     if (storedLanguage) setLanguageState(storedLanguage);
     const storedAdult = readLocalStorage(ADULT_CATEGORY_KEY);
@@ -142,6 +164,7 @@ export function OmnvidProvider({ children }: { children: ReactNode }) {
     setCountryState(next);
     if (typeof window !== "undefined") {
       window.localStorage.setItem(ACTIVE_COUNTRY_KEY, next);
+      window.localStorage.setItem(COUNTRY_SOURCE_KEY, "manual");
     }
   }, []);
 
