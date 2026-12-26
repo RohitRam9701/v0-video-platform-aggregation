@@ -72,7 +72,7 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: message ?? `Provider request failed (${response.status}).` }, { status: 502 });
       }
       const message = data.choices?.[0]?.message?.content;
-      const text = typeof message === "string" ? message : Array.isArray(message) ? message.map(part => part.text ?? "").join("\\n") : "";
+      const text = typeof message === "string" ? message : Array.isArray(message) ? message.map(part => part.text ?? "").join("\n") : "";
       if (!text.toUpperCase().includes("BLUE_SQUARE_SEEN")) {
         return NextResponse.json({ error: "The model did not confirm that it could process the test image. Choose a vision-capable model." }, { status: 422 });
       }
