@@ -90,7 +90,7 @@ export function DiscoveryAgentPanel({ country, setCountry, unrestricted = false 
   };
 
   const run = async () => {
-    const prompt = [query.trim(), fileContext ? "Reference material:\n" + fileContext : "", imageData ? "Analyze the attached image as part of this research." : ""].filter(Boolean).join("\n\n");
+    const prompt = [query.trim(), notes.trim() ? "Additional instructions and exclusions: " + notes.trim() : "", fileContext ? "Reference material:\n" + fileContext : "", imageData ? "Analyze the attached image as part of this research." : ""].filter(Boolean).join("\n\n");
     if (prompt.length < 2 && !imageData) { setError("Enter a topic or attach an image or text file."); return; }
     setLoading(true);
     setError("");
@@ -241,13 +241,13 @@ export function DiscoveryAgentPanel({ country, setCountry, unrestricted = false 
                 <div><h3 className="text-sm font-semibold">Providers · Toggle On / Off</h3><p className="text-[11px] text-muted-foreground">Control individual video providers and search engines for the next search. Changes are saved to this profile.</p></div>
                 <div className="flex gap-1.5">
                   <Button size="sm" variant="outline" onClick={() => {
-                    const engineIds = (response.sources ?? []).filter(source => !source.platformId && source.id && !["brave-api-web","brave-api-video","searxng-configured","brave","searxng"].includes(source.id)).map(source => source.id!);
+                    const engineIds = [...new Set((response.sources ?? []).filter(source => !source.platformId && source.id).map(source => source.id!.startsWith("brave-api-") ? "brave" : source.id === "searxng-configured" ? "searxng" : source.id!))];
                     setDisabledEngines([]); localStorage.setItem("omnvid.atlas.disabled-engines.v1." + activeProfile.id, "[]");
                     const platformIds = (response.sources ?? []).map(source => source.platformId).filter((id): id is string => Boolean(id));
                     setProfileProvidersDisabled(activeProfile.id, platformIds, false);
                   }}>All on</Button>
                   <Button size="sm" variant="outline" onClick={() => {
-                    const engineIds = (response.sources ?? []).filter(source => !source.platformId && source.id && !["brave-api-web","brave-api-video","searxng-configured","brave","searxng"].includes(source.id)).map(source => source.id!);
+                    const engineIds = [...new Set((response.sources ?? []).filter(source => !source.platformId && source.id).map(source => source.id!.startsWith("brave-api-") ? "brave" : source.id === "searxng-configured" ? "searxng" : source.id!))];
                     setDisabledEngines(engineIds); localStorage.setItem("omnvid.atlas.disabled-engines.v1." + activeProfile.id, JSON.stringify(engineIds));
                     const platformIds = (response.sources ?? []).map(source => source.platformId).filter((id): id is string => Boolean(id));
                     setProfileProvidersDisabled(activeProfile.id, platformIds, true);
