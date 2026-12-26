@@ -6,7 +6,6 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
 import { getProfileApiConfig, setProfileProviderDisabled, setProfileProvidersDisabled } from "@/lib/profile-store";
-import { SEARCH_ENGINES } from "@/lib/discovery-agent";
 import { deleteAtlasVisionModel, listAtlasVisionModels, saveAtlasVisionModel, type AtlasVisionModel } from "@/lib/atlas-models";
 import { AtlasResults } from "@/components/atlas-results";
 import type { AtlasRow } from "@/lib/atlas-results";
@@ -61,7 +60,6 @@ export function DiscoveryAgentPanel({ country, setCountry, unrestricted = false 
   const historyScopeRef = useRef({ profileId: activeProfile.id, mode: atlasMode });
   historyScopeRef.current = { profileId: activeProfile.id, mode: atlasMode };
   const fileRef = useRef<HTMLInputElement>(null);
-  const applicableEngineCount = SEARCH_ENGINES.length;
   useEffect(() => {
     if (!loading) { setElapsedSeconds(0); return; }
     const startedAt = Date.now();
@@ -159,7 +157,7 @@ export function DiscoveryAgentPanel({ country, setCountry, unrestricted = false 
     setError("");
     try {
       const selected = models.find(entry => entry.id === model);
-      if (!selected) throw new Error("Select a configured vision-capable model in Sources & models.");
+      if (!selected) throw new Error("Select a vision-capable AI model in the search bar.");
       const evidence = { videos: rows.filter(row => row.kind === "video"), articles: rows.filter(row => row.kind === "web"), providerStatuses: response.sources ?? [] };
       const ai = await fetch("/api/atlas-model", {
         method: "POST", headers: { "Content-Type": "application/json" },
