@@ -12,7 +12,7 @@ import { useOmnvid } from "@/hooks/use-omnvid-state";
 import type { MediaItem } from "@/lib/aggregator/types";
 import { platforms } from "@/lib/platforms";
 import { deriveEmbedUrl, directVideoMime, resolvePlatformBadge } from "@/lib/media";
-import { rowSite, selectRows, toCsv, toRows, type AtlasSort } from "@/lib/atlas-results";
+import { rowSite, selectRows, toCsv, toRows, type AtlasRow, type AtlasSort } from "@/lib/atlas-results";
 
 const PAGE_SIZE = 50;
 const field = "h-8 rounded-md border border-input bg-background px-2 text-xs";
@@ -33,6 +33,10 @@ const ATLAS_PLATFORM_HOST_ALIASES: Record<string, string> = {
   "bigo.tv": "bigo-live",
   "archive.org": "internet-archive",
 };
+
+function cleanAtlasHost(host: string): string {
+  return host.startsWith("www.") ? host.slice(4) : host;
+}
 
 function atlasPlatformId(url: string): string {
   let host = "";
