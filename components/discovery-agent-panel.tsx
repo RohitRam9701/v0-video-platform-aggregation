@@ -193,6 +193,7 @@ export function DiscoveryAgentPanel({ country, setCountry, unrestricted = false 
           <div className="min-w-0 flex-1"><h1 className="text-base font-semibold">Atlas Discovery Agent</h1><p className="text-xs text-muted-foreground">Video-first discovery with evidence-based cross-verification.</p></div>
           <div className="flex shrink-0 items-center gap-1.5">
             <Button size="sm" variant="outline" onClick={() => setDockPosition(value => value === "top" ? "bottom" : "top")}>{dockPosition === "top" ? <PanelTop className="mr-1 size-3.5" /> : <PanelBottom className="mr-1 size-3.5" />}Dock</Button>
+            <Button size="sm" variant="outline" onClick={() => { setResponse(null); setQuery(""); setNotes(""); setError(""); setFileName(""); setFileContext(""); setImageData(""); if (fileRef.current) fileRef.current.value = ""; queryRef.current?.focus(); }} title="Clear the current search and all displayed results"><X className="mr-1 size-3.5" />Clear results</Button>
             <Button size="sm" variant={showSettings ? "default" : "outline"} onClick={() => setShowSettings(value => !value)}><KeyRound className="mr-1.5 size-3.5" />Manage API Keys</Button>
             <Button size="icon" variant="outline" aria-label="Search history" title="Search history" onClick={() => setHistoryOpen(value => !value)}><History className="size-4" /></Button>
           </div>
@@ -210,19 +211,20 @@ export function DiscoveryAgentPanel({ country, setCountry, unrestricted = false 
             <div className="flex items-center gap-2 px-2">
               <Search className="size-4 shrink-0 text-muted-foreground" />
               <textarea ref={queryRef} id="atlas-query" value={query} onChange={event => setQuery(event.target.value)} onKeyDown={event => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void run(); } }} placeholder="Ask Atlas anything..." rows={1} className="max-h-32 min-h-11 flex-1 resize-y bg-transparent py-3 text-sm outline-none placeholder:text-muted-foreground" aria-label="Search Atlas" />
-              {query && <Button size="icon" variant="ghost" aria-label="Clear search" title="Clear search" onClick={() => { setQuery(""); queryRef.current?.focus(); }}><X className="size-4" /></Button>}
+              {query && <Button size="icon" variant="ghost" aria-label="Clear search text" title="Clear search text" onClick={() => { setQuery(""); queryRef.current?.focus(); }}><X className="size-4" /></Button>}
+              <Button size="icon" onClick={() => void run()} disabled={loading || (query.trim().length < 2 && !imageData && !fileContext)} aria-label={loading ? "Searching" : "Search"} title={loading ? `Searching · ${elapsedSeconds}s` : "Search"}>{loading ? <Loader2 className="size-4 animate-spin" /> : <ArrowUp className="size-4" />}</Button>
             </div>
             <div className="flex flex-wrap items-center gap-2 border-t border-border px-2 pt-2">
-              <Button size="sm" variant={thinkMode ? "default" : "ghost"} onClick={() => setThinkMode(value => !value)} aria-pressed={thinkMode}><Brain className="mr-1.5 size-4" />Think</Button>
-              <Button size="sm" variant="ghost" onClick={() => { if (voiceActive) recognitionRef.current?.stop(); else startVoiceInput(); }} aria-pressed={voiceActive} title="Voice input"><Mic className={"mr-1.5 size-4 " + (voiceActive ? "text-primary" : "")} />{voiceActive ? "Listening…" : "Mic"}</Button>
-              <Button size="icon" variant="ghost" aria-label="Focus search keyboard" title="Focus search" onClick={() => queryRef.current?.focus()}><Keyboard className="size-4" /></Button>
-              <div className="flex min-w-52 flex-1 items-center gap-2 rounded-lg border border-border bg-background px-2">
-                <span className="shrink-0 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Vision-capable AI models</span>
-                <select value={model} onChange={event => setModel(event.target.value)} aria-label="Vision-capable AI models" className="h-8 min-w-0 flex-1 bg-transparent text-xs outline-none"><option value="search-only">Search only</option>{models.map(entry => <option key={entry.id} value={entry.id}>{entry.provider} · {entry.model}</option>)}</select><ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
-              </div>
               <input ref={fileRef} type="file" className="hidden" accept="image/*,.txt,.md,.csv,.json,.html,.xml,text/*,application/pdf" onChange={event => void attachFile(event.target.files?.[0])} />
               <Button size="sm" variant="ghost" onClick={() => fileRef.current?.click()} title="Attach files"><Paperclip className="mr-1.5 size-4" />Attach</Button>
-              <Button size="sm" onClick={() => void run()} disabled={loading || (query.trim().length < 2 && !imageData && !fileContext)}>{loading ? <Loader2 className="mr-1.5 size-4 animate-spin" /> : <ArrowUp className="mr-1.5 size-4" />}{loading ? `Searching · ${elapsedSeconds}s` : "Search"}</Button>
+              <div className="flex min-w-0 max-w-72 flex-1 items-center gap-2 rounded-lg border border-border bg-background px-2">
+                <select value={model} onChange={event => setModel(event.target.value)} aria-label="Vision-capable AI models" title="Vision-capable AI models" className="h-8 min-w-0 w-full bg-transparent text-xs outline-none"><option value="search-only">Search only</option>{models.map(entry => <option key={entry.id} value={entry.id}>{entry.provider} · {entry.model}</option>)}</select>
+                <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
+              </div>
+              <div className="flex-1" />
+              <Button size="icon" variant={thinkMode ? "default" : "ghost"} onClick={() => setThinkMode(value => !value)} aria-label="Toggle Think mode" title="Think mode" aria-pressed={thinkMode}><Brain className="size-4" /></Button>
+              <Button size="icon" variant="ghost" onClick={() => queryRef.current?.focus()} aria-label="Open keyboard input" title="Keyboard input"><Keyboard className="size-4" /></Button>
+              <Button size="icon" variant="ghost" onClick={() => { if (voiceActive) recognitionRef.current?.stop(); else startVoiceInput(); }} aria-pressed={voiceActive} aria-label={voiceActive ? "Stop microphone" : "Start microphone"} title={voiceActive ? "Listening…" : "Voice input"}><Mic className={"size-4 " + (voiceActive ? "text-primary" : "")} /></Button>
             </div>
             {fileName && <div className="mt-2 flex items-center gap-2 rounded-lg bg-muted px-3 py-2 text-xs"><Paperclip className="size-4" /><span className="min-w-0 flex-1 truncate">{fileName}</span><button type="button" onClick={() => { setFileName(""); setFileContext(""); setImageData(""); if (fileRef.current) fileRef.current.value = ""; }} aria-label="Remove attachment"><X className="size-4" /></button></div>}
             <div className="mt-2 border-t border-border px-2 pt-2"><label htmlFor="atlas-notes" className="mb-1 block text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Research instructions and constraints</label><textarea id="atlas-notes" value={notes} onChange={event => setNotes(event.target.value)} placeholder="Add preferred dates, exclusions, context, or comparison criteria..." className="min-h-10 w-full resize-y bg-transparent text-xs outline-none placeholder:text-muted-foreground" /></div>
