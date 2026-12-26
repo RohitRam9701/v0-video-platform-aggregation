@@ -135,6 +135,9 @@ export function TopBar({
     setModels(saved);
     const savedSelection = localStorage.getItem("omnvid.atlas.selected-model.v1." + activeProfile.id) ?? "";
     setSelectedModelId(saved.some(entry => entry.id === savedSelection) ? savedSelection : "");
+    setSearchMode("browse");
+    setVisualAttachment(null);
+    setAiPanelOpen(false);
     setHistory(listSearchHistory(activeProfile.id));
   }, [activeProfile.id]);
 
@@ -142,11 +145,16 @@ export function TopBar({
     const refresh = () => {
       const saved = listAtlasVisionModels(activeProfile.id);
       setModels(saved);
-      setSelectedModelId(current => saved.some(entry => entry.id === current) ? current : "");
+      if (selectedModelId && !saved.some(entry => entry.id === selectedModelId)) {
+        setSelectedModelId("");
+        setSearchMode("browse");
+        setVisualAttachment(null);
+        setAiPanelOpen(false);
+      }
     };
     window.addEventListener("omnvid:ai-models-updated", refresh);
     return () => window.removeEventListener("omnvid:ai-models-updated", refresh);
-  }, [activeProfile.id]);
+  }, [activeProfile.id, selectedModelId]);
 
   useEffect(() => {
     const field = searchInputRef.current;
