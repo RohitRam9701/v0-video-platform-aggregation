@@ -257,8 +257,9 @@ export function DiscoveryAgentPanel({ country, setCountry, unrestricted = false 
               </div>
               {providersOpen && <div className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
                 {(response.sources ?? []).map((source, index) => {
-                  const engine = !source.platformId && Boolean(source.id) && !["brave-api-web","brave-api-video","searxng-configured","brave","searxng"].includes(source.id!);
-                  const id = source.platformId ?? source.id ?? source.name;
+                  const engine = !source.platformId && Boolean(source.id);
+                  const rawId = source.id ?? source.name;
+                  const id = source.platformId ?? (rawId.startsWith("brave-api-") ? "brave" : rawId === "searxng-configured" ? "searxng" : rawId);
                   const enabled = engine ? !disabledEngines.includes(id) : !getProfileApiConfig(activeProfile.id).disabledProviders.includes(id);
                   return <label key={id + index} className="flex min-w-0 items-center gap-2 rounded-lg border border-border px-2.5 py-2 text-xs hover:bg-muted/40">
                     <input type="checkbox" checked={enabled} onChange={event => {
