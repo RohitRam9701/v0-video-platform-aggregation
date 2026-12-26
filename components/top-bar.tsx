@@ -15,6 +15,7 @@ import {
   Globe,
   Languages,
   MapPin,
+  Loader2,
   Mic,
   Monitor,
   Search,
@@ -36,6 +37,10 @@ import { useTranslation } from "@/lib/i18n";
 import { OmnividMark } from "@/components/omnvid/omnivid-mark";
 import { VirtualKeyboard } from "@/components/omnvid/virtual-keyboard";
 import { GoLiveButton } from "@/components/omnvid/go-live-dialog";
+import { SearchMediaCaptureActions } from "@/components/omnvid/search-media-capture-actions";
+import { useOmnvid } from "@/hooks/use-omnvid-state";
+import { listAtlasVisionModels } from "@/lib/atlas-models";
+import { inferVisualSearchQuery, prepareSearchMediaAttachment, type SearchMediaAttachment } from "@/lib/search-media";
 
 /** Minimal shape of the Web Speech API's SpeechRecognition (not in TS DOM lib). */
 interface SpeechRecognitionInstance {
@@ -100,25 +105,72 @@ export function TopBar({
   const [query, setQuery] = useState("");
   const [listening, setListening] = useState(false);
   const [voiceError, setVoiceError] = useState("");
+  const [mediaError, setMediaError] = useState("");
+  const [visualAttachment, setVisualAttachment] = useState<SearchMediaAttachment | null>(null);
+  const [preparingVisualSearch, setPreparingVisualSearch] = useState(false);
   const { theme, setTheme } = useTheme();
   const { t } = useTranslation(language);
   const recognitionRef = useRef<unknown>(null);
-  const searchInputRef = useRef<HTMLInputElement>(null);
+  const searchInputRef = useRef<HTMLTextAreaElement>(null);
+  const { activeProfile } = useOmnvid();
 
-  const submitSearch = (searchTerm = query) => {
-    const trimmedQuery = searchTerm.trim();
-    if (trimmedQuery.length >= 2) {
-      // Hand the query to the search view via a custom event the shell listens to.
-      window.dispatchEvent(
-        new CustomEvent("omnvid:open-search", { detail: { query: trimmedQuery } }),
-      );
-    } else {
-      onOpenSearch();
+  useEffect(() => {
+    const field = searchInputRef.current;
+    if (!field) return;
+    field.style.height = "auto";
+    field.style.height = `${Math.min(field.scrollHeight, 96)}px`;
+    field.style.overflowY = field.scrollHeight > 96 ? "auto" : "hidden";
+  }, [query]);
+
+  const dispatchSearch = (trimmedQuery: string) => {
+    window.dispatchEvent(new CustomEvent("omnvid:open-search", { detail: { query: trimmedQuery } }));
+  };
+
+  const attachVisual = async (file: File) => {
+    setMediaError("");
+    try {
+      setVisualAttachment(await prepareSearchMediaAttachment(file));
+    } catch (cause) {
+      setVisualAttachment(null);
+      setMediaError(cause instanceof Error ? cause.message : "Could not prepare this visual attachment.");
     }
+  };
+
+  const submitSearch = async (searchTerm = query) => {
+    const trimmedQuery = searchTerm.trim();
+    if (visualAttachment) {
+      const model = listAtlasVisionModels(activeProfile.id)[0];
+      if (!model) {
+        setMediaError("To search with an image or video, first add a vision-capable model in Atlas → Manage API Keys.");
+        return;
+      }
+      setPreparingVisualSearch(true);
+      setMediaError("");
+      try {
+        const visualQuery = await inferVisualSearchQuery(
+          visualAttachment.imageData,
+          trimmedQuery,
+          visualAttachment.context,
+          model,
+        );
+        setQuery(visualQuery);
+        setVisualAttachment(null);
+        dispatchSearch(visualQuery);
+      } catch (cause) {
+        setMediaError(cause instanceof Error ? cause.message : "Could not turn this visual attachment into a search query.");
+      } finally {
+        setPreparingVisualSearch(false);
+      }
+      return;
+    }
+    if (trimmedQuery.length >= 2) dispatchSearch(trimmedQuery);
+    else onOpenSearch();
   };
 
   const clearSearch = () => {
     setQuery("");
+    setVisualAttachment(null);
+    setMediaError("");
     window.dispatchEvent(new CustomEvent("omnvid:clear-search"));
     searchInputRef.current?.focus();
   };
@@ -126,7 +178,7 @@ export function TopBar({
   // Clear the search input when the mainframe's "Clear search" is triggered,
   // so the top bar stays in sync with the inline search results.
   useEffect(() => {
-    const handler = () => setQuery("");
+    const handler = () => { setQuery(""); setVisualAttachment(null); setMediaError(""); };
     window.addEventListener("omnvid:clear-search", handler);
     return () => window.removeEventListener("omnvid:clear-search", handler);
   }, []);
@@ -194,7 +246,7 @@ export function TopBar({
       : COUNTRIES.find((c) => c.code === country)?.name ?? "Global";
 
   return (
-    <header className="sticky top-0 z-50 flex h-14 w-full shrink-0 items-center justify-between gap-3 border-b border-border bg-card/85 px-3 backdrop-blur-xl md:px-5">
+    <header className="sticky top-0 z-50 flex min-h-14 w-full shrink-0 items-center justify-between gap-3 border-b border-border bg-card/85 px-3 py-2 backdrop-blur-xl md:px-5">
       <div className="flex shrink-0 items-center gap-1 -ml-1.5 md:-ml-3.5">
         <button
           type="button"
@@ -221,65 +273,48 @@ export function TopBar({
       </div>
 
       <div className="flex flex-1 items-center justify-end gap-2">
-        {/* Expanded search bar */}
-        <div className="relative flex-1 max-w-xl">
-          <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-          <input
-            type="text"
-            ref={searchInputRef}
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            onKeyDown={(event) => event.key === "Enter" && submitSearch()}
-            onFocus={() => {
-              if (query.trim().length < 2) onOpenSearch();
-            }}
-            placeholder={listening ? t("search.listening") : adult ? t("search.placeholderAdult") : t("search.placeholder")}
-            aria-label="Search videos"
-            className="h-9 w-full rounded-full border border-border/80 bg-background/50 pl-9 pr-36 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          />
-          {query && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className="absolute right-[6.25rem] top-1/2 size-7 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-              onClick={clearSearch}
-              aria-label="Clear search"
-              title="Clear search"
-            >
-              <X className="size-4" />
+        {/* Expanded search bar with multiline input and direct visual capture. */}
+        <div className="relative flex min-w-0 max-w-4xl flex-1 flex-col">
+          <div className="flex min-w-0 items-end gap-1 rounded-2xl border border-border/80 bg-background/70 p-1.5 shadow-sm focus-within:ring-2 focus-within:ring-ring">
+            <Search className="mb-2 ml-1 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+            <textarea
+              ref={searchInputRef}
+              rows={1}
+              value={query}
+              onChange={event => setQuery(event.target.value)}
+              onKeyDown={event => {
+                if (event.key === "Enter" && !event.shiftKey) {
+                  event.preventDefault();
+                  void submitSearch();
+                }
+              }}
+              onFocus={() => {
+                if (query.trim().length < 2 && !visualAttachment) onOpenSearch();
+              }}
+              placeholder={preparingVisualSearch ? "Preparing visual search…" : listening ? t("search.listening") : adult ? t("search.placeholderAdult") : t("search.placeholder")}
+              aria-label="Search videos"
+              className="max-h-24 min-h-8 min-w-0 flex-1 resize-none overflow-y-hidden bg-transparent px-1 py-1.5 text-sm leading-5 text-foreground outline-none placeholder:text-muted-foreground"
+            />
+            {query && (
+              <Button type="button" variant="ghost" size="icon" className="mb-0.5 size-7 shrink-0 text-muted-foreground hover:text-foreground" onClick={() => { setQuery(""); searchInputRef.current?.focus(); }} aria-label="Clear search text" title="Clear search text">
+                <X className="size-4" />
+              </Button>
+            )}
+            <SearchMediaCaptureActions onCapture={attachVisual} disabled={preparingVisualSearch} showFilePicker accept="image/*,video/*,.mp4,.webm,.mov,.m4v,.ogv,.ogg" />
+            <VirtualKeyboard value={query} onChange={setQuery} inputRef={searchInputRef} onSubmit={() => void submitSearch()} />
+            <Button type="button" variant="ghost" size="icon" className={`size-8 shrink-0 ${listening ? "text-destructive animate-pulse" : "text-muted-foreground hover:text-foreground"}`} onClick={() => (listening ? stopListening() : startListening())} aria-label={listening ? "Stop voice search" : "Search with your voice"} title={listening ? "Listening…" : "Search with your voice"} aria-pressed={listening}>
+              <Mic className="size-4" />
             </Button>
-          )}
-          <VirtualKeyboard value={query} onChange={setQuery} inputRef={searchInputRef} onSubmit={submitSearch} />
-          {/* Voice search sits before the dedicated submit button. */}
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className={`absolute top-1/2 -translate-y-1/2 right-9 size-7 ${listening ? "text-destructive animate-pulse" : "text-muted-foreground hover:text-foreground"}`}
-            onClick={() => (listening ? stopListening() : startListening())}
-            aria-label={listening ? "Stop voice search" : "Search with your voice"}
-            title={listening ? "Stop voice search" : "Search with your voice"}
-            aria-pressed={listening}
-          >
-            <Mic className="size-4" />
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="absolute right-1 top-1/2 size-7 -translate-y-1/2 text-muted-foreground hover:bg-primary/10 hover:text-primary"
-            onClick={() => submitSearch()}
-            aria-label="Search"
-            title="Search"
-          >
-            <Search className="size-4" />
-          </Button>
-          {voiceError && (
-            <span className="absolute top-full right-0 mt-1 whitespace-nowrap rounded bg-background px-2 py-0.5 text-[10px] text-destructive shadow">
-              {voiceError}
-            </span>
-          )}
+            <Button type="button" size="icon" className="size-8 shrink-0" disabled={preparingVisualSearch} onClick={() => void submitSearch()} aria-label={preparingVisualSearch ? "Preparing visual search" : "Search"} title={preparingVisualSearch ? "Preparing visual search" : "Search"}>
+              {preparingVisualSearch ? <Loader2 className="size-4 animate-spin" /> : <Search className="size-4" />}
+            </Button>
+          </div>
+          {visualAttachment && <div className="mt-1.5 flex items-center gap-2 rounded-lg bg-muted/70 px-2.5 py-1.5 text-[10px]">
+            <span className="font-medium text-foreground">{visualAttachment.kind === "video" ? "Video" : "Image"} attached</span>
+            <span className="min-w-0 flex-1 truncate text-muted-foreground">{visualAttachment.fileName}</span>
+            <Button type="button" size="icon" variant="ghost" className="size-6 shrink-0" onClick={() => setVisualAttachment(null)} aria-label="Remove visual attachment"><X className="size-3.5" /></Button>
+          </div>}
+          {(mediaError || voiceError) && <span role="alert" className="absolute top-full right-0 z-20 mt-1 max-w-[min(90vw,420px)] rounded-md border border-border bg-background px-2 py-1 text-[10px] text-destructive shadow">{mediaError || voiceError}</span>}
         </div>
 
         <Button
