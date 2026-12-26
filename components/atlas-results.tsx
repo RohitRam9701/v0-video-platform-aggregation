@@ -60,21 +60,16 @@ export function AtlasResults({ videos, articles, query, onAnalyse, analysing, so
   const sourcesWithResults = sources.filter(source => source.count > 0).length;
   const sourceSummary = `${sourcesWithResults} of ${sources.length} sources returned results`;
   return <div className="space-y-2">
-    <section className="overflow-hidden rounded-xl border border-border bg-card/60">
-      <button type="button" onClick={() => setSourceStatusOpen(value => !value)} aria-expanded={sourceStatusOpen} className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-xs transition-colors hover:bg-muted/30">
-        <span className="flex min-w-0 items-center gap-2"><ChevronDown className={"size-3.5 shrink-0 text-primary transition-transform " + (sourceStatusOpen ? "rotate-180" : "")} /><span className="truncate font-medium">{sourceSummary}</span></span>
-        <span className="shrink-0 text-[10px] text-muted-foreground">Source status</span>
-      </button>
-      {sourceStatusOpen && <div className="flex flex-wrap gap-1.5 border-t border-border bg-background/50 px-3 py-2.5">
+    <div className="sticky top-0 z-10 flex flex-wrap items-center gap-2 rounded-xl border border-border bg-background p-2">
+      {(["video", "web", "all"] as const).map(value => <Button key={value} size="sm" variant={kind === value ? "default" : "ghost"} onClick={() => setKind(value)}>{value === "all" ? "All" : value === "video" ? "Videos" : "Web"} ({value === "all" ? rows.length : value === "video" ? videoCount : webCount})</Button>)}
+      <Button size="sm" variant={sourceStatusOpen ? "secondary" : "ghost"} onClick={() => setSourceStatusOpen(value => !value)} aria-expanded={sourceStatusOpen} title="Show provider and source status"><ChevronDown className={"mr-1 size-3.5 transition-transform " + (sourceStatusOpen ? "rotate-180" : "")} />{sourceSummary}</Button>
+      {sourceStatusOpen && <div className="basis-full flex flex-wrap gap-1.5 border-t border-border pt-2">
         {sources.map((source,index) => <span key={(source.id ?? source.name)+index} title={source.message ?? source.state} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/30 px-2 py-1 text-[11px]">
           <span className={"size-1.5 rounded-full " + (source.state === "ok" ? "bg-emerald-400" : source.state === "empty" ? "bg-sky-400" : source.state === "blocked" || source.state === "error" ? "bg-amber-400" : "bg-muted-foreground")} />
           <span className="font-medium">{source.name}</span><span className="text-muted-foreground">{source.state} · {source.count}</span>
         </span>)}
         {!sources.length && <p className="text-xs text-muted-foreground">No source status was reported for this search.</p>}
       </div>}
-    </section>
-    <div className="sticky top-0 z-10 flex flex-wrap items-center gap-2 rounded-xl border border-border bg-background p-2">
-      {(["video", "web", "all"] as const).map(value => <Button key={value} size="sm" variant={kind === value ? "default" : "ghost"} onClick={() => setKind(value)}>{value === "all" ? "All" : value === "video" ? "Videos" : "Web"} ({value === "all" ? rows.length : value === "video" ? videoCount : webCount})</Button>)}
       <input value={text} onChange={event => setText(event.target.value)} placeholder="Filter these results" aria-label="Filter results" className={field + " min-w-40 flex-1"} />
       <select value={sourceFilter} onChange={event => setSourceFilter(event.target.value)} aria-label="Discovery source" className={field}><option value="all">All sources ({sources.filter(source => source.count > 0).length})</option>{[...new Set(rows.flatMap(row => row.discoveredBy))].sort().map(name => <option key={name} value={name}>{name}</option>)}</select>
       <select value={site} onChange={event => setSite(event.target.value)} aria-label="Hosted website" className={field}><option value="">All sites</option>{sites.map(([name, count]) => <option key={name} value={name}>{name} ({count})</option>)}</select>
