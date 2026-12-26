@@ -119,9 +119,9 @@ export async function POST(request: Request) {
   const startedAt = Date.now();
   try {
     const body = await request.json() as { q?: string; country?: string; keys?: SearchKeys; disabledProviders?: string[]; disabledEngines?: string[]; constraints?: string; mode?: string };
-    const query = [(body.q ?? "").trim(), body.constraints?.trim() ? "Additional constraints: " + body.constraints.trim().slice(0, 1200) : ""].filter(Boolean).join("\n\n");
+    const primaryQuery = (body.q ?? "").trim();\n    const query = [primaryQuery, body.constraints?.trim() ? "Additional constraints: " + body.constraints.trim().slice(0, 1200) : ""].filter(Boolean).join("\n\n");
     const country = body.country ?? DEFAULT_COUNTRY;
-    if (query.length < 2 || query.length > MAX_QUERY_LENGTH)
+    if (primaryQuery.length < 2 || primaryQuery.length > MAX_QUERY_LENGTH)
       return NextResponse.json({ error: "Search query must contain 2 to 500 characters." }, { status: 400 });
     // Strict unless the unrestricted workspace explicitly asks otherwise.
     const unrestricted = body.mode === "unrestricted";
@@ -163,7 +163,7 @@ export async function POST(request: Request) {
         videos.push(...outcome.value.videos);
         webStatuses.push({ id: "searxng-configured", name: "Configured SearXNG instance", state: outcome.value.articles.length || outcome.value.videos.length ? "ok" : "empty", count: outcome.value.articles.length + outcome.value.videos.length });
       } else {
-        webStatuses.push({ id: outcome.provider, name: outcome.provider === "brave" ? "Brave Search API" : "Configured SearXNG instance", state: outcome.error ? "error" : "no-key", count: 0, message: outcome.error ?? outcome.unavailable });
+        webStatuses.push({ id: outcome.provider, name: outcome.provider === "brave" ? "Brave Search API" : "Configured SearXNG instance", state: outcome.error ? "error" : outcome.unavailable?.startsWith("Turned off") ? "disabled" : "no-key", count: 0, message: outcome.error ?? outcome.unavailable });
       }
     }
     videos.push(...directoryData.videos);
@@ -179,7 +179,7 @@ export async function POST(request: Request) {
         videoProvidersConfigured: videoData.sources.filter(source => source.state !== "no-key").length,
         webProvidersAttempted: webStatuses.filter(source => !["no-key", "unsupported"].includes(source.state)).length,
         webProvidersConfigured: webStatuses.filter(source => source.state !== "no-key").length,
-        directoryEnginesAttempted: directoryData.statuses.length,
+        directoryEnginesAttempted: directoryData.statuses.filter(source => source.state !== "disabled").length,
         directoryEnginesReturnedResults: directoryData.statuses.filter(source => source.state === "ok").length,
         directoryEnginesBlocked: directoryData.statuses.filter(source => source.state === "blocked").length,
         directoryEnginesUnparsed: directoryData.statuses.filter(source => source.state === "unparsed").length,
