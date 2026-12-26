@@ -696,7 +696,13 @@ export function CategoryBrowseView({
           {/* Content: inline search results when searching, otherwise the feed
               (All / Channels / Playlist tabs only filter search results). */}
           {hasSearch ? (
-            <SearchResults
+            <>
+              <div className="mb-3 flex justify-end">
+                <Button type="button" size="sm" variant="outline" className="h-8 gap-1.5 text-xs" onClick={onOpenAi}>
+                  <Sparkles className="size-3.5" />Research with Atlas
+                </Button>
+              </div>
+              <SearchResults
               query={searchQuery}
               country={country}
               activeProfile={activeProfile}
@@ -704,7 +710,8 @@ export function CategoryBrowseView({
               filter={videoType}
               pricing={pricing}
               sort={sort}
-            />
+              />
+            </>
           ) : (
             <>
           {/* ---------- All videos (default) ---------- */}
