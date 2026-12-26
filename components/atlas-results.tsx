@@ -56,6 +56,7 @@ export function AtlasResults({ videos, articles, query, onAnalyse, analysing, so
 
   const videoCount = rows.filter(row => row.kind === "video" && row.discoveredVia?.includes("video-provider")).length;
   const webCount = rows.filter(row => row.kind === "video" && row.discoveredVia?.includes("search-engine")).length;
+  const visibleSources = sources.filter(source => kind === "all" || (kind === "video" ? Boolean(source.platformId) : !source.platformId));
   const sourcesWithResults = sources.filter(source => source.count > 0).length;
   const sourceSummary = `${sourcesWithResults} of ${sources.length} sources returned results`;
   return <div className="space-y-2">
