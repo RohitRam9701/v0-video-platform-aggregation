@@ -1,6 +1,6 @@
 import type { AtlasVideoResult, AtlasWebResult } from "./atlas-evidence";
 
-export type AtlasRow = (AtlasVideoResult & { kind: "video" }) | (AtlasWebResult & { kind: "web" });
+export type AtlasRow = AtlasVideoResult & { kind: "video" };
 export type AtlasSort = "best" | "agreement" | "newest" | "views";
 
 export function toRows(videos: AtlasVideoResult[], _articles: AtlasWebResult[]): AtlasRow[] {
@@ -18,7 +18,7 @@ function discoveredThroughVideoProvider(row: AtlasRow): boolean {
 }
 
 export function rowSite(row: AtlasRow): string {
-  return row.kind === "video" ? row.platform : row.domain;
+  return row.platform;
 }
 
 function queryMatch(row: AtlasRow, words: string[]): number {
