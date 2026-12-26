@@ -17,7 +17,7 @@ interface DiscoveryAgentPanelProps {
   setCountry: (code: string) => void;
 }
 
-type SearchResponse = { videos?: Array<{ id: string; title: string; url: string; snippet: string; thumbnail?: string; creator?: string; platform: string; views?: number; likes?: number; durationSeconds?: number; publishedAt?: string; discoveredBy: string[] }>; articles?: Array<{ id: string; title: string; url: string; snippet: string; domain: string; publishedAt?: string; resultType: "article" | "website"; discoveredBy: string[]; originalSource: string }>; sources?: Array<{ platformId?: string; id?: string; name: string; state: string; count: number; durationMs?: number; message?: string }>; synthesis?: string; orchestration?: { provider: string; model: string; batchesProcessed: number; evidenceRecords: number; elapsedMs: number; rateLimitWaitMs: number; retries: number }; searchDurationMs?: number; coverage?: { directoryEnginesAttempted: number; directoryEnginesReturnedResults: number; directoryEnginesBlocked: number; directoryEnginesUnparsed: number; directoryEnginesEmpty: number; directoryEnginesErrors: number } };
+type SearchResponse = { searxngVideoEngines?: string[]; videos?: Array<{ id: string; title: string; url: string; snippet: string; thumbnail?: string; creator?: string; platform: string; views?: number; likes?: number; durationSeconds?: number; publishedAt?: string; discoveredBy: string[] }>; articles?: Array<{ id: string; title: string; url: string; snippet: string; domain: string; publishedAt?: string; resultType: "article" | "website"; discoveredBy: string[]; originalSource: string }>; sources?: Array<{ platformId?: string; id?: string; name: string; state: string; count: number; durationMs?: number; message?: string }>; synthesis?: string; orchestration?: { provider: string; model: string; batchesProcessed: number; evidenceRecords: number; elapsedMs: number; rateLimitWaitMs: number; retries: number }; searchDurationMs?: number; coverage?: { directoryEnginesAttempted: number; directoryEnginesReturnedResults: number; directoryEnginesBlocked: number; directoryEnginesUnparsed: number; directoryEnginesEmpty: number; directoryEnginesErrors: number } };
 
 export function DiscoveryAgentPanel({ country, setCountry, unrestricted = false }: DiscoveryAgentPanelProps) {
   const [query, setQuery] = useState("");
@@ -47,6 +47,7 @@ export function DiscoveryAgentPanel({ country, setCountry, unrestricted = false 
   const recognitionRef = useRef<{ stop: () => void } | null>(null);
   const [braveKey, setBraveKey] = useState("");
   const [searxUrl, setSearxUrl] = useState("");
+  const [searxngVideoEngines, setSearxngVideoEngines] = useState<string[] | null>(null);
   const { activeProfile } = useOmnvid();
   const [showSettings, setShowSettings] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -129,7 +130,7 @@ export function DiscoveryAgentPanel({ country, setCountry, unrestricted = false 
       const apiConfig = getProfileApiConfig(activeProfile.id);
       const result = await fetch("/api/atlas-search", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ q: (query.trim() || "Analyze the attached image").slice(0, 500), constraints: notes.trim().slice(0, 1200), country, keys: { ...apiConfig.keys, BRAVE_SEARCH_API_KEY: braveKey, SEARXNG_URL: searxUrl }, disabledProviders: disabledVideoProviders, disabledEngines, mode: searchMode }),
+        body: JSON.stringify({ q: (query.trim() || "Analyze the attached image").slice(0, 500), constraints: notes.trim().slice(0, 1200), country, keys: { ...apiConfig.keys, BRAVE_SEARCH_API_KEY: braveKey, SEARXNG_URL: searxUrl }, disabledProviders: disabledVideoProviders, disabledEngines, searxngVideoEngines: searxngVideoEngines ?? undefined, mode: searchMode }),
       });
       const data = await result.json();
       if (!result.ok) throw new Error(data.error ?? "Search failed.");
@@ -278,7 +279,7 @@ export function DiscoveryAgentPanel({ country, setCountry, unrestricted = false 
               <div><label className="text-xs font-semibold">Live web search providers</label><p className="mt-1 text-[11px] text-muted-foreground">Configure actual retrieval providers. Credentials are stored in this browser for the active profile and sent only with Atlas search requests. Video-platform API providers remain managed separately.</p></div>
               <input type="password" value={braveKey} onChange={event => { const value = event.target.value; setBraveKey(value); localStorage.setItem("omnvid.atlas.search.v1." + activeProfile.id, JSON.stringify({ braveKey: value, searxUrl })); }} placeholder="Brave Search API key (web + video results)" className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm" />
               <input value={searxUrl} onChange={event => { const value = event.target.value; setSearxUrl(value); localStorage.setItem("omnvid.atlas.search.v1." + activeProfile.id, JSON.stringify({ braveKey, searxUrl: value })); }} placeholder="SearXNG HTTPS instance URL (optional)" className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm" />
-              <p className="text-[11px] text-muted-foreground">This implementation has live adapters for configured Brave Search and SearXNG, plus existing OmniVid video APIs. Other search-engine directory entries are not claimed as searched.</p>
+              <p className="text-[11px] text-muted-foreground">SearXNG runs the Videos category only. After the first search, Atlas remembers engine names reported by your instance and exposes them as individual on/off controls in the Search engines provider row. Engine availability is instance-specific.</p>
             </div>
           </section>}
 
