@@ -2,14 +2,85 @@
 
 import { useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
-import { Video, ChevronDown, SlidersHorizontal } from "lucide-react";
+import { ChevronDown, SlidersHorizontal } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { AtlasVideoResult, AtlasWebResult } from "@/lib/atlas-evidence";
+import { VideoCard } from "@/components/video-card";
+import { VideoPlayer } from "@/components/video-player";
+import { useOmnvid } from "@/hooks/use-omnvid-state";
+import type { MediaItem } from "@/lib/aggregator/types";
+import { platforms } from "@/lib/platforms";
+import { deriveEmbedUrl, directVideoMime, resolvePlatformBadge } from "@/lib/media";
 import { rowSite, selectRows, toCsv, toRows, type AtlasSort } from "@/lib/atlas-results";
 
 const PAGE_SIZE = 50;
 const field = "h-8 rounded-md border border-input bg-background px-2 text-xs";
+
+const ATLAS_PLATFORM_HOST_ALIASES: Record<string, string> = {
+  "youtu.be": "youtube",
+  "m.youtube.com": "youtube",
+  "youtube-nocookie.com": "youtube",
+  "redd.it": "reddit-video",
+  "reddit.com": "reddit-video",
+  "old.reddit.com": "reddit-video",
+  "twitter.com": "x-video",
+  "x.com": "x-video",
+  "fb.watch": "facebook-page-videos",
+  "instagram.com": "instagram-reels",
+  "tiktok.com": "tiktok",
+  "twitch.tv": "twitch",
+  "bigo.tv": "bigo-live",
+  "archive.org": "internet-archive",
+};
+
+function atlasPlatformId(url: string): string {
+  let host = "";
+  try { host = new URL(url).hostname.toLowerCase().replace(/^www\\./, ""); } catch { return "atlas-external"; }
+  const alias = ATLAS_PLATFORM_HOST_ALIASES[host];
+  if (alias) return alias;
+  if (host.endsWith(".peertube.host") || host.endsWith(".tube")) return "peertube";
+
+  const match = platforms
+    .map(platform => {
+      try { return { id: platform.id, host: new URL(platform.url).hostname.toLowerCase().replace(/^www\\./, "") }; }
+      catch { return null; }
+    })
+    .filter((entry): entry is { id: string; host: string } => Boolean(entry))
+    .filter(entry => host === entry.host || host.endsWith("." + entry.host))
+    .sort((a, b) => b.host.length - a.host.length)[0];
+  return match?.id ?? "atlas-external";
+}
+
+function toAtlasMediaItem(row: AtlasRow): MediaItem {
+  const platformId = atlasPlatformId(row.url);
+  const item: MediaItem = {
+    id: row.id || row.url,
+    platformId,
+    title: row.title,
+    creator: row.creator ?? "",
+    url: row.url,
+    thumbnail: row.thumbnail,
+    description: row.snippet,
+    durationSeconds: row.durationSeconds,
+    views: row.views,
+    likes: row.likes,
+    publishedAt: row.publishedAt,
+    isLive: false,
+    kind: row.durationSeconds !== undefined && row.durationSeconds <= 60 ? "short" : "long",
+    directMime: directVideoMime(row.url),
+  };
+  if (platformId !== "atlas-external") {
+    const embedUrl = deriveEmbedUrl(item);
+    if (embedUrl) item.embedUrl = embedUrl;
+    if (platformId === "twitch") {
+      const channel = new URL(row.url).pathname.split("/").filter(Boolean)[0];
+      if (channel && !["videos", "directory", "downloads"].includes(channel)) item.twitchChannel = channel;
+    }
+  }
+  return item;
+}
+
 
 function download(name: string, content: string, type: string) {
   const link = document.createElement("a");
@@ -19,13 +90,11 @@ function download(name: string, content: string, type: string) {
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }
 
-export function AtlasResults({ videos, articles, query, sources, disabledEngines, disabledVideoProviders, canToggleSources, onToggleSource, onToggleAllSources, searchDurationMs, enginesAttempted, researchPanel }: {
+export function AtlasResults({ videos, articles, query, sources, disabledEngines, disabledVideoProviders, canToggleSources, onToggleSource, onToggleAllSources, researchPanel }: {
   videos: AtlasVideoResult[];
   articles: AtlasWebResult[];
   query: string;
   sources: Array<{ id?: string; platformId?: string; name: string; state: string; count: number; durationMs?: number; message?: string }>;
-  searchDurationMs?: number;
-  enginesAttempted?: number;
   disabledEngines: string[];
   disabledVideoProviders: string[];
   canToggleSources: boolean;
@@ -39,6 +108,8 @@ export function AtlasResults({ videos, articles, query, sources, disabledEngines
   const [sort, setSort] = useState<AtlasSort>("best");
   const [limit, setLimit] = useState(PAGE_SIZE);
   const [sourceFilter, setSourceFilter] = useState("all");
+  const [selectedVideo, setSelectedVideo] = useState<MediaItem | null>(null);
+  const { openInMainframe } = useOmnvid();
 
   const rows = useMemo(() => toRows(videos, articles), [videos, articles]);
   const shown = useMemo(() => selectRows(rows, { kind, site, text, sort, query }).filter(row => sourceFilter === "all" || row.discoveredBy.includes(sourceFilter)), [rows, kind, site, text, sort, query, sourceFilter]);
@@ -53,6 +124,12 @@ export function AtlasResults({ videos, articles, query, sources, disabledEngines
 
   const videoCount = rows.filter(row => row.kind === "video" && row.discoveredVia?.includes("video-provider")).length;
   const webCount = rows.filter(row => row.kind === "video" && row.discoveredVia?.includes("search-engine")).length;
+  const visibleRows = shown.slice(0, limit);
+  const mediaItems = useMemo(() => visibleRows.map(toAtlasMediaItem), [visibleRows]);
+  const openVideo = (item: MediaItem) => {
+    if (resolvePlatformBadge(item.platformId)) setSelectedVideo(item);
+    else openInMainframe(item.url, item.title);
+  };
   const visibleSources = sources.filter(source => kind === "all" || (kind === "video" ? Boolean(source.platformId) : !source.platformId));
   return <div className="space-y-2">
     <div className="sticky top-0 z-10 flex flex-wrap items-center gap-1.5 rounded-lg border border-border/80 bg-background/95 p-1.5 shadow-sm backdrop-blur">
@@ -84,31 +161,17 @@ export function AtlasResults({ videos, articles, query, sources, disabledEngines
         return <button key={id+index} type="button" title={source.name + " · " + source.state + (source.message ? " · " + source.message : "")} disabled={!canToggleSources} onClick={() => onToggleSource(source,!enabled)} aria-pressed={enabled} className={"rounded-full border px-2.5 py-1 text-[10px] transition-colors disabled:cursor-not-allowed disabled:opacity-60 "+(enabled?"border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300":"border-border bg-muted/30 text-muted-foreground")}><span className={"mr-1 inline-block size-1.5 rounded-full "+(enabled?"bg-emerald-500":"bg-muted-foreground")} />{source.name}<span className="ml-1 opacity-65">· {source.count}</span></button>;
       })}{!visibleSources.length && <p className="text-[10px] text-muted-foreground">No provider status is available for this category.</p>}</div>
     </details>
-    <div className="grid min-w-0 gap-2.5 xl:grid-cols-[minmax(0,1.8fr)_minmax(260px,0.72fr)]">
-      <div className="min-w-0 space-y-2">
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{[["Video results",String(videoCount)],["Research sources",String(articles.length)],["Search engines attempted",String(enginesAttempted ?? 0)],["Search duration",searchDurationMs == null ? "Not reported" : (searchDurationMs/1000).toFixed(1)+"s"]].map(([label,value])=><div key={label} className="rounded-lg border border-border bg-card px-3 py-2"><span className="block text-[10px] text-muted-foreground">{label}</span><strong className="text-sm">{value}</strong></div>)}</div>
-        <p className="text-xs text-muted-foreground" aria-live="polite">Showing {Math.min(limit, shown.length)} of {shown.length} matching videos · {articles.length} research sources kept separately</p>
-        <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
-          {shown.slice(0, limit).map((row, index) => <article key={row.kind + row.url} className="group flex min-w-0 flex-col gap-2 rounded-xl border border-border bg-card p-3 transition-colors hover:border-primary/40 hover:bg-muted/20">
-            <div className="flex min-w-0 items-center justify-between gap-2 text-[11px] text-muted-foreground">
-              <div className="flex min-w-0 items-center gap-1.5 truncate"><span className="flex size-4 shrink-0 items-center justify-center rounded-full bg-muted text-[9px] font-bold uppercase">{rowSite(row).charAt(0)}</span><span className="shrink-0 font-medium text-foreground">{rowSite(row)}</span><span className="truncate">› video</span></div>
-              <span className="shrink-0 text-[10px]">VIDEO</span>
-            </div>
-            <a href={row.url} target="_blank" rel="noreferrer" className="line-clamp-2 text-sm font-semibold leading-snug text-foreground hover:text-primary hover:underline">{row.title}</a>
-            <div className="flex min-w-0 items-start gap-3">
-              <a href={row.url} target="_blank" rel="noreferrer" aria-label={"Open video: " + row.title} className="relative flex aspect-video w-32 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-muted sm:w-36">{row.thumbnail ? <img src={row.thumbnail} alt="" loading="lazy" className="size-full object-cover" /> : <Video className="size-5 text-muted-foreground" />}<span className="absolute inset-0 flex items-center justify-center"><span className="flex size-8 items-center justify-center rounded-full border border-white/25 bg-black/65 text-white"><Video className="size-3.5" /></span></span>{row.durationSeconds != null && <span className="absolute bottom-1 left-1 rounded bg-black/80 px-1 py-0.5 text-[9px] text-white">{Math.floor(row.durationSeconds/60)}:{String(row.durationSeconds%60).padStart(2,"0")}</span>}</a>
-              <div className="flex min-w-0 flex-1 flex-col justify-between gap-2 self-stretch">
-                <p className="line-clamp-3 text-xs leading-relaxed text-muted-foreground">{row.snippet}</p>
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] text-muted-foreground">
-                  {row.creator && <span className="truncate">{row.creator}</span>}
-                  {row.publishedAt && <span>{row.publishedAt}</span>}
-                  {row.views != null && <span>{row.views.toLocaleString()} views</span>}
-                </div>
-              </div>
-            </div>
-            <div className="flex flex-wrap items-center gap-1 border-t border-border/70 pt-2">{row.discoveredBy.map(name => <Badge key={name} variant="outline" className="text-[10px]">{name}</Badge>)}</div>
-          </article>)}
-        </div>
+    <div className="grid min-w-0 gap-3 xl:grid-cols-[minmax(0,2.15fr)_minmax(250px,0.72fr)]">
+      <div className="min-w-0 space-y-3">
+        <p className="text-xs text-muted-foreground" aria-live="polite">
+          {shown.length.toLocaleString()} video{shown.length === 1 ? "" : "s"} · showing {Math.min(limit, shown.length).toLocaleString()}
+        </p>
+        <ul className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {visibleRows.map((row, index) => <li key={row.id || row.url} className="min-w-0">
+            <VideoCard item={mediaItems[index]} onPlay={openVideo} />
+          </li>)}
+        </ul>
+        <VideoPlayer item={selectedVideo} onOpenChange={open => !open && setSelectedVideo(null)} />
         {!shown.length && <p className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">{kind === "web" ? "No videos were discovered through the enabled web search engines. Written pages remain available in Research & cross-verification." : "No videos match this view. Written sources are retained for research and cross-verification, not listed as main results."}</p>}
         {shown.length > limit && <Button variant="outline" className="w-full" onClick={() => setLimit(value => value + PAGE_SIZE)}>Show {Math.min(PAGE_SIZE, shown.length - limit)} more</Button>}
       </div>
