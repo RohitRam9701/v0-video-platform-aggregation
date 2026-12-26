@@ -140,6 +140,8 @@ export function TopBar({
     setSearchMode("browse");
     setVisualAttachment(null);
     setAiPanelOpen(false);
+    setAiImageData(undefined);
+    setAiImageContext(undefined);
     setHistory(listSearchHistory(activeProfile.id));
   }, [activeProfile.id]);
 
@@ -152,6 +154,8 @@ export function TopBar({
         setSearchMode("browse");
         setVisualAttachment(null);
         setAiPanelOpen(false);
+        setAiImageData(undefined);
+        setAiImageContext(undefined);
       }
     };
     window.addEventListener("omnvid:ai-models-updated", refresh);
