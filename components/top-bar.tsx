@@ -409,7 +409,7 @@ export function TopBar({
               {preparingVisualSearch ? <Loader2 className="size-4 animate-spin" /> : <Search className="size-4" />}
             </Button>
           </div>
-          {searchMode === "ai" && textAttachment && <div className="mt-1.5 flex items-center gap-2 rounded-lg bg-muted/70 px-2.5 py-1.5 text-[10px]"><span className="font-medium text-foreground">Document attached</span><span className="min-w-0 flex-1 truncate text-muted-foreground">{textAttachment.fileName}</span><Button type="button" size="icon" variant="ghost" className="size-6 shrink-0" onClick={() => setTextAttachment(null)} aria-label="Remove text attachment"><X className="size-3.5" /></Button></div>}
+          {searchMode === "ai" && textAttachment && <div className="mt-1.5 flex items-center gap-2 rounded-lg bg-muted/70 px-2.5 py-1.5 text-[10px]"><span className="font-medium text-foreground">Document attached</span><span className="min-w-0 flex-1 truncate text-muted-foreground">{textAttachment.fileName}</span><Button type="button" size="icon" variant="ghost" className="size-6 shrink-0" onClick={() => setTextAttachment(null)} aria-label="Remove document attachment"><X className="size-3.5" /></Button></div>}
           {searchMode === "ai" && visualAttachment && <div className="mt-1.5 flex items-center gap-2 rounded-lg bg-muted/70 px-2.5 py-1.5 text-[10px]">
             <span className="font-medium text-foreground">{visualAttachment.kind === "video" ? "Video" : "Image"} attached</span>
             <span className="min-w-0 flex-1 truncate text-muted-foreground">{visualAttachment.fileName}</span>
