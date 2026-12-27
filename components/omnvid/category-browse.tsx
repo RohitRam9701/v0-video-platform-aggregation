@@ -720,11 +720,13 @@ export function CategoryBrowseView({
               (All / Channels / Playlist tabs only filter search results). */}
           {hasSearch ? (
             <>
-              <div className="mb-3 flex justify-end">
-                <Button type="button" size="sm" variant="outline" className="h-8 gap-1.5 text-xs" onClick={onOpenAi}>
-                  <Sparkles className="size-3.5" />Research with Atlas
-                </Button>
-              </div>
+              {!aiSearch && (
+                <div className="mb-3 flex justify-end">
+                  <Button type="button" size="sm" variant="outline" className="h-8 gap-1.5 text-xs" onClick={onOpenAi}>
+                    <Sparkles className="size-3.5" />Research with Atlas
+                  </Button>
+                </div>
+              )}
               {aiSearch ? (
                 <div className="grid min-w-0 grid-cols-1 items-start gap-3 lg:grid-cols-[minmax(0,3fr)_minmax(270px,1fr)]">
                   <div className="min-w-0">
