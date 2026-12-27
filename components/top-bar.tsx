@@ -423,7 +423,7 @@ export function TopBar({
             <Button type="button" size="icon" variant="ghost" className="size-6 shrink-0" onClick={() => setVisualAttachment(null)} aria-label="Remove visual attachment"><X className="size-3.5" /></Button>
           </div>}
           {searchMode === "ai" && visualAttachment && <p className="px-2 pt-1 text-[10px] text-muted-foreground">Visual input is sent to the selected vision-capable model. Video is sampled across its timeline; audio is not analysed.</p>}
-{searchMode === "ai" && !visualAttachment && !textAttachment && <p className="px-2 pt-1 text-[10px] text-muted-foreground">Attach an image, video or document to give Atlas more context.</p>}
+
           
           {preparingAttachment && <span className="mt-1 max-w-[min(90vw,420px)] self-end rounded-md border border-border bg-background px-2 py-1 text-[10px] text-muted-foreground shadow">Preparing attachment…</span>}
           {(mediaError || voiceError) && <span role="alert" className="mt-1 max-w-[min(90vw,420px)] self-end rounded-md border border-border bg-background px-2 py-1 text-[10px] text-destructive shadow">{mediaError || voiceError}</span>}

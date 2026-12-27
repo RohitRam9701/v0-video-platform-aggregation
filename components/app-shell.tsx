@@ -320,7 +320,7 @@ export function AppShell() {
                 {/* Unrestricted Mode: same framework, Unrestricted sources + expanded subject categories.
                     The library tabs (History/Playlists/Library/Liked) use the
                     mode-scoped library so adult data stays separate from normal. */}
-                <TabsContent value="browse" className="flex-1 overflow-auto">
+                <TabsContent value="browse" className="h-full min-h-0 flex-1 overflow-hidden">
                   <div hidden={atlasResearchOpen}><AdultWorkspaceTab searchQuery={searchMode ? searchQuery : ""} onClearSearch={handleClearSearch} onOpenAi={() => window.dispatchEvent(new CustomEvent("omnvid:open-atlas-research", { detail: { query: searchQuery } }))} /></div>
                   <DiscoveryAgentPanel embedded active={atlasResearchOpen} unrestricted country={country} setCountry={setCountry} initialQuery={atlasPrefillQuery} initialRequest={atlasHandoff} />
                 </TabsContent>
@@ -347,7 +347,7 @@ export function AppShell() {
               </>
             ) : (
               <>
-                <TabsContent value="browse" className="flex-1 overflow-auto">
+                <TabsContent value="browse" className="h-full min-h-0 flex-1 overflow-hidden">
                   <div hidden={atlasResearchOpen}>
                     <CategoryBrowseView
                       onOpenAi={() => window.dispatchEvent(new CustomEvent("omnvid:open-atlas-research", { detail: { query: searchQuery } }))}
