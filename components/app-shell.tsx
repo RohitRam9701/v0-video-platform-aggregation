@@ -358,7 +358,7 @@ export function AppShell() {
                       onClearSearch={handleClearSearch}
                     />
                   </div>
-                  <DiscoveryAgentPanel embedded active={atlasResearchOpen} country={country} setCountry={setCountry} initialQuery={atlasPrefillQuery} />
+                  <DiscoveryAgentPanel embedded active={atlasResearchOpen} country={country} setCountry={setCountry} initialQuery={atlasPrefillQuery} initialRequest={atlasHandoff} />
                 </TabsContent>
                 <TabsContent value="liked" className="flex-1 overflow-hidden">
                   <LikedView />

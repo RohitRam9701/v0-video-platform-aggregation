@@ -120,7 +120,7 @@ export function SearchMediaCaptureActions({ onCapture, disabled = false, showFil
     const recorder = recorderRef.current;
     if (recorder?.state === "recording") recorder.stop();
   };
-  stopRecordingRef.current = stopRecording;
+  useEffect(() => { stopRecordingRef.current = stopRecording; }, [stopRecording]);
 
   const startRecording = () => {
     if (!stream) return;
@@ -158,10 +158,6 @@ export function SearchMediaCaptureActions({ onCapture, disabled = false, showFil
         setCameraError("No video data was recorded.");
         return;
       }
-      if (blob.size > 25 * 1024 * 1024) {
-        setCameraError("This recording exceeded the 25 MB attachment limit. Record a shorter clip.");
-        return;
-      }
       const extension = blob.type.includes("mp4") ? "mp4" : "webm";
       const file = new File([blob], `camera-video-${Date.now()}.${extension}`, { type: blob.type });
       try {
@@ -179,11 +175,7 @@ export function SearchMediaCaptureActions({ onCapture, disabled = false, showFil
     const updateElapsed = () => {
       const seconds = Math.floor((Date.now() - startedAt) / 1000);
       setElapsed(seconds);
-      if (seconds >= 30) {
-        stopRecordingRef.current();
-      } else if (recorderRef.current?.state === "recording") {
-        stopTimerRef.current = window.setTimeout(updateElapsed, 250);
-      }
+      if (recorderRef.current?.state === "recording") stopTimerRef.current = window.setTimeout(updateElapsed, 250);
     };
     stopTimerRef.current = window.setTimeout(updateElapsed, 250);
   };
@@ -193,7 +185,7 @@ export function SearchMediaCaptureActions({ onCapture, disabled = false, showFil
       <div className="flex shrink-0 items-center gap-1.5 px-0.5">
         {showFilePicker && <>
           <input ref={fileInputRef} type="file" className="hidden" accept={accept} onChange={event => { const file = event.target.files?.[0]; if (file) void onCapture(file); event.target.value = ""; }} />
-          <Button type="button" size="icon" variant="ghost" className="size-8 shrink-0" disabled={disabled} onClick={() => fileInputRef.current?.click()} aria-label="Attach an image or video" title="Attach an image or video">
+          <Button type="button" size="icon" variant="ghost" className="size-8 shrink-0" disabled={disabled} onClick={() => fileInputRef.current?.click()} aria-label="Attach a file" title="Attach an image, video or document">
             <Paperclip className="size-4" />
           </Button>
         </>}
@@ -210,7 +202,7 @@ export function SearchMediaCaptureActions({ onCapture, disabled = false, showFil
           <DialogHeader>
             <DialogTitle>{mode === "photo" ? "Capture a photo" : "Record a video"}</DialogTitle>
             <DialogDescription>
-              {mode === "photo" ? "Take a picture and use it as visual search context." : "Record up to 30 seconds. The video will be represented by sampled frames. Camera recording does not request microphone access."}
+              {mode === "photo" ? "Take a picture and use it as visual search context." : "Record a video clip. Atlas will sample representative frames across the clip. Camera recording does not request microphone access."}
             </DialogDescription>
           </DialogHeader>
           {cameraError ? (

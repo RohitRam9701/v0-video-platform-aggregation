@@ -46,6 +46,7 @@ import { GoLiveButton } from "@/components/omnvid/go-live-dialog";
 import { SearchMediaCaptureActions } from "@/components/omnvid/search-media-capture-actions";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
 import { inferVisualSearchQuery, prepareSearchMediaAttachment, type SearchMediaAttachment } from "@/lib/search-media";
+import { isSearchDocument, prepareSearchDocumentAttachment } from "@/lib/search-documents";
 import { listAtlasVisionModels, type AtlasVisionModel } from "@/lib/atlas-models";
 import { AiModelSettingsDialog } from "@/components/omnvid/ai-model-settings-dialog";
 import { listSearchHistory, recordSearchHistory, type SearchHistoryEntry } from "@/lib/search-history";
@@ -117,6 +118,7 @@ export function TopBar({
   const [visualAttachment, setVisualAttachment] = useState<SearchMediaAttachment | null>(null);
   const [textAttachment, setTextAttachment] = useState<{ fileName: string; text: string } | null>(null);
   const [preparingVisualSearch, setPreparingVisualSearch] = useState(false);
+  const [preparingAttachment, setPreparingAttachment] = useState(false);
   const [searchMode, setSearchMode] = useState<"browse" | "ai">("browse");
   const [models, setModels] = useState<AtlasVisionModel[]>([]);
   const [selectedModelId, setSelectedModelId] = useState("");
@@ -170,28 +172,22 @@ export function TopBar({
 
   const attachVisual = async (file: File) => {
     setMediaError("");
-    if (file.type.startsWith("text/") || /\.(txt|md|csv|json|html|xml|yaml|yml|log)$/i.test(file.name)) {
-      if (file.size > 2 * 1024 * 1024) {
-        setMediaError("Text attachments must be 2 MB or smaller.");
+    setPreparingAttachment(true);
+    try {
+      if (isSearchDocument(file)) {
+        const document = await prepareSearchDocumentAttachment(file);
+        setTextAttachment({ fileName: document.fileName, text: document.context });
+        setVisualAttachment(null);
         return;
       }
-      try {
-        const text = (await file.text()).slice(0, 12000);
-        setTextAttachment({ fileName: file.name, text });
-        setVisualAttachment(null);
-        setMediaError("");
-      } catch (cause) {
-        setTextAttachment(null);
-        setMediaError(cause instanceof Error ? cause.message : "Could not read this text attachment.");
-      }
-      return;
-    }
-    try {
       setTextAttachment(null);
       setVisualAttachment(await prepareSearchMediaAttachment(file));
     } catch (cause) {
+      setTextAttachment(null);
       setVisualAttachment(null);
-      setMediaError(cause instanceof Error ? cause.message : "Could not prepare this visual attachment.");
+      setMediaError(cause instanceof Error ? cause.message : "Could not prepare this attachment.");
+    } finally {
+      setPreparingAttachment(false);
     }
   };
 
@@ -404,24 +400,25 @@ export function TopBar({
                 <X className="size-4" />
               </Button>
             )}
-            {searchMode === "ai" && <SearchMediaCaptureActions onCapture={attachVisual} disabled={preparingVisualSearch} showFilePicker accept="image/*,video/*,.mp4,.webm,.mov,.m4v,.ogv,.ogg,.txt,.md,.csv,.json,.html,.xml,.yaml,.yml,.log,text/*" />}
+            {searchMode === "ai" && <SearchMediaCaptureActions onCapture={attachVisual} disabled={preparingVisualSearch || preparingAttachment} showFilePicker accept="image/*,video/*,.mp4,.webm,.mov,.m4v,.ogv,.ogg,.pdf,.docx,.xlsx,.xls,.pptx,.txt,.md,.csv,.json,.html,.xml,.yaml,.yml,.log,.ts,.tsx,.js,.jsx,.py,.rs,.java,.c,.cpp,.h,.sql,text/*" />}
             <VirtualKeyboard value={query} onChange={setQuery} inputRef={searchInputRef} onSubmit={() => void submitSearch()} triggerClassName="mb-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground" />
             <Button type="button" variant="ghost" size="icon" className={`size-8 shrink-0 ${listening ? "text-destructive animate-pulse" : "text-muted-foreground hover:text-foreground"}`} onClick={() => (listening ? stopListening() : startListening())} aria-label={listening ? "Stop voice search" : "Search with your voice"} title={listening ? "Listening…" : "Search with your voice"} aria-pressed={listening}>
               <Mic className="size-4" />
             </Button>
-            <Button type="button" size="icon" className="size-8 shrink-0" disabled={preparingVisualSearch || (searchMode === "ai" && !selectedModel)} onClick={() => void submitSearch()} aria-label={preparingVisualSearch ? "Preparing visual search" : "Search"} title={preparingVisualSearch ? "Preparing visual search" : "Search"}>
+            <Button type="button" size="icon" className="size-8 shrink-0" disabled={preparingVisualSearch || preparingAttachment || (searchMode === "ai" && !selectedModel)} onClick={() => void submitSearch()} aria-label={preparingVisualSearch ? "Preparing visual search" : "Search"} title={preparingVisualSearch ? "Preparing visual search" : "Search"}>
               {preparingVisualSearch ? <Loader2 className="size-4 animate-spin" /> : <Search className="size-4" />}
             </Button>
           </div>
-          {searchMode === "ai" && textAttachment && <div className="mt-1.5 flex items-center gap-2 rounded-lg bg-muted/70 px-2.5 py-1.5 text-[10px]"><span className="font-medium text-foreground">Text attached</span><span className="min-w-0 flex-1 truncate text-muted-foreground">{textAttachment.fileName}</span><Button type="button" size="icon" variant="ghost" className="size-6 shrink-0" onClick={() => setTextAttachment(null)} aria-label="Remove text attachment"><X className="size-3.5" /></Button></div>}
+          {searchMode === "ai" && textAttachment && <div className="mt-1.5 flex items-center gap-2 rounded-lg bg-muted/70 px-2.5 py-1.5 text-[10px]"><span className="font-medium text-foreground">Document attached</span><span className="min-w-0 flex-1 truncate text-muted-foreground">{textAttachment.fileName}</span><Button type="button" size="icon" variant="ghost" className="size-6 shrink-0" onClick={() => setTextAttachment(null)} aria-label="Remove document attachment"><X className="size-3.5" /></Button></div>}
           {searchMode === "ai" && visualAttachment && <div className="mt-1.5 flex items-center gap-2 rounded-lg bg-muted/70 px-2.5 py-1.5 text-[10px]">
             <span className="font-medium text-foreground">{visualAttachment.kind === "video" ? "Video" : "Image"} attached</span>
             <span className="min-w-0 flex-1 truncate text-muted-foreground">{visualAttachment.fileName}</span>
             <Button type="button" size="icon" variant="ghost" className="size-6 shrink-0" onClick={() => setVisualAttachment(null)} aria-label="Remove visual attachment"><X className="size-3.5" /></Button>
           </div>}
-          {searchMode === "ai" && visualAttachment && <p className="px-2 pt-1 text-[10px] text-muted-foreground">Visual input is sent to the selected vision-capable model. Video audio is not analysed.</p>}
-<p className="px-2 pt-1 text-[10px] leading-relaxed text-muted-foreground">Images ≤6 MB · Videos ≤25 MB / 10 min (sampled frames only, no audio) · Text ≤2 MB, first 12,000 characters (TXT, MD, CSV, JSON, HTML, XML, YAML, YML, LOG, text/*). PDF and Office files are not extracted.</p>
+          {searchMode === "ai" && visualAttachment && <p className="px-2 pt-1 text-[10px] text-muted-foreground">Visual input is sent to the selected vision-capable model. Video is sampled across its timeline; audio is not analysed.</p>}
+{searchMode === "ai" && !visualAttachment && !textAttachment && <p className="px-2 pt-1 text-[10px] text-muted-foreground">Attach an image, video or document to give Atlas more context.</p>}
           
+          {preparingAttachment && <span className="mt-1 max-w-[min(90vw,420px)] self-end rounded-md border border-border bg-background px-2 py-1 text-[10px] text-muted-foreground shadow">Preparing attachment…</span>}
           {(mediaError || voiceError) && <span role="alert" className="mt-1 max-w-[min(90vw,420px)] self-end rounded-md border border-border bg-background px-2 py-1 text-[10px] text-destructive shadow">{mediaError || voiceError}</span>}
           </div>
         </div>

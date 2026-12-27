@@ -14,6 +14,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { toRows } from "@/lib/atlas-results";
 import { SearchMediaCaptureActions } from "@/components/omnvid/search-media-capture-actions";
 import { inferVisualSearchQuery, prepareSearchMediaAttachment } from "@/lib/search-media";
+import { isSearchDocument, prepareSearchDocumentAttachment, selectRelevantDocumentContext, deriveDocumentSearchSeed } from "@/lib/search-documents";
 import { clearAtlasSearchHistory, listAtlasSearchHistory, recordAtlasSearch, removeAtlasSearchHistoryEntry, type AtlasSearchHistoryEntry } from "@/lib/atlas-search-history";
 
 interface DiscoveryAgentPanelProps {
@@ -85,7 +86,7 @@ export function DiscoveryAgentPanel({ country, unrestricted = false, initialQuer
   const [searchHistory, setSearchHistory] = useState<AtlasSearchHistoryEntry[]>([]);
   const atlasMode = unrestricted ? "unrestricted" : "normal";
   const historyScopeRef = useRef({ profileId: activeProfile.id, mode: atlasMode });
-  historyScopeRef.current = { profileId: activeProfile.id, mode: atlasMode };
+  useEffect(() => { historyScopeRef.current = { profileId: activeProfile.id, mode: atlasMode }; }, [activeProfile.id, atlasMode]);
   const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -163,20 +164,15 @@ export function DiscoveryAgentPanel({ country, unrestricted = false, initialQuer
         setFileContext(attachment.context);
         return;
       }
-
-      if (file.size > 2 * 1024 * 1024) {
-        throw new Error("Text attachments must be 2 MB or smaller.");
-      }
-      if (file.type.startsWith("text/") || /\.(txt|md|csv|json|html|xml|yaml|yml|log)$/i.test(file.name)) {
-        const text = (await file.text()).slice(0, 12000);
-        setFileName(file.name);
+      if (isSearchDocument(file)) {
+        const document = await prepareSearchDocumentAttachment(file);
+        setFileName(document.fileName);
         setImageData("");
-        setFileContext(text);
+        setFileContext(document.context);
         setError("");
         return;
       }
-
-      throw new Error("Unsupported attachment. Use an image (max 6 MB), video (max 25 MB and 10 minutes), or a text file (max 2 MB). PDF and Office documents are not extracted.");
+      throw new Error("This file type cannot be read. Try an image, video, PDF, DOCX, XLSX, XLS, PPTX or text-based file.");
     } catch (cause) {
       setFileName("");
       setImageData("");
@@ -225,7 +221,8 @@ export function DiscoveryAgentPanel({ country, unrestricted = false, initialQuer
   const run = async (requestedQuery = query, handoff?: NonNullable<DiscoveryAgentPanelProps["initialRequest"]>) => {
     const searchText = requestedQuery.trim();
     const effectiveImageData = handoff ? (handoff.imageData ?? "") : imageData;
-    const effectiveFileContext = handoff ? (handoff.imageContext ?? "") : fileContext;
+    const rawFileContext = handoff ? (handoff.imageContext ?? "") : fileContext;
+    const effectiveFileContext = selectRelevantDocumentContext(rawFileContext, searchText, handoff?.model?.contextWindow ?? models.find(entry => entry.id === model)?.contextWindow ?? 16000);
     const effectiveModel = handoff?.model ?? models.find(entry => entry.id === model);
     setQuery(searchText);
     if (handoff?.imageData) setImageData(handoff.imageData);
@@ -254,7 +251,7 @@ export function DiscoveryAgentPanel({ country, unrestricted = false, initialQuer
         if (!effectiveModel) throw new Error("Select a saved vision-capable model to search from an image or video.");
         searchQuery = await inferVisualSearchQuery(effectiveImageData, searchText, effectiveFileContext, effectiveModel);
       } else if (searchQuery.length < 2 && effectiveFileContext) {
-        searchQuery = effectiveFileContext.replace(/\s+/g, " ").trim().slice(0, 100);
+        searchQuery = deriveDocumentSearchSeed(rawFileContext);
       }
       if (searchQuery.length < 2) throw new Error("Add a search phrase or attach a supported file with searchable content.");
       if (searchQuery !== searchText) setQuery(searchQuery);
@@ -419,11 +416,11 @@ export function DiscoveryAgentPanel({ country, unrestricted = false, initialQuer
               <Button size="icon" onClick={() => void run()} disabled={loading || (query.trim().length < 2 && !imageData && !fileContext)} aria-label={loading ? "Searching" : "Search"} title={loading ? `Searching · ${elapsedSeconds}s` : "Search"}>{loading ? <Loader2 className="size-4 animate-spin" /> : <ArrowUp className="size-4" />}</Button>
             </div>
             <div className="flex flex-wrap items-center gap-2 border-t border-border px-2 pt-2">
-              <input ref={fileRef} type="file" className="hidden" accept="image/*,video/*,.txt,.md,.csv,.json,.html,.xml,.yaml,.yml,.log,text/*" onChange={event => { void attachFile(event.target.files?.[0]); event.target.value = ""; }} />
-              <Button size="sm" variant="ghost" onClick={() => fileRef.current?.click()} title="Attach image, video or text file"><Paperclip className="mr-1.5 size-4" />Attach</Button>
+              <input ref={fileRef} type="file" className="hidden" accept="image/*,video/*,.pdf,.docx,.xlsx,.xls,.pptx,.txt,.md,.csv,.json,.html,.xml,.yaml,.yml,.log,.ts,.tsx,.js,.jsx,.py,.rs,.java,.c,.cpp,.h,.sql,text/*" onChange={event => { void attachFile(event.target.files?.[0]); event.target.value = ""; }} />
+              <Button size="sm" variant="ghost" onClick={() => fileRef.current?.click()} title="Attach an image, video, PDF, Office document or text file"><Paperclip className="mr-1.5 size-4" />Attach</Button>
               <SearchMediaCaptureActions onCapture={attachFile} disabled={loading} />
 
-<p className="w-full px-2 text-[10px] leading-relaxed text-muted-foreground">Images ≤6 MB · Videos ≤25 MB / 10 min (sampled frames only, no audio) · Text ≤2 MB, first 12,000 characters (TXT, MD, CSV, JSON, HTML, XML, YAML, YML, LOG, text/*). PDF and Office files are not extracted.</p>
+
               <div className="flex-1" />
               <Button size="icon" variant={thinkMode ? "default" : "ghost"} onClick={() => setThinkMode(value => !value)} aria-label="Toggle Think mode" title="Think mode" aria-pressed={thinkMode}><Brain className="size-4" /></Button>
               <div className="relative flex size-7 shrink-0 items-center justify-center"><VirtualKeyboard value={query} onChange={setQuery} inputRef={queryRef} onSubmit={() => void run()} triggerClassName="relative z-10 flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground aria-expanded:bg-primary/15 aria-expanded:text-primary" /></div>
