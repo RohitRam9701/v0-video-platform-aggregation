@@ -99,9 +99,29 @@ export function OmnvidProvider({ children }: { children: ReactNode }) {
   // the client's first render is identical to the server's — no hydration
   // mismatch from persisted data the server never sees.
   useEffect(() => {
+    // Flip the hydration gate before reading persisted stores. getAccount()
+    // now returns the real localStorage account rather than its temporary
+    // SSR-safe seed, so resolve the active profile against that same account.
     setHydrated(true);
+    const hydratedAccount = getAccount();
+    setAccount(hydratedAccount);
+
     const storedProfile = readLocalStorage(ACTIVE_PROFILE_KEY);
-    if (storedProfile) setActiveProfileId(storedProfile);
+    const storedProfileExists = Boolean(
+      storedProfile && hydratedAccount.profiles.some((profile) => profile.id === storedProfile),
+    );
+    const resolvedProfileId = storedProfileExists
+      ? storedProfile!
+      : hydratedAccount.profiles.find((profile) => profile.id === hydratedAccount.ownerProfileId)?.id
+        ?? hydratedAccount.profiles[0]?.id;
+
+    if (resolvedProfileId) {
+      setActiveProfileId(resolvedProfileId);
+      if (storedProfile !== resolvedProfileId) {
+        window.localStorage.setItem(ACTIVE_PROFILE_KEY, resolvedProfileId);
+      }
+    }
+
     const storedCategory = readLocalStorage(ACTIVE_CATEGORY_KEY);
     if (storedCategory) setActiveCategoryState(storedCategory);
     const storedCountry = readLocalStorage(ACTIVE_COUNTRY_KEY);
@@ -133,7 +153,6 @@ export function OmnvidProvider({ children }: { children: ReactNode }) {
     if (storedAdult) setAdultCategoryState(storedAdult);
     const storedGP = readLocalStorage(GLOBAL_POPULAR_KEY);
     if (storedGP !== null) setGlobalPopularState(storedGP === "1");
-    setAccount(getAccount());
   }, []);
 
   const activeProfile = useMemo(
