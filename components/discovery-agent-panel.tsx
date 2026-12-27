@@ -21,6 +21,8 @@ interface DiscoveryAgentPanelProps {
   country: string;
   setCountry: (code: string) => void;
   initialQuery?: string;
+  embedded?: boolean;
+  active?: boolean;
 }
 
 type SearchResponse = { searxngVideoEngines?: string[]; videos?: Array<{ id: string; title: string; url: string; snippet: string; thumbnail?: string; creator?: string; platform: string; views?: number; likes?: number; durationSeconds?: number; publishedAt?: string; discoveredBy: string[] }>; articles?: Array<{ id: string; title: string; url: string; snippet: string; domain: string; publishedAt?: string; resultType: "article" | "website"; discoveredBy: string[]; originalSource: string }>; sources?: Array<{ platformId?: string; id?: string; name: string; state: string; count: number; durationMs?: number; message?: string }>; synthesis?: string; orchestration?: { provider: string; model: string; batchesProcessed: number; evidenceRecords: number; elapsedMs: number; rateLimitWaitMs: number; retries: number }; searchDurationMs?: number; coverage?: { directoryEnginesAttempted: number; directoryEnginesReturnedResults: number; directoryEnginesBlocked: number; directoryEnginesUnparsed: number; directoryEnginesEmpty: number; directoryEnginesErrors: number } };
@@ -47,7 +49,7 @@ async function readAtlasJson<T>(response: Response, operation: string): Promise<
   return data as T;
 }
 
-export function DiscoveryAgentPanel({ country, unrestricted = false, initialQuery = "" }: DiscoveryAgentPanelProps) {
+export function DiscoveryAgentPanel({ country, unrestricted = false, initialQuery = "", embedded = false, active = true }: DiscoveryAgentPanelProps) {
   const [query, setQuery] = useState("");
   const [notes, setNotes] = useState("");
   const [dockPosition, setDockPosition] = useState<"top" | "bottom">("top");
@@ -116,14 +118,7 @@ export function DiscoveryAgentPanel({ country, unrestricted = false, initialQuer
   }, [activeProfile.id]);
 
 
-  useEffect(() => {
-    if (initialQuery.trim()) {
-      setQuery(initialQuery);
-      setNotes("");
-      setResponse(null);
-      setError("");
-    }
-  }, [initialQuery]);
+
   useEffect(() => {
     const openInstructions = () => setResearchInstructionsOpen(true);
     const openProviderSettings = () => setShowSettings(true);
@@ -206,10 +201,11 @@ export function DiscoveryAgentPanel({ country, unrestricted = false, initialQuer
     } catch { setVoiceActive(false); setError("The browser could not start voice input."); }
   };
 
-  const run = async () => {
+  const run = async (requestedQuery = query) => {
+    const searchText = requestedQuery.trim();
     const searchMode = atlasMode;
     const basePrompt = [
-      query.trim(),
+      searchText,
       notes.trim() ? "Additional instructions and exclusions: " + notes.trim() : "",
       fileContext ? "Reference material and visual attachment details:\n" + fileContext : "",
       imageData ? "Use the attached image or sampled video frames as visual context. Do not assume video audio has been transcribed." : "",
@@ -224,11 +220,11 @@ export function DiscoveryAgentPanel({ country, unrestricted = false, initialQuer
     automaticAnalysisRef.current = null;
     setResponse(null);
     try {
-      let searchQuery = query.trim();
+      let searchQuery = searchText;
       if (imageData) {
         const selectedModel = models.find(entry => entry.id === model);
         if (!selectedModel) throw new Error("Select a saved vision-capable model in the Atlas search bar to search from an image or video.");
-        searchQuery = await inferVisualSearchQuery(imageData, query, fileContext, selectedModel);
+        searchQuery = await inferVisualSearchQuery(imageData, searchText, fileContext, selectedModel);
       } else if (searchQuery.length < 2 && fileContext) {
         searchQuery = fileContext.replace(/\s+/g, " ").trim().slice(0, 100);
       }
@@ -259,6 +255,17 @@ export function DiscoveryAgentPanel({ country, unrestricted = false, initialQuer
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    if (!embedded || !active || !initialQuery.trim()) return;
+    setQuery(initialQuery);
+    setNotes("");
+    setError("");
+    setResponse(null);
+    void run(initialQuery);
+  // Trigger only when Browse explicitly opens Atlas or changes the hand-off query.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [embedded, active, initialQuery]);
 
   const analyse = useCallback(async (target: SearchResponse, context: AnalysisContext, selected: AtlasVisionModel) => {
     if (target.synthesis) return;
@@ -343,8 +350,8 @@ export function DiscoveryAgentPanel({ country, unrestricted = false, initialQuer
   }, [response, models, model, analyse]);
 
   return (
-    <div className="flex h-full min-h-0 flex-col overflow-hidden">
-      <header className="sticky top-0 z-30 border-b border-border bg-background/95 px-4 py-3 backdrop-blur">
+    <div className={embedded ? (active ? "w-full min-w-0" : "hidden") : "flex h-full min-h-0 flex-col overflow-hidden"}>
+      {!embedded && <header className="sticky top-0 z-30 border-b border-border bg-background/95 px-4 py-3 backdrop-blur">
         <div className="flex w-full items-center gap-3">
           <div className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary"><Sparkles className="size-5" /></div>
           <div className="min-w-0 flex-1"><h1 className="text-sm font-semibold">Atlas Discovery Agent</h1><p className="text-[10px] text-muted-foreground">Video-first discovery with evidence-based cross-verification.</p></div>
@@ -355,9 +362,9 @@ export function DiscoveryAgentPanel({ country, unrestricted = false, initialQuer
             <Button size="icon" variant="outline" aria-label="Search history" title="Search history" onClick={() => setHistoryOpen(value => !value)}><History className="size-4" /></Button>
           </div>
         </div>
-      </header>
+      </header>}
 
-      <main className="min-h-0 flex-1 overflow-y-auto">
+      {!embedded && <main className="min-h-0 flex-1 overflow-y-auto">
         <div className="w-full flex flex-col gap-3 px-3 py-4 md:px-4 md:py-5">
           <section className="w-full pt-1 text-center">
             <h2 className="text-xl font-semibold tracking-tight md:text-2xl">What do you want to watch and understand?</h2>
@@ -509,8 +516,47 @@ export function DiscoveryAgentPanel({ country, unrestricted = false, initialQuer
             />
           </section>}
         </div>
-      </main>
+      </main>}
+      {embedded && active && response && <div className="w-full min-w-0 px-3 py-3">
+        <AtlasResults
+          videos={response.videos ?? []}
+          articles={response.articles ?? []}
+          query={query}
+          sources={response.sources ?? []}
+          disabledEngines={disabledEngines}
+          disabledVideoProviders={disabledVideoProviders}
+          canToggleSources={!activeProfile.isChild}
+          onToggleSource={(source, enabled) => {
+            const rawId = source.id ?? source.name;
+            const id = source.platformId ?? (rawId.startsWith("brave-api-") ? "brave" : rawId === "searxng-configured" ? "searxng" : rawId);
+            if (!source.platformId) setDisabledEngines(current => {
+              const next = enabled ? current.filter(value => value !== id) : [...new Set([...current, id])];
+              localStorage.setItem("omnvid.atlas.disabled-engines.v1." + activeProfile.id, JSON.stringify(next));
+              return next;
+            });
+            else {
+              setProfileProviderDisabled(activeProfile.id, id, !enabled);
+              setDisabledVideoProviders(current => enabled ? current.filter(id => id !== id) : [...new Set([...current, id])]);
+            }
+          }}
+          onToggleAllSources={(items, enabled) => {
+            const engineIds = items.filter(source => !source.platformId && source.id).map(source => {
+              const id = source.id!;
+              return id.startsWith("brave-api-") ? "brave" : id === "searxng-configured" ? "searxng" : id;
+            });
+            const platformIds = items.map(source => source.platformId).filter((id): id is string => Boolean(id));
+            if (engineIds.length) setDisabledEngines(current => {
+              const next = enabled ? current.filter(id => !engineIds.includes(id)) : [...new Set([...current, ...engineIds])];
+              localStorage.setItem("omnvid.atlas.disabled-engines.v1." + activeProfile.id, JSON.stringify(next));
+              return next;
+            });
+            if (platformIds.length) {
+              setProfileProvidersDisabled(activeProfile.id, platformIds, !enabled);
+              setDisabledVideoProviders(current => enabled ? current.filter(id => !platformIds.includes(id)) : [...new Set([...current, ...platformIds])]);
+            }
+          }}
+        />
+      </div>}
     </div>
   );
-}
 
