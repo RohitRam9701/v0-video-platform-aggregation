@@ -85,7 +85,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "The evidence payload exceeds Atlas's 2-million-character safety limit. Search results remain available; the payload was not truncated." }, { status: 413 });
     }
     if (body.imageData && (!/^data:image\/(png|jpeg|webp|gif);base64,/.test(body.imageData) || body.imageData.length > 8_000_000)) {
-      return NextResponse.json({ error: "Image must be a supported image under 6 MB." }, { status: 400 });
+      return NextResponse.json({ error: "Image payload is too large for one model request. The image could not be prepared within the current processing budget." }, { status: 400 });
     }
 
     if (body.direct) {
