@@ -115,6 +115,7 @@ export function TopBar({
   const [voiceError, setVoiceError] = useState("");
   const [mediaError, setMediaError] = useState("");
   const [visualAttachment, setVisualAttachment] = useState<SearchMediaAttachment | null>(null);
+  const [textAttachment, setTextAttachment] = useState<{ fileName: string; text: string } | null>(null);
   const [preparingVisualSearch, setPreparingVisualSearch] = useState(false);
   const [searchMode, setSearchMode] = useState<"browse" | "ai">("browse");
   const [models, setModels] = useState<AtlasVisionModel[]>([]);
@@ -136,6 +137,7 @@ export function TopBar({
     setSelectedModelId(saved.some(entry => entry.id === savedSelection) ? savedSelection : "");
     setSearchMode("browse");
     setVisualAttachment(null);
+    setTextAttachment(null);
     setHistory(listSearchHistory(activeProfile.id));
   }, [activeProfile.id]);
 
@@ -168,11 +170,23 @@ export function TopBar({
   const attachVisual = async (file: File) => {
     setMediaError("");
     if (file.type.startsWith("text/") || /\.(txt|md|csv|json|html|xml|yaml|yml|log)$/i.test(file.name)) {
-      window.dispatchEvent(new CustomEvent("omnvid:atlas-attach-file", { detail: file }));
-      setMediaError("");
+      if (file.size > 2 * 1024 * 1024) {
+        setMediaError("Text attachments must be 2 MB or smaller.");
+        return;
+      }
+      try {
+        const text = (await file.text()).slice(0, 12000);
+        setTextAttachment({ fileName: file.name, text });
+        setVisualAttachment(null);
+        setMediaError("");
+      } catch (cause) {
+        setTextAttachment(null);
+        setMediaError(cause instanceof Error ? cause.message : "Could not read this text attachment.");
+      }
       return;
     }
     try {
+      setTextAttachment(null);
       setVisualAttachment(await prepareSearchMediaAttachment(file));
     } catch (cause) {
       setVisualAttachment(null);
@@ -184,7 +198,7 @@ export function TopBar({
     const trimmedQuery = searchTerm.trim();
     if (searchMode === "ai") {
       if (!selectedModel) { setMediaError("Choose an AI model or add one through Manage API Keys."); return; }
-      if (trimmedQuery.length < 2 && !visualAttachment) return;
+      if (trimmedQuery.length < 2 && !visualAttachment && !textAttachment) return;
       if (trimmedQuery.length < 2 && !visualAttachment) return;
       const requestKey = ++aiRequestCounterRef.current;
       window.dispatchEvent(new CustomEvent("omnvid:open-atlas-research", {
@@ -192,13 +206,14 @@ export function TopBar({
           query: trimmedQuery,
           model: selectedModel,
           imageData: visualAttachment?.imageData,
-          imageContext: visualAttachment?.context,
-          imageFileName: visualAttachment?.fileName,
+          imageContext: [visualAttachment?.context, textAttachment?.text].filter(Boolean).join("\n\n"),
+          imageFileName: textAttachment?.fileName ?? visualAttachment?.fileName,
           requestKey,
         },
       }));
       if (trimmedQuery.length >= 2) setHistory(recordSearchHistory(activeProfile.id, trimmedQuery, "ai", selectedModel.id));
       setVisualAttachment(null);
+      setTextAttachment(null);
       setMediaError("");
       return;
     }
@@ -236,6 +251,7 @@ export function TopBar({
   const clearSearch = () => {
     setQuery("");
     setVisualAttachment(null);
+    setTextAttachment(null);
     setMediaError("");
     window.dispatchEvent(new CustomEvent("omnvid:clear-search"));
     searchInputRef.current?.focus();
@@ -244,7 +260,7 @@ export function TopBar({
   // Clear the search input when the mainframe's "Clear search" is triggered,
   // so the top bar stays in sync with the inline search results.
   useEffect(() => {
-    const handler = () => { setQuery(""); setVisualAttachment(null); setMediaError(""); };
+    const handler = () => { setQuery(""); setVisualAttachment(null); setTextAttachment(null); setMediaError(""); };
     window.addEventListener("omnvid:clear-search", handler);
     return () => window.removeEventListener("omnvid:clear-search", handler);
   }, []);
@@ -397,6 +413,7 @@ export function TopBar({
               {preparingVisualSearch ? <Loader2 className="size-4 animate-spin" /> : <Search className="size-4" />}
             </Button>
           </div>
+          {searchMode === "ai" && textAttachment && <div className="mt-1.5 flex items-center gap-2 rounded-lg bg-muted/70 px-2.5 py-1.5 text-[10px]"><span className="font-medium text-foreground">Text attached</span><span className="min-w-0 flex-1 truncate text-muted-foreground">{textAttachment.fileName}</span><Button type="button" size="icon" variant="ghost" className="size-6 shrink-0" onClick={() => setTextAttachment(null)} aria-label="Remove text attachment"><X className="size-3.5" /></Button></div>}
           {searchMode === "ai" && visualAttachment && <div className="mt-1.5 flex items-center gap-2 rounded-lg bg-muted/70 px-2.5 py-1.5 text-[10px]">
             <span className="font-medium text-foreground">{visualAttachment.kind === "video" ? "Video" : "Image"} attached</span>
             <span className="min-w-0 flex-1 truncate text-muted-foreground">{visualAttachment.fileName}</span>
