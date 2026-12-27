@@ -109,6 +109,7 @@ export function AppShell() {
   const [searchMode, setSearchMode] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [atlasPrefillQuery, setAtlasPrefillQuery] = useState("");
+  const [atlasHandoff, setAtlasHandoff] = useState<{ requestKey: number; query: string; model?: AtlasVisionModel; imageData?: string; imageContext?: string; imageFileName?: string } | null>(null);
   const [atlasResearchOpen, setAtlasResearchOpen] = useState(false);
   const [aiSearch, setAiSearch] = useState<AiVideoSearchState | null>(null);
   const [uploadOpen, setUploadOpen] = useState(false);
@@ -168,10 +169,20 @@ export function AppShell() {
   // Atlas remains an independent retrieval pipeline, but its UI and results live inside Browse.
   useEffect(() => {
     const handler = (event: Event) => {
-      const detail = (event as CustomEvent<{ query?: string }>).detail;
+      const detail = (event as CustomEvent<{ requestKey?: number; query?: string; model?: AtlasVisionModel; imageData?: string; imageContext?: string; imageFileName?: string }>).detail;
       const nextQuery = detail?.query?.trim() ?? "";
+      const handoff = {
+        requestKey: detail?.requestKey ?? Date.now(),
+        query: nextQuery,
+        model: detail?.model,
+        imageData: detail?.imageData,
+        imageContext: detail?.imageContext,
+        imageFileName: detail?.imageFileName,
+      };
+      setAtlasHandoff(handoff);
       setAtlasPrefillQuery(nextQuery);
       setSearchQuery(nextQuery);
+      setAiSearch(null);
       setSearchMode(true);
       setAtlasResearchOpen(true);
       setActiveTab("browse");
@@ -334,7 +345,7 @@ export function AppShell() {
                     mode-scoped library so adult data stays separate from normal. */}
                 <TabsContent value="browse" className="flex-1 overflow-auto">
                   <div hidden={atlasResearchOpen}><AdultWorkspaceTab searchQuery={searchMode ? searchQuery : ""} aiSearch={aiSearch} onClearSearch={handleClearSearch} onOpenAi={() => window.dispatchEvent(new CustomEvent("omnvid:open-atlas-research", { detail: { query: searchQuery } }))} /></div>
-                  <DiscoveryAgentPanel embedded active={atlasResearchOpen} unrestricted country={country} setCountry={setCountry} initialQuery={atlasPrefillQuery} />
+                  <DiscoveryAgentPanel embedded active={atlasResearchOpen} unrestricted country={country} setCountry={setCountry} initialQuery={atlasPrefillQuery} initialRequest={atlasHandoff} />
                 </TabsContent>
                 <TabsContent value="liked" className="flex-1 overflow-hidden">
                   <LikedView />
