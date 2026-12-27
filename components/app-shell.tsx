@@ -60,7 +60,6 @@ const ADULT_TABS: TabDef[] = [
   { value: "community-videos", label: "Community Videos", icon: Users },
   { value: "master-player", label: "Master Player", icon: PlaySquare },
   { value: "platforms", label: "Platforms", icon: Tv },
-  { value: "discover", label: "Discover", icon: Satellite },
 ];
 
 /** Manage-item tab values that are valid in every mode (incl. Adult). */
@@ -188,6 +187,7 @@ export function AppShell() {
     const browseHandler = (event: Event) => {
       const detail = (event as CustomEvent<{ query?: string }>).detail;
       setAiSearch(null);
+      setAtlasResearchOpen(false);
       setSearchQuery(detail?.query ?? "");
       setSearchMode(true);
       setActiveTab("browse");
@@ -196,6 +196,7 @@ export function AppShell() {
       const detail = (event as CustomEvent<AiVideoSearchState>).detail;
       if (!detail?.model || !detail.query?.trim()) return;
       setAiSearch(detail);
+      setAtlasResearchOpen(false);
       setSearchQuery(detail.query);
       setSearchMode(true);
       setActiveTab("browse");
@@ -240,6 +241,7 @@ export function AppShell() {
   const handleTabSelect = useCallback((value: string) => {
     setSearchMode(false);
     setAiSearch(null);
+    setAtlasResearchOpen(false);
     setActiveTab(value);
   }, []);
 
