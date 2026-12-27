@@ -26,6 +26,8 @@ import {
   History,
   ListX,
   KeyRound,
+  BookOpen,
+  SlidersHorizontal,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
