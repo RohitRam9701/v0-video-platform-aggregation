@@ -30,8 +30,7 @@ import {
   AdultUnlockScreen,
   AdultWorkspaceTab,
 } from "@/components/omnvid/adult-shell-views";
-import { platformById, type Platform } from "@/lib/platforms";
-import { type SelectablePlatform } from "@/lib/country-platforms";
+import { type Platform } from "@/lib/platforms";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
 import { UrlWebView } from "@/components/platform-web-view";
 import { getAdultStatus, type AdultStatus } from "@/lib/adult-mode";
@@ -133,19 +132,6 @@ export function AppShell() {
     setBrowsePlatform(platform);
     setSearchMode(false);
     setActiveTab("platforms");
-  }, []);
-
-  const handleOpenPlatform = useCallback((platform: SelectablePlatform) => {
-    const full = platformById(platform.id);
-    if (full) {
-      setBrowsePlatform(full);
-      setSearchMode(false);
-      setActiveTab("platforms");
-      return;
-    }
-    if (typeof window !== "undefined") {
-      window.open(platform.url, "_blank", "noopener,noreferrer");
-    }
   }, []);
 
   // ProfileSwitcher triggers this event to open family management in the main frame.
@@ -348,10 +334,9 @@ export function AppShell() {
             ) : (
               <>
                 <TabsContent value="browse" className="h-full min-h-0 flex-1 overflow-hidden">
-                  <div hidden={atlasResearchOpen}>
+                  <div hidden={atlasResearchOpen} className="h-full min-h-0 overflow-hidden">
                     <CategoryBrowseView
                       onOpenAi={() => window.dispatchEvent(new CustomEvent("omnvid:open-atlas-research", { detail: { query: searchQuery } }))}
-                      onOpenPlatform={handleOpenPlatform}
                       globalPopular={globalPopular}
                       setGlobalPopular={setGlobalPopular}
                       searchQuery={searchQuery}
