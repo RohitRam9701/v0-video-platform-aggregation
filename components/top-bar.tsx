@@ -199,7 +199,6 @@ export function TopBar({
     if (searchMode === "ai") {
       if (!selectedModel) { setMediaError("Choose an AI model or add one through Manage API Keys."); return; }
       if (trimmedQuery.length < 2 && !visualAttachment && !textAttachment) return;
-      if (trimmedQuery.length < 2 && !visualAttachment) return;
       const requestKey = ++aiRequestCounterRef.current;
       window.dispatchEvent(new CustomEvent("omnvid:open-atlas-research", {
         detail: {
