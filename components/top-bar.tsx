@@ -149,6 +149,7 @@ export function TopBar({
         setSelectedModelId("");
         setSearchMode("browse");
         setVisualAttachment(null);
+        setTextAttachment(null);
       }
     };
     window.addEventListener("omnvid:ai-models-updated", refresh);
