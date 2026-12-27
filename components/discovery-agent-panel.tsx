@@ -1,22 +1,25 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowUp, Paperclip, Loader2, Sparkles, X, Plus, Trash2, KeyRound, Eye, PanelTop, PanelBottom, History, Brain, Mic, Search, ChevronDown, Clock3, ExternalLink, BookOpen } from "lucide-react";
+import { ArrowUp, Paperclip, Loader2, Sparkles, X, SlidersHorizontal, PanelTop, PanelBottom, History, Brain, Mic, Search, ChevronDown, Clock3, ExternalLink, BookOpen } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
 import { getProfileApiConfig, setProfileProviderDisabled, setProfileProvidersDisabled } from "@/lib/profile-store";
-import { deleteAtlasVisionModel, listAtlasVisionModels, saveAtlasVisionModel, type AtlasVisionModel } from "@/lib/atlas-models";
+import { listAtlasVisionModels, type AtlasVisionModel } from "@/lib/atlas-models";
 import { AtlasResults } from "@/components/atlas-results";
 import { VirtualKeyboard } from "@/components/omnvid/virtual-keyboard";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { toRows } from "@/lib/atlas-results";
+import { SearchMediaCaptureActions } from "@/components/omnvid/search-media-capture-actions";
+import { inferVisualSearchQuery, prepareSearchMediaAttachment } from "@/lib/search-media";
 import { clearAtlasSearchHistory, listAtlasSearchHistory, recordAtlasSearch, removeAtlasSearchHistoryEntry, type AtlasSearchHistoryEntry } from "@/lib/atlas-search-history";
 
 interface DiscoveryAgentPanelProps {
   unrestricted?: boolean;
   country: string;
   setCountry: (code: string) => void;
+  initialQuery?: string;
 }
 
 type SearchResponse = { searxngVideoEngines?: string[]; videos?: Array<{ id: string; title: string; url: string; snippet: string; thumbnail?: string; creator?: string; platform: string; views?: number; likes?: number; durationSeconds?: number; publishedAt?: string; discoveredBy: string[] }>; articles?: Array<{ id: string; title: string; url: string; snippet: string; domain: string; publishedAt?: string; resultType: "article" | "website"; discoveredBy: string[]; originalSource: string }>; sources?: Array<{ platformId?: string; id?: string; name: string; state: string; count: number; durationMs?: number; message?: string }>; synthesis?: string; orchestration?: { provider: string; model: string; batchesProcessed: number; evidenceRecords: number; elapsedMs: number; rateLimitWaitMs: number; retries: number }; searchDurationMs?: number; coverage?: { directoryEnginesAttempted: number; directoryEnginesReturnedResults: number; directoryEnginesBlocked: number; directoryEnginesUnparsed: number; directoryEnginesEmpty: number; directoryEnginesErrors: number } };
@@ -43,7 +46,7 @@ async function readAtlasJson<T>(response: Response, operation: string): Promise<
   return data as T;
 }
 
-export function DiscoveryAgentPanel({ country, setCountry, unrestricted = false }: DiscoveryAgentPanelProps) {
+export function DiscoveryAgentPanel({ country, unrestricted = false, initialQuery = "" }: DiscoveryAgentPanelProps) {
   const [query, setQuery] = useState("");
   const [notes, setNotes] = useState("");
   const [dockPosition, setDockPosition] = useState<"top" | "bottom">("top");
@@ -53,17 +56,6 @@ export function DiscoveryAgentPanel({ country, setCountry, unrestricted = false 
   const [fileContext, setFileContext] = useState("");
   const [model, setModel] = useState("search-only");
   const [models, setModels] = useState<AtlasVisionModel[]>([]);
-  const [providerName, setProviderName] = useState("");
-  const [baseUrl, setBaseUrl] = useState("https://api.openai.com/v1");
-  const [modelId, setModelId] = useState("");
-  const [apiKey, setApiKey] = useState("");
-  const [visionConfirmed, setVisionConfirmed] = useState(false);
-  const [contextWindow, setContextWindow] = useState("");
-  const [maxOutputTokens, setMaxOutputTokens] = useState("");
-  const [maxInputTokensPerMinute, setMaxInputTokensPerMinute] = useState("");
-  const [requestsPerMinute, setRequestsPerMinute] = useState("");
-  const [testingModel, setTestingModel] = useState(false);
-  const [modelMessage, setModelMessage] = useState("");
   const [imageData, setImageData] = useState("");
   const [thinkMode, setThinkMode] = useState(false);
   const [voiceActive, setVoiceActive] = useState(false);
@@ -90,6 +82,15 @@ export function DiscoveryAgentPanel({ country, setCountry, unrestricted = false 
   const historyScopeRef = useRef({ profileId: activeProfile.id, mode: atlasMode });
   historyScopeRef.current = { profileId: activeProfile.id, mode: atlasMode };
   const fileRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const field = queryRef.current;
+    if (!field) return;
+    field.style.height = "auto";
+    const nextHeight = Math.min(field.scrollHeight, 144);
+    field.style.height = `${nextHeight}px`;
+    field.style.overflowY = field.scrollHeight > 144 ? "auto" : "hidden";
+  }, [query]);
   useEffect(() => {
     if (!loading) { setElapsedSeconds(0); return; }
     const startedAt = Date.now();
@@ -105,30 +106,73 @@ export function DiscoveryAgentPanel({ country, setCountry, unrestricted = false 
     setDisabledVideoProviders(getProfileApiConfig(activeProfile.id).disabledProviders);
     const savedModels = listAtlasVisionModels(activeProfile.id);
     setModels(savedModels);
-    setModel(savedModels[0]?.id ?? "search-only");
+    const selectedModelId = localStorage.getItem("omnvid.atlas.selected-model.v1." + activeProfile.id) ?? "";
+    setModel(savedModels.some(entry => entry.id === selectedModelId) ? selectedModelId : "search-only");
     try { const saved = JSON.parse(localStorage.getItem("omnvid.atlas.search.v1." + activeProfile.id) ?? "{}"); setBraveKey(typeof saved.braveKey === "string" ? saved.braveKey : ""); setSearxUrl(typeof saved.searxUrl === "string" ? saved.searxUrl : ""); }
     catch { setBraveKey(""); setSearxUrl(""); }
     try { const savedEngines = JSON.parse(localStorage.getItem("omnvid.atlas.searxng-video-engines.v1." + activeProfile.id) ?? "null"); setSearxngVideoEngines(Array.isArray(savedEngines) ? savedEngines.filter((name): name is string => typeof name === "string") : null); } catch { setSearxngVideoEngines(null); }
   }, [activeProfile.id]);
 
 
+  useEffect(() => {
+    if (initialQuery.trim()) {
+      setQuery(initialQuery);
+      setNotes("");
+      setResponse(null);
+      setError("");
+    }
+  }, [initialQuery]);
+  useEffect(() => {
+    const selectHandler = (event: Event) => {
+      const detail = (event as CustomEvent<{ modelId?: string }>).detail;
+      if (detail?.modelId && listAtlasVisionModels(activeProfile.id).some(entry => entry.id === detail.modelId)) {
+        setModel(detail.modelId);
+      }
+    };
+    const refreshHandler = () => {
+      const saved = listAtlasVisionModels(activeProfile.id);
+      setModels(saved);
+      const selected = localStorage.getItem("omnvid.atlas.selected-model.v1." + activeProfile.id) ?? "";
+      setModel(saved.some(entry => entry.id === selected) ? selected : "search-only");
+    };
+    window.addEventListener("omnvid:ai-model-selected", selectHandler);
+    window.addEventListener("omnvid:ai-models-updated", refreshHandler);
+    return () => {
+      window.removeEventListener("omnvid:ai-model-selected", selectHandler);
+      window.removeEventListener("omnvid:ai-models-updated", refreshHandler);
+    };
+  }, [activeProfile.id]);
+
   const attachFile = async (file?: File) => {
     if (!file) return;
-    setFileName(file.name);
-    if (file.type.startsWith("image/")) {
-      if (file.size > 6 * 1024 * 1024) { setError("Images must be 6 MB or smaller."); return; }
-      const reader = new FileReader();
-      reader.onload = () => { setImageData(typeof reader.result === "string" ? reader.result : ""); setFileContext(""); setError(""); };
-      reader.onerror = () => setError("Could not read this image file.");
-      reader.readAsDataURL(file);
-      return;
-    }
-    setImageData("");
-    if (file.type.startsWith("text/") || /\.(txt|md|csv|json|html|xml)$/i.test(file.name)) {
-      setFileContext((await file.text()).slice(0, 12000));
-    } else {
+    setError("");
+    try {
+      if (file.type.startsWith("image/") || file.type.startsWith("video/") || /\.(mp4|webm|mov|m4v|ogv|ogg)$/i.test(file.name)) {
+        const attachment = await prepareSearchMediaAttachment(file);
+        setFileName(attachment.fileName);
+        setImageData(attachment.imageData);
+        setFileContext(attachment.context);
+        return;
+      }
+
+      if (file.size > 2 * 1024 * 1024) {
+        throw new Error("Text attachments must be 2 MB or smaller.");
+      }
+      if (file.type.startsWith("text/") || /\.(txt|md|csv|json|html|xml|yaml|yml|log)$/i.test(file.name)) {
+        const text = (await file.text()).slice(0, 12000);
+        setFileName(file.name);
+        setImageData("");
+        setFileContext(text);
+        setError("");
+        return;
+      }
+
+      throw new Error("Unsupported attachment. Use an image (max 6 MB), video (max 25 MB and 10 minutes), or a text file (max 2 MB). PDF and Office documents are not extracted.");
+    } catch (cause) {
+      setFileName("");
+      setImageData("");
       setFileContext("");
-      setError("This file type is shown as an attachment, but text extraction is not enabled for it yet. Use TXT, Markdown, CSV, JSON or HTML for searchable file context.");
+      setError(cause instanceof Error ? cause.message : "Could not process this attachment.");
     }
   };
 
@@ -151,21 +195,38 @@ export function DiscoveryAgentPanel({ country, setCountry, unrestricted = false 
 
   const run = async () => {
     const searchMode = atlasMode;
-    const prompt = [query.trim(), notes.trim() ? "Additional instructions and exclusions: " + notes.trim() : "", fileContext ? "Reference material:\n" + fileContext : "", imageData ? "Analyze the attached image as part of this research." : ""].filter(Boolean).join("\n\n");
-    if (prompt.length < 2 && !imageData) { setError("Enter a topic or attach an image or text file."); return; }
+    const basePrompt = [
+      query.trim(),
+      notes.trim() ? "Additional instructions and exclusions: " + notes.trim() : "",
+      fileContext ? "Reference material and visual attachment details:\n" + fileContext : "",
+      imageData ? "Use the attached image or sampled video frames as visual context. Do not assume video audio has been transcribed." : "",
+    ].filter(Boolean).join("\n\n");
+    if (basePrompt.length < 2 && !imageData) { setError("Enter a topic or attach an image or text file."); return; }
+
     setLoading(true);
     setError("");
     setAnalysisError("");
     setAnalysing(false);
     analysisRunRef.current += 1;
     automaticAnalysisRef.current = null;
-    analysisContextRef.current = { prompt, imageData: imageData || undefined, thinkMode };
     setResponse(null);
     try {
+      let searchQuery = query.trim();
+      if (imageData) {
+        const selectedModel = models.find(entry => entry.id === model);
+        if (!selectedModel) throw new Error("Select a saved vision-capable model in the Atlas search bar to search from an image or video.");
+        searchQuery = await inferVisualSearchQuery(imageData, query, fileContext, selectedModel);
+      } else if (searchQuery.length < 2 && fileContext) {
+        searchQuery = fileContext.replace(/\s+/g, " ").trim().slice(0, 100);
+      }
+      if (searchQuery.length < 2) throw new Error("Add a search phrase or attach a supported file with searchable content.");
+
+      const prompt = [basePrompt, imageData ? "Visual search query generated for provider retrieval: " + searchQuery : ""].filter(Boolean).join("\n\n");
+      analysisContextRef.current = { prompt, imageData: imageData || undefined, thinkMode };
       const apiConfig = getProfileApiConfig(activeProfile.id);
       const result = await fetch("/api/atlas-search", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ q: (query.trim() || "Analyze the attached image").slice(0, 500), constraints: notes.trim().slice(0, 1200), country, keys: { ...apiConfig.keys, BRAVE_SEARCH_API_KEY: braveKey, SEARXNG_URL: searxUrl }, disabledProviders: disabledVideoProviders, disabledEngines, searxngVideoEngines: searxngVideoEngines ?? undefined, mode: searchMode }),
+        body: JSON.stringify({ q: searchQuery.slice(0, 500), constraints: notes.trim().slice(0, 1200), country, keys: { ...apiConfig.keys, BRAVE_SEARCH_API_KEY: braveKey, SEARXNG_URL: searxUrl }, disabledProviders: disabledVideoProviders, disabledEngines, searxngVideoEngines: searxngVideoEngines ?? undefined, mode: searchMode }),
       });
       const searchData = await readAtlasJson<SearchResponse>(result, "Atlas search");
       if (Array.isArray(searchData.searxngVideoEngines)) {
@@ -175,7 +236,7 @@ export function DiscoveryAgentPanel({ country, setCountry, unrestricted = false 
       setResponse(searchData);
       // Record only successful Atlas searches. Do not store notes, attachments,
       // API keys, or retrieved content in the search history.
-      const nextHistory = recordAtlasSearch(activeProfile.id, searchMode, query.trim() || "Analyze the attached image");
+      const nextHistory = recordAtlasSearch(activeProfile.id, searchMode, searchQuery);
       if (historyScopeRef.current.profileId === activeProfile.id && historyScopeRef.current.mode === searchMode) {
         setSearchHistory(nextHistory);
       }
@@ -185,7 +246,6 @@ export function DiscoveryAgentPanel({ country, setCountry, unrestricted = false 
       setLoading(false);
     }
   };
-
 
   const analyse = useCallback(async (target: SearchResponse, context: AnalysisContext, selected: AtlasVisionModel) => {
     if (target.synthesis) return;
@@ -278,7 +338,7 @@ export function DiscoveryAgentPanel({ country, setCountry, unrestricted = false 
           <div className="flex shrink-0 items-center gap-1.5">
             <Button size="sm" variant="outline" onClick={() => setDockPosition(value => value === "top" ? "bottom" : "top")}>{dockPosition === "top" ? <PanelTop className="mr-1 size-3.5" /> : <PanelBottom className="mr-1 size-3.5" />}Dock</Button>
             <Button size="sm" variant="outline" onClick={() => { analysisRunRef.current += 1; analysisContextRef.current = null; automaticAnalysisRef.current = null; setAnalysing(false); setAnalysisError(""); setResponse(null); setQuery(""); setNotes(""); setError(""); setFileName(""); setFileContext(""); setImageData(""); if (fileRef.current) fileRef.current.value = ""; queryRef.current?.focus(); }} title="Clear the current search and all displayed results"><X className="mr-1 size-3.5" />Clear results</Button>
-            <Button size="sm" variant={showSettings ? "default" : "outline"} onClick={() => setShowSettings(value => !value)}><KeyRound className="mr-1.5 size-3.5" />Manage API Keys</Button>
+            <Button size="sm" variant={showSettings ? "default" : "outline"} onClick={() => setShowSettings(value => !value)}><SlidersHorizontal className="mr-1.5 size-3.5" />Search provider settings</Button>
             <Button size="icon" variant="outline" aria-label="Search history" title="Search history" onClick={() => setHistoryOpen(value => !value)}><History className="size-4" /></Button>
           </div>
         </div>
@@ -294,17 +354,16 @@ export function DiscoveryAgentPanel({ country, setCountry, unrestricted = false 
           <section className={"w-full rounded-2xl border border-border bg-card p-2 shadow-sm " + (dockPosition === "top" ? "order-2" : "order-4")}>
             <div className="flex items-center gap-2 px-2">
               <Search className="size-4 shrink-0 text-muted-foreground" />
-              <textarea ref={queryRef} id="atlas-query" value={query} onChange={event => setQuery(event.target.value)} onKeyDown={event => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void run(); } }} placeholder="Ask Atlas anything..." rows={1} className="max-h-32 min-h-11 flex-1 resize-y bg-transparent py-3 text-sm outline-none placeholder:text-muted-foreground" aria-label="Search Atlas" />
+              <textarea ref={queryRef} id="atlas-query" value={query} onChange={event => setQuery(event.target.value)} onKeyDown={event => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void run(); } }} placeholder="Ask Atlas anything..." rows={1} className="max-h-36 min-h-11 flex-1 resize-none overflow-y-hidden bg-transparent py-3 text-sm outline-none placeholder:text-muted-foreground" aria-label="Search Atlas" />
               {query && <Button size="icon" variant="ghost" aria-label="Clear search text" title="Clear search text" onClick={() => { setQuery(""); queryRef.current?.focus(); }}><X className="size-4" /></Button>}
               <Button size="icon" onClick={() => void run()} disabled={loading || (query.trim().length < 2 && !imageData && !fileContext)} aria-label={loading ? "Searching" : "Search"} title={loading ? `Searching · ${elapsedSeconds}s` : "Search"}>{loading ? <Loader2 className="size-4 animate-spin" /> : <ArrowUp className="size-4" />}</Button>
             </div>
             <div className="flex flex-wrap items-center gap-2 border-t border-border px-2 pt-2">
-              <input ref={fileRef} type="file" className="hidden" accept="image/*,.txt,.md,.csv,.json,.html,.xml,text/*,application/pdf" onChange={event => void attachFile(event.target.files?.[0])} />
-              <Button size="sm" variant="ghost" onClick={() => fileRef.current?.click()} title="Attach files"><Paperclip className="mr-1.5 size-4" />Attach</Button>
-              <div className="flex min-w-0 max-w-72 flex-1 items-center gap-2 rounded-lg border border-border bg-background px-2">
-                <select value={model} onChange={event => setModel(event.target.value)} aria-label="Vision-capable AI models" title="Vision-capable AI models" className="h-8 min-w-0 w-full bg-transparent text-xs outline-none"><option value="search-only">Search only</option>{models.map(entry => <option key={entry.id} value={entry.id}>{entry.provider} · {entry.model}</option>)}</select>
-                <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
-              </div>
+              <input ref={fileRef} type="file" className="hidden" accept="image/*,video/*,.txt,.md,.csv,.json,.html,.xml,.yaml,.yml,.log,text/*" onChange={event => { void attachFile(event.target.files?.[0]); event.target.value = ""; }} />
+              <Button size="sm" variant="ghost" onClick={() => fileRef.current?.click()} title="Attach image, video or text file"><Paperclip className="mr-1.5 size-4" />Attach</Button>
+              <SearchMediaCaptureActions onCapture={attachFile} disabled={loading} />
+
+<p className="w-full px-2 text-[10px] leading-relaxed text-muted-foreground">Images: up to 6 MB. Videos: up to 25 MB and 10 minutes, analysed as sampled frames only (no audio). Text: TXT, MD, CSV, JSON, HTML, XML, YAML, YML, LOG or text/* (up to 2 MB; first 12,000 characters). PDF and Office documents are not extracted.</p>
               <div className="flex-1" />
               <Button size="icon" variant={thinkMode ? "default" : "ghost"} onClick={() => setThinkMode(value => !value)} aria-label="Toggle Think mode" title="Think mode" aria-pressed={thinkMode}><Brain className="size-4" /></Button>
               <div className="relative flex size-7 shrink-0 items-center justify-center"><VirtualKeyboard value={query} onChange={setQuery} inputRef={queryRef} onSubmit={() => void run()} triggerClassName="relative z-10 flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground aria-expanded:bg-primary/15 aria-expanded:text-primary" /></div>
@@ -324,48 +383,8 @@ export function DiscoveryAgentPanel({ country, setCountry, unrestricted = false 
             </div>)}</div>}
           </section>}
 
-          {showSettings && <section className="mx-auto grid w-full max-w-3xl gap-4 rounded-xl border border-border p-4 md:grid-cols-2">
-            <div className="space-y-2">
-              <label className="text-xs font-semibold">Research region</label>
-              <select value={country} onChange={event => { setCountry(event.target.value); }} className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm">
-                {COUNTRY_OPTIONS.map(option => <option key={option.code} value={option.code}>{option.name}</option>)}
-              </select>
-              <p className="mt-3 text-[11px] text-muted-foreground">Choose the vision-capable AI model from the selector in the main search bar. The model analyses retrieved evidence; it does not perform web retrieval itself.</p>
-            </div>
-            <div className="space-y-3 md:col-span-2">
-              <div className="flex items-center justify-between"><label className="text-xs font-semibold"><KeyRound className="mr-1 inline size-3.5" />API · Add your own vision model</label><Badge variant="outline">OpenAI-compatible</Badge></div>
-              <p className="text-[11px] text-muted-foreground">Connect any provider exposing the OpenAI Chat Completions format with image_url support. API keys are stored in this browser, scoped to the active profile, and sent to the server only for Atlas requests.</p>
-              <div className="grid gap-2 md:grid-cols-2">
-                <input value={providerName} onChange={e => setProviderName(e.target.value)} placeholder="Provider name (e.g. OpenRouter)" className="h-9 rounded-md border border-input bg-background px-3 text-sm" />
-                <input value={modelId} onChange={e => setModelId(e.target.value)} placeholder="Exact vision model ID" className="h-9 rounded-md border border-input bg-background px-3 text-sm" />
-                <input value={baseUrl} onChange={e => setBaseUrl(e.target.value)} placeholder="API base URL, e.g. https://api.openai.com/v1" className="h-9 rounded-md border border-input bg-background px-3 text-sm md:col-span-2" />
-                <input type="password" value={apiKey} onChange={e => setApiKey(e.target.value)} placeholder="API key" className="h-9 rounded-md border border-input bg-background px-3 text-sm md:col-span-2" />
-                <input type="number" min="2048" value={contextWindow} onChange={e => setContextWindow(e.target.value)} placeholder="Context window tokens (optional)" className="h-9 rounded-md border border-input bg-background px-3 text-sm" />
-                <input type="number" min="256" value={maxOutputTokens} onChange={e => setMaxOutputTokens(e.target.value)} placeholder="Maximum output tokens (optional)" className="h-9 rounded-md border border-input bg-background px-3 text-sm" />
-                <input type="number" min="1" value={maxInputTokensPerMinute} onChange={e => setMaxInputTokensPerMinute(e.target.value)} placeholder="Input tokens per minute (optional)" className="h-9 rounded-md border border-input bg-background px-3 text-sm" />
-                <input type="number" min="1" value={requestsPerMinute} onChange={e => setRequestsPerMinute(e.target.value)} placeholder="Requests per minute (optional)" className="h-9 rounded-md border border-input bg-background px-3 text-sm" />
-              </div>
-              <p className="text-[11px] text-muted-foreground">Leave limits blank when unknown. Atlas uses conservative defaults and provider rate-limit headers instead of assuming unverified quotas.</p>
-              <label className="flex items-start gap-2 text-xs"><input type="checkbox" checked={visionConfirmed} onChange={e => setVisionConfirmed(e.target.checked)} className="mt-0.5 size-4" /><span>I confirm this model supports image/vision inputs. Atlas will verify it by sending a test image before saving.</span></label>
-              <div className="flex flex-wrap items-center gap-2">
-                <Button size="sm" disabled={testingModel || !providerName.trim() || !modelId.trim() || !baseUrl.trim() || !apiKey.trim() || !visionConfirmed} onClick={async () => {
-                  setTestingModel(true); setModelMessage("");
-                  try {
-                    const response = await fetch("/api/atlas-model", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ baseUrl, model: modelId, apiKey, test: true }) });
-                    await readAtlasJson<{ ok?: boolean; text?: string }>(response, "Vision model test");
-                    const entry: AtlasVisionModel = { id: crypto.randomUUID(), provider: providerName.trim(), model: modelId.trim(), baseUrl: baseUrl.trim(), apiKey: apiKey.trim(), visionCapable: true, contextWindow: Number(contextWindow) || undefined, maxOutputTokens: Number(maxOutputTokens) || undefined, maxInputTokensPerMinute: Number(maxInputTokensPerMinute) || undefined, requestsPerMinute: Number(requestsPerMinute) || undefined };
-                    saveAtlasVisionModel(activeProfile.id, entry);
-                    setModels(listAtlasVisionModels(activeProfile.id)); setModel(entry.id);
-                    setProviderName(""); setModelId(""); setApiKey(""); setVisionConfirmed(false); setContextWindow(""); setMaxOutputTokens(""); setMaxInputTokensPerMinute(""); setRequestsPerMinute("");
-                    setModelMessage("Vision test passed. Model saved.");
-                  } catch (cause) { setModelMessage(cause instanceof Error ? cause.message : "Vision test failed."); }
-                  finally { setTestingModel(false); }
-                }}>{testingModel ? <Loader2 className="mr-1 size-3.5 animate-spin" /> : <Plus className="mr-1 size-3.5" />}Test & add model</Button>
-                {modelMessage && <span className="text-xs text-muted-foreground">{modelMessage}</span>}
-              </div>
-              {models.length > 0 && <div className="space-y-1">{models.map(entry => <div key={entry.id} className="flex items-center gap-2 rounded-md border border-border px-2 py-1.5 text-xs"><Eye className="size-3.5 text-primary" /><span className="min-w-0 flex-1 truncate">{entry.provider} · {entry.model}</span><Badge variant="secondary">Vision verified</Badge><Button variant="ghost" size="icon" className="size-7 text-destructive" onClick={() => { deleteAtlasVisionModel(activeProfile.id, entry.id); setModels(listAtlasVisionModels(activeProfile.id)); if (model === entry.id) setModel("search-only"); }} aria-label={"Remove " + entry.model}><Trash2 className="size-3.5" /></Button></div>)}</div>}
-            </div>
-            <div className="space-y-3 md:col-span-2">
+          {showSettings && <section className="mx-auto grid w-full max-w-3xl gap-3 rounded-xl border border-border p-4">
+            <div className="space-y-3">
               <div><label className="text-xs font-semibold">Live web search providers</label><p className="mt-1 text-[11px] text-muted-foreground">Configure actual retrieval providers. Credentials are stored in this browser for the active profile and sent only with Atlas search requests. Video-platform API providers remain managed separately.</p></div>
               <input type="password" value={braveKey} onChange={event => { const value = event.target.value; setBraveKey(value); localStorage.setItem("omnvid.atlas.search.v1." + activeProfile.id, JSON.stringify({ braveKey: value, searxUrl })); }} placeholder="Brave Search API key (web + video results)" className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm" />
               <input value={searxUrl} onChange={event => { const value = event.target.value; setSearxUrl(value); localStorage.setItem("omnvid.atlas.search.v1." + activeProfile.id, JSON.stringify({ braveKey, searxUrl: value })); }} placeholder="SearXNG HTTPS instance URL (optional)" className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm" />
@@ -470,9 +489,3 @@ export function DiscoveryAgentPanel({ country, setCountry, unrestricted = false 
   );
 }
 
-const COUNTRY_OPTIONS = [
-  { code: "IN", name: "India" }, { code: "US", name: "United States" }, { code: "GB", name: "United Kingdom" },
-  { code: "CA", name: "Canada" }, { code: "AU", name: "Australia" }, { code: "DE", name: "Germany" },
-  { code: "FR", name: "France" }, { code: "JP", name: "Japan" }, { code: "KR", name: "South Korea" },
-  { code: "CN", name: "China" }, { code: "BR", name: "Brazil" }, { code: "RU", name: "Russia" },
-];
