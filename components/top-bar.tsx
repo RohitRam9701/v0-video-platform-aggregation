@@ -359,7 +359,7 @@ export function TopBar({
 
       <div className="flex flex-1 items-center justify-end gap-2">
         {/* Expanded search bar with multiline input and direct visual capture. */}
-        <div className="relative h-11 min-h-11 min-w-0 max-w-4xl flex-1">
+        <div className="relative ml-auto h-11 min-h-11 min-w-0 w-full max-w-3xl flex-[0_1_48rem]">
           <div className="absolute inset-x-0 top-0 z-[60] flex flex-col">
           <div className="flex min-w-0 items-end gap-1.5 rounded-2xl border border-border/80 bg-background/70 p-1.5 shadow-sm focus-within:ring-2 focus-within:ring-ring">
             <DropdownMenu>
@@ -455,12 +455,13 @@ export function TopBar({
 
         <Button
           variant="outline"
-          className="gap-2 h-9 bg-background/50 border-border/80 hover:bg-accent"
+          className="size-9 shrink-0 bg-background/50 border-border/80 hover:bg-accent"
           onClick={onOpenUpload}
           aria-label="Upload video"
+          title="Upload video"
         >
           <Upload className="size-3.5 text-primary" />
-          <span className="hidden sm:inline text-sm font-medium">{t("upload")}</span>
+          
         </Button>
         <GoLiveButton mode={adult ? "adult" : "normal"} />
 
