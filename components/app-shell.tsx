@@ -36,6 +36,15 @@ import { type SelectablePlatform } from "@/lib/country-platforms";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
 import { UrlWebView } from "@/components/platform-web-view";
 import { getAdultStatus, type AdultStatus } from "@/lib/adult-mode";
+import type { AtlasVisionModel } from "@/lib/atlas-models";
+
+interface AiVideoSearchState {
+  query: string;
+  model: AtlasVisionModel;
+  imageData?: string;
+  imageContext?: string;
+  requestKey: number;
+}
 
 interface TabDef {
   value: string;
@@ -102,6 +111,7 @@ export function AppShell() {
   const [searchMode, setSearchMode] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [atlasPrefillQuery, setAtlasPrefillQuery] = useState("");
+  const [aiSearch, setAiSearch] = useState<AiVideoSearchState | null>(null);
   const [uploadOpen, setUploadOpen] = useState(false);
 
   // Track the separate Unrestricted Mode state for this profile.
@@ -168,21 +178,35 @@ export function AppShell() {
     return () => window.removeEventListener("omnvid:open-atlas-research", handler);
   }, []);
 
-  // The expanded search bar in the top bar dispatches this event with a query.
+  // Browse video search and AI-assisted video research share the visible results,
+  // while the selected model's explanation remains a separate in-page column.
   useEffect(() => {
-    const handler = (event: Event) => {
-      const detail = (event as CustomEvent).detail as { query?: string } | undefined;
+    const browseHandler = (event: Event) => {
+      const detail = (event as CustomEvent<{ query?: string }>).detail;
+      setAiSearch(null);
       setSearchQuery(detail?.query ?? "");
       setSearchMode(true);
+      setActiveTab("browse");
+    };
+    const aiHandler = (event: Event) => {
+      const detail = (event as CustomEvent<AiVideoSearchState>).detail;
+      if (!detail?.model || !detail.query?.trim()) return;
+      setAiSearch(detail);
+      setSearchQuery(detail.query);
+      setSearchMode(true);
+      setActiveTab("browse");
     };
     const clearHandler = () => {
       setSearchQuery("");
       setSearchMode(false);
+      setAiSearch(null);
     };
-    window.addEventListener("omnvid:open-search", handler);
+    window.addEventListener("omnvid:open-search", browseHandler);
+    window.addEventListener("omnvid:open-ai-video-search", aiHandler);
     window.addEventListener("omnvid:clear-search", clearHandler);
     return () => {
-      window.removeEventListener("omnvid:open-search", handler);
+      window.removeEventListener("omnvid:open-search", browseHandler);
+      window.removeEventListener("omnvid:open-ai-video-search", aiHandler);
       window.removeEventListener("omnvid:clear-search", clearHandler);
     };
   }, []);
@@ -194,6 +218,7 @@ export function AppShell() {
     setBrowsePlatform(null);
     setSearchMode(false);
     setSearchQuery("");
+    setAiSearch(null);
     closeMainframe();
     if (typeof window !== "undefined") {
       window.dispatchEvent(new CustomEvent("omnvid:clear-search"));
@@ -209,6 +234,7 @@ export function AppShell() {
   // Selecting a tab leaves search mode.
   const handleTabSelect = useCallback((value: string) => {
     setSearchMode(false);
+    setAiSearch(null);
     setActiveTab(value);
   }, []);
 
@@ -217,6 +243,7 @@ export function AppShell() {
   const handleClearSearch = useCallback(() => {
     setSearchQuery("");
     setSearchMode(false);
+    setAiSearch(null);
     if (typeof window !== "undefined") {
       window.dispatchEvent(new CustomEvent("omnvid:clear-search"));
     }
@@ -332,6 +359,7 @@ export function AppShell() {
                     globalPopular={globalPopular}
                     setGlobalPopular={setGlobalPopular}
                     searchQuery={searchQuery}
+                    aiSearch={aiSearch}
                     onClearSearch={handleClearSearch}
                   />
                 </TabsContent>
