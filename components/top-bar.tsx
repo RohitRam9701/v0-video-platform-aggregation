@@ -25,6 +25,7 @@ import {
   Sparkles,
   History,
   ListX,
+  Trash2,
   KeyRound,
   BookOpen,
   SlidersHorizontal,
@@ -49,7 +50,7 @@ import { inferVisualSearchQuery, prepareSearchMediaAttachment, type SearchMediaA
 import { isSearchDocument, prepareSearchDocumentAttachment } from "@/lib/search-documents";
 import { listAtlasVisionModels, type AtlasVisionModel } from "@/lib/atlas-models";
 import { AiModelSettingsDialog } from "@/components/omnvid/ai-model-settings-dialog";
-import { listSearchHistory, recordSearchHistory, type SearchHistoryEntry } from "@/lib/search-history";
+import { clearSearchHistory, listSearchHistory, recordSearchHistory, type SearchHistoryEntry } from "@/lib/search-history";
 
 /** Minimal shape of the Web Speech API's SpeechRecognition (not in TS DOM lib). */
 interface SpeechRecognitionInstance {
@@ -245,6 +246,11 @@ export function TopBar({
     } else onOpenSearch();
   };
 
+  const clearHistory = () => {
+    clearSearchHistory(activeProfile.id);
+    setHistory([]);
+  };
+
   const clearSearch = () => {
     setQuery("");
     setVisualAttachment(null);
@@ -426,7 +432,13 @@ export function TopBar({
         <DropdownMenu>
           <DropdownMenuTrigger asChild><Button type="button" variant="outline" size="icon" className="h-9 w-9 shrink-0 border-border/80 bg-background/50" aria-label="Search history" title="Search history"><History className="size-4" /></Button></DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-80 max-h-[min(70vh,520px)] overflow-y-auto">
-            <DropdownMenuLabel>Recent searches</DropdownMenuLabel><DropdownMenuSeparator />
+            <div className="flex items-center justify-between gap-2 px-2 py-1.5">
+              <DropdownMenuLabel className="p-0">Recent searches</DropdownMenuLabel>
+              <Button type="button" size="sm" variant="ghost" className="h-7 gap-1.5 px-2 text-xs text-destructive hover:text-destructive" disabled={!history.length} onClick={clearHistory}>
+                <Trash2 className="size-3.5" /> Clear searches
+              </Button>
+            </div>
+            <DropdownMenuSeparator />
             {history.length ? history.map(entry => <DropdownMenuItem key={entry.id} onSelect={() => {
               setQuery(entry.query);
               if (entry.mode === "ai") {
