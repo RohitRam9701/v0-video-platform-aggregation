@@ -108,7 +108,7 @@ export function AiResponsePanel({ query, model, imageData, imageContext, request
       <div className="flex min-w-0 items-start gap-2 border-b border-border/70 pb-2">
         <Sparkles className="mt-0.5 size-4 shrink-0 text-primary" />
         <div className="min-w-0">
-          <h2 className="text-xs font-semibold">Video research &amp; explanation</h2>
+          <h2 className="text-xs font-semibold">Research &amp; cross-verification</h2>
           <p className="mt-0.5 break-words text-[10px] leading-relaxed text-muted-foreground">
             {model ? `${model.provider} · ${model.model}` : "Select a vision-capable model"}{query ? ` · ${query}` : ""}
           </p>
