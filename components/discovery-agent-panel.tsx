@@ -404,7 +404,7 @@ export function DiscoveryAgentPanel({ country, unrestricted = false, initialQuer
         </div>
       </header>}
 
-      <main className="min-h-0 flex-1 overflow-y-auto">
+      <main className={embedded ? "min-h-0 flex-1 overflow-visible" : "min-h-0 flex-1 overflow-y-auto"}>
         <div className="w-full flex flex-col gap-3 px-3 py-4 md:px-4 md:py-5">
           <section className={embedded ? "hidden" : "w-full pt-1 text-center"}>
             <h2 className="text-xl font-semibold tracking-tight md:text-2xl">What do you want to watch and understand?</h2>
