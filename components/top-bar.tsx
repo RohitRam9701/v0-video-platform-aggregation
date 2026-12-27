@@ -311,7 +311,7 @@ export function TopBar({
       : COUNTRIES.find((c) => c.code === country)?.name ?? "Global";
 
   return (
-    <header className="sticky top-0 z-50 flex min-h-14 w-full shrink-0 items-center justify-between gap-3 border-b border-border bg-card/85 px-3 py-2 backdrop-blur-xl md:px-5">
+    <header className="sticky top-0 z-50 flex h-14 min-h-14 max-h-14 w-full shrink-0 items-center justify-between gap-3 overflow-visible border-b border-border bg-card/85 px-3 py-2 backdrop-blur-xl md:px-5">
       <div className="flex shrink-0 items-center gap-1 -ml-1.5 md:-ml-3.5">
         <button
           type="button"
@@ -339,7 +339,8 @@ export function TopBar({
 
       <div className="flex flex-1 items-center justify-end gap-2">
         {/* Expanded search bar with multiline input and direct visual capture. */}
-        <div className="relative flex min-w-0 max-w-4xl flex-1 flex-col">
+        <div className="relative h-11 min-h-11 min-w-0 max-w-4xl flex-1">
+          <div className="absolute inset-x-0 top-0 z-[60] flex flex-col">
           <div className="flex min-w-0 items-end gap-1.5 rounded-2xl border border-border/80 bg-background/70 p-1.5 shadow-sm focus-within:ring-2 focus-within:ring-ring">
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -399,7 +400,8 @@ export function TopBar({
             <Button type="button" size="icon" variant="ghost" className="size-6 shrink-0" onClick={() => setVisualAttachment(null)} aria-label="Remove visual attachment"><X className="size-3.5" /></Button>
           </div>}
           {searchMode === "ai" && visualAttachment && <p className="px-2 pt-1 text-[10px] text-muted-foreground">Visual input is sent to the selected vision-capable model. Video audio is not analysed.</p>}
-          {(mediaError || voiceError) && <span role="alert" className="absolute top-full right-0 z-20 mt-1 max-w-[min(90vw,420px)] rounded-md border border-border bg-background px-2 py-1 text-[10px] text-destructive shadow">{mediaError || voiceError}</span>}
+          {(mediaError || voiceError) && <span role="alert" className="mt-1 max-w-[min(90vw,420px)] self-end rounded-md border border-border bg-background px-2 py-1 text-[10px] text-destructive shadow">{mediaError || voiceError}</span>}
+          </div>
         </div>
         <DropdownMenu>
           <DropdownMenuTrigger asChild><Button type="button" variant="outline" size="icon" className="h-9 w-9 shrink-0 border-border/80 bg-background/50" aria-label="Search history" title="Search history"><History className="size-4" /></Button></DropdownMenuTrigger>
