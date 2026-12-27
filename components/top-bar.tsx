@@ -46,7 +46,6 @@ import { useOmnvid } from "@/hooks/use-omnvid-state";
 import { inferVisualSearchQuery, prepareSearchMediaAttachment, type SearchMediaAttachment } from "@/lib/search-media";
 import { listAtlasVisionModels, type AtlasVisionModel } from "@/lib/atlas-models";
 import { AiModelSettingsDialog } from "@/components/omnvid/ai-model-settings-dialog";
-import { AiResponsePanel } from "@/components/omnvid/ai-response-panel";
 import { listSearchHistory, recordSearchHistory, type SearchHistoryEntry } from "@/lib/search-history";
 
 /** Minimal shape of the Web Speech API's SpeechRecognition (not in TS DOM lib). */
@@ -119,15 +118,11 @@ export function TopBar({
   const [models, setModels] = useState<AtlasVisionModel[]>([]);
   const [selectedModelId, setSelectedModelId] = useState("");
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [aiPanelOpen, setAiPanelOpen] = useState(false);
-  const [aiQuery, setAiQuery] = useState("");
-  const [aiRequestKey, setAiRequestKey] = useState(0);
-  const [aiImageData, setAiImageData] = useState<string | undefined>();
-  const [aiImageContext, setAiImageContext] = useState<string | undefined>();
   const [history, setHistory] = useState<SearchHistoryEntry[]>([]);
   const { theme, setTheme } = useTheme();
   const { t } = useTranslation(language);
   const recognitionRef = useRef<unknown>(null);
+  const aiRequestCounterRef = useRef(0);
   const searchInputRef = useRef<HTMLTextAreaElement>(null);
   const { activeProfile } = useOmnvid();
   const selectedModel = models.find(entry => entry.id === selectedModelId) ?? null;
@@ -189,13 +184,25 @@ export function TopBar({
     if (searchMode === "ai") {
       if (!selectedModel) { setMediaError("Choose an AI model or add one through Manage API Keys."); return; }
       if (trimmedQuery.length < 2 && !visualAttachment) return;
-      const prompt = trimmedQuery || "Describe the attached image or video frames and explain the visible content.";
-      setAiQuery(prompt);
-      setAiRequestKey(value => value + 1);
-      setAiImageData(visualAttachment?.imageData);
-      setAiImageContext(visualAttachment?.context);
-      setAiPanelOpen(true);
-      setHistory(recordSearchHistory(activeProfile.id, prompt, "ai", selectedModel.id));
+      let videoQuery = trimmedQuery;
+      if (videoQuery.length < 2 && visualAttachment) {
+        setPreparingVisualSearch(true);
+        try {
+          videoQuery = await inferVisualSearchQuery(visualAttachment.imageData, "", visualAttachment.context, selectedModel);
+          setQuery(videoQuery);
+        } catch (cause) {
+          setMediaError(cause instanceof Error ? cause.message : "Could not prepare a video search from this visual attachment.");
+          return;
+        } finally {
+          setPreparingVisualSearch(false);
+        }
+      }
+      if (videoQuery.length < 2) return;
+      const requestKey = ++aiRequestCounterRef.current;
+      window.dispatchEvent(new CustomEvent("omnvid:open-ai-video-search", {
+        detail: { query: videoQuery, model: selectedModel, imageData: visualAttachment?.imageData, imageContext: visualAttachment?.context, requestKey },
+      }));
+      setHistory(recordSearchHistory(activeProfile.id, videoQuery, "ai", selectedModel.id));
       setVisualAttachment(null);
       setMediaError("");
       return;
@@ -235,9 +242,6 @@ export function TopBar({
     setQuery("");
     setVisualAttachment(null);
     setMediaError("");
-    setAiPanelOpen(false);
-    setAiImageData(undefined);
-    setAiImageContext(undefined);
     window.dispatchEvent(new CustomEvent("omnvid:clear-search"));
     searchInputRef.current?.focus();
   };
@@ -245,7 +249,7 @@ export function TopBar({
   // Clear the search input when the mainframe's "Clear search" is triggered,
   // so the top bar stays in sync with the inline search results.
   useEffect(() => {
-    const handler = () => { setQuery(""); setVisualAttachment(null); setMediaError(""); setAiPanelOpen(false); setAiImageData(undefined); setAiImageContext(undefined); };
+    const handler = () => { setQuery(""); setVisualAttachment(null); setMediaError(""); };
     window.addEventListener("omnvid:clear-search", handler);
     return () => window.removeEventListener("omnvid:clear-search", handler);
   }, []);
@@ -342,7 +346,7 @@ export function TopBar({
       <div className="flex flex-1 items-center justify-end gap-2">
         {/* Expanded search bar with multiline input and direct visual capture. */}
         <div className="relative flex min-w-0 max-w-4xl flex-1 flex-col">
-          <div className="flex min-w-0 items-end gap-1 rounded-2xl border border-border/80 bg-background/70 p-1.5 shadow-sm focus-within:ring-2 focus-within:ring-ring">
+          <div className="flex min-w-0 items-end gap-1.5 rounded-2xl border border-border/80 bg-background/70 p-1.5 shadow-sm focus-within:ring-2 focus-within:ring-ring">
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button type="button" size="icon" variant="ghost" className="mb-0.5 size-8 shrink-0" aria-label="Choose search mode" title={searchMode === "ai" ? (selectedModel ? selectedModel.provider + " · " + selectedModel.model : "AI Models") : "Default Search"}>
@@ -351,12 +355,12 @@ export function TopBar({
               </DropdownMenuTrigger>
               <DropdownMenuContent align="start" sideOffset={8} className="w-72">
                 <DropdownMenuLabel>Search mode</DropdownMenuLabel>
-                <DropdownMenuItem onSelect={() => { setSearchMode("browse"); setVisualAttachment(null); setAiPanelOpen(false); setAiImageData(undefined); setAiImageContext(undefined); setMediaError(""); }}>
+                <DropdownMenuItem onSelect={() => { setSearchMode("browse"); setVisualAttachment(null); setMediaError(""); }}>
                   <Search className="mr-2 size-4" />Search only {searchMode === "browse" && <Check className="ml-auto size-4" />}
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuLabel>AI Models</DropdownMenuLabel>
-                {models.length ? models.map(entry => <DropdownMenuItem key={entry.id} onSelect={() => { setSearchMode("ai"); setAiPanelOpen(false); setSelectedModelId(entry.id); localStorage.setItem("omnvid.atlas.selected-model.v1." + activeProfile.id, entry.id); window.dispatchEvent(new CustomEvent("omnvid:ai-model-selected", { detail: { modelId: entry.id } })); setMediaError(""); }}>
+                {models.length ? models.map(entry => <DropdownMenuItem key={entry.id} onSelect={() => { setSearchMode("ai"); setAiPanelOpen(false); setSelectedModelId(entry.id); localStorage.setItem("omnvid.atlas.selected-model.v1." + activeProfile.id, entry.id); window.dispatchEvent(new CustomEvent("omnvid:ai-model-selected", { detail: { modelId: entry.id, model: entry } })); setMediaError(""); }}>
                   <Sparkles className="mr-2 size-4" /><span className="min-w-0 flex-1 truncate">{entry.provider} · {entry.model}</span>{searchMode === "ai" && selectedModelId === entry.id && <Check className="ml-2 size-4" />}
                 </DropdownMenuItem>) : <div className="px-2 py-2 text-xs text-muted-foreground">No AI models configured yet.</div>}
                 <DropdownMenuSeparator />
@@ -387,7 +391,7 @@ export function TopBar({
               </Button>
             )}
             {searchMode === "ai" && <SearchMediaCaptureActions onCapture={attachVisual} disabled={preparingVisualSearch} showFilePicker accept="image/*,video/*,.mp4,.webm,.mov,.m4v,.ogv,.ogg" />}
-            <VirtualKeyboard value={query} onChange={setQuery} inputRef={searchInputRef} onSubmit={() => void submitSearch()} />
+            <VirtualKeyboard value={query} onChange={setQuery} inputRef={searchInputRef} onSubmit={() => void submitSearch()} triggerClassName="mb-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground" />
             <Button type="button" variant="ghost" size="icon" className={`size-8 shrink-0 ${listening ? "text-destructive animate-pulse" : "text-muted-foreground hover:text-foreground"}`} onClick={() => (listening ? stopListening() : startListening())} aria-label={listening ? "Stop voice search" : "Search with your voice"} title={listening ? "Listening…" : "Search with your voice"} aria-pressed={listening}>
               <Mic className="size-4" />
             </Button>
@@ -412,7 +416,7 @@ export function TopBar({
               if (entry.mode === "ai") {
                 const match = models.find(item => item.id === entry.modelId);
                 if (!match) { setSearchMode("browse"); setMediaError("The AI model used for this search is no longer configured. Choose another model to repeat it."); return; }
-                setSearchMode("ai"); setSelectedModelId(match.id); localStorage.setItem("omnvid.atlas.selected-model.v1." + activeProfile.id, match.id); window.dispatchEvent(new CustomEvent("omnvid:ai-model-selected", { detail: { modelId: match.id } })); setAiQuery(entry.query); setAiRequestKey(value => value + 1); setAiImageData(undefined); setAiImageContext(undefined); setAiPanelOpen(true);
+                setSearchMode("ai"); setSelectedModelId(match.id); localStorage.setItem("omnvid.atlas.selected-model.v1." + activeProfile.id, match.id); window.dispatchEvent(new CustomEvent("omnvid:ai-model-selected", { detail: { modelId: match.id } })); window.dispatchEvent(new CustomEvent("omnvid:open-ai-video-search", { detail: { query: entry.query, model: match, requestKey: ++aiRequestCounterRef.current } }));
               } else { setSearchMode("browse"); setAiPanelOpen(false); setAiImageData(undefined); setAiImageContext(undefined); dispatchSearch(entry.query); }
             }}>
               <History className="mr-2 size-3.5 shrink-0 text-muted-foreground" /><span className="min-w-0 flex-1 truncate">{entry.query}</span><span className="ml-2 text-[10px] text-muted-foreground">{entry.mode === "ai" ? "AI" : "Browse"}</span>
@@ -551,7 +555,6 @@ export function TopBar({
         </DropdownMenu>
       </div>
       <AiModelSettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} />
-      <AiResponsePanel open={aiPanelOpen} onOpenChange={setAiPanelOpen} query={aiQuery} model={selectedModel} imageData={aiImageData} imageContext={aiImageContext} requestKey={aiRequestKey} />
     </header>
   );
 }
