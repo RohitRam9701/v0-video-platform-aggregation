@@ -167,7 +167,7 @@ export function TopBar({
 
   const attachVisual = async (file: File) => {
     setMediaError("");
-    if (file.type.startsWith("text/") || /\\.(txt|md|csv|json|html|xml|yaml|yml|log)$/i.test(file.name)) {
+    if (file.type.startsWith("text/") || /\.(txt|md|csv|json|html|xml|yaml|yml|log)$/i.test(file.name)) {
       window.dispatchEvent(new CustomEvent("omnvid:atlas-attach-file", { detail: file }));
       setMediaError("");
       return;
