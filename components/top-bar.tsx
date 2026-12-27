@@ -359,7 +359,7 @@ export function TopBar({
 
       <div className="flex flex-1 items-center justify-end gap-2">
         {/* Expanded search bar with multiline input and direct visual capture. */}
-        <div className="relative ml-auto h-11 min-h-11 min-w-0 w-full max-w-3xl flex-[0_1_48rem]">
+        <div className="relative ml-auto h-11 min-h-11 min-w-0 w-full max-w-4xl flex-[1_1_56rem]">
           <div className="absolute inset-x-0 top-0 z-[60] flex flex-col">
           <div className="flex min-w-0 items-end gap-1.5 rounded-2xl border border-border/80 bg-background/70 p-1.5 shadow-sm focus-within:ring-2 focus-within:ring-ring">
             <DropdownMenu>
