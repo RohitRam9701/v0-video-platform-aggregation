@@ -167,6 +167,11 @@ export function TopBar({
 
   const attachVisual = async (file: File) => {
     setMediaError("");
+    if (file.type.startsWith("text/") || /\\.(txt|md|csv|json|html|xml|yaml|yml|log)$/i.test(file.name)) {
+      window.dispatchEvent(new CustomEvent("omnvid:atlas-attach-file", { detail: file }));
+      setMediaError("");
+      return;
+    }
     try {
       setVisualAttachment(await prepareSearchMediaAttachment(file));
     } catch (cause) {
@@ -389,7 +394,7 @@ export function TopBar({
                 <X className="size-4" />
               </Button>
             )}
-            {searchMode === "ai" && <SearchMediaCaptureActions onCapture={attachVisual} disabled={preparingVisualSearch} showFilePicker accept="image/*,video/*,.mp4,.webm,.mov,.m4v,.ogv,.ogg" />}
+            {searchMode === "ai" && <SearchMediaCaptureActions onCapture={attachVisual} disabled={preparingVisualSearch} showFilePicker accept="image/*,video/*,.mp4,.webm,.mov,.m4v,.ogv,.ogg,.txt,.md,.csv,.json,.html,.xml,.yaml,.yml,.log,text/*" />}
             <VirtualKeyboard value={query} onChange={setQuery} inputRef={searchInputRef} onSubmit={() => void submitSearch()} triggerClassName="mb-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground" />
             <Button type="button" variant="ghost" size="icon" className={`size-8 shrink-0 ${listening ? "text-destructive animate-pulse" : "text-muted-foreground hover:text-foreground"}`} onClick={() => (listening ? stopListening() : startListening())} aria-label={listening ? "Stop voice search" : "Search with your voice"} title={listening ? "Listening…" : "Search with your voice"} aria-pressed={listening}>
               <Mic className="size-4" />
@@ -404,6 +409,8 @@ export function TopBar({
             <Button type="button" size="icon" variant="ghost" className="size-6 shrink-0" onClick={() => setVisualAttachment(null)} aria-label="Remove visual attachment"><X className="size-3.5" /></Button>
           </div>}
           {searchMode === "ai" && visualAttachment && <p className="px-2 pt-1 text-[10px] text-muted-foreground">Visual input is sent to the selected vision-capable model. Video audio is not analysed.</p>}
+<p className="px-2 pt-1 text-[10px] leading-relaxed text-muted-foreground">Images ≤6 MB · Videos ≤25 MB / 10 min (sampled frames only, no audio) · Text ≤2 MB, first 12,000 characters (TXT, MD, CSV, JSON, HTML, XML, YAML, YML, LOG, text/*). PDF and Office files are not extracted.</p>
+          
           {(mediaError || voiceError) && <span role="alert" className="mt-1 max-w-[min(90vw,420px)] self-end rounded-md border border-border bg-background px-2 py-1 text-[10px] text-destructive shadow">{mediaError || voiceError}</span>}
           </div>
         </div>
