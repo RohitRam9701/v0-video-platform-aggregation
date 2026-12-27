@@ -614,7 +614,7 @@ export function AdultWorkspaceTab({ searchQuery = "", onClearSearch, onOpenAi, a
               </Button>
             )}
           </div>
-          {aiSearch && <div className="grid min-w-0 grid-cols-1 items-start gap-3 lg:grid-cols-[minmax(0,3fr)_minmax(270px,1fr)]">}
+          <div className={aiSearch ? "grid min-w-0 grid-cols-1 items-start gap-3 lg:grid-cols-[minmax(0,3fr)_minmax(270px,1fr)]" : "block"}>
           <div className={aiSearch ? "min-w-0" : "w-full"}>
           {/* ---------- All videos ---------- */}
           {videoType === "all" && (
