@@ -134,9 +134,6 @@ export function TopBar({
     setSelectedModelId(saved.some(entry => entry.id === savedSelection) ? savedSelection : "");
     setSearchMode("browse");
     setVisualAttachment(null);
-    setAiPanelOpen(false);
-    setAiImageData(undefined);
-    setAiImageContext(undefined);
     setHistory(listSearchHistory(activeProfile.id));
   }, [activeProfile.id]);
 
@@ -148,10 +145,7 @@ export function TopBar({
         setSelectedModelId("");
         setSearchMode("browse");
         setVisualAttachment(null);
-        setAiPanelOpen(false);
-        setAiImageData(undefined);
-        setAiImageContext(undefined);
-      }
+                  }
     };
     window.addEventListener("omnvid:ai-models-updated", refresh);
     return () => window.removeEventListener("omnvid:ai-models-updated", refresh);
@@ -360,7 +354,7 @@ export function TopBar({
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuLabel>AI Models</DropdownMenuLabel>
-                {models.length ? models.map(entry => <DropdownMenuItem key={entry.id} onSelect={() => { setSearchMode("ai"); setAiPanelOpen(false); setSelectedModelId(entry.id); localStorage.setItem("omnvid.atlas.selected-model.v1." + activeProfile.id, entry.id); window.dispatchEvent(new CustomEvent("omnvid:ai-model-selected", { detail: { modelId: entry.id, model: entry } })); setMediaError(""); }}>
+                {models.length ? models.map(entry => <DropdownMenuItem key={entry.id} onSelect={() => { setSearchMode("ai"); setSelectedModelId(entry.id); localStorage.setItem("omnvid.atlas.selected-model.v1." + activeProfile.id, entry.id); window.dispatchEvent(new CustomEvent("omnvid:ai-model-selected", { detail: { modelId: entry.id, model: entry } })); setMediaError(""); }}>
                   <Sparkles className="mr-2 size-4" /><span className="min-w-0 flex-1 truncate">{entry.provider} · {entry.model}</span>{searchMode === "ai" && selectedModelId === entry.id && <Check className="ml-2 size-4" />}
                 </DropdownMenuItem>) : <div className="px-2 py-2 text-xs text-muted-foreground">No AI models configured yet.</div>}
                 <DropdownMenuSeparator />
@@ -417,7 +411,7 @@ export function TopBar({
                 const match = models.find(item => item.id === entry.modelId);
                 if (!match) { setSearchMode("browse"); setMediaError("The AI model used for this search is no longer configured. Choose another model to repeat it."); return; }
                 setSearchMode("ai"); setSelectedModelId(match.id); localStorage.setItem("omnvid.atlas.selected-model.v1." + activeProfile.id, match.id); window.dispatchEvent(new CustomEvent("omnvid:ai-model-selected", { detail: { modelId: match.id } })); window.dispatchEvent(new CustomEvent("omnvid:open-ai-video-search", { detail: { query: entry.query, model: match, requestKey: ++aiRequestCounterRef.current } }));
-              } else { setSearchMode("browse"); setAiPanelOpen(false); setAiImageData(undefined); setAiImageContext(undefined); dispatchSearch(entry.query); }
+              } else { setSearchMode("browse"); dispatchSearch(entry.query); }
             }}>
               <History className="mr-2 size-3.5 shrink-0 text-muted-foreground" /><span className="min-w-0 flex-1 truncate">{entry.query}</span><span className="ml-2 text-[10px] text-muted-foreground">{entry.mode === "ai" ? "AI" : "Browse"}</span>
             </DropdownMenuItem>) : <div className="px-2 py-4 text-center text-xs text-muted-foreground">No recent searches.</div>}
