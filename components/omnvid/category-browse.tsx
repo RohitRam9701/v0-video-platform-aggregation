@@ -44,7 +44,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
-import { getProfileApiConfig, getActiveChannel } from "@/lib/profile-store";
+import { getProfileApiConfig, getActiveChannel, setProfileProviderDisabled } from "@/lib/profile-store";
 import { useFeed, useSearchFeed } from "@/hooks/use-feed";
 import { appPrompt } from "@/components/omnvid/app-dialog-provider";
 import {
@@ -183,7 +183,6 @@ function GlobalPopularSection({
 export function CategoryBrowseView({
   onOpenAi,
   aiSearch,
-  onOpenPlatform,
   globalPopular,
   setGlobalPopular,
   searchQuery = "",
@@ -191,7 +190,6 @@ export function CategoryBrowseView({
 }: {
   onOpenAi?: () => void;
   aiSearch?: { query: string; model: AtlasVisionModel; imageData?: string; imageContext?: string; requestKey: number } | null;
-  onOpenPlatform: (platform: SelectablePlatform) => void;
   globalPopular: boolean;
   setGlobalPopular: (value: boolean) => void;
   /** Active search query from the top bar (renders search results inline). */
@@ -207,6 +205,7 @@ export function CategoryBrowseView({
   // Free / Paid filter (lives at the end of the media-category navigation bar).
   const [pricing, setPricing] = useState<PricingFilter>("all");
   const [addOpen, setAddOpen] = useState(false);
+  const [providerVersion, setProviderVersion] = useState(0);
   const [moderationVersion, setModerationVersion] = useState(0);
   const [aiVideoResultSnapshot, setAiVideoResultSnapshot] = useState<{
     requestKey: number;
@@ -491,27 +490,26 @@ export function CategoryBrowseView({
     () => selectablePlatformsForScope(GLOBAL_CODE),
     [],
   );
-  const selectedPlatforms = useMemo(() => {
-    // Exclude platforms whose access the user has turned OFF (deny-list), so
-    // the "Platforms selected" strip never shows a disabled platform.
-    let disabled: string[] = [];
-    try {
-      disabled = getProfileApiConfig(activeProfile.id).disabledProviders;
-    } catch {
-      disabled = [];
-    }
-    const disabledSet = new Set(disabled);
-    const list = [...countryPlatforms].filter((p) => !disabledSet.has(p.id));
+  // Keep every in-scope provider visible. Each chip is an access toggle:
+  // turning one OFF adds it to the profile deny-list and refreshes feed queries.
+  const availablePlatforms = useMemo(() => {
+    const list = [...countryPlatforms];
     if (globalPopular && country !== GLOBAL_CODE) {
-      for (const g of globalPlatforms) {
-        if (!list.some((p) => p.id === g.id) && !disabledSet.has(g.id)) list.push(g);
+      for (const platform of globalPlatforms) {
+        if (!list.some((item) => item.id === platform.id)) list.push(platform);
       }
     }
     return list;
-  }, [countryPlatforms, globalPlatforms, globalPopular, country, activeProfile.id]);
+  }, [countryPlatforms, globalPlatforms, globalPopular, country]);
+
+  const disabledProviders = useMemo(
+    () => new Set(getProfileApiConfig(activeProfile.id).disabledProviders),
+    [activeProfile.id, providerVersion],
+  );
+  const enabledPlatformCount = availablePlatforms.filter((platform) => !disabledProviders.has(platform.id)).length;
 
   return (
-    <div className="flex h-full flex-col">
+    <div className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden">
       {/* Fixed category navigation stays outside the video-feed scroll area. */}
         <CategoryNavigation
           profile={activeProfile}
@@ -595,22 +593,41 @@ export function CategoryBrowseView({
                 <details className="group min-w-0">
                   <summary className="flex cursor-pointer list-none items-center gap-2 rounded-md px-2 py-2 text-xs font-semibold hover:bg-accent/60">
                     <LayoutGrid className="size-3.5" />
-                    Selected platforms
-                    <span className="rounded-full bg-muted px-1.5 py-0.5 text-[10px] tabular-nums">{selectedPlatforms.length}</span>
+                    Video platforms
+                    <span className="rounded-full bg-muted px-1.5 py-0.5 text-[10px] tabular-nums">{enabledPlatformCount}/{availablePlatforms.length}</span>
                     <span className="ml-auto text-muted-foreground transition-transform group-open:rotate-180">⌄</span>
                   </summary>
                   <div className="rounded-b-xl border border-t-0 border-border bg-card/95 p-3 shadow-sm">
-                    {selectedPlatforms.length > 0 ? (
-                      <div className="flex flex-wrap gap-1.5" aria-label="Selected platforms">
-                        {selectedPlatforms.map((platform) => (
-                          <button key={platform.id} type="button" onClick={() => onOpenPlatform(platform)} className="flex shrink-0 items-center gap-1.5 rounded-md border border-border bg-background px-2 py-1 text-xs hover:bg-accent">
-                            <span className="size-1.5 rounded-full" style={{ backgroundColor: platform.color }} aria-hidden="true" />
-                            {platform.name}
-                          </button>
-                        ))}
+                    {availablePlatforms.length > 0 ? (
+                      <div className="flex flex-wrap gap-1.5" aria-label="Video platform filters">
+                        {availablePlatforms.map((platform) => {
+                          const enabled = !disabledProviders.has(platform.id);
+                          return (
+                            <button
+                              key={platform.id}
+                              type="button"
+                              aria-pressed={enabled}
+                              title={enabled ? `Turn off ${platform.name}` : `Turn on ${platform.name}`}
+                              onClick={() => {
+                                setProfileProviderDisabled(activeProfile.id, platform.id, enabled);
+                                setProviderVersion((version) => version + 1);
+                              }}
+                              className={cn(
+                                "flex shrink-0 items-center gap-1.5 rounded-md border px-2 py-1 text-xs transition-colors",
+                                enabled
+                                  ? "border-primary/40 bg-primary/10 text-foreground"
+                                  : "border-border bg-muted/50 text-muted-foreground opacity-60 hover:opacity-100",
+                              )}
+                            >
+                              <span className="size-1.5 rounded-full" style={{ backgroundColor: platform.color }} aria-hidden="true" />
+                              {platform.name}
+                              <span className="text-[10px]">{enabled ? "On" : "Off"}</span>
+                            </button>
+                          );
+                        })}
                       </div>
                     ) : (
-                      <p className="text-xs text-muted-foreground">No platforms selected.</p>
+                      <p className="text-xs text-muted-foreground">No platforms available for this location.</p>
                     )}
                   </div>
                 </details>
