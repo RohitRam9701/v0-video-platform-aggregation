@@ -539,4 +539,4 @@ export function DiscoveryAgentPanel({ country, unrestricted = false, initialQuer
       {embedded && active && loading && <div className="mx-3 my-3 rounded-lg border border-border bg-card px-3 py-3 text-xs text-muted-foreground"><Loader2 className="mr-2 inline size-3.5 animate-spin" />Atlas is searching its enabled video providers and web engines…</div>}
     </div>
   );
-
+}
