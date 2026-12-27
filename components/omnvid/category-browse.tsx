@@ -568,6 +568,9 @@ export function CategoryBrowseView({
 
         {/* Main content */}
         <div className="mx-auto w-full px-3 pt-2 pb-3 lg:px-4 lg:pb-4">
+          {/* Keep the Browse video-type and media-category controls pinned
+              directly below the sticky category rail while the feed scrolls. */}
+          <div className="sticky top-10 z-30 -mx-3 space-y-1 bg-background/95 px-3 pb-1 pt-1 backdrop-blur lg:-mx-4 lg:px-4">
           {/* Sub-navigation bar — the three video types, each with its own
               recommendations. Lives on the Browse tab so videos stay easy to
               browse by category. */}
@@ -648,6 +651,7 @@ export function CategoryBrowseView({
               <span aria-hidden="true" className="w-1 self-stretch bg-emerald-500/60" />
             </div>
 
+          </div>
           </div>
 
           {/* Keep selected platforms in their own full-width navigation row. */}

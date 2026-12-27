@@ -136,7 +136,7 @@ export function AtlasResults({ videos, articles, query, sources, disabledEngines
   };
   const visibleSources = sources.filter(source => kind === "all" || (kind === "video" ? Boolean(source.platformId) : !source.platformId));
   return <div className="space-y-2">
-    <div className="sticky top-0 z-10 flex flex-wrap items-center gap-1.5 rounded-lg border border-border/80 bg-background/95 p-1.5 shadow-sm backdrop-blur">
+    <div className="sticky top-0 z-40 flex w-full flex-wrap items-center gap-1.5 self-start rounded-lg border border-border/80 bg-background/95 p-1.5 shadow-md backdrop-blur">
       {(["video", "web", "all"] as const).map(value => <Button key={value} size="sm" variant={kind === value ? "default" : "ghost"} className="h-7 px-2.5 text-[11px]" onClick={() => setKind(value)}>{value === "all" ? "All" : value === "video" ? "Video Providers" : "Web"} ({value === "all" ? rows.length : value === "video" ? videoCount : webCount})</Button>)}
 
       <input value={text} onChange={event => setText(event.target.value)} placeholder="Filter these results" aria-label="Filter results" className={field + " h-7 min-w-32 flex-1 text-[11px]"} />

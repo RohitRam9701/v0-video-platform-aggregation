@@ -401,7 +401,7 @@ export function DiscoveryAgentPanel({ country, unrestricted = false, initialQuer
         </div>
       </header>}
 
-      <main className="min-h-0 flex-1 overflow-y-auto">
+      <main className={embedded ? "min-h-0 flex-1 overflow-visible" : "min-h-0 flex-1 overflow-y-auto"}>
         <div className="w-full flex flex-col gap-3 px-3 py-4 md:px-4 md:py-5">
           <section className={embedded ? "hidden" : "w-full pt-1 text-center"}>
             <h2 className="text-xl font-semibold tracking-tight md:text-2xl">What do you want to watch and understand?</h2>
@@ -463,7 +463,7 @@ export function DiscoveryAgentPanel({ country, unrestricted = false, initialQuer
 
           {error && <p role="alert" className="w-full rounded-lg border border-destructive/30 p-3 text-sm text-destructive">{error}</p>}
 
-          {response && <section className={"w-full " + (dockPosition === "top" ? "order-3" : "order-2")}>
+          {response && <section className={"relative w-full overflow-visible " + (dockPosition === "top" ? "order-3" : "order-2")}>
             <AtlasResults
               videos={response.videos ?? []}
               articles={response.articles ?? []}
