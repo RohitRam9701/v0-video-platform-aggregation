@@ -512,9 +512,7 @@ export function CategoryBrowseView({
 
   return (
     <div className="flex h-full flex-col">
-      <div className="min-h-0 flex-1 overflow-auto">
-        {/* Horizontal category navigation bar — pinned to the top of the main
-            frame so it stays visible while scrolling. */}
+      {/* Fixed category navigation stays outside the video-feed scroll area. */}
         <CategoryNavigation
           profile={activeProfile}
           activeCategory={activeCategory}
@@ -567,9 +565,11 @@ export function CategoryBrowseView({
         })()}
 
         {/* Main content */}
-        <div className="mx-auto w-full px-3 pt-2 pb-3 lg:px-4 lg:pb-4">
-          <details className="mb-2 group">
-            <summary className="sticky top-[40px] z-30 -mx-3 flex cursor-pointer list-none items-center gap-2 border-b border-border bg-background/95 px-3 py-2 text-xs font-semibold backdrop-blur lg:-mx-4 lg:px-4">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+          <div className="mx-auto w-full px-3 pt-2 pb-3 lg:px-4 lg:pb-4">
+            <div className="sticky top-0 z-40 bg-background/95 backdrop-blur">
+              <details className="mb-2 group">
+            <summary className="z-30 -mx-3 flex cursor-pointer list-none items-center gap-2 border-b border-border bg-background/95 px-3 py-2 text-xs font-semibold backdrop-blur lg:-mx-4 lg:px-4">
               <SlidersHorizontal className="size-3.5" />Manage video filters
               <span className="ml-auto text-muted-foreground transition-transform group-open:rotate-180">⌄</span>
             </summary>
@@ -591,7 +591,7 @@ export function CategoryBrowseView({
           </details>
 
           {/* Keep selected platforms in their own full-width navigation row. */}
-          <div className="sticky top-[78px] z-20 -mx-3 mb-1 flex min-w-0 items-center gap-2 overflow-hidden border-b border-border bg-background/95 px-3 pb-2 pt-1 backdrop-blur lg:-mx-4 lg:px-4">
+          <div className="z-20 -mx-3 mb-1 flex min-w-0 items-center gap-2 overflow-hidden border-b border-border bg-background/95 px-3 pb-2 pt-1 backdrop-blur lg:-mx-4 lg:px-4">
             {selectedPlatforms.length > 0 && (
               <div className="flex min-w-0 flex-1 items-center gap-2">
                 <span className="shrink-0 whitespace-nowrap text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
@@ -619,7 +619,8 @@ export function CategoryBrowseView({
                 </div>
               </div>
             )}
-          </div>
+              </div>
+            </div>
 
           {/* One context line combines the media type, media-category filter,
               selected category details, and refresh control. */}
@@ -920,6 +921,7 @@ export function CategoryBrowseView({
           )}
         </>
           )}
+          </div>
         </div>
       </div>
 
