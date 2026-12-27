@@ -877,7 +877,7 @@ export function AdultWorkspaceTab({ searchQuery = "", onClearSearch, onOpenAi, a
             {globalFeed.isLoading && <p className="text-xs text-muted-foreground">Loading global videos…</p>}
             {globalFeed.error && <p className="text-xs text-destructive">{globalFeed.error.message}</p>}
             {globalFeed.data?.items?.length ? (
-              <ul className={videoGridClass}>
+              <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                 {globalFeed.data.items.slice(0, 24).map((item) => (
                   <li key={item.id}><VideoCard item={item} onPlay={setPlaying} compact /></li>
                 ))}
