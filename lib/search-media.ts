@@ -1,8 +1,6 @@
 import type { AtlasVisionModel } from "@/lib/atlas-models";
 
-export const MAX_SEARCH_IMAGE_BYTES = 6 * 1024 * 1024;
-export const MAX_SEARCH_VIDEO_BYTES = 25 * 1024 * 1024;
-const MAX_VISUAL_VIDEO_SECONDS = 10 * 60;
+const MAX_VIDEO_OVERVIEW_FRAMES = 36;
 
 export interface SearchMediaAttachment {
   fileName: string;
@@ -13,9 +11,6 @@ export interface SearchMediaAttachment {
 
 export async function prepareSearchMediaAttachment(file: File): Promise<SearchMediaAttachment> {
   if (file.type.startsWith("image/")) {
-    if (file.size > MAX_SEARCH_IMAGE_BYTES) {
-      throw new Error("Images must be 6 MB or smaller.");
-    }
     const imageData = await normalizeImage(file);
     return {
       fileName: file.name,
@@ -26,15 +21,12 @@ export async function prepareSearchMediaAttachment(file: File): Promise<SearchMe
   }
 
   if (file.type.startsWith("video/") || /\.(mp4|webm|mov|m4v|ogv|ogg)$/i.test(file.name)) {
-    if (file.size > MAX_SEARCH_VIDEO_BYTES) {
-      throw new Error("Videos must be 25 MB or smaller.");
-    }
     const result = await createVideoContactSheet(file);
     return {
       fileName: file.name,
       kind: "video",
       imageData: result.imageData,
-      context: `Attached video duration: ${result.durationSeconds.toFixed(1)} seconds. Atlas sampled ${result.timestamps.length} visual frames at approximately ${result.timestamps.map(value => value.toFixed(1) + "s").join(", ")}. The frames are shown together in a contact sheet. Video audio is not transcribed or analysed.`,
+      context: `Attached video duration: ${result.durationSeconds.toFixed(1)} seconds. Atlas sampled ${result.timestamps.length} representative frames across the full timeline at ${result.timestamps.map(value => value.toFixed(1) + "s").join(", ")}. This is a visual overview, not continuous frame-by-frame analysis. Video audio is not transcribed or analysed.`,
     };
   }
 
@@ -44,7 +36,7 @@ export async function prepareSearchMediaAttachment(file: File): Promise<SearchMe
 async function normalizeImage(file: File): Promise<string> {
   let bitmap: ImageBitmap;
   try {
-    bitmap = await createImageBitmap(file);
+    bitmap = await createImageBitmap(file, { resizeWidth: 2048, resizeHeight: 2048, resizeQuality: "high" });
   } catch {
     throw new Error("This image format cannot be decoded by the browser. Try JPG, PNG or WebP.");
   }
@@ -84,18 +76,14 @@ async function createVideoContactSheet(file: File): Promise<{ imageData: string;
     if (!Number.isFinite(duration) || duration <= 0) {
       throw new Error("This video has no readable duration.");
     }
-    if (duration > MAX_VISUAL_VIDEO_SECONDS) {
-      throw new Error("Videos longer than 10 minutes are not supported as search attachments. Trim the clip and try again.");
-    }
-
-    const frameCount = Math.min(9, Math.max(1, Math.ceil(duration / 4)));
+    const frameCount = Math.min(MAX_VIDEO_OVERVIEW_FRAMES, Math.max(9, Math.ceil(duration / 15)));
     const timestamps = Array.from({ length: frameCount }, (_, index) =>
       frameCount === 1 ? duration / 2 : (duration * (index + 0.5)) / frameCount,
     );
-    const columns = 3;
+    const columns = 6;
     const rows = Math.ceil(frameCount / columns);
-    const tileWidth = 320;
-    const tileHeight = 180;
+    const tileWidth = 256;
+    const tileHeight = 144;
     const canvas = document.createElement("canvas");
     canvas.width = columns * tileWidth;
     canvas.height = rows * tileHeight;
