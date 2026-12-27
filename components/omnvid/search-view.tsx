@@ -166,6 +166,8 @@ export function SearchResults({
   filter,
   pricing,
   sort,
+  videoColumns = 4,
+  onVideoResultsChange,
 }: {
   query: string;
   country: string;
@@ -174,6 +176,8 @@ export function SearchResults({
   filter: SearchVideoType;
   pricing: PricingFilter;
   sort: SortOption;
+  videoColumns?: 3 | 4;
+  onVideoResultsChange?: (items: MediaItem[], loading: boolean, error?: string) => void;
 }) {
   const trimmed = query.trim();
   const hasQuery = trimmed.length >= MIN_QUERY_LENGTH;
@@ -244,7 +248,11 @@ export function SearchResults({
   }, [sorted]);
   const currentPage = Math.min(page, totalPages);
   const startIndex = (currentPage - 1) * PAGE_SIZE;
-  const visible = sorted.slice(startIndex, startIndex + PAGE_SIZE);
+  const visible = useMemo(() => sorted.slice(startIndex, startIndex + PAGE_SIZE), [sorted, startIndex]);
+  const gridClass = videoColumns === 3 ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3" : GRID_CLASS;
+  useEffect(() => {
+    onVideoResultsChange?.(visible, isLoading, error?.message);
+  }, [visible, isLoading, error?.message, onVideoResultsChange]);
   const liveSources = data?.sources.filter((s) => s.state === "ok").length ?? 0;
   const [expanded, setExpanded] = useState<MediaItem | null>(null);
   const resultsRef = useRef<HTMLDivElement>(null);
@@ -275,7 +283,7 @@ export function SearchResults({
           <p className="text-xs text-destructive">{error.message}</p>
         </div>
       ) : isLoading && !data ? (
-        <div className={`${GRID_CLASS} gap-4`}>
+        <div className={`${gridClass} gap-4`}>
           {Array.from({ length: 12 }, (_, index) => (
             <div key={index} className="overflow-hidden rounded-xl border border-border bg-card">
               <div className="aspect-video w-full animate-pulse bg-muted" />
@@ -299,7 +307,7 @@ export function SearchResults({
             {liveSources === 1 ? "" : "s"} · showing {visible.length} on this page · click a
             result to play in place
           </p>
-          <ul className={`${GRID_CLASS} gap-4`}>
+          <ul className={`${gridClass} gap-4`}>
             {visible.map((item, index) => (
               <li key={item.id}>
                 <VideoCard

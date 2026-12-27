@@ -251,11 +251,11 @@ function migrateChannels(profile: Profile): void {
 }
 
 function load(): Account {
-  if (typeof window === "undefined") return buildSeedAccount();
+  if (typeof window === "undefined") return getSeedAccount();
   // Until the app hydrates, return the SSR-safe default so the first
   // client render matches the server HTML (avoids hydration mismatches
   // from persisted localStorage data the server never sees).
-  if (!isHydrated()) return buildSeedAccount();
+  if (!isHydrated()) return getSeedAccount();
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) {
@@ -264,7 +264,7 @@ function load(): Account {
       return seeded;
     }
     const parsed = JSON.parse(raw) as Account;
-    if (!parsed.profiles?.length) return buildSeedAccount();
+    if (!parsed.profiles?.length) return getSeedAccount();
     // Normalize profiles: API-key config + workspace → profile-level migration.
     for (const profile of parsed.profiles) {
       if (!profile.api) profile.api = defaultApiConfig();
@@ -295,7 +295,7 @@ function load(): Account {
   } catch {
     // Parse error: return a non-persisting seed so we never overwrite the
     // user's (possibly recoverable) stored data.
-    return buildSeedAccount();
+    return getSeedAccount();
   }
 }
 
@@ -349,6 +349,19 @@ function buildSeedAccount(): Account {
     createdAt: new Date().toISOString(),
   };
   return account;
+}
+
+/**
+ * One stable SSR-safe account per runtime. Every store read made before
+ * hydration must resolve the same profile IDs as the account held by
+ * OmnvidProvider. Returning a freshly generated seed from each load()
+ * produced mismatched IDs and caused "Profile not found" during first load.
+ */
+let seedAccountCache: Account | null = null;
+
+function getSeedAccount(): Account {
+  if (!seedAccountCache) seedAccountCache = buildSeedAccount();
+  return seedAccountCache;
 }
 
 /** Read-only access to the current account. */

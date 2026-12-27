@@ -137,7 +137,7 @@ export function AtlasResults({ videos, articles, query, sources, disabledEngines
   const visibleSources = sources.filter(source => kind === "all" || (kind === "video" ? Boolean(source.platformId) : !source.platformId));
   return <div className="space-y-2">
     <div className="sticky top-0 z-10 flex flex-wrap items-center gap-1.5 rounded-lg border border-border/80 bg-background/95 p-1.5 shadow-sm backdrop-blur">
-      {(["video", "web", "all"] as const).map(value => <Button key={value} size="sm" variant={kind === value ? "default" : "ghost"} className="h-7 px-2.5 text-[11px]" onClick={() => setKind(value)}>{value === "all" ? "All" : value === "video" ? "Videos" : "Web"} ({value === "all" ? rows.length : value === "video" ? videoCount : webCount})</Button>)}
+      {(["video", "web", "all"] as const).map(value => <Button key={value} size="sm" variant={kind === value ? "default" : "ghost"} className="h-7 px-2.5 text-[11px]" onClick={() => setKind(value)}>{value === "all" ? "All" : value === "video" ? "Video Providers" : "Web"} ({value === "all" ? rows.length : value === "video" ? videoCount : webCount})</Button>)}
 
       <input value={text} onChange={event => setText(event.target.value)} placeholder="Filter these results" aria-label="Filter results" className={field + " h-7 min-w-32 flex-1 text-[11px]"} />
       <select value={sourceFilter} onChange={event => setSourceFilter(event.target.value)} aria-label="Discovery source" className={field + " h-7 text-[11px]"}><option value="all">All sources ({sources.filter(source => source.count > 0).length})</option>{[...new Set(rows.flatMap(row => row.discoveredBy))].sort().map(name => <option key={name} value={name}>{name}</option>)}</select>

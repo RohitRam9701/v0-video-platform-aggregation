@@ -27,7 +27,6 @@ import {
   LayoutGrid,
   ListVideo,
   PlaySquare,
-  Satellite,
   ShieldAlert,
   ShieldCheck,
   Tv,
@@ -68,7 +67,6 @@ interface NavItem {
 const NAV_ITEMS: NavItem[] = [
   { value: "browse", tKey: "Browse Feed", icon: LayoutGrid, group: "nav" },
   { value: "platforms", tKey: "Explore platforms", icon: Tv, group: "nav" },
-  { value: "discover", tKey: "Atlas Discovery Agent", icon: Satellite, group: "nav" },
   { value: "liked", tKey: "Liked videos", icon: Heart, group: "nav" },
   { value: "watch-later", tKey: "Library", icon: BookOpen, group: "nav" },
   { value: "my-videos", tKey: "Your videos", icon: Upload, group: "nav" },

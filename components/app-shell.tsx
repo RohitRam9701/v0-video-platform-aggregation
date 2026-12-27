@@ -6,7 +6,6 @@ import {
   Heart,
   LayoutGrid,
   PlaySquare,
-  Satellite,
   Tv,
   Upload,
   Users,
@@ -36,6 +35,8 @@ import { type SelectablePlatform } from "@/lib/country-platforms";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
 import { UrlWebView } from "@/components/platform-web-view";
 import { getAdultStatus, type AdultStatus } from "@/lib/adult-mode";
+import type { AtlasVisionModel } from "@/lib/atlas-models";
+
 
 interface TabDef {
   value: string;
@@ -51,7 +52,6 @@ const ADULT_TABS: TabDef[] = [
   { value: "community-videos", label: "Community Videos", icon: Users },
   { value: "master-player", label: "Master Player", icon: PlaySquare },
   { value: "platforms", label: "Platforms", icon: Tv },
-  { value: "discover", label: "Discover", icon: Satellite },
 ];
 
 /** Manage-item tab values that are valid in every mode (incl. Adult). */
@@ -102,6 +102,8 @@ export function AppShell() {
   const [searchMode, setSearchMode] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [atlasPrefillQuery, setAtlasPrefillQuery] = useState("");
+  const [atlasHandoff, setAtlasHandoff] = useState<{ requestKey: number; query: string; model?: AtlasVisionModel; imageData?: string; imageContext?: string; imageFileName?: string } | null>(null);
+  const [atlasResearchOpen, setAtlasResearchOpen] = useState(false);
   const [uploadOpen, setUploadOpen] = useState(false);
 
   // Track the separate Unrestricted Mode state for this profile.
@@ -156,33 +158,48 @@ export function AppShell() {
     return () => window.removeEventListener("omnvid:open-profile-manager", handler);
   }, []);
 
-  // AI responses can hand off their original query to Atlas explicitly.
+  // Atlas remains an independent retrieval pipeline, but its UI and results live inside Browse.
   useEffect(() => {
     const handler = (event: Event) => {
-      const detail = (event as CustomEvent<{ query?: string }>).detail;
-      setAtlasPrefillQuery(detail?.query ?? "");
-      setSearchMode(false);
-      setActiveTab("discover");
+      const detail = (event as CustomEvent<{ requestKey?: number; query?: string; model?: AtlasVisionModel; imageData?: string; imageContext?: string; imageFileName?: string }>).detail;
+      const nextQuery = detail?.query?.trim() ?? "";
+      const handoff = {
+        requestKey: detail?.requestKey ?? Date.now(),
+        query: nextQuery,
+        model: detail?.model,
+        imageData: detail?.imageData,
+        imageContext: detail?.imageContext,
+        imageFileName: detail?.imageFileName,
+      };
+      setAtlasHandoff(handoff);
+      setAtlasPrefillQuery(nextQuery);
+      setSearchQuery(nextQuery);
+      setSearchMode(true);
+      setAtlasResearchOpen(true);
+      setActiveTab("browse");
     };
     window.addEventListener("omnvid:open-atlas-research", handler);
     return () => window.removeEventListener("omnvid:open-atlas-research", handler);
   }, []);
 
-  // The expanded search bar in the top bar dispatches this event with a query.
+  // Ordinary Browse search remains independent from explicit Atlas research.
   useEffect(() => {
-    const handler = (event: Event) => {
-      const detail = (event as CustomEvent).detail as { query?: string } | undefined;
+    const browseHandler = (event: Event) => {
+      const detail = (event as CustomEvent<{ query?: string }>).detail;
+      setAtlasResearchOpen(false);
       setSearchQuery(detail?.query ?? "");
       setSearchMode(true);
+      setActiveTab("browse");
     };
     const clearHandler = () => {
       setSearchQuery("");
       setSearchMode(false);
+      setAtlasResearchOpen(false);
     };
-    window.addEventListener("omnvid:open-search", handler);
+    window.addEventListener("omnvid:open-search", browseHandler);
     window.addEventListener("omnvid:clear-search", clearHandler);
     return () => {
-      window.removeEventListener("omnvid:open-search", handler);
+      window.removeEventListener("omnvid:open-search", browseHandler);
       window.removeEventListener("omnvid:clear-search", clearHandler);
     };
   }, []);
@@ -194,6 +211,8 @@ export function AppShell() {
     setBrowsePlatform(null);
     setSearchMode(false);
     setSearchQuery("");
+
+    setAtlasResearchOpen(false);
     closeMainframe();
     if (typeof window !== "undefined") {
       window.dispatchEvent(new CustomEvent("omnvid:clear-search"));
@@ -209,6 +228,8 @@ export function AppShell() {
   // Selecting a tab leaves search mode.
   const handleTabSelect = useCallback((value: string) => {
     setSearchMode(false);
+
+    setAtlasResearchOpen(false);
     setActiveTab(value);
   }, []);
 
@@ -217,6 +238,8 @@ export function AppShell() {
   const handleClearSearch = useCallback(() => {
     setSearchQuery("");
     setSearchMode(false);
+
+    setAtlasResearchOpen(false);
     if (typeof window !== "undefined") {
       window.dispatchEvent(new CustomEvent("omnvid:clear-search"));
     }
@@ -298,7 +321,8 @@ export function AppShell() {
                     The library tabs (History/Playlists/Library/Liked) use the
                     mode-scoped library so adult data stays separate from normal. */}
                 <TabsContent value="browse" className="flex-1 overflow-auto">
-                  <AdultWorkspaceTab searchQuery={searchMode ? searchQuery : ""} onClearSearch={handleClearSearch} onOpenAi={() => window.dispatchEvent(new CustomEvent("omnvid:open-atlas-research", { detail: { query: searchQuery } }))} />
+                  <div hidden={atlasResearchOpen}><AdultWorkspaceTab searchQuery={searchMode ? searchQuery : ""} onClearSearch={handleClearSearch} onOpenAi={() => window.dispatchEvent(new CustomEvent("omnvid:open-atlas-research", { detail: { query: searchQuery } }))} /></div>
+                  <DiscoveryAgentPanel embedded active={atlasResearchOpen} unrestricted country={country} setCountry={setCountry} initialQuery={atlasPrefillQuery} initialRequest={atlasHandoff} />
                 </TabsContent>
                 <TabsContent value="liked" className="flex-1 overflow-hidden">
                   <LikedView />
@@ -318,22 +342,23 @@ export function AppShell() {
                 <TabsContent value="platforms" className="flex-1 overflow-hidden">
                   <UnrestrictedPlatformsTab country={country} setCountry={setCountry} platform={browsePlatform} onSelectPlatform={handleSelectPlatform} />
                 </TabsContent>
-                <TabsContent value="discover" className="flex-1 overflow-hidden">
-                  <DiscoveryAgentPanel key="unrestricted" unrestricted country={country} setCountry={setCountry} initialQuery={atlasPrefillQuery} />
-                </TabsContent>
+                
                 <ManageTabs />
               </>
             ) : (
               <>
                 <TabsContent value="browse" className="flex-1 overflow-auto">
-                  <CategoryBrowseView
-                    onOpenAi={() => window.dispatchEvent(new CustomEvent("omnvid:open-atlas-research", { detail: { query: searchQuery } }))}
-                    onOpenPlatform={handleOpenPlatform}
-                    globalPopular={globalPopular}
-                    setGlobalPopular={setGlobalPopular}
-                    searchQuery={searchQuery}
-                    onClearSearch={handleClearSearch}
-                  />
+                  <div hidden={atlasResearchOpen}>
+                    <CategoryBrowseView
+                      onOpenAi={() => window.dispatchEvent(new CustomEvent("omnvid:open-atlas-research", { detail: { query: searchQuery } }))}
+                      onOpenPlatform={handleOpenPlatform}
+                      globalPopular={globalPopular}
+                      setGlobalPopular={setGlobalPopular}
+                      searchQuery={searchQuery}
+                      onClearSearch={handleClearSearch}
+                    />
+                  </div>
+                  <DiscoveryAgentPanel embedded active={atlasResearchOpen} country={country} setCountry={setCountry} initialQuery={atlasPrefillQuery} />
                 </TabsContent>
                 <TabsContent value="liked" className="flex-1 overflow-hidden">
                   <LikedView />
@@ -358,9 +383,7 @@ export function AppShell() {
                     onSelectPlatform={handleSelectPlatform}
                   />
                 </TabsContent>
-                <TabsContent value="discover" className="flex-1 overflow-hidden">
-                  <DiscoveryAgentPanel key="normal" country={country} setCountry={setCountry} initialQuery={atlasPrefillQuery} />
-                </TabsContent>
+                
                 <TabsContent value="adult" className="flex-1 overflow-auto">
                   <AdultModePanel />
                 </TabsContent>
