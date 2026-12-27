@@ -364,14 +364,14 @@ export function DiscoveryAgentPanel({ country, unrestricted = false, initialQuer
         </div>
       </header>}
 
-      {!embedded && <main className="min-h-0 flex-1 overflow-y-auto">
+      <main className="min-h-0 flex-1 overflow-y-auto">
         <div className="w-full flex flex-col gap-3 px-3 py-4 md:px-4 md:py-5">
-          <section className="w-full pt-1 text-center">
+          <section className={embedded ? "hidden" : "w-full pt-1 text-center"}>
             <h2 className="text-xl font-semibold tracking-tight md:text-2xl">What do you want to watch and understand?</h2>
             <p className="mt-2 text-sm text-muted-foreground">Search videos across video platforms and web search engines. Written web pages are reserved for research and cross-verification, not main result listings.</p>
           </section>
 
-          <section className={"w-full rounded-2xl border border-border bg-card p-2 shadow-sm " + (dockPosition === "top" ? "order-2" : "order-4")}>
+          <section className={"w-full rounded-2xl border border-border bg-card p-2 shadow-sm " + (embedded ? "hidden " : "") + (dockPosition === "top" ? "order-2" : "order-4")}>
             <div className="flex items-center gap-2 px-2">
               <Search className="size-4 shrink-0 text-muted-foreground" />
               <textarea ref={queryRef} id="atlas-query" value={query} onChange={event => setQuery(event.target.value)} onKeyDown={event => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void run(); } }} placeholder="Ask Atlas anything..." rows={1} className="max-h-36 min-h-11 flex-1 resize-none overflow-y-hidden bg-transparent py-3 text-sm outline-none placeholder:text-muted-foreground" aria-label="Search Atlas" />
@@ -516,47 +516,8 @@ export function DiscoveryAgentPanel({ country, unrestricted = false, initialQuer
             />
           </section>}
         </div>
-      </main>}
-      {embedded && active && response && <div className="w-full min-w-0 px-3 py-3">
-        <AtlasResults
-          videos={response.videos ?? []}
-          articles={response.articles ?? []}
-          query={query}
-          sources={response.sources ?? []}
-          disabledEngines={disabledEngines}
-          disabledVideoProviders={disabledVideoProviders}
-          canToggleSources={!activeProfile.isChild}
-          onToggleSource={(source, enabled) => {
-            const rawId = source.id ?? source.name;
-            const id = source.platformId ?? (rawId.startsWith("brave-api-") ? "brave" : rawId === "searxng-configured" ? "searxng" : rawId);
-            if (!source.platformId) setDisabledEngines(current => {
-              const next = enabled ? current.filter(value => value !== id) : [...new Set([...current, id])];
-              localStorage.setItem("omnvid.atlas.disabled-engines.v1." + activeProfile.id, JSON.stringify(next));
-              return next;
-            });
-            else {
-              setProfileProviderDisabled(activeProfile.id, id, !enabled);
-              setDisabledVideoProviders(current => enabled ? current.filter(id => id !== id) : [...new Set([...current, id])]);
-            }
-          }}
-          onToggleAllSources={(items, enabled) => {
-            const engineIds = items.filter(source => !source.platformId && source.id).map(source => {
-              const id = source.id!;
-              return id.startsWith("brave-api-") ? "brave" : id === "searxng-configured" ? "searxng" : id;
-            });
-            const platformIds = items.map(source => source.platformId).filter((id): id is string => Boolean(id));
-            if (engineIds.length) setDisabledEngines(current => {
-              const next = enabled ? current.filter(id => !engineIds.includes(id)) : [...new Set([...current, ...engineIds])];
-              localStorage.setItem("omnvid.atlas.disabled-engines.v1." + activeProfile.id, JSON.stringify(next));
-              return next;
-            });
-            if (platformIds.length) {
-              setProfileProvidersDisabled(activeProfile.id, platformIds, !enabled);
-              setDisabledVideoProviders(current => enabled ? current.filter(id => !platformIds.includes(id)) : [...new Set([...current, ...platformIds])]);
-            }
-          }}
-        />
-      </div>}
+      </main>
+      {embedded && active && loading && <div className="mx-3 my-3 rounded-lg border border-border bg-card px-3 py-3 text-xs text-muted-foreground"><Loader2 className="mr-2 inline size-3.5 animate-spin" />Atlas is searching its enabled video providers and web engines…</div>}
     </div>
   );
 
