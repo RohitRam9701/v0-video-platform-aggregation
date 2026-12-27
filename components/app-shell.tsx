@@ -35,6 +35,7 @@ import { type SelectablePlatform } from "@/lib/country-platforms";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
 import { UrlWebView } from "@/components/platform-web-view";
 import { getAdultStatus, type AdultStatus } from "@/lib/adult-mode";
+import type { AtlasVisionModel } from "@/lib/atlas-models";
 
 
 interface TabDef {
