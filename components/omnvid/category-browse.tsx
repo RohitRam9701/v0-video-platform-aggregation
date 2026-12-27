@@ -58,7 +58,6 @@ import { resolveCategory } from "@/lib/categories";
 import { GLOBAL_CODE } from "@/lib/countries";
 import {
   selectablePlatformsForScope,
-  type SelectablePlatform,
 } from "@/lib/country-platforms";
 import { FeedGrid, StaticFeedGrid } from "@/components/feed-grid";
 import { VideoCard } from "@/components/video-card";
