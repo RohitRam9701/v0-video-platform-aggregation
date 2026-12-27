@@ -6,7 +6,6 @@ import {
   Heart,
   LayoutGrid,
   PlaySquare,
-  Satellite,
   Tv,
   Upload,
   Users,
@@ -205,6 +204,7 @@ export function AppShell() {
       setSearchQuery("");
       setSearchMode(false);
       setAiSearch(null);
+      setAtlasResearchOpen(false);
     };
     window.addEventListener("omnvid:open-search", browseHandler);
     window.addEventListener("omnvid:open-ai-video-search", aiHandler);
