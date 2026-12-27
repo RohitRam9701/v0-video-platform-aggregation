@@ -112,6 +112,7 @@ export function TopBar({
   onLanguageChange,
 }: TopBarProps) {
   const [query, setQuery] = useState("");
+  const [locationSearch, setLocationSearch] = useState("");
   const [listening, setListening] = useState(false);
   const [voiceError, setVoiceError] = useState("");
   const [mediaError, setMediaError] = useState("");
@@ -531,9 +532,24 @@ export function TopBar({
               <ChevronDown className="size-3.5" />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-52 max-h-72 overflow-y-auto">
-            <DropdownMenuLabel>{t("location")}</DropdownMenuLabel>
-            <DropdownMenuSeparator />
+          <DropdownMenuContent align="end" className="w-64 p-0">
+            <div className="sticky top-0 z-10 border-b border-border bg-popover p-2">
+              <DropdownMenuLabel className="px-1 pb-2">{t("location")}</DropdownMenuLabel>
+              <div className="relative">
+                <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+                <input
+                  type="search"
+                  value={locationSearch}
+                  onChange={(event) => setLocationSearch(event.target.value)}
+                  onKeyDown={(event) => event.stopPropagation()}
+                  placeholder="Search country or region..."
+                  aria-label="Search country or region"
+                  className="h-9 w-full rounded-md border border-input bg-background pl-8 pr-3 text-sm outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                  autoComplete="off"
+                />
+              </div>
+            </div>
+            <div className="max-h-64 overflow-y-auto p-1">
             <DropdownMenuItem
               onClick={() => onGlobalPopularChange(!globalPopular)}
             >
@@ -550,22 +566,23 @@ export function TopBar({
               </span>
             </DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuItem
-              onClick={() => onCountryChange(GLOBAL_CODE)}
-            >
-              <span className="flex-1">Global</span>
-              {country === GLOBAL_CODE && <Check className="size-4" />}
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            {COUNTRIES.map((c) => (
-              <DropdownMenuItem
-                key={c.code}
-                onClick={() => onCountryChange(c.code)}
-              >
+            {(!locationSearch.trim() || "global worldwide".includes(locationSearch.trim().toLowerCase())) && (
+              <DropdownMenuItem onClick={() => { onCountryChange(GLOBAL_CODE); setLocationSearch(""); }}>
+                <span className="flex-1">Global</span>
+                {country === GLOBAL_CODE && <Check className="size-4" />}
+              </DropdownMenuItem>
+            )}
+            {COUNTRIES.filter((c) => c.name.toLowerCase().includes(locationSearch.trim().toLowerCase()) || c.code.toLowerCase().includes(locationSearch.trim().toLowerCase())).map((c) => (
+              <DropdownMenuItem key={c.code} onClick={() => { onCountryChange(c.code); setLocationSearch(""); }}>
                 <span className="flex-1 truncate">{c.name}</span>
+                <span className="text-[10px] text-muted-foreground">{c.code}</span>
                 {country === c.code && <Check className="size-4" />}
               </DropdownMenuItem>
             ))}
+            {COUNTRIES.filter((c) => c.name.toLowerCase().includes(locationSearch.trim().toLowerCase()) || c.code.toLowerCase().includes(locationSearch.trim().toLowerCase())).length === 0 && locationSearch.trim() && !("global worldwide".includes(locationSearch.trim().toLowerCase())) && (
+              <p className="px-3 py-5 text-center text-xs text-muted-foreground">No matching countries or regions.</p>
+            )}
+            </div>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
