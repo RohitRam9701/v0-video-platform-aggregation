@@ -111,6 +111,7 @@ export function AppShell() {
   const [searchMode, setSearchMode] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [atlasPrefillQuery, setAtlasPrefillQuery] = useState("");
+  const [atlasResearchOpen, setAtlasResearchOpen] = useState(false);
   const [aiSearch, setAiSearch] = useState<AiVideoSearchState | null>(null);
   const [uploadOpen, setUploadOpen] = useState(false);
 
@@ -166,13 +167,16 @@ export function AppShell() {
     return () => window.removeEventListener("omnvid:open-profile-manager", handler);
   }, []);
 
-  // AI responses can hand off their original query to Atlas explicitly.
+  // Atlas remains an independent retrieval pipeline, but its UI and results live inside Browse.
   useEffect(() => {
     const handler = (event: Event) => {
       const detail = (event as CustomEvent<{ query?: string }>).detail;
-      setAtlasPrefillQuery(detail?.query ?? "");
-      setSearchMode(false);
-      setActiveTab("discover");
+      const nextQuery = detail?.query?.trim() ?? "";
+      setAtlasPrefillQuery(nextQuery);
+      setSearchQuery(nextQuery);
+      setSearchMode(true);
+      setAtlasResearchOpen(true);
+      setActiveTab("browse");
     };
     window.addEventListener("omnvid:open-atlas-research", handler);
     return () => window.removeEventListener("omnvid:open-atlas-research", handler);
@@ -219,6 +223,7 @@ export function AppShell() {
     setSearchMode(false);
     setSearchQuery("");
     setAiSearch(null);
+    setAtlasResearchOpen(false);
     closeMainframe();
     if (typeof window !== "undefined") {
       window.dispatchEvent(new CustomEvent("omnvid:clear-search"));
@@ -244,6 +249,7 @@ export function AppShell() {
     setSearchQuery("");
     setSearchMode(false);
     setAiSearch(null);
+    setAtlasResearchOpen(false);
     if (typeof window !== "undefined") {
       window.dispatchEvent(new CustomEvent("omnvid:clear-search"));
     }
@@ -325,7 +331,8 @@ export function AppShell() {
                     The library tabs (History/Playlists/Library/Liked) use the
                     mode-scoped library so adult data stays separate from normal. */}
                 <TabsContent value="browse" className="flex-1 overflow-auto">
-                  <AdultWorkspaceTab searchQuery={searchMode ? searchQuery : ""} aiSearch={aiSearch} onClearSearch={handleClearSearch} onOpenAi={() => window.dispatchEvent(new CustomEvent("omnvid:open-atlas-research", { detail: { query: searchQuery } }))} />
+                  <div hidden={atlasResearchOpen}><AdultWorkspaceTab searchQuery={searchMode ? searchQuery : ""} aiSearch={aiSearch} onClearSearch={handleClearSearch} onOpenAi={() => window.dispatchEvent(new CustomEvent("omnvid:open-atlas-research", { detail: { query: searchQuery } }))} /></div>
+                  <DiscoveryAgentPanel embedded active={atlasResearchOpen} unrestricted country={country} setCountry={setCountry} initialQuery={atlasPrefillQuery} />
                 </TabsContent>
                 <TabsContent value="liked" className="flex-1 overflow-hidden">
                   <LikedView />
@@ -345,23 +352,24 @@ export function AppShell() {
                 <TabsContent value="platforms" className="flex-1 overflow-hidden">
                   <UnrestrictedPlatformsTab country={country} setCountry={setCountry} platform={browsePlatform} onSelectPlatform={handleSelectPlatform} />
                 </TabsContent>
-                <TabsContent value="discover" className="flex-1 overflow-hidden">
-                  <DiscoveryAgentPanel key="unrestricted" unrestricted country={country} setCountry={setCountry} initialQuery={atlasPrefillQuery} />
-                </TabsContent>
+                
                 <ManageTabs />
               </>
             ) : (
               <>
                 <TabsContent value="browse" className="flex-1 overflow-auto">
-                  <CategoryBrowseView
-                    onOpenAi={() => window.dispatchEvent(new CustomEvent("omnvid:open-atlas-research", { detail: { query: searchQuery } }))}
-                    onOpenPlatform={handleOpenPlatform}
-                    globalPopular={globalPopular}
-                    setGlobalPopular={setGlobalPopular}
-                    searchQuery={searchQuery}
-                    aiSearch={aiSearch}
-                    onClearSearch={handleClearSearch}
-                  />
+                  <div hidden={atlasResearchOpen}>
+                    <CategoryBrowseView
+                      onOpenAi={() => window.dispatchEvent(new CustomEvent("omnvid:open-atlas-research", { detail: { query: searchQuery } }))}
+                      onOpenPlatform={handleOpenPlatform}
+                      globalPopular={globalPopular}
+                      setGlobalPopular={setGlobalPopular}
+                      searchQuery={searchQuery}
+                      aiSearch={aiSearch}
+                      onClearSearch={handleClearSearch}
+                    />
+                  </div>
+                  <DiscoveryAgentPanel embedded active={atlasResearchOpen} country={country} setCountry={setCountry} initialQuery={atlasPrefillQuery} />
                 </TabsContent>
                 <TabsContent value="liked" className="flex-1 overflow-hidden">
                   <LikedView />
@@ -386,9 +394,7 @@ export function AppShell() {
                     onSelectPlatform={handleSelectPlatform}
                   />
                 </TabsContent>
-                <TabsContent value="discover" className="flex-1 overflow-hidden">
-                  <DiscoveryAgentPanel key="normal" country={country} setCountry={setCountry} initialQuery={atlasPrefillQuery} />
-                </TabsContent>
+                
                 <TabsContent value="adult" className="flex-1 overflow-auto">
                   <AdultModePanel />
                 </TabsContent>
