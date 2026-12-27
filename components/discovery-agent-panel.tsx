@@ -223,6 +223,7 @@ export function DiscoveryAgentPanel({ country, unrestricted = false, initialQuer
 
   const run = async (requestedQuery = query) => {
     const searchText = requestedQuery.trim();
+    setQuery(searchText);
     const searchMode = atlasMode;
     const basePrompt = [
       searchText,
