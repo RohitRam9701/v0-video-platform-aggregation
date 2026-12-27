@@ -210,7 +210,7 @@ export function AppShell() {
     setBrowsePlatform(null);
     setSearchMode(false);
     setSearchQuery("");
-    setAiSearch(null);
+
     setAtlasResearchOpen(false);
     closeMainframe();
     if (typeof window !== "undefined") {
@@ -227,7 +227,7 @@ export function AppShell() {
   // Selecting a tab leaves search mode.
   const handleTabSelect = useCallback((value: string) => {
     setSearchMode(false);
-    setAiSearch(null);
+
     setAtlasResearchOpen(false);
     setActiveTab(value);
   }, []);
@@ -237,7 +237,7 @@ export function AppShell() {
   const handleClearSearch = useCallback(() => {
     setSearchQuery("");
     setSearchMode(false);
-    setAiSearch(null);
+
     setAtlasResearchOpen(false);
     if (typeof window !== "undefined") {
       window.dispatchEvent(new CustomEvent("omnvid:clear-search"));
@@ -354,7 +354,6 @@ export function AppShell() {
                       globalPopular={globalPopular}
                       setGlobalPopular={setGlobalPopular}
                       searchQuery={searchQuery}
-                      aiSearch={aiSearch}
                       onClearSearch={handleClearSearch}
                     />
                   </div>
