@@ -391,7 +391,7 @@ export function TopBar({
               onFocus={() => {
                 if (searchMode === "browse" && query.trim().length < 2 && !visualAttachment) onOpenSearch();
               }}
-              placeholder={preparingVisualSearch ? "Preparing visual search…" : searchMode === "ai" ? "Ask AI anything..." : listening ? t("search.listening") : adult ? t("search.placeholderAdult") : t("search.placeholder")}
+              placeholder={preparingVisualSearch ? "Preparing visual search…" : searchMode === "ai" ? (query.trim() || visualAttachment || textAttachment ? "Ask AI anything..." : "Attach an image, video or document to give Atlas more context.") : listening ? t("search.listening") : adult ? t("search.placeholderAdult") : t("search.placeholder")}
               aria-label="Search videos"
               className="max-h-24 min-h-8 min-w-0 flex-1 resize-none overflow-y-hidden bg-transparent px-1 py-1.5 text-sm leading-5 text-foreground outline-none placeholder:text-muted-foreground"
             />
