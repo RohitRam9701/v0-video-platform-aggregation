@@ -86,7 +86,7 @@ export function CategoryNavigation({
         className={cn(
           "flex gap-0.5 overflow-x-auto",
           vertical ? "flex-col overflow-visible" : "flex-row whitespace-nowrap",
-          stickyRail && !vertical && "sticky top-0 z-20 border-b border-border bg-background/95 px-3 py-1.5 backdrop-blur",
+          stickyRail && !vertical && "sticky top-0 z-40 border-b border-border bg-background/95 px-3 py-1.5 backdrop-blur",
         )}
       >
         {/* "All" reset — returns to browsing every video across all subjects */}
