@@ -15,7 +15,7 @@
  * strip shows exactly which platforms the feed draws from.
  */
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Bell,
   UserCheck,
@@ -74,6 +74,8 @@ import {
   type SortOption,
 } from "@/components/omnvid/search-view";
 import type { MediaItem } from "@/lib/aggregator/types";
+import type { AtlasVisionModel } from "@/lib/atlas-models";
+import { AiResponsePanel } from "@/components/omnvid/ai-response-panel";
 import { listNativeVideos, nativeVideosToMediaItems } from "@/lib/native-videos";
 import { getActiveMode } from "@/lib/adult-mode";
 import { cn } from "@/lib/utils";
@@ -180,6 +182,7 @@ function GlobalPopularSection({
 
 export function CategoryBrowseView({
   onOpenAi,
+  aiSearch,
   onOpenPlatform,
   globalPopular,
   setGlobalPopular,
@@ -187,6 +190,7 @@ export function CategoryBrowseView({
   onClearSearch,
 }: {
   onOpenAi?: () => void;
+  aiSearch?: { query: string; model: AtlasVisionModel; imageData?: string; imageContext?: string; requestKey: number } | null;
   onOpenPlatform: (platform: SelectablePlatform) => void;
   globalPopular: boolean;
   setGlobalPopular: (value: boolean) => void;
@@ -204,6 +208,25 @@ export function CategoryBrowseView({
   const [pricing, setPricing] = useState<PricingFilter>("free");
   const [addOpen, setAddOpen] = useState(false);
   const [moderationVersion, setModerationVersion] = useState(0);
+  const [aiVideoResultSnapshot, setAiVideoResultSnapshot] = useState<{
+    requestKey: number;
+    items: MediaItem[];
+    loading: boolean;
+    error?: string;
+  }>({ requestKey: 0, items: [], loading: true });
+
+  const handleAiVideoResultsChange = useCallback((items: MediaItem[], loading: boolean, error?: string) => {
+    setAiVideoResultSnapshot({
+      requestKey: aiSearch?.requestKey ?? 0,
+      items,
+      loading,
+      error,
+    });
+  }, [aiSearch?.requestKey]);
+
+  const activeAiVideoResults = aiSearch && aiVideoResultSnapshot.requestKey === aiSearch.requestKey
+    ? aiVideoResultSnapshot
+    : { requestKey: aiSearch?.requestKey ?? 0, items: [] as MediaItem[], loading: true, error: undefined as string | undefined };
 
   useEffect(() => {
     const syncModeration = () => setModerationVersion((version) => version + 1);
@@ -702,15 +725,43 @@ export function CategoryBrowseView({
                   <Sparkles className="size-3.5" />Research with Atlas
                 </Button>
               </div>
-              <SearchResults
-              query={searchQuery}
-              country={country}
-              activeProfile={activeProfile}
-              mode={mode}
-              filter={videoType}
-              pricing={pricing}
-              sort={sort}
-              />
+              {aiSearch ? (
+                <div className="grid min-w-0 grid-cols-1 items-start gap-3 lg:grid-cols-[minmax(0,3fr)_minmax(270px,1fr)]">
+                  <div className="min-w-0">
+                    <SearchResults
+                      query={searchQuery}
+                      country={country}
+                      activeProfile={activeProfile}
+                      mode={mode}
+                      filter={videoType}
+                      pricing={pricing}
+                      sort={sort}
+                      videoColumns={3}
+                      onVideoResultsChange={handleAiVideoResultsChange}
+                    />
+                  </div>
+                  <AiResponsePanel
+                    query={aiSearch.query}
+                    model={aiSearch.model}
+                    imageData={aiSearch.imageData}
+                    imageContext={aiSearch.imageContext}
+                    requestKey={aiSearch.requestKey}
+                    videoResults={activeAiVideoResults.items}
+                    videosLoading={activeAiVideoResults.loading}
+                    videoSearchError={activeAiVideoResults.error}
+                  />
+                </div>
+              ) : (
+                <SearchResults
+                  query={searchQuery}
+                  country={country}
+                  activeProfile={activeProfile}
+                  mode={mode}
+                  filter={videoType}
+                  pricing={pricing}
+                  sort={sort}
+                />
+              )}
             </>
           ) : (
             <>
