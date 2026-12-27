@@ -594,7 +594,7 @@ export function CategoryBrowseView({
 
                 <details className="group min-w-0">
                   <summary className="flex cursor-pointer list-none items-center gap-2 rounded-md px-2 py-2 text-xs font-semibold hover:bg-accent/60">
-                    <Layers className="size-3.5" />
+                    <LayoutGrid className="size-3.5" />
                     Selected platforms
                     <span className="rounded-full bg-muted px-1.5 py-0.5 text-[10px] tabular-nums">{selectedPlatforms.length}</span>
                     <span className="ml-auto text-muted-foreground transition-transform group-open:rotate-180">⌄</span>
