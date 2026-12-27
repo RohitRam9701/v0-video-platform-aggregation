@@ -224,8 +224,8 @@ export function DiscoveryAgentPanel({ country, unrestricted = false, initialQuer
 
   const run = async (requestedQuery = query, handoff?: NonNullable<DiscoveryAgentPanelProps["initialRequest"]>) => {
     const searchText = requestedQuery.trim();
-    const effectiveImageData = handoff?.imageData ?? imageData;
-    const effectiveFileContext = handoff?.imageContext ?? fileContext;
+    const effectiveImageData = handoff ? (handoff.imageData ?? "") : imageData;
+    const effectiveFileContext = handoff ? (handoff.imageContext ?? "") : fileContext;
     const effectiveModel = handoff?.model ?? models.find(entry => entry.id === model);
     setQuery(searchText);
     if (handoff?.imageData) setImageData(handoff.imageData);
