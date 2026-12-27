@@ -27,7 +27,6 @@ import {
   LayoutGrid,
   ListVideo,
   PlaySquare,
-  Satellite,
   ShieldAlert,
   ShieldCheck,
   Tv,
