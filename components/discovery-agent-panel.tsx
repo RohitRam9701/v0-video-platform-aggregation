@@ -21,6 +21,7 @@ interface DiscoveryAgentPanelProps {
   country: string;
   setCountry: (code: string) => void;
   initialQuery?: string;
+  initialRequest?: { requestKey: number; query: string; model?: AtlasVisionModel; imageData?: string; imageContext?: string; imageFileName?: string } | null;
   embedded?: boolean;
   active?: boolean;
 }
@@ -49,7 +50,7 @@ async function readAtlasJson<T>(response: Response, operation: string): Promise<
   return data as T;
 }
 
-export function DiscoveryAgentPanel({ country, unrestricted = false, initialQuery = "", embedded = false, active = true }: DiscoveryAgentPanelProps) {
+export function DiscoveryAgentPanel({ country, unrestricted = false, initialQuery = "", initialRequest = null, embedded = false, active = true }: DiscoveryAgentPanelProps) {
   const [query, setQuery] = useState("");
   const [notes, setNotes] = useState("");
   const [dockPosition, setDockPosition] = useState<"top" | "bottom">("top");
@@ -221,17 +222,24 @@ export function DiscoveryAgentPanel({ country, unrestricted = false, initialQuer
     } catch { setVoiceActive(false); setError("The browser could not start voice input."); }
   };
 
-  const run = async (requestedQuery = query) => {
+  const run = async (requestedQuery = query, handoff?: NonNullable<DiscoveryAgentPanelProps["initialRequest"]>) => {
     const searchText = requestedQuery.trim();
+    const effectiveImageData = handoff?.imageData ?? imageData;
+    const effectiveFileContext = handoff?.imageContext ?? fileContext;
+    const effectiveModel = handoff?.model ?? models.find(entry => entry.id === model);
     setQuery(searchText);
+    if (handoff?.imageData) setImageData(handoff.imageData);
+    if (handoff?.imageContext) setFileContext(handoff.imageContext);
+    if (handoff?.imageFileName) setFileName(handoff.imageFileName);
+    if (handoff?.model) setModel(handoff.model.id);
     const searchMode = atlasMode;
     const basePrompt = [
       searchText,
       notes.trim() ? "Additional instructions and exclusions: " + notes.trim() : "",
-      fileContext ? "Reference material and visual attachment details:\n" + fileContext : "",
-      imageData ? "Use the attached image or sampled video frames as visual context. Do not assume video audio has been transcribed." : "",
-    ].filter(Boolean).join("\n\n");
-    if (basePrompt.length < 2 && !imageData) { setError("Enter a topic or attach an image or text file."); return; }
+      effectiveFileContext ? "Reference material and visual attachment details:\\n" + effectiveFileContext : "",
+      effectiveImageData ? "Use the attached image or sampled video frames as visual context. Do not assume video audio has been transcribed." : "",
+    ].filter(Boolean).join("\\n\\n");
+    if (basePrompt.length < 2 && !effectiveImageData) { setError("Enter a topic or attach an image or text file."); return; }
 
     setLoading(true);
     setError("");
@@ -251,8 +259,8 @@ export function DiscoveryAgentPanel({ country, unrestricted = false, initialQuer
       }
       if (searchQuery.length < 2) throw new Error("Add a search phrase or attach a supported file with searchable content.");
 
-      const prompt = [basePrompt, imageData ? "Visual search query generated for provider retrieval: " + searchQuery : ""].filter(Boolean).join("\n\n");
-      analysisContextRef.current = { prompt, imageData: imageData || undefined, thinkMode };
+      const prompt = [basePrompt, effectiveImageData ? "Visual search query generated for provider retrieval: " + searchQuery : ""].filter(Boolean).join("\n\n");
+      analysisContextRef.current = { prompt, imageData: effectiveImageData || undefined, thinkMode };
       const apiConfig = getProfileApiConfig(activeProfile.id);
       const result = await fetch("/api/atlas-search", {
         method: "POST", headers: { "Content-Type": "application/json" },
@@ -278,14 +286,26 @@ export function DiscoveryAgentPanel({ country, unrestricted = false, initialQuer
   };
 
   useEffect(() => {
-    if (!embedded || !active || !initialQuery.trim()) return;
+    if (!embedded || !active) return;
+    if (initialRequest) {
+      setQuery(initialRequest.query);
+      setError("");
+      setResponse(null);
+      setImageData(initialRequest.imageData ?? "");
+      setFileContext(initialRequest.imageContext ?? "");
+      setFileName(initialRequest.imageFileName ?? "");
+      if (initialRequest.model) setModel(initialRequest.model.id);
+      void run(initialRequest.query, initialRequest);
+      return;
+    }
+    if (!initialQuery.trim()) return;
     setQuery(initialQuery);
     setError("");
     setResponse(null);
     void run(initialQuery);
-  // Trigger only when Browse explicitly opens Atlas or changes the hand-off query.
+  // requestKey makes repeated searches for the same query distinct handoffs.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [embedded, active, initialQuery]);
+  }, [embedded, active, initialQuery, initialRequest?.requestKey]);
 
   const analyse = useCallback(async (target: SearchResponse, context: AnalysisContext, selected: AtlasVisionModel) => {
     if (target.synthesis) return;
