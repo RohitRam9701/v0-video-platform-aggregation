@@ -184,6 +184,17 @@ export function DiscoveryAgentPanel({ country, unrestricted = false, initialQuer
     }
   };
 
+  useEffect(() => {
+    const attachHandler = (event: Event) => {
+      const file = (event as CustomEvent<File>).detail;
+      if (file instanceof File) void attachFile(file);
+    };
+    window.addEventListener("omnvid:atlas-attach-file", attachHandler);
+    return () => window.removeEventListener("omnvid:atlas-attach-file", attachHandler);
+  // attachFile only updates local component state and is safe to call from this listener.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const startVoiceInput = () => {
     type RecognitionResult = { results: ArrayLike<ArrayLike<{ transcript: string }>> };
     type Recognition = { lang: string; interimResults: boolean; onresult: ((event: RecognitionResult) => void) | null; onerror: (() => void) | null; onend: (() => void) | null; start: () => void; stop: () => void };
