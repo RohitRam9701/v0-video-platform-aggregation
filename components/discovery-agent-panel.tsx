@@ -185,6 +185,15 @@ export function DiscoveryAgentPanel({ country, unrestricted = false, initialQuer
   };
 
   useEffect(() => {
+    const clearHandler = () => {
+      setQuery(""); setNotes(""); setFileName(""); setFileContext(""); setImageData(""); setResponse(null); setError("");
+      analysisRunRef.current += 1; analysisContextRef.current = null; automaticAnalysisRef.current = null;
+    };
+    window.addEventListener("omnvid:clear-search", clearHandler);
+    return () => window.removeEventListener("omnvid:clear-search", clearHandler);
+  }, []);
+
+  useEffect(() => {
     const attachHandler = (event: Event) => {
       const file = (event as CustomEvent<File>).detail;
       if (file instanceof File) void attachFile(file);
@@ -270,7 +279,6 @@ export function DiscoveryAgentPanel({ country, unrestricted = false, initialQuer
   useEffect(() => {
     if (!embedded || !active || !initialQuery.trim()) return;
     setQuery(initialQuery);
-    setNotes("");
     setError("");
     setResponse(null);
     void run(initialQuery);
