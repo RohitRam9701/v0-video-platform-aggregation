@@ -56,6 +56,8 @@ import {
 } from "@/lib/adult-sites";
 import { nativeVideosToMediaItems } from "@/lib/native-videos";
 import type { MediaItem } from "@/lib/aggregator/types";
+import type { AtlasVisionModel } from "@/lib/atlas-models";
+import { AiResponsePanel } from "@/components/omnvid/ai-response-panel";
 import { VideoCard } from "@/components/video-card";
 import { VideoPlayer } from "@/components/video-player";
 import { StatusStrip } from "@/components/omnvid/status-strip";
@@ -366,7 +368,7 @@ function SiteCard({ site, query }: { site: AdultSite; query: string }) {
 
 /* -------------------------------- Workspace tab ------------------------------ */
 
-export function AdultWorkspaceTab({ searchQuery = "", onClearSearch, onOpenAi }: { searchQuery?: string; onClearSearch?: () => void; onOpenAi?: () => void }) {
+export function AdultWorkspaceTab({ searchQuery = "", onClearSearch, onOpenAi, aiSearch }: { searchQuery?: string; onClearSearch?: () => void; onOpenAi?: () => void; aiSearch?: { query: string; model: AtlasVisionModel; imageData?: string; imageContext?: string; requestKey: number } | null }) {
   const { activeProfile, adultCategory, setAdultCategory, refresh, country, globalPopular, setGlobalPopular } = useOmnvid();
   const [sort, setSort] = useState<SortOption>("trending");
   const [videoType, setVideoType] = useState<"all" | "long" | "short" | "live" | "subscriptions" | "following">("all");
@@ -519,6 +521,9 @@ export function AdultWorkspaceTab({ searchQuery = "", onClearSearch, onOpenAi }:
     }
     return sortByOption(result, sort);
   }, [longItems, shortItems, liveItems, sort, longSub, customMediaKeyword]);
+  const videoGridClass = aiSearch
+    ? "grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"
+    : "grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4";
   const followingItems = useMemo(() => {
     const creators = new Set(followedChannels.map((name) => name.toLowerCase()));
     const unique = new Map<string, MediaItem>();
@@ -609,12 +614,14 @@ export function AdultWorkspaceTab({ searchQuery = "", onClearSearch, onOpenAi }:
               </Button>
             )}
           </div>
+          {aiSearch && <div className="grid min-w-0 grid-cols-1 items-start gap-3 lg:grid-cols-[minmax(0,3fr)_minmax(270px,1fr)]">}
+          <div className={aiSearch ? "min-w-0" : "w-full"}>
           {/* ---------- All videos ---------- */}
           {videoType === "all" && (
             <section className="flex flex-col gap-3">
               <h3 className="text-sm font-semibold">All videos</h3>
               {allItems.length === 0 ? <p className="py-8 text-center text-xs text-muted-foreground">No videos available for the current filters.</p> : (
-                <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                <ul className={videoGridClass}>
                   {allItems.map((item) => <li key={item.id}><VideoCard item={item} onPlay={setPlaying} compact /></li>)}
                 </ul>
               )}
@@ -665,7 +672,7 @@ export function AdultWorkspaceTab({ searchQuery = "", onClearSearch, onOpenAi }:
                     </p>
                   </div>
                 ) : (
-                  <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                  <ul className={videoGridClass}>
                     {longFiltered.map((item) => (
                       <li key={item.id}>
                         <VideoCard
@@ -721,7 +728,7 @@ export function AdultWorkspaceTab({ searchQuery = "", onClearSearch, onOpenAi }:
                       : "No shorts available right now."}
                 </p>
               ) : (
-                <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                <ul className={videoGridClass}>
                   {shortItems.map((item) => (
                     <li key={item.id}>
                       <VideoCard
@@ -750,7 +757,7 @@ export function AdultWorkspaceTab({ searchQuery = "", onClearSearch, onOpenAi }:
                     : "No live streams right now."}
                 </p>
               ) : (
-                <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                <ul className={videoGridClass}>
                   {liveItems.map((item) => (
                     <li key={item.id}>
                       <VideoCard
@@ -776,7 +783,7 @@ export function AdultWorkspaceTab({ searchQuery = "", onClearSearch, onOpenAi }:
                 {followedChannels.map((creator) => <span key={creator} className="rounded-md border border-border px-2 py-1 text-xs">{creator}</span>)}
               </div>
               {followingItems.length === 0 ? <p className="py-8 text-center text-xs text-muted-foreground">{followedChannels.length ? "No videos from followed channels are available in the current feeds." : "Follow channels from a video card to see their videos here."}</p> : (
-                <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                <ul className={videoGridClass}>
                   {followingItems.map((item) => <li key={item.id}><VideoCard item={item} onPlay={setPlaying} compact /></li>)}
                 </ul>
               )}
@@ -830,7 +837,7 @@ export function AdultWorkspaceTab({ searchQuery = "", onClearSearch, onOpenAi }:
                     : "No videos from your subscriptions right now."}
                 </p>
               ) : (
-                <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                <ul className={videoGridClass}>
                   {subscriptionsItems.map((item) => (
                     <li key={item.id}>
                       <VideoCard
@@ -845,6 +852,20 @@ export function AdultWorkspaceTab({ searchQuery = "", onClearSearch, onOpenAi }:
               )}
             </section>
           )}
+          </div>
+          {aiSearch && (
+            <AiResponsePanel
+              query={aiSearch.query}
+              model={aiSearch.model}
+              imageData={aiSearch.imageData}
+              imageContext={aiSearch.imageContext}
+              requestKey={aiSearch.requestKey}
+              videoResults={videoType === "short" ? shortItems : videoType === "live" ? liveItems : videoType === "following" ? followingItems : videoType === "subscriptions" ? subscriptionsItems : videoType === "long" ? longFiltered : allItems}
+              videosLoading={categorySearch.isLoading}
+              videoSearchError={categorySearch.error?.message}
+            />
+          )}
+          </div>
         </div>
       </div>
 
@@ -856,7 +877,7 @@ export function AdultWorkspaceTab({ searchQuery = "", onClearSearch, onOpenAi }:
             {globalFeed.isLoading && <p className="text-xs text-muted-foreground">Loading global videos…</p>}
             {globalFeed.error && <p className="text-xs text-destructive">{globalFeed.error.message}</p>}
             {globalFeed.data?.items?.length ? (
-              <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              <ul className={videoGridClass}>
                 {globalFeed.data.items.slice(0, 24).map((item) => (
                   <li key={item.id}><VideoCard item={item} onPlay={setPlaying} compact /></li>
                 ))}
