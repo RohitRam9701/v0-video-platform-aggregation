@@ -190,7 +190,7 @@ export function SearchMediaCaptureActions({ onCapture, disabled = false, showFil
 
   return (
     <>
-      <div className="flex items-center gap-0.5">
+      <div className="flex shrink-0 items-center gap-1.5 px-0.5">
         {showFilePicker && <>
           <input ref={fileInputRef} type="file" className="hidden" accept={accept} onChange={event => { const file = event.target.files?.[0]; if (file) void onCapture(file); event.target.value = ""; }} />
           <Button type="button" size="icon" variant="ghost" className="size-8 shrink-0" disabled={disabled} onClick={() => fileInputRef.current?.click()} aria-label="Attach an image or video" title="Attach an image or video">
