@@ -99,9 +99,17 @@ export function OmnvidProvider({ children }: { children: ReactNode }) {
   // the client's first render is identical to the server's — no hydration
   // mismatch from persisted data the server never sees.
   useEffect(() => {
-    // Flip the hydration gate before reading persisted stores. getAccount()
-    // now returns the real localStorage account rather than its temporary
-    // SSR-safe seed, so resolve the active profile against that same account.
+    // If this is a brand-new browser profile, persist the exact SSR-safe
+    // account already held in React state BEFORE opening the hydration gate.
+    // Otherwise getAccount() would create and persist a second seed account,
+    // leaving activeProfileId pointing at the first seed during the transition.
+    const ACCOUNT_STORAGE_KEY = "omnvid.account.v1";
+    if (!window.localStorage.getItem(ACCOUNT_STORAGE_KEY)) {
+      window.localStorage.setItem(ACCOUNT_STORAGE_KEY, JSON.stringify(account));
+    }
+
+    // Now every localStorage-backed read resolves against the same account
+    // identity that was used for the initial activeProfileId.
     setHydrated(true);
     const hydratedAccount = getAccount();
     setAccount(hydratedAccount);
