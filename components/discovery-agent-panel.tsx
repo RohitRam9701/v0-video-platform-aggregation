@@ -236,9 +236,9 @@ export function DiscoveryAgentPanel({ country, unrestricted = false, initialQuer
     const basePrompt = [
       searchText,
       notes.trim() ? "Additional instructions and exclusions: " + notes.trim() : "",
-      effectiveFileContext ? "Reference material and visual attachment details:\\n" + effectiveFileContext : "",
+      effectiveFileContext ? "Reference material and visual attachment details:\n" + effectiveFileContext : "",
       effectiveImageData ? "Use the attached image or sampled video frames as visual context. Do not assume video audio has been transcribed." : "",
-    ].filter(Boolean).join("\\n\\n");
+    ].filter(Boolean).join("\n\n");
     if (basePrompt.length < 2 && !effectiveImageData) { setError("Enter a topic or attach an image or text file."); return; }
 
     setLoading(true);
@@ -250,14 +250,14 @@ export function DiscoveryAgentPanel({ country, unrestricted = false, initialQuer
     setResponse(null);
     try {
       let searchQuery = searchText;
-      if (imageData) {
-        const selectedModel = models.find(entry => entry.id === model);
-        if (!selectedModel) throw new Error("Select a saved vision-capable model in the Atlas search bar to search from an image or video.");
-        searchQuery = await inferVisualSearchQuery(imageData, searchText, fileContext, selectedModel);
-      } else if (searchQuery.length < 2 && fileContext) {
-        searchQuery = fileContext.replace(/\s+/g, " ").trim().slice(0, 100);
+      if (effectiveImageData) {
+        if (!effectiveModel) throw new Error("Select a saved vision-capable model to search from an image or video.");
+        searchQuery = await inferVisualSearchQuery(effectiveImageData, searchText, effectiveFileContext, effectiveModel);
+      } else if (searchQuery.length < 2 && effectiveFileContext) {
+        searchQuery = effectiveFileContext.replace(/\s+/g, " ").trim().slice(0, 100);
       }
       if (searchQuery.length < 2) throw new Error("Add a search phrase or attach a supported file with searchable content.");
+      if (searchQuery !== searchText) setQuery(searchQuery);
 
       const prompt = [basePrompt, effectiveImageData ? "Visual search query generated for provider retrieval: " + searchQuery : ""].filter(Boolean).join("\n\n");
       analysisContextRef.current = { prompt, imageData: effectiveImageData || undefined, thinkMode };
