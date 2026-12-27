@@ -542,7 +542,7 @@ export function AdultWorkspaceTab({ searchQuery = "", onClearSearch, onOpenAi, a
             <div className="mb-3 flex items-center justify-between gap-3 rounded-lg border border-border bg-card/50 px-3 py-2">
               <p className="min-w-0 truncate text-xs text-muted-foreground">Search results for <span className="font-medium text-foreground">“{searchQuery.trim()}”</span></p>
               <div className="flex shrink-0 items-center gap-1">
-                <Button type="button" size="sm" variant="outline" className="h-7 gap-1.5 text-xs" onClick={onOpenAi}><Sparkles className="size-3.5" />Research with Atlas</Button>
+                {!aiSearch && <Button type="button" size="sm" variant="outline" className="h-7 gap-1.5 text-xs" onClick={onOpenAi}><Sparkles className="size-3.5" />Research with Atlas</Button>}
                 <Button type="button" size="sm" variant="ghost" className="h-7 text-xs" onClick={onClearSearch}>Clear search</Button>
               </div>
             </div>
