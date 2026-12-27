@@ -19,7 +19,7 @@ export function AiResponsePanel({ query, model, imageData, imageContext, request
   const [answer, setAnswer] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  const lastRequestKeyRef = useRef<number | null>(null);
+  const lastAnalysisKeyRef = useRef<string | null>(null);
 
   const candidateVideos = useMemo(() => videoResults.slice(0, 12).map((video, index) => ({
     number: index + 1,
@@ -34,10 +34,14 @@ export function AiResponsePanel({ query, model, imageData, imageContext, request
     publishedAt: video.publishedAt,
     kind: video.kind,
   })), [videoResults]);
+  const analysisKey = useMemo(
+    () => `${requestKey}:${model?.id ?? "no-model"}:${JSON.stringify(candidateVideos)}`,
+    [requestKey, model?.id, candidateVideos],
+  );
 
   useEffect(() => {
-    if (!model || !query.trim() || requestKey <= 0 || videosLoading || lastRequestKeyRef.current === requestKey) return;
-    lastRequestKeyRef.current = requestKey;
+    if (!model || !query.trim() || requestKey <= 0 || videosLoading || lastAnalysisKeyRef.current === analysisKey) return;
+    lastAnalysisKeyRef.current = analysisKey;
     let cancelled = false;
     setAnswer("");
     setError("");
@@ -101,7 +105,7 @@ export function AiResponsePanel({ query, model, imageData, imageContext, request
     });
 
     return () => { cancelled = true; };
-  }, [query, model?.id, imageData, imageContext, requestKey, videosLoading, candidateVideos]);
+  }, [query, model, imageData, imageContext, requestKey, videosLoading, candidateVideos, analysisKey]);
 
   return (
     <aside className="flex min-w-0 flex-col gap-3 rounded-xl border border-border/80 bg-card/80 p-3 shadow-sm" aria-label="AI video research and explanation">
