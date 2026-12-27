@@ -117,7 +117,7 @@ export function AiResponsePanel({ query, model, imageData, imageContext, request
 
       {videoResults.length > 0 ? (
         <section className="space-y-1.5">
-          <h3 className="text-[11px] font-semibold">Videos to explore <span className="font-normal text-muted-foreground">({videoResults.length} returned)</span></h3>
+          <h3 className="text-[11px] font-semibold">Video recommendations <span className="font-normal text-muted-foreground">({videoResults.length} Browse matches)</span></h3>
           <div className="space-y-1.5">
             {videoResults.slice(0, 5).map((video, index) => (
               <a key={video.id} href={video.url} target="_blank" rel="noreferrer" className="group flex min-w-0 items-start gap-2 rounded-lg border border-border/70 bg-background/60 p-2 transition-colors hover:border-primary/40 hover:bg-accent/50">
