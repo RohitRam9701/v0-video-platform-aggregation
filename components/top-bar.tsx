@@ -367,7 +367,7 @@ export function TopBar({
               </DropdownMenuTrigger>
               <DropdownMenuContent align="start" sideOffset={8} className="w-72">
                 <DropdownMenuLabel>Search mode</DropdownMenuLabel>
-                <DropdownMenuItem onSelect={() => { setSearchMode("browse"); setVisualAttachment(null); setMediaError(""); window.dispatchEvent(new Event("omnvid:clear-search")); }}>
+                <DropdownMenuItem onSelect={() => { setSearchMode("browse"); setVisualAttachment(null); setTextAttachment(null); setMediaError(""); window.dispatchEvent(new Event("omnvid:clear-search")); }}>
                   <Search className="mr-2 size-4" />Search only {searchMode === "browse" && <Check className="ml-auto size-4" />}
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
