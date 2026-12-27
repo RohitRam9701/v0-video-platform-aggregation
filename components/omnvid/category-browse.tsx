@@ -615,7 +615,7 @@ export function CategoryBrowseView({
                   </div>
                 </details>
               </div>
-            </div>
+
 
           {/* One context line combines the media type, media-category filter,
               selected category details, and refresh control. */}
@@ -651,6 +651,7 @@ export function CategoryBrowseView({
               Refresh
             </Button>
           </div>
+            </div>
 
           {/* Content: inline search results when searching, otherwise the feed
               (All / Channels / Playlist tabs only filter search results). */}
