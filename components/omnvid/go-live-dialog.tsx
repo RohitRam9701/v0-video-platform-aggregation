@@ -51,12 +51,13 @@ export function GoLiveButton({ mode = "normal" }: { mode?: string }) {
       <Button
         type="button"
         variant="outline"
-        className="h-9 gap-2 border-border/80 bg-background/50 hover:bg-accent"
+        className="size-9 shrink-0 border-border/80 bg-background/50 hover:bg-accent"
         onClick={() => setOpen(true)}
         aria-label="Go live"
+        title="Go live"
       >
         <Radio className="size-3.5 text-primary" />
-        <span className="hidden text-sm font-medium sm:inline">Go live</span>
+        
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>

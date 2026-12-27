@@ -25,6 +25,7 @@ import {
   Sparkles,
   History,
   ListX,
+  Trash2,
   KeyRound,
   BookOpen,
   SlidersHorizontal,
@@ -49,7 +50,7 @@ import { inferVisualSearchQuery, prepareSearchMediaAttachment, type SearchMediaA
 import { isSearchDocument, prepareSearchDocumentAttachment } from "@/lib/search-documents";
 import { listAtlasVisionModels, type AtlasVisionModel } from "@/lib/atlas-models";
 import { AiModelSettingsDialog } from "@/components/omnvid/ai-model-settings-dialog";
-import { listSearchHistory, recordSearchHistory, type SearchHistoryEntry } from "@/lib/search-history";
+import { clearSearchHistory, listSearchHistory, recordSearchHistory, type SearchHistoryEntry } from "@/lib/search-history";
 
 /** Minimal shape of the Web Speech API's SpeechRecognition (not in TS DOM lib). */
 interface SpeechRecognitionInstance {
@@ -112,6 +113,7 @@ export function TopBar({
   onLanguageChange,
 }: TopBarProps) {
   const [query, setQuery] = useState("");
+  const [locationSearch, setLocationSearch] = useState("");
   const [listening, setListening] = useState(false);
   const [voiceError, setVoiceError] = useState("");
   const [mediaError, setMediaError] = useState("");
@@ -244,6 +246,11 @@ export function TopBar({
     } else onOpenSearch();
   };
 
+  const clearHistory = () => {
+    clearSearchHistory(activeProfile.id);
+    setHistory([]);
+  };
+
   const clearSearch = () => {
     setQuery("");
     setVisualAttachment(null);
@@ -352,7 +359,7 @@ export function TopBar({
 
       <div className="flex flex-1 items-center justify-end gap-2">
         {/* Expanded search bar with multiline input and direct visual capture. */}
-        <div className="relative h-11 min-h-11 min-w-0 max-w-4xl flex-1">
+        <div className="relative ml-auto h-11 min-h-11 min-w-0 w-full max-w-4xl flex-[1_1_56rem]">
           <div className="absolute inset-x-0 top-0 z-[60] flex flex-col">
           <div className="flex min-w-0 items-end gap-1.5 rounded-2xl border border-border/80 bg-background/70 p-1.5 shadow-sm focus-within:ring-2 focus-within:ring-ring">
             <DropdownMenu>
@@ -391,7 +398,7 @@ export function TopBar({
               onFocus={() => {
                 if (searchMode === "browse" && query.trim().length < 2 && !visualAttachment) onOpenSearch();
               }}
-              placeholder={preparingVisualSearch ? "Preparing visual search…" : searchMode === "ai" ? "Ask AI anything..." : listening ? t("search.listening") : adult ? t("search.placeholderAdult") : t("search.placeholder")}
+              placeholder={preparingVisualSearch ? "Preparing visual search…" : searchMode === "ai" ? (query.trim() || visualAttachment || textAttachment ? "Ask AI anything..." : "Attach an image, video or document to give Atlas more context.") : listening ? t("search.listening") : adult ? t("search.placeholderAdult") : t("search.placeholder")}
               aria-label="Search videos"
               className="max-h-24 min-h-8 min-w-0 flex-1 resize-none overflow-y-hidden bg-transparent px-1 py-1.5 text-sm leading-5 text-foreground outline-none placeholder:text-muted-foreground"
             />
@@ -425,7 +432,13 @@ export function TopBar({
         <DropdownMenu>
           <DropdownMenuTrigger asChild><Button type="button" variant="outline" size="icon" className="h-9 w-9 shrink-0 border-border/80 bg-background/50" aria-label="Search history" title="Search history"><History className="size-4" /></Button></DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-80 max-h-[min(70vh,520px)] overflow-y-auto">
-            <DropdownMenuLabel>Recent searches</DropdownMenuLabel><DropdownMenuSeparator />
+            <div className="flex items-center justify-between gap-2 px-2 py-1.5">
+              <DropdownMenuLabel className="p-0">Recent searches</DropdownMenuLabel>
+              <Button type="button" size="sm" variant="ghost" className="h-7 gap-1.5 px-2 text-xs text-destructive hover:text-destructive" disabled={!history.length} onClick={clearHistory}>
+                <Trash2 className="size-3.5" /> Clear searches
+              </Button>
+            </div>
+            <DropdownMenuSeparator />
             {history.length ? history.map(entry => <DropdownMenuItem key={entry.id} onSelect={() => {
               setQuery(entry.query);
               if (entry.mode === "ai") {
@@ -442,12 +455,13 @@ export function TopBar({
 
         <Button
           variant="outline"
-          className="gap-2 h-9 bg-background/50 border-border/80 hover:bg-accent"
+          className="size-9 shrink-0 bg-background/50 border-border/80 hover:bg-accent"
           onClick={onOpenUpload}
           aria-label="Upload video"
+          title="Upload video"
         >
           <Upload className="size-3.5 text-primary" />
-          <span className="hidden sm:inline text-sm font-medium">{t("upload")}</span>
+          
         </Button>
         <GoLiveButton mode={adult ? "adult" : "normal"} />
 
@@ -531,9 +545,24 @@ export function TopBar({
               <ChevronDown className="size-3.5" />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-52 max-h-72 overflow-y-auto">
-            <DropdownMenuLabel>{t("location")}</DropdownMenuLabel>
-            <DropdownMenuSeparator />
+          <DropdownMenuContent align="end" className="w-64 p-0">
+            <div className="sticky top-0 z-10 border-b border-border bg-popover p-2">
+              <DropdownMenuLabel className="px-1 pb-2">{t("location")}</DropdownMenuLabel>
+              <div className="relative">
+                <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+                <input
+                  type="search"
+                  value={locationSearch}
+                  onChange={(event) => setLocationSearch(event.target.value)}
+                  onKeyDown={(event) => event.stopPropagation()}
+                  placeholder="Search country or region..."
+                  aria-label="Search country or region"
+                  className="h-9 w-full rounded-md border border-input bg-background pl-8 pr-3 text-sm outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                  autoComplete="off"
+                />
+              </div>
+            </div>
+            <div className="max-h-64 overflow-y-auto p-1">
             <DropdownMenuItem
               onClick={() => onGlobalPopularChange(!globalPopular)}
             >
@@ -550,22 +579,23 @@ export function TopBar({
               </span>
             </DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuItem
-              onClick={() => onCountryChange(GLOBAL_CODE)}
-            >
-              <span className="flex-1">Global</span>
-              {country === GLOBAL_CODE && <Check className="size-4" />}
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            {COUNTRIES.map((c) => (
-              <DropdownMenuItem
-                key={c.code}
-                onClick={() => onCountryChange(c.code)}
-              >
+            {(!locationSearch.trim() || "global worldwide".includes(locationSearch.trim().toLowerCase())) && (
+              <DropdownMenuItem onClick={() => { onCountryChange(GLOBAL_CODE); setLocationSearch(""); }}>
+                <span className="flex-1">Global</span>
+                {country === GLOBAL_CODE && <Check className="size-4" />}
+              </DropdownMenuItem>
+            )}
+            {COUNTRIES.filter((c) => c.name.toLowerCase().includes(locationSearch.trim().toLowerCase()) || c.code.toLowerCase().includes(locationSearch.trim().toLowerCase())).map((c) => (
+              <DropdownMenuItem key={c.code} onClick={() => { onCountryChange(c.code); setLocationSearch(""); }}>
                 <span className="flex-1 truncate">{c.name}</span>
+                <span className="text-[10px] text-muted-foreground">{c.code}</span>
                 {country === c.code && <Check className="size-4" />}
               </DropdownMenuItem>
             ))}
+            {COUNTRIES.filter((c) => c.name.toLowerCase().includes(locationSearch.trim().toLowerCase()) || c.code.toLowerCase().includes(locationSearch.trim().toLowerCase())).length === 0 && locationSearch.trim() && !("global worldwide".includes(locationSearch.trim().toLowerCase())) && (
+              <p className="px-3 py-5 text-center text-xs text-muted-foreground">No matching countries or regions.</p>
+            )}
+            </div>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>

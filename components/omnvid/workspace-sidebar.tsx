@@ -65,13 +65,15 @@ interface NavItem {
 }
 
 const NAV_ITEMS: NavItem[] = [
+  // Discover: find content, explore platforms, and open the universal player.
   { value: "browse", tKey: "Browse Feed", icon: LayoutGrid, group: "nav" },
   { value: "platforms", tKey: "Explore platforms", icon: Tv, group: "nav" },
-  { value: "liked", tKey: "Liked videos", icon: Heart, group: "nav" },
+  { value: "master-player", tKey: "Master Player", icon: PlaySquare, group: "nav" },
+  // Your space: personal library, liked items, and channel uploads.
   { value: "watch-later", tKey: "Library", icon: BookOpen, group: "nav" },
+  { value: "liked", tKey: "Liked videos", icon: Heart, group: "nav" },
   { value: "my-videos", tKey: "Your videos", icon: Upload, group: "nav" },
   { value: "community-videos", tKey: "Community videos", icon: Users, group: "nav" },
-  { value: "master-player", tKey: "Master Player", icon: PlaySquare, group: "nav" },
 ];
 
 const MANAGE_ITEMS: NavItem[] = [

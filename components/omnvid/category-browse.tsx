@@ -205,7 +205,7 @@ export function CategoryBrowseView({
   const [longSub, setLongSub] = useState<LongSubFilter>("all");
   const [customMediaKeyword, setCustomMediaKeyword] = useState("");
   // Free / Paid filter (lives at the end of the media-category navigation bar).
-  const [pricing, setPricing] = useState<PricingFilter>("free");
+  const [pricing, setPricing] = useState<PricingFilter>("all");
   const [addOpen, setAddOpen] = useState(false);
   const [moderationVersion, setModerationVersion] = useState(0);
   const [aiVideoResultSnapshot, setAiVideoResultSnapshot] = useState<{
@@ -568,94 +568,30 @@ export function CategoryBrowseView({
 
         {/* Main content */}
         <div className="mx-auto w-full px-3 pt-2 pb-3 lg:px-4 lg:pb-4">
-          {/* Keep the Browse video-type and media-category controls pinned
-              directly below the sticky category rail while the feed scrolls. */}
-          <div className="sticky top-10 z-30 -mx-3 space-y-1 bg-background/95 px-3 pb-1 pt-1 backdrop-blur lg:-mx-4 lg:px-4">
-          {/* Sub-navigation bar — the three video types, each with its own
-              recommendations. Lives on the Browse tab so videos stay easy to
-              browse by category. */}
-          <div className="mb-2 flex items-center gap-1 border-b border-border pb-1" role="group" aria-label="Video type">
-            {VIDEO_TYPES.map((type) => {
-              const active = videoType === type.value;
-              const Icon = type.icon;
-              return (
-                <Button
-                  key={type.value}
-                  type="button"
-                  size="sm"
-                  variant={active ? "default" : "outline"}
-                  className="text-[11px]"
-                  aria-pressed={active}
-                  onClick={() => setVideoType(type.value)}
-                >
-                  <Icon className="size-3.5" aria-hidden="true" />
-                  {type.label}
-                </Button>
-              );
-            })}
-            {/* Sort options — Top Picks / Latest / Most Viewed / Recommended,
-                moved to the far right of the nav bar (shared by every video
-                type) so per-section sort bars are no longer needed. */}
-            <div className="ml-auto flex items-center gap-1 border-l border-border pl-3" role="group" aria-label="Sort videos">
-              {SORT_OPTIONS.map((option) => {
-                const active = sort === option.value;
-                return (
-                  <Button
-                    key={option.value}
-                    type="button"
-                    size="sm"
-                    variant={active ? "default" : "outline"}
-                    className="text-[11px]"
-                    aria-pressed={active}
-                    onClick={() => setSort(option.value)}
-                  >
-                    <option.icon className="size-3.5" aria-hidden="true" />
-                    {option.label}
-                  </Button>
-                );
-              })}
+          <details className="mb-2 group">
+            <summary className="sticky top-[56px] z-30 -mx-3 flex cursor-pointer list-none items-center gap-2 border-b border-border bg-background/95 px-3 py-2 text-xs font-semibold backdrop-blur lg:-mx-4 lg:px-4">
+              <SlidersHorizontal className="size-3.5" />Manage video filters
+              <span className="ml-auto text-muted-foreground transition-transform group-open:rotate-180">⌄</span>
+            </summary>
+            <div className="space-y-3 rounded-b-xl border border-t-0 border-border bg-card/95 p-3 shadow-sm">
+              <div><p className="mb-1.5 text-[11px] font-semibold text-muted-foreground">Video type</p><div className="flex flex-wrap gap-1.5" role="group" aria-label="Video type">
+                {VIDEO_TYPES.map((type) => <Button key={type.value} type="button" size="sm" variant={videoType === type.value ? "default" : "outline"} className="h-8 text-[11px]" aria-pressed={videoType === type.value} onClick={() => setVideoType(type.value)}><type.icon className="size-3.5" />{type.label}</Button>)}
+              </div></div>
+              <div><p className="mb-1.5 text-[11px] font-semibold text-muted-foreground">Discovery</p><div className="flex flex-wrap gap-1.5" role="group" aria-label="Discovery order">
+                {SORT_OPTIONS.map((option) => <Button key={option.value} type="button" size="sm" variant={sort === option.value ? "default" : "outline"} className="h-8 text-[11px]" aria-pressed={sort === option.value} onClick={() => setSort(option.value)}><option.icon className="size-3.5" />{option.label}</Button>)}
+              </div></div>
+              <div><p className="mb-1.5 text-[11px] font-semibold text-muted-foreground">Media category</p><div className="flex flex-wrap gap-1.5" role="group" aria-label="Media category">
+                {LONG_SUB_FILTERS.filter((item) => item.value !== "custom").map((item) => <Button key={item.value} type="button" size="sm" variant={longSub === item.value ? "default" : "outline"} className="h-8 text-[11px]" aria-pressed={longSub === item.value} onClick={() => setLongSub(item.value)}><item.icon className="size-3.5" />{item.label}</Button>)}
+                <Button type="button" size="sm" variant={longSub === "custom" ? "default" : "outline"} className="h-8 text-[11px]" onClick={async () => { const value = await appPrompt("Name your custom media filter. Enter a keyword to match titles, creators, or tags.", customMediaKeyword, "Custom media filter"); if (value?.trim()) { setCustomMediaKeyword(value.trim()); setLongSub("custom"); } }}><SlidersHorizontal className="size-3.5" />+ Custom filter</Button>
+              </div></div>
+              <div><p className="mb-1.5 text-[11px] font-semibold text-muted-foreground">Video access</p><div className="flex flex-wrap gap-1.5" role="group" aria-label="Video access">
+                {(["all", "free", "paid"] as const).map((value) => <Button key={value} type="button" size="sm" variant={pricing === value ? "default" : "outline"} className={cn("h-8 min-w-14 text-[11px]", pricing === value && "border-emerald-600 bg-emerald-600 text-white hover:bg-emerald-700")} aria-pressed={pricing === value} onClick={() => setPricing(value)}>{value === "all" ? "All" : value === "free" ? "Free" : "Paid"}</Button>)}
+              </div></div>
             </div>
-          </div>
-
-          {/* Media-category navigation; pricing stays at the far right. */}
-          <div className="mb-2 flex flex-wrap items-center gap-2 border-b border-border pb-1">
-            {/* Section 1: Shared media categories */}
-            <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Media category">
-              {LONG_SUB_FILTERS.map((sub) => {
-                const active = longSub === sub.value;
-                return (
-                  <Button key={sub.value} type="button" size="sm" variant={active ? "default" : "outline"} className="text-[11px]" aria-pressed={active} onClick={() => setLongSub(sub.value)}>
-                    <sub.icon className="mr-1 size-3.5" />{sub.label}
-                  </Button>
-                );
-              })}
-              <Button type="button" size="sm" variant={longSub === "custom" ? "default" : "outline"} className="text-[11px]" onClick={async () => {
-                const value = await appPrompt("Name your custom media filter. Enter a keyword to match titles, creators, or tags.", customMediaKeyword, "Custom media filter");
-                if (value?.trim()) { setCustomMediaKeyword(value.trim()); setLongSub("custom"); }
-              }}>
-                <SlidersHorizontal className="mr-1 size-3.5" />+ Custom filter
-              </Button>
-            </div>
-            {/* Access type: All / Free / Paid. Green selection matches Normal Mode. */}
-            <div className="ml-auto flex items-stretch" role="group" aria-label="Access type">
-              <span aria-hidden="true" className="w-1 self-stretch bg-emerald-500/60" />
-              <div className="flex items-center gap-1 px-3">
-                {(["all", "free", "paid"] as const).map((value) => (
-                  <Button key={value} type="button" size="sm" variant={pricing === value ? "default" : "outline"}
-                    className={cn("h-7 min-w-14 text-[11px]", pricing === value && "border-emerald-600 bg-emerald-600 text-white hover:bg-emerald-700")}
-                    aria-pressed={pricing === value} onClick={() => setPricing(value)}>
-                    {value === "all" ? "All" : value === "free" ? "Free" : "Paid"}
-                  </Button>
-                ))}
-              </div>
-              <span aria-hidden="true" className="w-1 self-stretch bg-emerald-500/60" />
-            </div>
-
-          </div>
-          </div>
+          </details>
 
           {/* Keep selected platforms in their own full-width navigation row. */}
-          <div className="mb-1 flex min-w-0 items-center gap-2 overflow-hidden border-b border-border pb-2">
+          <div className="sticky top-[98px] z-20 -mx-3 mb-1 flex min-w-0 items-center gap-2 overflow-hidden border-b border-border bg-background/95 px-3 pb-2 pt-1 backdrop-blur lg:-mx-4 lg:px-4">
             {selectedPlatforms.length > 0 && (
               <div className="flex min-w-0 flex-1 items-center gap-2">
                 <span className="shrink-0 whitespace-nowrap text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
