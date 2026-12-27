@@ -10,6 +10,7 @@ import { listAtlasVisionModels, type AtlasVisionModel } from "@/lib/atlas-models
 import { AtlasResults } from "@/components/atlas-results";
 import { VirtualKeyboard } from "@/components/omnvid/virtual-keyboard";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toRows } from "@/lib/atlas-results";
 import { SearchMediaCaptureActions } from "@/components/omnvid/search-media-capture-actions";
 import { inferVisualSearchQuery, prepareSearchMediaAttachment } from "@/lib/search-media";
@@ -67,6 +68,7 @@ export function DiscoveryAgentPanel({ country, unrestricted = false, initialQuer
   const [searxngVideoEngines, setSearxngVideoEngines] = useState<string[] | null>(null);
   const { activeProfile } = useOmnvid();
   const [showSettings, setShowSettings] = useState(false);
+  const [researchInstructionsOpen, setResearchInstructionsOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [error, setError] = useState("");
@@ -122,6 +124,17 @@ export function DiscoveryAgentPanel({ country, unrestricted = false, initialQuer
       setError("");
     }
   }, [initialQuery]);
+  useEffect(() => {
+    const openInstructions = () => setResearchInstructionsOpen(true);
+    const openProviderSettings = () => setShowSettings(true);
+    window.addEventListener("omnvid:open-atlas-instructions", openInstructions);
+    window.addEventListener("omnvid:open-atlas-provider-settings", openProviderSettings);
+    return () => {
+      window.removeEventListener("omnvid:open-atlas-instructions", openInstructions);
+      window.removeEventListener("omnvid:open-atlas-provider-settings", openProviderSettings);
+    };
+  }, []);
+
   useEffect(() => {
     const selectHandler = (event: Event) => {
       const detail = (event as CustomEvent<{ modelId?: string }>).detail;
@@ -338,7 +351,7 @@ export function DiscoveryAgentPanel({ country, unrestricted = false, initialQuer
           <div className="flex shrink-0 items-center gap-1.5">
             <Button size="sm" variant="outline" onClick={() => setDockPosition(value => value === "top" ? "bottom" : "top")}>{dockPosition === "top" ? <PanelTop className="mr-1 size-3.5" /> : <PanelBottom className="mr-1 size-3.5" />}Dock</Button>
             <Button size="sm" variant="outline" onClick={() => { analysisRunRef.current += 1; analysisContextRef.current = null; automaticAnalysisRef.current = null; setAnalysing(false); setAnalysisError(""); setResponse(null); setQuery(""); setNotes(""); setError(""); setFileName(""); setFileContext(""); setImageData(""); if (fileRef.current) fileRef.current.value = ""; queryRef.current?.focus(); }} title="Clear the current search and all displayed results"><X className="mr-1 size-3.5" />Clear results</Button>
-            <Button size="sm" variant={showSettings ? "default" : "outline"} onClick={() => setShowSettings(value => !value)}><SlidersHorizontal className="mr-1.5 size-3.5" />Search provider settings</Button>
+            
             <Button size="icon" variant="outline" aria-label="Search history" title="Search history" onClick={() => setHistoryOpen(value => !value)}><History className="size-4" /></Button>
           </div>
         </div>
@@ -363,14 +376,14 @@ export function DiscoveryAgentPanel({ country, unrestricted = false, initialQuer
               <Button size="sm" variant="ghost" onClick={() => fileRef.current?.click()} title="Attach image, video or text file"><Paperclip className="mr-1.5 size-4" />Attach</Button>
               <SearchMediaCaptureActions onCapture={attachFile} disabled={loading} />
 
-<p className="w-full px-2 text-[10px] leading-relaxed text-muted-foreground">Images: up to 6 MB. Videos: up to 25 MB and 10 minutes, analysed as sampled frames only (no audio). Text: TXT, MD, CSV, JSON, HTML, XML, YAML, YML, LOG or text/* (up to 2 MB; first 12,000 characters). PDF and Office documents are not extracted.</p>
+<p className="w-full px-2 text-[10px] leading-relaxed text-muted-foreground">Images ≤6 MB · Videos ≤25 MB / 10 min (sampled frames only, no audio) · Text ≤2 MB, first 12,000 characters (TXT, MD, CSV, JSON, HTML, XML, YAML, YML, LOG, text/*). PDF and Office files are not extracted.</p>
               <div className="flex-1" />
               <Button size="icon" variant={thinkMode ? "default" : "ghost"} onClick={() => setThinkMode(value => !value)} aria-label="Toggle Think mode" title="Think mode" aria-pressed={thinkMode}><Brain className="size-4" /></Button>
               <div className="relative flex size-7 shrink-0 items-center justify-center"><VirtualKeyboard value={query} onChange={setQuery} inputRef={queryRef} onSubmit={() => void run()} triggerClassName="relative z-10 flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground aria-expanded:bg-primary/15 aria-expanded:text-primary" /></div>
               <Button size="icon" variant="ghost" onClick={() => { if (voiceActive) recognitionRef.current?.stop(); else startVoiceInput(); }} aria-pressed={voiceActive} aria-label={voiceActive ? "Stop microphone" : "Start microphone"} title={voiceActive ? "Listening…" : "Voice input"}><Mic className={"size-4 " + (voiceActive ? "text-primary" : "")} /></Button>
             </div>
             {fileName && <div className="mt-2 flex items-center gap-2 rounded-lg bg-muted px-3 py-2 text-xs"><Paperclip className="size-4" /><span className="min-w-0 flex-1 truncate">{fileName}</span><button type="button" onClick={() => { setFileName(""); setFileContext(""); setImageData(""); if (fileRef.current) fileRef.current.value = ""; }} aria-label="Remove attachment"><X className="size-4" /></button></div>}
-            <details className="mt-2 border-t border-border px-2 pt-2"><summary className="flex cursor-pointer list-none items-center justify-between gap-2 py-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground"><span>Research instructions and constraints</span><ChevronDown className="size-3.5 shrink-0" /></summary><div className="pt-1"><textarea id="atlas-notes" value={notes} onChange={event => setNotes(event.target.value)} placeholder="Add preferred dates, exclusions, context, or comparison criteria..." className="min-h-10 w-full resize-y bg-transparent text-xs outline-none placeholder:text-muted-foreground" /></div></details>
+            
             {loading && <p className="px-2 pt-2 text-xs text-muted-foreground" aria-live="polite">Atlas is querying configured video and web providers. Elapsed: {elapsedSeconds} seconds.</p>}
           </section>
           {historyOpen && <section className="w-full rounded-xl border border-border bg-card p-3 shadow-sm">
@@ -383,14 +396,26 @@ export function DiscoveryAgentPanel({ country, unrestricted = false, initialQuer
             </div>)}</div>}
           </section>}
 
-          {showSettings && <section className="mx-auto grid w-full max-w-3xl gap-3 rounded-xl border border-border p-4">
+          <Dialog open={researchInstructionsOpen} onOpenChange={setResearchInstructionsOpen}>
+            <DialogContent className="w-[min(94vw,560px)]">
+              <DialogHeader><DialogTitle>Research instructions and constraints</DialogTitle><DialogDescription>Add context, exclusions, preferred dates, or comparison criteria. These instructions apply to the next Atlas search.</DialogDescription></DialogHeader>
+              <textarea id="atlas-notes" value={notes} onChange={event => setNotes(event.target.value)} placeholder="Add preferred dates, exclusions, context, or comparison criteria..." className="min-h-32 w-full resize-y rounded-md border border-input bg-background p-3 text-sm outline-none placeholder:text-muted-foreground" />
+              <div className="flex justify-end"><Button type="button" onClick={() => setResearchInstructionsOpen(false)}>Done</Button></div>
+            </DialogContent>
+          </Dialog>
+          <Dialog open={showSettings} onOpenChange={setShowSettings}>
+            <DialogContent className="max-h-[85dvh] w-[min(94vw,680px)] overflow-y-auto">
+              <DialogHeader><DialogTitle>Search provider settings</DialogTitle><DialogDescription>Configure web-search retrieval providers for Atlas. Video-platform API providers remain managed separately.</DialogDescription></DialogHeader>
+              <div className="grid gap-3">
             <div className="space-y-3">
               <div><label className="text-xs font-semibold">Live web search providers</label><p className="mt-1 text-[11px] text-muted-foreground">Configure actual retrieval providers. Credentials are stored in this browser for the active profile and sent only with Atlas search requests. Video-platform API providers remain managed separately.</p></div>
               <input type="password" value={braveKey} onChange={event => { const value = event.target.value; setBraveKey(value); localStorage.setItem("omnvid.atlas.search.v1." + activeProfile.id, JSON.stringify({ braveKey: value, searxUrl })); }} placeholder="Brave Search API key (web + video results)" className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm" />
               <input value={searxUrl} onChange={event => { const value = event.target.value; setSearxUrl(value); localStorage.setItem("omnvid.atlas.search.v1." + activeProfile.id, JSON.stringify({ braveKey, searxUrl: value })); }} placeholder="SearXNG HTTPS instance URL (optional)" className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm" />
               <p className="text-[11px] text-muted-foreground">SearXNG runs the Videos category only. After the first search, Atlas remembers engine names reported by your instance and exposes them as individual on/off controls in the Search engines provider row. Engine availability is instance-specific.</p>
             </div>
-          </section>}
+              </div>
+            </DialogContent>
+          </Dialog>
 
           {error && <p role="alert" className="w-full rounded-lg border border-destructive/30 p-3 text-sm text-destructive">{error}</p>}
 
