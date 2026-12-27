@@ -185,25 +185,19 @@ export function TopBar({
     if (searchMode === "ai") {
       if (!selectedModel) { setMediaError("Choose an AI model or add one through Manage API Keys."); return; }
       if (trimmedQuery.length < 2 && !visualAttachment) return;
-      let videoQuery = trimmedQuery;
-      if (videoQuery.length < 2 && visualAttachment) {
-        setPreparingVisualSearch(true);
-        try {
-          videoQuery = await inferVisualSearchQuery(visualAttachment.imageData, "", visualAttachment.context, selectedModel);
-          setQuery(videoQuery);
-        } catch (cause) {
-          setMediaError(cause instanceof Error ? cause.message : "Could not prepare a video search from this visual attachment.");
-          return;
-        } finally {
-          setPreparingVisualSearch(false);
-        }
-      }
-      if (videoQuery.length < 2) return;
+      if (trimmedQuery.length < 2 && !visualAttachment) return;
       const requestKey = ++aiRequestCounterRef.current;
-      window.dispatchEvent(new CustomEvent("omnvid:open-ai-video-search", {
-        detail: { query: videoQuery, model: selectedModel, imageData: visualAttachment?.imageData, imageContext: visualAttachment?.context, requestKey },
+      window.dispatchEvent(new CustomEvent("omnvid:open-atlas-research", {
+        detail: {
+          query: trimmedQuery,
+          model: selectedModel,
+          imageData: visualAttachment?.imageData,
+          imageContext: visualAttachment?.context,
+          imageFileName: visualAttachment?.fileName,
+          requestKey,
+        },
       }));
-      setHistory(recordSearchHistory(activeProfile.id, videoQuery, "ai", selectedModel.id));
+      if (trimmedQuery.length >= 2) setHistory(recordSearchHistory(activeProfile.id, trimmedQuery, "ai", selectedModel.id));
       setVisualAttachment(null);
       setMediaError("");
       return;
@@ -423,7 +417,7 @@ export function TopBar({
               if (entry.mode === "ai") {
                 const match = models.find(item => item.id === entry.modelId);
                 if (!match) { setSearchMode("browse"); setMediaError("The AI model used for this search is no longer configured. Choose another model to repeat it."); return; }
-                setSearchMode("ai"); setSelectedModelId(match.id); localStorage.setItem("omnvid.atlas.selected-model.v1." + activeProfile.id, match.id); window.dispatchEvent(new CustomEvent("omnvid:ai-model-selected", { detail: { modelId: match.id } })); window.dispatchEvent(new CustomEvent("omnvid:open-ai-video-search", { detail: { query: entry.query, model: match, requestKey: ++aiRequestCounterRef.current } }));
+                setSearchMode("ai"); setSelectedModelId(match.id); localStorage.setItem("omnvid.atlas.selected-model.v1." + activeProfile.id, match.id); window.dispatchEvent(new CustomEvent("omnvid:ai-model-selected", { detail: { modelId: match.id } })); window.dispatchEvent(new CustomEvent("omnvid:open-atlas-research", { detail: { query: entry.query, model: match, requestKey: ++aiRequestCounterRef.current } }));
               } else { setSearchMode("browse"); dispatchSearch(entry.query); }
             }}>
               <History className="mr-2 size-3.5 shrink-0 text-muted-foreground" /><span className="min-w-0 flex-1 truncate">{entry.query}</span><span className="ml-2 text-[10px] text-muted-foreground">{entry.mode === "ai" ? "AI" : "Browse"}</span>
