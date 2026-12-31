@@ -527,7 +527,7 @@ export function NativeVideoPlayer({ video, onOpenChange, sourceUrl, variant = "n
     const mime = video.mimeType?.toLowerCase() || "";
     const format = mime.includes("webm") ? "webm" : mime.includes("ogg") ? "ogv" : mime.includes("quicktime") ? "mov" : mime.includes("matroska") ? "mkv" : "mp4";
     setDownloadType("video");
-    setDownloadFormat(format);
+    setDownloadFormat("original");
     setDownloadQuality("source");
     setDownloadLanguage("original");
     setDownloadDialogOpen(true);
@@ -1134,7 +1134,7 @@ export function NativeVideoPlayer({ video, onOpenChange, sourceUrl, variant = "n
               <div className="mt-4 grid gap-3 sm:grid-cols-2">
                 <label className="grid gap-1.5 text-xs font-medium">Video format
                   <select value={downloadFormat} onChange={event => setDownloadFormat(event.target.value)} className="h-10 rounded-md border border-border bg-background px-3 text-sm">
-                    <option value="original">Original format</option>
+                    <option value="original">Original format ({formatLabel(video.mimeType)})</option>
                     <option value="mp4" disabled={!video.mimeType?.includes("mp4")}>MP4 {video.mimeType?.includes("mp4") ? "(source)" : "(conversion unavailable)"}</option>
                     <option value="webm" disabled={!video.mimeType?.includes("webm")}>WebM {video.mimeType?.includes("webm") ? "(source)" : "(conversion unavailable)"}</option>
                     <option value="mkv" disabled={!video.mimeType?.includes("matroska")}>MKV (conversion unavailable)</option>
@@ -1150,7 +1150,7 @@ export function NativeVideoPlayer({ video, onOpenChange, sourceUrl, variant = "n
                 </label>
                 <label className="grid gap-1.5 text-xs font-medium sm:col-span-2">Audio language / track
                   <select value={downloadLanguage} onChange={event => setDownloadLanguage(event.target.value)} className="h-10 rounded-md border border-border bg-background px-3 text-sm">
-                    <option value="original">Original audio track</option>
+                    <option value="original">Original audio track (language metadata unavailable)</option>
                   </select>
                 </label>
               </div>
@@ -1172,7 +1172,7 @@ export function NativeVideoPlayer({ video, onOpenChange, sourceUrl, variant = "n
   );
 }
 
-function EyeIcon() {
+function formatLabel(mimeType?: string): string {\n  const type = (mimeType || "").toLowerCase();\n  if (type.includes("webm")) return "WebM";\n  if (type.includes("ogg")) return "Ogg";\n  if (type.includes("quicktime")) return "MOV";\n  if (type.includes("matroska")) return "MKV";\n  if (type.includes("mp4")) return "MP4";\n  return "source";\n}\n\nfunction EyeIcon() {
   return (
     <svg
       width="14"
