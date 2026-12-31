@@ -32,6 +32,8 @@ class BrowserViewManager {
       }
     });
     this.detector.attach();
+    wc.on("dom-ready", () => this.detector?.installPageInspector());
+    wc.on("did-finish-load", () => this.detector?.installPageInspector());
 
     wc.setWindowOpenHandler(({ url }) => {
       if (/^https?:/i.test(url)) {
