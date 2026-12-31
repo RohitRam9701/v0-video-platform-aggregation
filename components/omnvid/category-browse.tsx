@@ -53,7 +53,7 @@ import {
   listFollowedChannels,
   toggleFollowPlatform,
 } from "@/lib/library";
-import { platformById } from "@/lib/platforms";
+import { platformById, getPlatformType, type PlatformType } from "@/lib/platforms";
 import { resolveCategory } from "@/lib/categories";
 import { GLOBAL_CODE } from "@/lib/countries";
 import {
@@ -205,6 +205,8 @@ export function CategoryBrowseView({
   const [pricing, setPricing] = useState<PricingFilter>("all");
   const [addOpen, setAddOpen] = useState(false);
   const [providerVersion, setProviderVersion] = useState(0);
+  const [filterTab, setFilterTab] = useState<"type" | "media" | "access" | "discovery">("type");
+  const [platformTab, setPlatformTab] = useState<"all" | PlatformType>("all");
   const [moderationVersion, setModerationVersion] = useState(0);
   const [aiVideoResultSnapshot, setAiVideoResultSnapshot] = useState<{
     requestKey: number;
@@ -567,70 +569,26 @@ export function CategoryBrowseView({
             <div className="sticky top-0 z-40 bg-background/95 backdrop-blur">
               <div className="grid grid-cols-1 gap-2 border-b border-border bg-background/95 pb-2 sm:grid-cols-2">
                 <details className="group min-w-0">
-                  <summary className="flex cursor-pointer list-none items-center gap-2 rounded-md px-2 py-2 text-xs font-semibold hover:bg-accent/60">
-                    <SlidersHorizontal className="size-3.5" />
-                    Manage video filters
-                    <span className="ml-auto text-muted-foreground transition-transform group-open:rotate-180">⌄</span>
-                  </summary>
-                  <div className="space-y-3 rounded-b-xl border border-t-0 border-border bg-card/95 p-3 shadow-sm">
-                    <div><p className="mb-1.5 text-[11px] font-semibold text-muted-foreground">Video type</p><div className="flex flex-wrap gap-1.5" role="group" aria-label="Video type">
-                      {VIDEO_TYPES.map((type) => <Button key={type.value} type="button" size="sm" variant={videoType === type.value ? "default" : "outline"} className="h-8 text-[11px]" aria-pressed={videoType === type.value} onClick={() => setVideoType(type.value)}><type.icon className="size-3.5" />{type.label}</Button>)}
-                    </div></div>
-                    <div><p className="mb-1.5 text-[11px] font-semibold text-muted-foreground">Discovery</p><div className="flex flex-wrap gap-1.5" role="group" aria-label="Discovery order">
-                      {SORT_OPTIONS.map((option) => <Button key={option.value} type="button" size="sm" variant={sort === option.value ? "default" : "outline"} className="h-8 text-[11px]" aria-pressed={sort === option.value} onClick={() => setSort(option.value)}><option.icon className="size-3.5" />{option.label}</Button>)}
-                    </div></div>
-                    <div><p className="mb-1.5 text-[11px] font-semibold text-muted-foreground">Media category</p><div className="flex flex-wrap gap-1.5" role="group" aria-label="Media category">
-                      {LONG_SUB_FILTERS.filter((item) => item.value !== "custom").map((item) => <Button key={item.value} type="button" size="sm" variant={longSub === item.value ? "default" : "outline"} className="h-8 text-[11px]" aria-pressed={longSub === item.value} onClick={() => setLongSub(item.value)}><item.icon className="size-3.5" />{item.label}</Button>)}
-                      <Button type="button" size="sm" variant={longSub === "custom" ? "default" : "outline"} className="h-8 text-[11px]" onClick={async () => { const value = await appPrompt("Name your custom media filter. Enter a keyword to match titles, creators, or tags.", customMediaKeyword, "Custom media filter"); if (value?.trim()) { setCustomMediaKeyword(value.trim()); setLongSub("custom"); } }}><SlidersHorizontal className="size-3.5" />+ Custom filter</Button>
-                    </div></div>
-                    <div><p className="mb-1.5 text-[11px] font-semibold text-muted-foreground">Video access</p><div className="flex flex-wrap gap-1.5" role="group" aria-label="Video access">
-                      {(["all", "free", "paid"] as const).map((value) => <Button key={value} type="button" size="sm" variant={pricing === value ? "default" : "outline"} className={cn("h-8 min-w-14 text-[11px]", pricing === value && "border-emerald-600 bg-emerald-600 text-white hover:bg-emerald-700")} aria-pressed={pricing === value} onClick={() => setPricing(value)}>{value === "all" ? "All" : value === "free" ? "Free" : "Paid"}</Button>)}
-                    </div></div>
-                  </div>
-                </details>
-
-                <details className="group min-w-0">
-                  <summary className="flex cursor-pointer list-none items-center gap-2 rounded-md px-2 py-2 text-xs font-semibold hover:bg-accent/60">
-                    <LayoutGrid className="size-3.5" />
-                    Video platforms
-                    <span className="rounded-full bg-muted px-1.5 py-0.5 text-[10px] tabular-nums">{enabledPlatformCount}/{availablePlatforms.length}</span>
-                    <span className="ml-auto text-muted-foreground transition-transform group-open:rotate-180">⌄</span>
-                  </summary>
+                  <summary className="flex cursor-pointer list-none items-center gap-2 rounded-md px-2 py-2 text-xs font-semibold hover:bg-accent/60"><SlidersHorizontal className="size-3.5" />Manage video filters<span className="ml-auto">⌄</span></summary>
                   <div className="rounded-b-xl border border-t-0 border-border bg-card/95 p-3 shadow-sm">
-                    {availablePlatforms.length > 0 ? (
-                      <div className="flex flex-wrap gap-1.5" aria-label="Video platform filters">
-                        {availablePlatforms.map((platform) => {
-                          const enabled = !disabledProviders.has(platform.id);
-                          return (
-                            <button
-                              key={platform.id}
-                              type="button"
-                              aria-pressed={enabled}
-                              title={enabled ? `Turn off ${platform.name}` : `Turn on ${platform.name}`}
-                              onClick={() => {
-                                setProfileProviderDisabled(activeProfile.id, platform.id, enabled);
-                                setProviderVersion((version) => version + 1);
-                              }}
-                              className={cn(
-                                "flex shrink-0 items-center gap-1.5 rounded-md border px-2 py-1 text-xs transition-colors",
-                                enabled
-                                  ? "border-primary/40 bg-primary/10 text-foreground"
-                                  : "border-border bg-muted/50 text-muted-foreground opacity-60 hover:opacity-100",
-                              )}
-                            >
-                              <span className="size-1.5 rounded-full" style={{ backgroundColor: platform.color }} aria-hidden="true" />
-                              {platform.name}
-                              <span className="text-[10px]">{enabled ? "On" : "Off"}</span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    ) : (
-                      <p className="text-xs text-muted-foreground">No platforms available for this location.</p>
-                    )}
+                    <div className="mb-3 flex flex-wrap gap-1 border-b border-border pb-2" role="tablist" aria-label="Video filter subtabs">
+                      {([{value:"type",label:"Video Type"},{value:"media",label:"Media Category"},{value:"access",label:"Video Access"},{value:"discovery",label:"Discovery"}] as const).map(tab=><Button key={tab.value} type="button" size="sm" variant={filterTab===tab.value?"default":"ghost"} className="h-8 text-[11px]" role="tab" aria-selected={filterTab===tab.value} onClick={()=>setFilterTab(tab.value)}>{tab.label}</Button>)}
+                    </div>
+                    {filterTab==="type" && <div className="flex flex-wrap gap-1.5">{VIDEO_TYPES.map(t=><Button key={t.value} type="button" size="sm" variant={videoType===t.value?"default":"outline"} className="h-8 text-[11px]" onClick={()=>setVideoType(t.value)}><t.icon className="size-3.5"/>{t.label}</Button>)}</div>}
+                    {filterTab==="media" && <div className="flex flex-wrap gap-1.5">{LONG_SUB_FILTERS.filter(x=>x.value!=="custom").map(x=><Button key={x.value} type="button" size="sm" variant={longSub===x.value?"default":"outline"} className="h-8 text-[11px]" onClick={()=>setLongSub(x.value)}><x.icon className="size-3.5"/>{x.label}</Button>)}<Button type="button" size="sm" variant={longSub==="custom"?"default":"outline"} className="h-8 text-[11px]" onClick={async()=>{const v=await appPrompt("Enter a keyword for your custom media filter.",customMediaKeyword,"Custom media filter");if(v?.trim()){setCustomMediaKeyword(v.trim());setLongSub("custom");}}}>+ Custom</Button></div>}
+                    {filterTab==="access" && <div className="flex gap-1.5">{(["all","free","paid"] as const).map(v=><Button key={v} type="button" size="sm" variant={pricing===v?"default":"outline"} onClick={()=>setPricing(v)}>{v[0].toUpperCase()+v.slice(1)}</Button>)}</div>}
+                    {filterTab==="discovery" && <div className="flex flex-wrap gap-1.5">{SORT_OPTIONS.map(x=><Button key={x.value} type="button" size="sm" variant={sort===x.value?"default":"outline"} onClick={()=>setSort(x.value)}><x.icon className="size-3.5"/>{x.label}</Button>)}</div>}
                   </div>
                 </details>
-              </div>
+                <details className="group min-w-0">
+                  <summary className="flex cursor-pointer list-none items-center gap-2 rounded-md px-2 py-2 text-xs font-semibold hover:bg-accent/60"><LayoutGrid className="size-3.5"/>Selected platforms<span className="rounded-full bg-muted px-1.5 py-0.5 text-[10px]">{enabledPlatformCount}/{availablePlatforms.length}</span><span className="ml-auto">⌄</span></summary>
+                  <div className="rounded-b-xl border border-t-0 border-border bg-card/95 p-3 shadow-sm">
+                    <div className="mb-3 flex gap-1 overflow-x-auto border-b border-border pb-2" role="tablist" aria-label="Platform category subtabs">
+                      {([{value:"all",label:"All"},{value:"creator",label:"Video-sharing platforms"},{value:"ott",label:"OTT streaming services"},{value:"tv",label:"TV channels & broadcasters"},{value:"education",label:"Educational video platforms"},{value:"animation",label:"Animation platforms"}] as const).map(tab=>{const count=tab.value==="all"?availablePlatforms.length:availablePlatforms.filter(p=>getPlatformType({name:p.name})===tab.value).length;return <Button key={tab.value} type="button" size="sm" variant={platformTab===tab.value?"default":"ghost"} className="h-8 shrink-0 text-[11px]" role="tab" aria-selected={platformTab===tab.value} onClick={()=>setPlatformTab(tab.value)}>{tab.label} ({count})</Button>;})}
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">{availablePlatforms.filter(p=>platformTab==="all"||getPlatformType({name:p.name})===platformTab).map(p=>{const on=!disabledProviders.has(p.id);return <button key={p.id} type="button" aria-pressed={on} title={on?`Turn off ${p.name}`:`Turn on ${p.name}`} onClick={()=>{setProfileProviderDisabled(activeProfile.id,p.id,on);setProviderVersion(v=>v+1);}} className={cn("flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs",on?"border-primary/40 bg-primary/10":"border-border bg-muted/50 opacity-60")}><span className="size-1.5 rounded-full" style={{backgroundColor:p.color}} aria-hidden="true"/>{p.name}<span className="text-[10px]">{on?"On":"Off"}</span></button>;})}</div>
+                  </div>
+                </details>
 
 
           {/* One context line combines the media type, media-category filter,
