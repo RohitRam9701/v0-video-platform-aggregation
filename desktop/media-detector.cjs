@@ -81,9 +81,15 @@ function parseHlsManifest(text, manifestUrl) {
   const lines = text.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
   const variants = [];
   const audioTracks = [];
+  let drmProtected = false;
   for (let i = 0; i < lines.length; i += 1) {
     const line = lines[i];
-    if (line.startsWith("#EXT-X-STREAM-INF:")) {
+    if (line.startsWith("#EXT-X-KEY:") || line.startsWith("#EXT-X-SESSION-KEY:")) {
+      const attrs = parseAttributeList(line.slice(line.indexOf(":") + 1));
+      const method = attrs.METHOD || "NONE";
+      const keyFormat = attrs.KEYFORMAT || "identity";
+      if (method === "SAMPLE-AES" || method === "SAMPLE-AES-CTR" || (method !== "NONE" && keyFormat !== "identity")) drmProtected = true;
+    } else if (line.startsWith("#EXT-X-STREAM-INF:")) {
       const attrs = parseAttributeList(line.slice(line.indexOf(":") + 1));
       const uri = lines.slice(i + 1).find(candidate => !candidate.startsWith("#"));
       if (!uri) continue;
@@ -114,7 +120,7 @@ function parseHlsManifest(text, manifestUrl) {
       });
     }
   }
-  return { variants, audioTracks, isMasterPlaylist: variants.length > 0 };
+  return { variants, audioTracks, isMasterPlaylist: variants.length > 0, drmProtected };
 }
 
 function parseDashManifest(text, manifestUrl) {
@@ -143,7 +149,7 @@ function parseDashManifest(text, manifestUrl) {
       }
     }
   }
-  return { representations, audioTracks, manifestUrl };
+  return { representations, audioTracks, manifestUrl, drmProtected: /<ContentProtection\\b/i.test(text) };
 }
 
 class MediaDetector {
@@ -307,6 +313,10 @@ class MediaDetector {
     while (this.items.size > MAX_ITEMS) this.items.delete(this.items.keys().next().value);
     this.publish();
     return next;
+  }
+
+  getItem(url) {
+    return this.items.get(url) || null;
   }
 
   publish() {
