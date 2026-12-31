@@ -240,7 +240,9 @@ export function MasterPlayerPanel() {
                     <div className="mt-2 flex flex-wrap gap-1.5">
                       {media.kind === "video" && <Button size="sm" className="h-7" onClick={() => playDetectedMedia(media)}><Play className="size-3.5" /> Play</Button>}
                       {(media.kind === "video" || media.kind === "audio") && <Button size="sm" variant="outline" className="h-7" onClick={() => downloadDetectedMedia(media)}><Download className="size-3.5" /> Download</Button>}
-                      {(media.kind === "hls" || media.kind === "dash") && <Button size="sm" variant="outline" className="h-7" disabled={!desktop.isDesktop} onClick={() => openStreamOptions(media)}><Download className="size-3.5" /> Download options</Button>}
+                      {(media.kind === "hls" || media.kind === "dash") && <Button size="sm" variant="outline" className="h-7" disabled={!desktop.isDesktop || !media.details || Boolean(media.details.drmProtected)} onClick={() => openStreamOptions(media)}><Download className="size-3.5" /> Download options</Button>}
+                      {(media.kind === "hls" || media.kind === "dash") && media.details?.drmProtected && <span className="self-center text-[10px] text-destructive">DRM protected · download disabled</span>}
+                      {(media.kind === "hls" || media.kind === "dash") && !media.details && <span className="self-center text-[10px] text-muted-foreground">Analyzing manifest…</span>}
                       <Button size="sm" variant="ghost" className="h-7" onClick={() => void copySource(media.url)}><Copy className="size-3.5" /> Copy URL</Button>
                     </div>
                   </article>
