@@ -52,6 +52,8 @@ import { NativeVideoIntelligencePanel } from "@/components/native-video-intellig
 interface NativeVideoPlayerProps {
   video: NativeVideo | null;
   onOpenChange: (open: boolean) => void;
+  sourceUrl?: string;
+  variant?: "native" | "master";
 }
 
 const SPEEDS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.5, 3];
@@ -95,7 +97,8 @@ function useSliderDrag(onSeek: (value: number) => void) {
   return { dragging, dragValue, start, move, end };
 }
 
-export function NativeVideoPlayer({ video, onOpenChange }: NativeVideoPlayerProps) {
+export function NativeVideoPlayer({ video, onOpenChange, sourceUrl, variant = "native" }: NativeVideoPlayerProps) {
+  const isMasterPlayer = variant === "master";
   const { activeProfile } = useOmnvid();
   const open = video !== null;
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -169,18 +172,18 @@ export function NativeVideoPlayer({ video, onOpenChange }: NativeVideoPlayerProp
     }
     setLoading(true);
     setError("");
-    getNativeVideoUrl(video.id)
+    (sourceUrl ? Promise.resolve(sourceUrl) : getNativeVideoUrl(video.id))
       .then((objectUrl) => {
         if (cancelled) {
-          if (objectUrl) URL.revokeObjectURL(objectUrl);
+          if (objectUrl && !sourceUrl) URL.revokeObjectURL(objectUrl);
           return;
         }
         if (!objectUrl) {
-          setError("The video file could not be loaded from local storage.");
+          setError(sourceUrl ? "The remote video source could not be loaded." : "The video file could not be loaded from local storage.");
           setLoading(false);
           return;
         }
-        objectUrlRef.current = objectUrl;
+        if (!sourceUrl) objectUrlRef.current = objectUrl;
         setUrl(objectUrl);
         setLoading(false);
       })
@@ -196,7 +199,7 @@ export function NativeVideoPlayer({ video, onOpenChange }: NativeVideoPlayerProp
         objectUrlRef.current = null;
       }
     };
-  }, [open, video]);
+  }, [open, video, sourceUrl]);
 
   useEffect(() => {
     setSubtitleCues(video?.srt ? parseSrt(video.srt) : []);
@@ -483,12 +486,12 @@ export function NativeVideoPlayer({ video, onOpenChange }: NativeVideoPlayerProp
   /* --------------------------- count a view once ----------------------------- */
   const viewedRef = useRef(false);
   useEffect(() => {
-    if (playing && !viewedRef.current && video) {
+    if (!isMasterPlayer && playing && !viewedRef.current && video) {
       viewedRef.current = true;
       incrementViews(video.id);
       setViewCount((prev) => prev + 1);
     }
-  }, [playing, video]);
+  }, [playing, video, isMasterPlayer]);
 
   /* -------------------------------- handlers ------------------------------- */
   const handleLike = () => {
@@ -593,7 +596,7 @@ export function NativeVideoPlayer({ video, onOpenChange }: NativeVideoPlayerProp
     togglePlay();
   };
 
-  if (!video) return null;
+  if (!video || (isMasterPlayer && !sourceUrl)) return null;
 
   const progress = (dragging && dragValue !== null ? dragValue : current) / (duration || 1);
   const bufferedPct = duration > 0 ? (buffered / duration) * 100 : 0;
@@ -631,7 +634,7 @@ export function NativeVideoPlayer({ video, onOpenChange }: NativeVideoPlayerProp
                 </Badge>
               </div>
 <h2 className="line-clamp-2 text-left text-base font-semibold text-foreground sm:text-lg">{video.title}</h2>
-              <p className="truncate text-xs text-muted-foreground">{video.channel}</p>
+              <p className="truncate text-xs text-muted-foreground">{isMasterPlayer ? "Master Player" : video.channel}</p>
             </div>
             <div className="flex shrink-0 items-center gap-0.5 rounded-lg border border-border bg-background/70 p-1" role="group" aria-label="Player text size">
               <Button type="button" variant={playerTextSize === "small" ? "secondary" : "ghost"} size="icon" className="size-7" onClick={() => setPlayerTextSize("small")} aria-label="Extra small text" title="Extra small"><span className="text-[10px] font-semibold">A−</span></Button>
@@ -671,7 +674,7 @@ export function NativeVideoPlayer({ video, onOpenChange }: NativeVideoPlayerProp
                 <>
                   <video
                     ref={videoRef}
-                    key={video.id}
+                    key={sourceUrl || video.id}
                     src={url}
                     className="size-full cursor-pointer bg-black object-contain"
                     style={{ filter: `brightness(${brightness}%)` }}
@@ -998,9 +1001,11 @@ export function NativeVideoPlayer({ video, onOpenChange }: NativeVideoPlayerProp
               <Star className="size-4" />
             </Button>
             <span className="text-[10px] tabular-nums text-muted-foreground" title={`Average rating: ${ratingCount?(ratingTotal/ratingCount).toFixed(1)+"/10":"No ratings"}`}>{ratingCount?(ratingTotal/ratingCount).toFixed(1):"—"}</span>
+            {!isMasterPlayer && <>
             <Button variant="ghost" size="icon" className="size-7 rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-foreground" onClick={handleDonationClick} disabled={!video.donateUrl} aria-label="Support creator" title={video.donateUrl?`Support · ${formatCount(donationClickCount)} support-link opens (not confirmed payments)`:"No donation link provided"}>
               <Gift className="size-4" />
             </Button><span className="text-[10px] tabular-nums text-muted-foreground" title="Support-link opens, not confirmed payments">{formatCount(donationClickCount)}</span>
+            </>}
             <Button variant="ghost" size="icon" className="size-7 rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-foreground" onClick={() => void handleDownload()} disabled={!url || loading} aria-label="Download video" title={`Download · ${formatCount(downloadCount)} download starts on this device`}>
               <Download className="size-4" />
             </Button><span className="text-[10px] tabular-nums text-muted-foreground" title="Download starts recorded on this device">{formatCount(downloadCount)}</span>
@@ -1021,8 +1026,8 @@ export function NativeVideoPlayer({ video, onOpenChange }: NativeVideoPlayerProp
             </div>
           )}
 
-                    {/* Collapsible comments */}
-          <div className="flex flex-col gap-3 border-t border-border pt-3">
+                    {/* Creator comments are only available for uploaded videos. */}
+          {!isMasterPlayer && <div className="flex flex-col gap-3 border-t border-border pt-3">
             <button type="button" onClick={() => setCommentsOpen((value) => !value)} aria-expanded={commentsOpen} className="flex w-full items-center justify-between gap-2 text-left">
               <span className="flex items-center gap-2 text-sm font-medium">
                 <MessageSquare className="size-4" />
@@ -1072,7 +1077,7 @@ export function NativeVideoPlayer({ video, onOpenChange }: NativeVideoPlayerProp
             </div>
               </>
             )}
-          </div>
+          </div>}
           {/* Collapsible Video Analysis workspace */}
           <section className="flex flex-col gap-3 border-t border-border pt-3">
             <button
