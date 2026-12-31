@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Globe, Loader2, Play, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,7 +18,8 @@ export function MasterPlayerPanel() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [item, setItem] = useState<MediaItem | null>(null);
-  const masterVideo: NativeVideo | null = item ? {
+  const masterVideo = useMemo<NativeVideo | null>(() => {
+    return item ? {
     id: item.id,
     ownerProfileId: activeProfile.id,
     mode,
@@ -41,6 +42,7 @@ export function MasterPlayerPanel() {
     storageProviderId: "external",
     assetId: item.id,
   } : null;
+  }, [item, activeProfile.id, mode]);
 
   async function resolve() {
     setError("");
