@@ -9442,8 +9442,7 @@ snapshots:
       - supports-color
 
 
-  caseless@0.12.0:
-
+  caseless@0.12.0: {}
 
   concat-stream@2.0.0:
     dependencies:
@@ -9458,8 +9457,7 @@ snapshots:
       '@types/node': 10.17.60
 
 
-  parse-cache-control@1.0.1:
-
+  parse-cache-control@1.0.1: {}
 
   agent-base@6.0.2:
     dependencies:
@@ -9480,11 +9478,9 @@ snapshots:
       util-deprecate: 1.0.2
 
 
-  typedarray@0.0.6:
+  typedarray@0.0.6: {}
 
-
-  '@types/node@10.17.60':
-
+  '@types/node@10.17.60': {}
 
   debug@4.4.3:
     dependencies:
@@ -9496,5 +9492,4 @@ snapshots:
       safe-buffer: 5.2.1
 
 
-  safe-buffer@5.2.1:
-
+  safe-buffer@5.2.1: {}
