@@ -12,7 +12,7 @@ import { SEARCH_ENGINES } from "@/lib/search-engines";
 import { getActiveMode } from "@/lib/adult-mode";
 
 function mediaLabel(kind: DesktopMediaItem["kind"]) {
-  const labels = { video: "Video file", audio: "Audio file", hls: "HLS stream", dash: "DASH stream", segment: "Media segment", media: "Media request" };
+  const labels = { video: "Video file", audio: "Audio file", hls: "HLS stream", dash: "DASH stream", segment: "Media segment", media: "Media request", player: "Player element" };
   return labels[kind];
 }
 
@@ -142,8 +142,9 @@ export function MasterPlayerPanel() {
     } catch { setError("Clipboard access was unavailable."); }
   }
 
-  const detectedVideos = desktop.detectedMedia.filter(media => ["video", "hls", "dash"].includes(media.kind));
-  const detectedAudio = desktop.detectedMedia.filter(media => media.kind === "audio");
+  const detectedVideos = desktop.detectedMedia.filter(media => ["video", "hls", "dash", "player"].includes(media.kind) && (media.kind !== "player" || media.player?.tag === "video"));
+  const detectedAudio = desktop.detectedMedia.filter(media => media.kind === "audio" || (media.kind === "player" && media.player?.tag === "audio"));
+  const detectedSegments = desktop.detectedMedia.filter(media => media.kind === "segment");
 
   return (
     <div className="flex h-full min-h-0 flex-col overflow-auto">
@@ -195,9 +196,12 @@ export function MasterPlayerPanel() {
                     <p className="mt-1 break-all text-[11px] text-muted-foreground">{media.url}</p>
                     <p className="mt-1 text-[10px] text-muted-foreground">{media.mimeType || "MIME pending"}{resolutionLabel(media) ? " · " + resolutionLabel(media) : ""}{media.httpStatus ? " · HTTP " + media.httpStatus : ""}</p>
                     {media.details?.audioTracks && media.details.audioTracks.length > 0 && <p className="mt-1 text-[10px] text-muted-foreground">Audio tracks: {media.details.audioTracks.map(track => track.language || track.name || "Unlabelled").join(", ")}</p>}
+                    {media.player && <p className="mt-1 text-[10px] text-muted-foreground">HTML {media.player.tag} · {media.player.width || "?"}×{media.player.height || "?"} · {media.player.duration ? Math.round(media.player.duration) + "s" : "duration pending"} · {media.player.paused ? "paused" : "playing"}{media.player.tracks.length ? " · tracks: " + media.player.tracks.map(track => track.language || track.label || track.type).join(", ") : ""}</p>}
+                    {media.kind === "player" && media.url.startsWith("blob:") && <p className="mt-1 text-[10px] text-amber-600">Temporary blob source. The actual media requests are monitored separately.</p>}
                     <div className="mt-2 flex flex-wrap gap-1.5">
                       {media.kind === "video" && <Button size="sm" className="h-7" onClick={() => playDetectedMedia(media)}><Play className="size-3.5" /> Play</Button>}
-                      <Button size="sm" variant="outline" className="h-7" onClick={() => downloadDetectedMedia(media)}><Download className="size-3.5" /> Download</Button>
+                      {(media.kind === "video" || media.kind === "audio") && <Button size="sm" variant="outline" className="h-7" onClick={() => downloadDetectedMedia(media)}><Download className="size-3.5" /> Download</Button>}
+                      {(media.kind === "hls" || media.kind === "dash") && <span className="self-center text-[10px] text-muted-foreground">Manifest detected; stream assembly pending</span>}
                       <Button size="sm" variant="ghost" className="h-7" onClick={() => void copySource(media.url)}><Copy className="size-3.5" /> Copy URL</Button>
                     </div>
                   </article>
@@ -207,7 +211,8 @@ export function MasterPlayerPanel() {
 
             <section className="rounded-xl border border-border bg-card/40 p-3">
               <div className="flex items-center justify-between"><h2 className="text-sm font-semibold">Audio detector</h2><Volume2 className="size-4 text-muted-foreground" /></div>
-              {detectedAudio.length === 0 ? <p className="mt-2 text-xs text-muted-foreground">Separate audio requests and audio-only files will appear here.</p> : <div className="mt-2 space-y-2">{detectedAudio.map(media => <div key={media.id} className="rounded-lg border border-border p-2"><p className="text-[11px] font-medium">{media.mimeType || "Audio stream"}</p><p className="mt-1 break-all text-[10px] text-muted-foreground">{media.url}</p><div className="mt-1 flex gap-1"><Button size="sm" variant="outline" className="h-6" onClick={() => downloadDetectedMedia(media)}><Download className="size-3" /> Download</Button><Button size="sm" variant="ghost" className="h-6" onClick={() => void copySource(media.url)}><Copy className="size-3" /> Copy</Button></div></div>)}</div>}
+              {detectedAudio.length === 0 ? <p className="mt-2 text-xs text-muted-foreground">Separate audio requests and audio player elements will appear here.</p> : <div className="mt-2 space-y-2">{detectedAudio.map(media => <div key={media.id} className="rounded-lg border border-border p-2"><p className="text-[11px] font-medium">{media.kind === "player" ? "HTML audio player" : media.mimeType || "Audio stream"}</p><p className="mt-1 break-all text-[10px] text-muted-foreground">{media.url}</p><div className="mt-1 flex gap-1">{media.kind === "audio" && <Button size="sm" variant="outline" className="h-6" onClick={() => downloadDetectedMedia(media)}><Download className="size-3" /> Download</Button>}<Button size="sm" variant="ghost" className="h-6" onClick={() => void copySource(media.url)}><Copy className="size-3" /> Copy</Button></div></div>)}</div>}
+              {detectedSegments.length > 0 && <details className="mt-3 rounded-lg border border-border p-2"><summary className="cursor-pointer text-xs font-medium">Detected media segments ({detectedSegments.length})</summary><div className="mt-2 max-h-40 space-y-1 overflow-auto">{detectedSegments.slice(-30).map(media => <p key={media.id} className="break-all text-[10px] text-muted-foreground">{media.url}</p>)}</div></details>}
             </section>
 
             <section className="rounded-xl border border-border bg-card/40 p-3">
