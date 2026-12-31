@@ -14,6 +14,7 @@ import { recordSearch, listFollowed } from "@/lib/library";
 import { nativeVideosToMediaItems } from "@/lib/native-videos";
 import { describeSourceGaps } from "@/components/source-chips";
 import type { MediaItem } from "@/lib/aggregator/types";
+import { matchesUploadDate, type UploadDateFilter } from "@/lib/video-date-filter";
 
 const MIN_QUERY_LENGTH = 2;
 
@@ -168,6 +169,9 @@ export function SearchResults({
   sort,
   videoColumns = 4,
   onVideoResultsChange,
+  uploadDateFilter = "all",
+  customDateStart = "",
+  customDateEnd = "",
 }: {
   query: string;
   country: string;
@@ -178,6 +182,9 @@ export function SearchResults({
   sort: SortOption;
   videoColumns?: 3 | 4;
   onVideoResultsChange?: (items: MediaItem[], loading: boolean, error?: string) => void;
+  uploadDateFilter?: UploadDateFilter;
+  customDateStart?: string;
+  customDateEnd?: string;
 }) {
   const trimmed = query.trim();
   const hasQuery = trimmed.length >= MIN_QUERY_LENGTH;
@@ -214,7 +221,13 @@ export function SearchResults({
       pricing === "all" ? items : pricing === "paid"
         ? items.filter((i) => i.pricing === "paid")
         : items.filter((i) => i.pricing !== "paid");
-    if (!hasQuery) return priced;
+    const dated = priced.filter((item) => matchesUploadDate(
+      item.publishedAt,
+      uploadDateFilter,
+      customDateStart,
+      customDateEnd,
+    ));
+    if (!hasQuery) return dated;
     const needle = trimmed.toLowerCase();
     const byType = (i: MediaItem) => {
       switch (filter) {
@@ -236,8 +249,8 @@ export function SearchResults({
           return true;
       }
     };
-    return priced.filter(byType);
-  }, [items, pricing, filter, trimmed, hasQuery, followedSet]);
+    return dated.filter(byType);
+  }, [items, pricing, filter, trimmed, hasQuery, followedSet, uploadDateFilter, customDateStart, customDateEnd]);
 
   const sorted = useMemo(() => sortByOption(filtered, sort), [filtered, sort]);
   const total = sorted.length;
@@ -294,10 +307,12 @@ export function SearchResults({
             </div>
           ))}
         </div>
-      ) : items.length === 0 ? (
+      ) : sorted.length === 0 ? (
         <div className="py-16 text-center">
           <p className="text-sm text-muted-foreground">
-            {describeSourceGaps(data?.sources ?? []) ?? "No results for this search."}
+            {items.length === 0
+              ? describeSourceGaps(data?.sources ?? []) ?? "No results for this search."
+              : "No videos match the selected filters."}
           </p>
         </div>
       ) : (
