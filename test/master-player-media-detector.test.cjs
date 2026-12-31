@@ -33,4 +33,9 @@ assert.equal(dash.representations[0].height, 1080);
 assert.equal(dash.audioTracks.length, 1);
 assert.equal(dash.audioTracks[0].language, "hi");
 
+const protectedHls = parseHlsManifest('#EXTM3U\n#EXT-X-KEY:METHOD=SAMPLE-AES,URI="skd://key",KEYFORMAT="com.apple.streamingkeydelivery"\n#EXTINF:6,\nsegment.ts', "https://cdn.example/protected.m3u8");
+assert.equal(protectedHls.drmProtected, true);
+const protectedDash = parseDashManifest('<MPD><Period><AdaptationSet><ContentProtection schemeIdUri="urn:uuid:test"/></AdaptationSet></Period></MPD>', "https://cdn.example/protected.mpd");
+assert.equal(protectedDash.drmProtected, true);
+
 console.log("Master Player media detector tests passed.");
