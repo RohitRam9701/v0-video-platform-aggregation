@@ -175,15 +175,15 @@ export function NativeVideoPlayer({ video, onOpenChange, sourceUrl, variant = "n
     (sourceUrl ? Promise.resolve(sourceUrl) : getNativeVideoUrl(video.id))
       .then((objectUrl) => {
         if (cancelled) {
-          if (objectUrl) URL.revokeObjectURL(objectUrl);
+          if (objectUrl && !sourceUrl) URL.revokeObjectURL(objectUrl);
           return;
         }
         if (!objectUrl) {
-          setError("The video file could not be loaded from local storage.");
+          setError(sourceUrl ? "The remote video source could not be loaded." : "The video file could not be loaded from local storage.");
           setLoading(false);
           return;
         }
-        objectUrlRef.current = objectUrl;
+        if (!sourceUrl) objectUrlRef.current = objectUrl;
         setUrl(objectUrl);
         setLoading(false);
       })
