@@ -149,7 +149,7 @@ function parseDashManifest(text, manifestUrl) {
       }
     }
   }
-  return { representations, audioTracks, manifestUrl, drmProtected: /<ContentProtection\\b/i.test(text) };
+  return { representations, audioTracks, manifestUrl, drmProtected: /<ContentProtection\b/i.test(text) };
 }
 
 class MediaDetector {
