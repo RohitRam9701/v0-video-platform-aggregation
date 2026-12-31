@@ -102,7 +102,7 @@ export function AppShell() {
   useEffect(() => {
     const userAgent = navigator.userAgent || "";
     const mobile = /Android|iPhone|iPad|iPod|Mobile|Windows Phone|webOS|BlackBerry/i.test(userAgent)
-      || (navigator.userAgentData?.mobile === true);
+      || ((navigator as Navigator & { userAgentData?: { mobile?: boolean } }).userAgentData?.mobile === true);
     setMobileDevice(mobile);
     document.documentElement.dataset.omnvidDevice = mobile ? "mobile" : "desktop";
     return () => { delete document.documentElement.dataset.omnvidDevice; };
