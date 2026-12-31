@@ -32,6 +32,7 @@ import {
 } from "@/components/omnvid/adult-shell-views";
 import { type Platform } from "@/lib/platforms";
 import { MobileBottomNav } from "@/components/omnvid/mobile-bottom-nav";
+import { AmbientCursorGlow } from "@/components/omnvid/ambient-cursor-glow";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
 import { UrlWebView } from "@/components/platform-web-view";
 import { getAdultStatus, type AdultStatus } from "@/lib/adult-mode";
@@ -272,6 +273,7 @@ export function AppShell() {
 
   return (
     <div className={`omnvid-app-shell flex h-screen flex-col overflow-hidden bg-background${mobileDevice ? " omnvid-mobile-device" : ""}${mobileDevice && sidebarOpen ? " omnvid-mobile-sidebar-open" : ""}`}>
+      <AmbientCursorGlow />
       {mobileDevice && sidebarOpen && <button type="button" className="omnvid-mobile-nav-backdrop" aria-label="Close navigation" onClick={() => setSidebarOpen(false)} /> }
       <TopBar
           onToggleSidebar={() => setSidebarOpen(open => !open)}
