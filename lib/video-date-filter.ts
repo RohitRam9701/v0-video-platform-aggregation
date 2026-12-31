@@ -19,19 +19,20 @@ export function matchesUploadDate(
   const start = new Date(now);
   start.setHours(0, 0, 0, 0);
 
-  if (filter === "today") return timestamp >= start.getTime();
+  const nowTimestamp = now.getTime();
+  if (filter === "today") return timestamp >= start.getTime() && timestamp <= nowTimestamp;
   if (filter === "week") {
     const mondayOffset = (start.getDay() + 6) % 7;
     start.setDate(start.getDate() - mondayOffset);
-    return timestamp >= start.getTime();
+    return timestamp >= start.getTime() && timestamp <= nowTimestamp;
   }
   if (filter === "month") {
     start.setDate(1);
-    return timestamp >= start.getTime();
+    return timestamp >= start.getTime() && timestamp <= nowTimestamp;
   }
   if (filter === "year") {
     start.setMonth(0, 1);
-    return timestamp >= start.getTime();
+    return timestamp >= start.getTime() && timestamp <= nowTimestamp;
   }
 
   if (filter === "custom") {
