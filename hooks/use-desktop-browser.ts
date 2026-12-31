@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 export interface DesktopNavState {
   canGoBack: boolean;
@@ -39,9 +39,7 @@ interface DesktopBridge {
   onMediaDetected: (callback: (payload: { type: string; items?: DesktopMediaItem[]; status?: string; message?: string }) => void) => () => void;
 }
 
-interface WindowWithDesktop {
-  omnvidDesktop?: DesktopBridge;
-}
+interface WindowWithDesktop { omnvidDesktop?: DesktopBridge; }
 
 export interface DesktopBrowserApi {
   isDesktop: boolean;
@@ -82,22 +80,32 @@ export function useDesktopBrowser(): DesktopBrowserApi {
     return () => { offNav(); offMedia(); };
   }, []);
 
-  const desktop = (window as WindowWithDesktop).omnvidDesktop;
+  const open = useCallback((url: string, profileId?: string) => {
+    (window as WindowWithDesktop).omnvidDesktop?.openInMainframe(url, profileId);
+  }, []);
+  const close = useCallback(() => {
+    (window as WindowWithDesktop).omnvidDesktop?.closeMainframe();
+  }, []);
+  const back = useCallback(() => {
+    (window as WindowWithDesktop).omnvidDesktop?.back();
+  }, []);
+  const forward = useCallback(() => {
+    (window as WindowWithDesktop).omnvidDesktop?.forward();
+  }, []);
+  const reload = useCallback(() => {
+    (window as WindowWithDesktop).omnvidDesktop?.reload();
+  }, []);
+  const clearDetectedMedia = useCallback(() => {
+    setDetectedMedia([]);
+    (window as WindowWithDesktop).omnvidDesktop?.clearDetectedMedia();
+  }, []);
+  const setBounds = useCallback((rect: { x: number; y: number; width: number; height: number }) => {
+    (window as WindowWithDesktop).omnvidDesktop?.setBounds(rect);
+  }, []);
+
   return {
-    isDesktop: Boolean(desktop?.isDesktop),
-    navState,
-    detectedMedia,
-    detectorStatus,
-    detectorMessage,
-    open: (url, profileId) => desktop?.openInMainframe(url, profileId),
-    close: () => desktop?.closeMainframe(),
-    back: () => desktop?.back(),
-    forward: () => desktop?.forward(),
-    reload: () => desktop?.reload(),
-    clearDetectedMedia: () => {
-      setDetectedMedia([]);
-      desktop?.clearDetectedMedia();
-    },
-    setBounds: rect => desktop?.setBounds(rect),
+    isDesktop: typeof window !== "undefined" && Boolean((window as WindowWithDesktop).omnvidDesktop?.isDesktop),
+    navState, detectedMedia, detectorStatus, detectorMessage,
+    open, close, back, forward, reload, clearDetectedMedia, setBounds,
   };
 }
