@@ -595,7 +595,7 @@ export function NativeVideoPlayer({ video, onOpenChange }: NativeVideoPlayerProp
 
   if (!video) return null;
 
-  const progress = (scrubbing && dragValue !== null ? dragValue : current) / (duration || 1);
+  const progress = (dragging && dragValue !== null ? dragValue : current) / (duration || 1);
   const bufferedPct = duration > 0 ? (buffered / duration) * 100 : 0;
   const VolumeIcon = muted || volume === 0 ? VolumeX : volume < 0.5 ? Volume1 : Volume2;
 
