@@ -1172,7 +1172,17 @@ export function NativeVideoPlayer({ video, onOpenChange, sourceUrl, variant = "n
   );
 }
 
-function formatLabel(mimeType?: string): string {\n  const type = (mimeType || "").toLowerCase();\n  if (type.includes("webm")) return "WebM";\n  if (type.includes("ogg")) return "Ogg";\n  if (type.includes("quicktime")) return "MOV";\n  if (type.includes("matroska")) return "MKV";\n  if (type.includes("mp4")) return "MP4";\n  return "source";\n}\n\nfunction EyeIcon() {
+function formatLabel(mimeType?: string): string {
+  const type = (mimeType || "").toLowerCase();
+  if (type.includes("webm")) return "WebM";
+  if (type.includes("ogg")) return "Ogg";
+  if (type.includes("quicktime")) return "MOV";
+  if (type.includes("matroska")) return "MKV";
+  if (type.includes("mp4")) return "MP4";
+  return "source";
+}
+
+function EyeIcon() {
   return (
     <svg
       width="14"
