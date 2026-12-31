@@ -205,7 +205,9 @@ export function CategoryBrowseView({
   const [pricing, setPricing] = useState<PricingFilter>("all");
   const [addOpen, setAddOpen] = useState(false);
   const [providerVersion, setProviderVersion] = useState(0);
-  const [filterTab, setFilterTab] = useState<"type" | "media" | "access" | "discovery">("type");
+  const [filterTab, setFilterTab] = useState<"type" | "media" | "access" | "discovery" | "date" | "features">("type");
+  const [uploadDateFilter, setUploadDateFilter] = useState("all");
+  const [featureFilters, setFeatureFilters] = useState<string[]>([]);
   const [platformTab, setPlatformTab] = useState<"all" | PlatformType>("all");
   const [moderationVersion, setModerationVersion] = useState(0);
   const [aiVideoResultSnapshot, setAiVideoResultSnapshot] = useState<{
@@ -572,12 +574,14 @@ export function CategoryBrowseView({
                   <summary className="flex cursor-pointer list-none items-center gap-2 rounded-md px-2 py-2 text-xs font-semibold hover:bg-accent/60"><SlidersHorizontal className="size-3.5" />Manage video filters<span className="ml-auto">⌄</span></summary>
                   <div className="rounded-b-xl border border-t-0 border-border bg-card/95 p-3 shadow-sm">
                     <div className="mb-3 flex flex-wrap gap-1 border-b border-border pb-2" role="tablist" aria-label="Video filter subtabs">
-                      {([{value:"type",label:"Video Type"},{value:"media",label:"Media Category"},{value:"access",label:"Video Access"},{value:"discovery",label:"Discovery"}] as const).map(tab=><Button key={tab.value} type="button" size="sm" variant={filterTab===tab.value?"default":"ghost"} className="h-8 text-[11px]" role="tab" aria-selected={filterTab===tab.value} onClick={()=>setFilterTab(tab.value)}>{tab.label}</Button>)}
+                      {([{value:"type",label:"Video Type"},{value:"media",label:"Media Category"},{value:"access",label:"Video Access"},{value:"discovery",label:"Discovery"},{value:"date",label:"Upload Date"},{value:"features",label:"Features"}] as const).map(tab=><Button key={tab.value} type="button" size="sm" variant={filterTab===tab.value?"default":"ghost"} className="h-8 text-[11px]" role="tab" aria-selected={filterTab===tab.value} onClick={()=>setFilterTab(tab.value)}>{tab.label}</Button>)}
                     </div>
                     {filterTab==="type" && <div className="flex flex-wrap gap-1.5">{VIDEO_TYPES.map(t=><Button key={t.value} type="button" size="sm" variant={videoType===t.value?"default":"outline"} className="h-8 text-[11px]" onClick={()=>setVideoType(t.value)}><t.icon className="size-3.5"/>{t.label}</Button>)}</div>}
                     {filterTab==="media" && <div className="flex flex-wrap gap-1.5">{LONG_SUB_FILTERS.filter(x=>x.value!=="custom").map(x=><Button key={x.value} type="button" size="sm" variant={longSub===x.value?"default":"outline"} className="h-8 text-[11px]" onClick={()=>setLongSub(x.value)}><x.icon className="size-3.5"/>{x.label}</Button>)}<Button type="button" size="sm" variant={longSub==="custom"?"default":"outline"} className="h-8 text-[11px]" onClick={async()=>{const v=await appPrompt("Enter a keyword for your custom media filter.",customMediaKeyword,"Custom media filter");if(v?.trim()){setCustomMediaKeyword(v.trim());setLongSub("custom");}}}>+ Custom</Button></div>}
                     {filterTab==="access" && <div className="flex gap-1.5">{(["all","free","paid"] as const).map(v=><Button key={v} type="button" size="sm" variant={pricing===v?"default":"outline"} onClick={()=>setPricing(v)}>{v[0].toUpperCase()+v.slice(1)}</Button>)}</div>}
                     {filterTab==="discovery" && <div className="flex flex-wrap gap-1.5">{SORT_OPTIONS.map(x=><Button key={x.value} type="button" size="sm" variant={sort===x.value?"default":"outline"} onClick={()=>setSort(x.value)}><x.icon className="size-3.5"/>{x.label}</Button>)}</div>}
+                    {filterTab==="date" && <div className="flex flex-wrap gap-1.5">{([{value:"all",label:"Any time"},{value:"today",label:"Today"},{value:"week",label:"This week"},{value:"month",label:"This month"},{value:"year",label:"This year"}] as const).map(x=><Button key={x.value} type="button" size="sm" variant={uploadDateFilter===x.value?"default":"outline"} aria-pressed={uploadDateFilter===x.value} onClick={()=>setUploadDateFilter(x.value)}>{x.label}</Button>)}</div>}
+                    {filterTab==="features" && <div className="flex flex-wrap gap-1.5">{(["Live","4K","HD","Subtitles/CC","Creative Commons","360°","VR180","3D","HDR","Location","Purchased"] as const).map(x=><Button key={x} type="button" size="sm" variant={featureFilters.includes(x)?"default":"outline"} aria-pressed={featureFilters.includes(x)} onClick={()=>setFeatureFilters(current=>current.includes(x)?current.filter(v=>v!==x):[...current,x])}>{x}</Button>)}</div>}
                   </div>
                 </details>
                 <details className="group min-w-0">
