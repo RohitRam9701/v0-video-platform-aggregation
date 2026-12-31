@@ -1,23 +1,8 @@
 "use strict";
 
-/**
- * BrowserViewManager — manages the embedded Chromium surface (WebContentsView).
- *
- * This is the "custom browser": a real Chromium engine rendered inside the
- * desktop app with no toolbar or address bar. It is created on demand when the
- * user clicks "Open in Mainframe" and kept alive (so sessions, cookies and
- * history persist) until the app quits. It is hidden when not in use, so it
- * "appears only when opened" while always being available.
- *
- * Per-profile storage: each profile gets its own session partition, so cookies,
- * logins and history persist per profile. Switching profiles recreates the view
- * against the new partition.
- *
- * Electron 30+ WebContentsView API: a WebContentsView is attached to the
- * window's contentView and positioned with setBounds.
- */
-
 const { WebContentsView, shell } = require("electron");
+const { MediaDetector } = require("./media-detector.cjs");
+const { MediaDownloadManager } = require("./media-download-manager.cjs");
 
 class BrowserViewManager {
   constructor(win) {
@@ -26,9 +11,9 @@ class BrowserViewManager {
     this.partition = "omnvid-browser-default";
     this.bounds = { x: 0, y: 0, width: 0, height: 0 };
     this.currentUrl = "";
+    this.detector = null;
   }
 
-  /** Create the view for a given session partition (idempotent). */
   ensure(partition) {
     if (this.view) return;
     this.partition = partition || "omnvid-browser-default";
@@ -37,24 +22,32 @@ class BrowserViewManager {
         contextIsolation: true,
         nodeIntegration: false,
         sandbox: false,
-        // Isolated session storage per profile.
         partition: this.partition,
       },
     });
 
     const wc = this.view.webContents;
+    this.detector = new MediaDetector(wc, payload => {
+      if (!this.win.isDestroyed() && !this.win.webContents.isDestroyed()) {
+        this.win.webContents.send("omnvid:browser-media", payload);
+      }
+    });
+    this.detector.attach();
+    this.downloadManager = new MediaDownloadManager(this.win, wc, payload => {
+      if (!this.win.isDestroyed() && !this.win.webContents.isDestroyed()) {
+        this.win.webContents.send("omnvid:browser-media", payload);
+      }
+    });
+    wc.on("dom-ready", () => this.detector?.installPageInspector());
+    wc.on("did-finish-load", () => this.detector?.installPageInspector());
 
-    // Load popups / new-window targets inside the same surface (like a browser
-    // opening a link in the current tab) instead of opening new OS windows.
     wc.setWindowOpenHandler(({ url }) => {
       if (/^https?:/i.test(url)) {
         this.load(url).catch(() => {});
-        return { action: "deny" };
       }
       return { action: "deny" };
     });
 
-    // External protocols (mailto:, tel:, etc.) open in the system browser.
     wc.on("will-navigate", (event, url) => {
       if (!/^https?:/i.test(url)) {
         event.preventDefault();
@@ -62,8 +55,9 @@ class BrowserViewManager {
       }
     });
 
-    wc.on("did-start-navigation", (_e, url) => {
+    wc.on("did-start-navigation", (_e, url, _inPlace, isMainFrame) => {
       this.currentUrl = url;
+      if (isMainFrame) this.detector?.clear();
       this.emitState(true);
     });
     wc.on("did-navigate", (_e, url) => {
@@ -81,48 +75,34 @@ class BrowserViewManager {
 
   attach() {
     if (!this.view || !this.win.contentView) return;
-    try {
-      this.win.contentView.addChildView(this.view);
-    } catch (err) {
-      // View already attached or window not ready.
-    }
+    try { this.win.contentView.addChildView(this.view); } catch { /* already attached */ }
     this.applyBounds();
   }
 
   detach() {
     if (!this.view || !this.win.contentView) return;
-    try {
-      this.win.contentView.removeChildView(this.view);
-    } catch (_) {
-      // ignore
-    }
+    try { this.win.contentView.removeChildView(this.view); } catch { /* ignore */ }
   }
 
   applyBounds() {
-    if (!this.view) return;
-    this.view.setBounds(this.bounds);
+    if (this.view) this.view.setBounds(this.bounds);
   }
 
   setBounds(rect) {
     if (!rect) return;
     this.bounds = {
-      x: Math.round(rect.x) || 0,
-      y: Math.round(rect.y) || 0,
-      width: Math.round(rect.width) || 0,
-      height: Math.round(rect.height) || 0,
+      x: Math.max(0, Math.round(rect.x) || 0),
+      y: Math.max(0, Math.round(rect.y) || 0),
+      width: Math.max(0, Math.round(rect.width) || 0),
+      height: Math.max(0, Math.round(rect.height) || 0),
     };
     this.applyBounds();
   }
 
-  /** Load a URL, recreating the view if the profile partition changed. */
   async load(url, partition) {
     const part = partition || "omnvid-browser-default";
-    if (this.view && this.partition !== part) {
-      this.destroy();
-    }
-    if (!this.view) {
-      this.ensure(part);
-    }
+    if (this.view && this.partition !== part) this.destroy();
+    if (!this.view) this.ensure(part);
     await this.view.webContents.loadURL(url);
     this.currentUrl = url;
     this.emitState(true);
@@ -151,11 +131,32 @@ class BrowserViewManager {
     this.detach();
   }
 
-  isVisible() {
-    return Boolean(this.view);
+  clearDetectedMedia() {
+    this.detector?.clear();
   }
 
-  /** Push navigation state (back/forward availability) to the renderer. */
+  downloadStream(options) {
+    const manifest = this.detector?.getItem(options?.manifestUrl);
+    const reject = message => {
+      if (!this.win.isDestroyed() && !this.win.webContents.isDestroyed()) {
+        this.win.webContents.send("omnvid:browser-media", { type: "media-download-status", id: "blocked-" + Date.now(), status: "error", message });
+      }
+    };
+    if (!manifest || !["hls", "dash"].includes(manifest.kind)) {
+      reject("Download is available only for a detected HLS or DASH manifest.");
+      return;
+    }
+    if (!manifest.details) {
+      reject("The manifest is still being analyzed. Wait for its stream metadata before downloading.");
+      return;
+    }
+    if (manifest.details.drmProtected) {
+      reject("This manifest advertises DRM-protected media. OmniVid will not decrypt or download it.");
+      return;
+    }
+    return this.downloadManager?.download(options);
+  }
+
   emitState(loading) {
     if (!this.view || !this.win.webContents) return;
     this.win.webContents.send("omnvid:browser-nav-state", {
@@ -167,12 +168,14 @@ class BrowserViewManager {
   }
 
   destroy() {
+    this.downloadManager?.destroy();
+    this.downloadManager = null;
+    if (this.detector) {
+      this.detector.destroy();
+      this.detector = null;
+    }
     if (this.view) {
-      try {
-        this.view.webContents.close();
-      } catch (_) {
-        // ignore
-      }
+      try { this.view.webContents.close(); } catch { /* ignore */ }
       this.view = null;
     }
   }

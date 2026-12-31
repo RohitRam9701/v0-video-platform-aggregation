@@ -7,7 +7,7 @@
     "build": "next build --webpack",
     "start": "next start",
     "lint": "eslint .",
-    "test": "node --experimental-strip-types test/search-documents.test.mjs && node --experimental-strip-types test/atlas-search-history.test.mjs && node --experimental-strip-types test/omnvid-logic.test.mjs && node --experimental-strip-types test/master-player-security.test.mjs && node test/atlas-model-image.test.mjs && node --experimental-strip-types test/atlas-evidence.test.mjs && node --experimental-strip-types test/atlas-engine-parser.test.mjs && node --experimental-strip-types test/atlas-ai-orchestrator.test.mjs && node --experimental-strip-types test/atlas-results.test.mjs",
+    "test": "node test/master-player-media-detector.test.cjs && node --experimental-strip-types test/search-documents.test.mjs && node --experimental-strip-types test/atlas-search-history.test.mjs && node --experimental-strip-types test/omnvid-logic.test.mjs && node --experimental-strip-types test/master-player-security.test.mjs && node test/atlas-model-image.test.mjs && node --experimental-strip-types test/atlas-evidence.test.mjs && node --experimental-strip-types test/atlas-engine-parser.test.mjs && node --experimental-strip-types test/atlas-ai-orchestrator.test.mjs && node --experimental-strip-types test/atlas-results.test.mjs",
     "test:render": "tsx test/scoped-api-keys-dialog.test.tsx",
     "test:render-cascade": "tsx test/cascading-sliders.test.tsx",
     "test:render-nav": "tsx test/browse-nav-search.test.tsx",
@@ -106,7 +106,8 @@
     "jszip": "^3.10.2",
     "mammoth": "^1.13.1",
     "pdfjs-dist": "^6.5.438",
-    "xlsx": "^0.18.5"
+    "xlsx": "^0.18.5",
+    "ffmpeg-static": "^5.3.0"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.1.13",
