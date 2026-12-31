@@ -241,7 +241,7 @@
 
 /* Mobile application experience. User-agent detection selects this layout. */
 .omnvid-mobile-bottom-nav,.omnvid-mobile-nav-backdrop{display:none}
-@media(max-width:767px){
+@media(max-width:1023px){
  html[data-omnvid-device="mobile"],html[data-omnvid-device="mobile"] body{height:100%;overflow:hidden}
  html[data-omnvid-device="mobile"] .omnvid-app-shell{height:100dvh;min-height:100dvh;padding-bottom:env(safe-area-inset-bottom,0px)}
  html[data-omnvid-device="mobile"] header.sticky{height:58px;min-height:58px;max-height:58px;gap:6px;padding-left:8px;padding-right:8px}
