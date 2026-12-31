@@ -238,3 +238,148 @@
     animation-duration: 0.01ms;
   }
 }
+
+/* Mobile application experience. User-agent detection selects this layout. */
+.omnvid-mobile-bottom-nav,.omnvid-mobile-nav-backdrop{display:none}
+@media(max-width:1023px){
+ html[data-omnvid-device="mobile"],html[data-omnvid-device="mobile"] body{height:100%;overflow:hidden}
+ html[data-omnvid-device="mobile"] .omnvid-app-shell{height:100dvh;min-height:100dvh;padding-bottom:env(safe-area-inset-bottom,0px)}
+ html[data-omnvid-device="mobile"] header.sticky{height:58px;min-height:58px;max-height:58px;gap:6px;padding-left:8px;padding-right:8px}
+ html[data-omnvid-device="mobile"] header.sticky>div:first-child{gap:2px}
+ html[data-omnvid-device="mobile"] header.sticky>div:first-child>button:first-child{width:36px;height:40px}
+ html[data-omnvid-device="mobile"] header.sticky>div:last-child{min-width:0;gap:4px}
+ html[data-omnvid-device="mobile"] header.sticky>div:last-child>*:nth-child(n+3){display:none}
+ html[data-omnvid-device="mobile"] header.sticky>div:last-child>div:first-child{max-width:none;flex:1 1 auto}
+ html[data-omnvid-device="mobile"] header.sticky textarea{font-size:16px}
+ html[data-omnvid-device="mobile"] .omnvid-page-load-track{flex:0 0 2px}
+ html[data-omnvid-device="mobile"] #omnvid-navigation-sidebar{display:none}
+ html[data-omnvid-device="mobile"] .omnvid-mobile-sidebar-open #omnvid-navigation-sidebar{display:flex;position:fixed;z-index:90;top:58px;bottom:calc(66px + env(safe-area-inset-bottom,0px));left:0;width:min(88vw,340px);max-width:340px;border-right:1px solid var(--border);border-radius:0 16px 16px 0;background:var(--card);box-shadow:18px 0 48px rgb(0 0 0/.38)}
+ html[data-omnvid-device="mobile"] .omnvid-mobile-sidebar-open #omnvid-navigation-sidebar>div{width:100%}
+ html[data-omnvid-device="mobile"] .omnvid-mobile-nav-backdrop{display:block;position:fixed;z-index:80;inset:58px 0 calc(64px + env(safe-area-inset-bottom,0px));width:100%;border:0;background:rgb(0 0 0/.48)}
+ html[data-omnvid-device="mobile"] .omnvid-mobile-bottom-nav{position:fixed;z-index:100;inset:auto 0 0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));min-height:calc(62px + env(safe-area-inset-bottom,0px));padding:6px 5px calc(6px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--border);background:color-mix(in oklch,var(--card) 94%,transparent);backdrop-filter:blur(20px)}
+ html[data-omnvid-device="mobile"] .omnvid-mobile-nav-item{display:flex;min-width:0;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:0;border-radius:10px;background:transparent;color:var(--muted-foreground);font-size:10px;font-weight:550;-webkit-tap-highlight-color:transparent}
+ html[data-omnvid-device="mobile"] .omnvid-mobile-nav-item svg{width:20px;height:20px;stroke-width:1.9}
+ html[data-omnvid-device="mobile"] .omnvid-mobile-nav-item.is-active{color:var(--primary);background:color-mix(in oklch,var(--primary) 10%,transparent)}
+ html[data-omnvid-device="mobile"] .omnvid-app-shell>.flex.min-h-0.flex-1.overflow-hidden>div:last-child{padding-bottom:62px}
+ html[data-omnvid-device="mobile"] .omnvid-video-scroll{scrollbar-width:none;scrollbar-gutter:auto}
+ html[data-omnvid-device="mobile"] .omnvid-video-scroll::-webkit-scrollbar{display:none}
+ html[data-omnvid-device="mobile"] .grid.grid-cols-4,html[data-omnvid-device="mobile"] .grid.grid-cols-3{grid-template-columns:repeat(1,minmax(0,1fr))!important}
+ html[data-omnvid-device="mobile"] .grid.grid-cols-2{grid-template-columns:repeat(1,minmax(0,1fr))}
+ html[data-omnvid-device="mobile"] [role="tablist"]{max-width:100%;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}
+ html[data-omnvid-device="mobile"] [role="tablist"]::-webkit-scrollbar{display:none}
+ html[data-omnvid-device="mobile"] [role="tab"]{flex:0 0 auto}
+ html[data-omnvid-device="mobile"] input,html[data-omnvid-device="mobile"] textarea,html[data-omnvid-device="mobile"] select{font-size:16px}
+ html[data-omnvid-device="mobile"] button{touch-action:manipulation}
+ html[data-omnvid-device="mobile"] [data-radix-scroll-area-viewport]{overscroll-behavior:contain}
+ html[data-omnvid-device="mobile"] [role="dialog"]{max-width:calc(100vw - 20px);max-height:calc(100dvh - 28px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));overflow-y:auto}
+}
+
+/* OmniVid glass surface system: shared by navigation, cards, menus and dialogs. */
+.omnvid-app-shell {
+  isolation: isolate;
+  position: relative;
+  background:
+    radial-gradient(ellipse at 14% 0%, oklch(0.48 0.12 165 / 0.10), transparent 42%),
+    radial-gradient(ellipse at 92% 92%, oklch(0.48 0.13 255 / 0.09), transparent 44%),
+    var(--background);
+}
+.omnvid-app-shell > :not(.omnvid-cursor-glow):not(.omnvid-mobile-nav-backdrop):not(.omnvid-mobile-bottom-nav) {
+  position: relative;
+  z-index: 1;
+}
+.omnvid-app-shell [data-slot="card"],
+.omnvid-app-shell .bg-card.border,
+.omnvid-app-shell [role="dialog"],
+.omnvid-app-shell [data-radix-popper-content-wrapper] > *,
+.omnvid-app-shell header.sticky,
+.omnvid-app-shell #omnvid-navigation-sidebar,
+.omnvid-app-shell .omnvid-mobile-bottom-nav,
+.omnvid-app-shell .omnvid-mobile-sidebar-open #omnvid-navigation-sidebar {
+  background-color: color-mix(in oklch, var(--card) 76%, transparent);
+  border-color: color-mix(in oklch, var(--border) 72%, white 8%);
+  -webkit-backdrop-filter: blur(22px) saturate(145%);
+  backdrop-filter: blur(22px) saturate(145%);
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklch, white 10%, transparent),
+    0 12px 36px rgb(0 0 0 / 0.10);
+}
+.omnvid-app-shell [data-slot="card"],
+.omnvid-app-shell .bg-card.border {
+  background-image: linear-gradient(145deg, color-mix(in oklch, white 4%, transparent), transparent 62%);
+  transition: background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+}
+.omnvid-app-shell [data-slot="card"]:hover,
+.omnvid-app-shell .bg-card.border:hover {
+  border-color: color-mix(in oklch, var(--primary) 28%, var(--border));
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklch, white 14%, transparent),
+    0 16px 42px rgb(0 0 0 / 0.16),
+    0 0 24px color-mix(in oklch, var(--primary) 8%, transparent);
+}
+.omnvid-app-shell [role="dialog"] {
+  background-color: color-mix(in oklch, var(--popover) 88%, transparent);
+  border: 1px solid color-mix(in oklch, var(--border) 78%, white 12%);
+  box-shadow: 0 24px 80px rgb(0 0 0 / 0.32), inset 0 1px 0 rgb(255 255 255 / 0.10);
+}
+.omnvid-app-shell input,
+.omnvid-app-shell textarea,
+.omnvid-app-shell select {
+  background-color: color-mix(in oklch, var(--input) 78%, transparent);
+}
+.omnvid-app-shell button:focus-visible,
+.omnvid-app-shell a:focus-visible {
+  outline: 2px solid color-mix(in oklch, var(--primary) 75%, white);
+  outline-offset: 2px;
+}
+
+/* Large, softly blurred ambient light that eases behind the pointer. */
+.omnvid-cursor-glow {
+  position: fixed;
+  z-index: 0;
+  top: 0;
+  left: 0;
+  width: 440px;
+  height: 440px;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate3d(-1000px, -1000px, 0);
+  background:
+    radial-gradient(circle at 48% 48%, oklch(0.74 0.19 165 / 0.20) 0%, oklch(0.66 0.18 205 / 0.12) 28%, oklch(0.62 0.18 265 / 0.055) 48%, transparent 72%);
+  filter: blur(14px);
+  mix-blend-mode: screen;
+  will-change: transform, opacity;
+  transition: transform 460ms cubic-bezier(0.18, 0.72, 0.24, 1), opacity 420ms ease;
+}
+.omnvid-cursor-glow::after {
+  content: "";
+  position: absolute;
+  inset: 19%;
+  border-radius: inherit;
+  background: radial-gradient(circle, oklch(0.78 0.16 175 / 0.12), transparent 68%);
+  filter: blur(18px);
+}
+.omnvid-cursor-glow.is-visible { opacity: 1; }
+
+@media (hover: none), (pointer: coarse), (prefers-reduced-motion: reduce) {
+  .omnvid-cursor-glow { display: none !important; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .omnvid-app-shell [data-slot="card"],
+  .omnvid-app-shell .bg-card.border,
+  .omnvid-app-shell [role="dialog"],
+  .omnvid-app-shell header.sticky,
+  .omnvid-app-shell #omnvid-navigation-sidebar {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background-color: var(--card);
+  }
+}
+@media (max-width: 1023px) {
+  .omnvid-app-shell [data-slot="card"],
+  .omnvid-app-shell .bg-card.border,
+  .omnvid-app-shell [role="dialog"] {
+    -webkit-backdrop-filter: blur(16px) saturate(135%);
+    backdrop-filter: blur(16px) saturate(135%);
+  }
+}
