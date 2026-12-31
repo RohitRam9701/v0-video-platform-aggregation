@@ -79,6 +79,7 @@ import { listNativeVideos, nativeVideosToMediaItems } from "@/lib/native-videos"
 import { getActiveMode } from "@/lib/adult-mode";
 import { cn } from "@/lib/utils";
 import { isChannelBlocked } from "@/lib/channel-moderation";
+import { matchesUploadDate, type UploadDateFilter } from "@/lib/video-date-filter";
 
 const SORT_OPTIONS: { value: SortOption; label: string; icon: LucideIcon }[] = [
   { value: "trending", label: "Top Picks", icon: TrendingUp },
@@ -206,7 +207,9 @@ export function CategoryBrowseView({
   const [addOpen, setAddOpen] = useState(false);
   const [providerVersion, setProviderVersion] = useState(0);
   const [filterTab, setFilterTab] = useState<"type" | "media" | "access" | "discovery" | "date" | "features">("type");
-  const [uploadDateFilter, setUploadDateFilter] = useState("all");
+  const [uploadDateFilter, setUploadDateFilter] = useState<UploadDateFilter>("all");
+  const [customDateStart, setCustomDateStart] = useState("");
+  const [customDateEnd, setCustomDateEnd] = useState("");
   const [featureFilters, setFeatureFilters] = useState<string[]>([]);
   const [platformTab, setPlatformTab] = useState<"all" | PlatformType>("all");
   const [moderationVersion, setModerationVersion] = useState(0);
@@ -291,6 +294,11 @@ export function CategoryBrowseView({
   // everything that is not paid (free + unpriced public items).
   const byPricing = (item: MediaItem) =>
     pricing === "all" ? true : pricing === "paid" ? item.pricing === "paid" : item.pricing !== "paid";
+  const byUploadDate = (item: MediaItem) =>
+    matchesUploadDate(item.publishedAt, uploadDateFilter, customDateStart, customDateEnd);
+  const invalidCustomDateRange = Boolean(
+    customDateStart && customDateEnd && Date.parse(customDateEnd) < Date.parse(customDateStart),
+  );
 
   // Base feeds per content type. Long draws from the trending feed (all
   // providers' trending items); Short and Live use their own content feeds.
@@ -393,29 +401,29 @@ export function CategoryBrowseView({
     const source = isCategorySearch
       ? categoryItems.filter((item) => !item.isLive && item.kind !== "short")
       : longItems;
-    if (longSub === "all") return source.filter(byPricing);
+    if (longSub === "all") return source.filter(byPricing).filter(byUploadDate);
     const keywords = longSub === "custom"
       ? (customMediaKeyword ? [customMediaKeyword.toLowerCase()] : [])
       : MEDIA_CATEGORY_KEYWORDS[longSub];
-    return source.filter((item) => matchesKeywords(item, keywords)).filter(byPricing);
-  }, [isCategorySearch, categoryItems, longItems, longSub, customMediaKeyword, pricing]);
+    return source.filter((item) => matchesKeywords(item, keywords)).filter(byPricing).filter(byUploadDate);
+  }, [isCategorySearch, categoryItems, longItems, longSub, customMediaKeyword, pricing, uploadDateFilter, customDateStart, customDateEnd]);
 
   // Show the complete short-video feed together.
   const shortItems = useMemo(() => {
     if (isCategorySearch) return sortByOption(
       categoryItems.filter((item) => item.kind === "short"),
       sort,
-    ).filter((item) => !isChannelBlocked(item.creator, mode)).filter(byPricing);
-    if (showRecs) return shortRecs.filter((item) => !isChannelBlocked(item.creator, mode)).filter(byPricing);
-    return sortByOption(shortRawItems, sort).filter(byPricing);
-  }, [isCategorySearch, categoryItems, showRecs, shortRecs, shortRawItems, sort, pricing]);
+    ).filter((item) => !isChannelBlocked(item.creator, mode)).filter(byPricing).filter(byUploadDate);
+    if (showRecs) return shortRecs.filter((item) => !isChannelBlocked(item.creator, mode)).filter(byPricing).filter(byUploadDate);
+    return sortByOption(shortRawItems, sort).filter(byPricing).filter(byUploadDate);
+  }, [isCategorySearch, categoryItems, showRecs, shortRecs, shortRawItems, sort, pricing, uploadDateFilter, customDateStart, customDateEnd]);
 
   const liveItems = useMemo(
     () => {
       const source = isCategorySearch ? categoryItems : (showRecs ? liveRecs : sortByOption(liveRawItems, sort));
-      return source.filter((item) => item.isLive || item.kind === "live").filter(byPricing);
+      return source.filter((item) => item.isLive || item.kind === "live").filter(byPricing).filter(byUploadDate);
     },
-    [isCategorySearch, categoryItems, showRecs, liveRecs, liveRawItems, sort, pricing],
+    [isCategorySearch, categoryItems, showRecs, liveRecs, liveRawItems, sort, pricing, uploadDateFilter, customDateStart, customDateEnd],
   );
 
   // "All" view: a single combined feed of long + short + live items,
@@ -443,12 +451,12 @@ export function CategoryBrowseView({
       };
       [...longItems, ...shortItems, ...liveItems].forEach(push);
     }
-    if (longSub === "all") return list.filter(byPricing);
+    if (longSub === "all") return list.filter(byPricing).filter(byUploadDate);
     const keywords = longSub === "custom"
       ? (customMediaKeyword ? [customMediaKeyword.toLowerCase()] : [])
       : MEDIA_CATEGORY_KEYWORDS[longSub];
-    return list.filter((item) => matchesKeywords(item, keywords)).filter(byPricing);
-  }, [isCategorySearch, categoryItems, longItems, shortItems, liveItems, longSub, customMediaKeyword]);
+    return list.filter((item) => matchesKeywords(item, keywords)).filter(byPricing).filter(byUploadDate);
+  }, [isCategorySearch, categoryItems, longItems, shortItems, liveItems, longSub, customMediaKeyword, pricing, uploadDateFilter, customDateStart, customDateEnd]);
 
   // Subscriptions: content from the platforms this profile follows. Built from
   // the long-form feed (uploads + trending) filtered to followed platform IDs.
@@ -459,7 +467,7 @@ export function CategoryBrowseView({
         return sortByOption(
           categoryItems.filter((item) => followedSet.has(item.platformId)),
           sort,
-        ).filter(byPricing);
+        ).filter(byPricing).filter(byUploadDate);
       }
       return sortByOption(
         [...nativeItems, ...(longFeed.data?.items ?? [])].filter(
@@ -468,7 +476,7 @@ export function CategoryBrowseView({
         sort,
       ).filter(byPricing);
     },
-    [isCategorySearch, categoryItems, nativeItems, longFeed.data, followedSet, sort, pricing],
+    [isCategorySearch, categoryItems, nativeItems, longFeed.data, followedSet, sort, pricing, uploadDateFilter, customDateStart, customDateEnd],
   );
   const [subsPlayer, setSubsPlayer] = useState<MediaItem | null>(null);
   const followingItems = useMemo(() => {
@@ -477,8 +485,8 @@ export function CategoryBrowseView({
     for (const item of [...nativeItems, ...longRawItems, ...shortRawItems, ...liveRawItems]) {
       if (!isChannelBlocked(item.creator, mode) && creators.has(item.creator.toLowerCase())) unique.set(item.id, item);
     }
-    return sortByOption([...unique.values()].filter(byPricing), sort);
-  }, [followedChannels, nativeItems, longRawItems, shortRawItems, liveRawItems, sort, pricing, moderationVersion]);
+    return sortByOption([...unique.values()].filter(byPricing).filter(byUploadDate), sort);
+  }, [followedChannels, nativeItems, longRawItems, shortRawItems, liveRawItems, sort, pricing, moderationVersion, uploadDateFilter, customDateStart, customDateEnd]);
   const [followingPlayer, setFollowingPlayer] = useState<MediaItem | null>(null);
 
   const [shortPlayer, setShortPlayer] = useState<MediaItem | null>(null);
@@ -581,8 +589,17 @@ export function CategoryBrowseView({
                     {filterTab==="media" && <div className="flex flex-wrap gap-1.5">{LONG_SUB_FILTERS.filter(x=>x.value!=="custom").map(x=><Button key={x.value} type="button" size="sm" variant={longSub===x.value?"default":"outline"} className="h-8 text-[11px]" onClick={()=>setLongSub(x.value)}><x.icon className="size-3.5"/>{x.label}</Button>)}<Button type="button" size="sm" variant={longSub==="custom"?"default":"outline"} className="h-8 text-[11px]" onClick={async()=>{const v=await appPrompt("Enter a keyword for your custom media filter.",customMediaKeyword,"Custom media filter");if(v?.trim()){setCustomMediaKeyword(v.trim());setLongSub("custom");}}}>+ Custom</Button></div>}
                     {filterTab==="access" && <div className="flex gap-1.5">{(["all","free","paid"] as const).map(v=><Button key={v} type="button" size="sm" variant={pricing===v?"default":"outline"} onClick={()=>setPricing(v)}>{v[0].toUpperCase()+v.slice(1)}</Button>)}</div>}
                     {filterTab==="discovery" && <div className="flex flex-wrap gap-1.5">{SORT_OPTIONS.map(x=><Button key={x.value} type="button" size="sm" variant={sort===x.value?"default":"outline"} onClick={()=>setSort(x.value)}><x.icon className="size-3.5"/>{x.label}</Button>)}</div>}
-                    {filterTab==="date" && <div className="flex flex-wrap gap-1.5">{([{value:"all",label:"Any time"},{value:"today",label:"Today"},{value:"week",label:"This week"},{value:"month",label:"This month"},{value:"year",label:"This year"}] as const).map(x=><Button key={x.value} type="button" size="sm" variant={uploadDateFilter===x.value?"default":"outline"} aria-pressed={uploadDateFilter===x.value} onClick={()=>setUploadDateFilter(x.value)}>{x.label}</Button>)}</div>}
-                    {filterTab==="features" && <div className="flex flex-wrap gap-1.5">{(["Live","4K","HD","Subtitles/CC","Creative Commons","360°","VR180","3D","HDR","Location","Purchased"] as const).map(x=><Button key={x} type="button" size="sm" variant={featureFilters.includes(x)?"default":"outline"} aria-pressed={featureFilters.includes(x)} onClick={()=>setFeatureFilters(current=>current.includes(x)?current.filter(v=>v!==x):[...current,x])}>{x}</Button>)}</div>}
+                    {filterTab==="date" && <div className="flex flex-col gap-3">
+                      <div className="flex flex-wrap gap-1.5">{([{value:"all",label:"Any time"},{value:"today",label:"Today"},{value:"week",label:"This week"},{value:"month",label:"This month"},{value:"year",label:"This year"}] as const).map(x=><Button key={x.value} type="button" size="sm" variant={uploadDateFilter===x.value?"default":"outline"} aria-pressed={uploadDateFilter===x.value} onClick={()=>setUploadDateFilter(x.value)}>{x.label}</Button>)}<Button type="button" size="sm" variant={uploadDateFilter==="custom"?"default":"outline"} aria-pressed={uploadDateFilter==="custom"} onClick={()=>setUploadDateFilter("custom")}>Custom range</Button></div>
+                      {uploadDateFilter==="custom" && <div className="grid gap-3 sm:grid-cols-2">
+                        <label className="grid gap-1 text-[11px] font-medium text-muted-foreground">From date and time<input type="datetime-local" value={customDateStart} onChange={event=>setCustomDateStart(event.target.value)} className="h-9 min-w-0 rounded-md border border-input bg-background px-2 text-xs text-foreground"/></label>
+                        <label className="grid gap-1 text-[11px] font-medium text-muted-foreground">To date and time<input type="datetime-local" value={customDateEnd} min={customDateStart || undefined} onChange={event=>setCustomDateEnd(event.target.value)} className="h-9 min-w-0 rounded-md border border-input bg-background px-2 text-xs text-foreground"/></label>
+                        <p className="text-[11px] text-muted-foreground sm:col-span-2">Choose either boundary or both. The range uses your device's local time.</p>
+                        {invalidCustomDateRange && <p role="alert" className="text-[11px] text-destructive sm:col-span-2">The end date and time must be after the start date and time.</p>}
+                        <div className="sm:col-span-2"><Button type="button" size="sm" variant="ghost" className="h-7 px-2 text-[11px]" onClick={()=>{setCustomDateStart("");setCustomDateEnd("");setUploadDateFilter("all");}}>Clear custom range</Button></div>
+                      </div>}
+                    </div>}
+                    {filterTab==="features" && <div className="flex flex-wrap gap-1.5">{(["4K","HD","Subtitles/CC","Creative Commons","360°","VR180","3D","HDR"] as const).map(x=><Button key={x} type="button" size="sm" variant={featureFilters.includes(x)?"default":"outline"} aria-pressed={featureFilters.includes(x)} onClick={()=>setFeatureFilters(current=>current.includes(x)?current.filter(v=>v!==x):[...current,x])}>{x}</Button>)}</div>}
                   </div>
                 </details>
                 <details className="group min-w-0">
@@ -660,6 +677,9 @@ export function CategoryBrowseView({
                       sort={sort}
                       videoColumns={3}
                       onVideoResultsChange={handleAiVideoResultsChange}
+                      uploadDateFilter={uploadDateFilter}
+                      customDateStart={customDateStart}
+                      customDateEnd={customDateEnd}
                     />
                   </div>
                   <AiResponsePanel
@@ -682,6 +702,9 @@ export function CategoryBrowseView({
                   filter={videoType}
                   pricing={pricing}
                   sort={sort}
+                  uploadDateFilter={uploadDateFilter}
+                  customDateStart={customDateStart}
+                  customDateEnd={customDateEnd}
                 />
               )}
             </>
