@@ -28,6 +28,9 @@ import {
   removeRuntimePlatform,
   type PlatformRegion,
 } from "@/lib/platforms";
+import { SEARCH_ENGINES, getSearchEnginesForCountry, getSearchEnginesForContinent, type SearchEngine } from "@/lib/search-engines";
+export { SEARCH_ENGINES, getSearchEnginesForCountry, getSearchEnginesForContinent } from "@/lib/search-engines";
+export type { SearchEngine, SearchEngineKind } from "@/lib/search-engines";
 
 /** The agent's name. */
 export const AGENT_NAME = "Atlas";
@@ -35,10 +38,6 @@ export const AGENT_NAME = "Atlas";
 export type DiscoveryMode = "normal" | "adult";
 
 /* --------------------------------- search engines ------------------------------ */
-
-import { SEARCH_ENGINES, getSearchEnginesForCountry, getSearchEnginesForContinent, type SearchEngine, type SearchEngineKind } from "@/lib/search-engines";
-export { SEARCH_ENGINES, getSearchEnginesForCountry, getSearchEnginesForContinent } from "@/lib/search-engines";
-export type { SearchEngine, SearchEngineKind } from "@/lib/search-engines";
 
 /* ------------------------------- platform catalog ----------------------------- */
 
