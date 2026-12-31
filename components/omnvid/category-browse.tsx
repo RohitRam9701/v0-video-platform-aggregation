@@ -474,7 +474,7 @@ export function CategoryBrowseView({
           (item) => followedSet.has(item.platformId),
         ),
         sort,
-      ).filter(byPricing);
+      ).filter(byPricing).filter(byUploadDate);
     },
     [isCategorySearch, categoryItems, nativeItems, longFeed.data, followedSet, sort, pricing, uploadDateFilter, customDateStart, customDateEnd],
   );
