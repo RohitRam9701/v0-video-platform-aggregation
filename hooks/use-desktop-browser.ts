@@ -2,6 +2,20 @@
 
 import { useCallback, useEffect, useState } from "react";
 
+export interface MediaStreamDownloadOptions {
+  manifestUrl: string;
+  variantUrl?: string;
+  audioTrackUrl?: string;
+  audioLanguage?: string;
+  mediaType: "video" | "audio";
+  format: "mp4" | "mkv" | "webm" | "mp3" | "m4a";
+  qualityHeight?: number;
+  filename?: string;
+  referer?: string;
+}
+
+export interface DesktopDownloadStatus { id: string; status: string; message: string; filePath?: string }
+
 export interface DesktopNavState {
   canGoBack: boolean;
   canGoForward: boolean;
@@ -36,8 +50,9 @@ interface DesktopBridge {
   reload: () => void;
   setBounds: (rect: { x: number; y: number; width: number; height: number }) => void;
   clearDetectedMedia: () => void;
+  downloadStream: (options: MediaStreamDownloadOptions) => void;
   onNavState: (callback: (state: DesktopNavState) => void) => () => void;
-  onMediaDetected: (callback: (payload: { type: string; items?: DesktopMediaItem[]; status?: string; message?: string }) => void) => () => void;
+  onMediaDetected: (callback: (payload: { type: string; items?: DesktopMediaItem[]; status?: string; message?: string; id?: string; filePath?: string }) => void) => () => void;
 }
 
 interface WindowWithDesktop { omnvidDesktop?: DesktopBridge; }
@@ -48,12 +63,14 @@ export interface DesktopBrowserApi {
   detectedMedia: DesktopMediaItem[];
   detectorStatus: string;
   detectorMessage: string;
+  downloadStatuses: DesktopDownloadStatus[];
   open: (url: string, profileId?: string) => void;
   close: () => void;
   back: () => void;
   forward: () => void;
   reload: () => void;
   clearDetectedMedia: () => void;
+  startStreamDownload: (options: MediaStreamDownloadOptions) => void;
   setBounds: (rect: { x: number; y: number; width: number; height: number }) => void;
 }
 
@@ -64,6 +81,7 @@ export function useDesktopBrowser(): DesktopBrowserApi {
   const [detectedMedia, setDetectedMedia] = useState<DesktopMediaItem[]>([]);
   const [detectorStatus, setDetectorStatus] = useState("starting");
   const [detectorMessage, setDetectorMessage] = useState("");
+  const [downloadStatuses, setDownloadStatuses] = useState<DesktopDownloadStatus[]>([]);
 
   useEffect(() => {
     const desktop = (window as WindowWithDesktop).omnvidDesktop;
@@ -75,6 +93,8 @@ export function useDesktopBrowser(): DesktopBrowserApi {
       } else if (payload.type === "detector-status") {
         setDetectorStatus(payload.status || "unknown");
         setDetectorMessage(payload.message || "");
+      } else if (payload.type === "media-download-status" && payload.id) {
+        setDownloadStatuses(current => [...current.filter(item => item.id !== payload.id), { id: payload.id!, status: payload.status || "unknown", message: payload.message || "", filePath: payload.filePath }].slice(-8));
       }
     });
     setDetectorStatus("monitoring");
@@ -100,13 +120,16 @@ export function useDesktopBrowser(): DesktopBrowserApi {
     setDetectedMedia([]);
     (window as WindowWithDesktop).omnvidDesktop?.clearDetectedMedia();
   }, []);
+  const startStreamDownload = useCallback((options: MediaStreamDownloadOptions) => {
+    (window as WindowWithDesktop).omnvidDesktop?.downloadStream(options);
+  }, []);
   const setBounds = useCallback((rect: { x: number; y: number; width: number; height: number }) => {
     (window as WindowWithDesktop).omnvidDesktop?.setBounds(rect);
   }, []);
 
   return {
     isDesktop: typeof window !== "undefined" && Boolean((window as WindowWithDesktop).omnvidDesktop?.isDesktop),
-    navState, detectedMedia, detectorStatus, detectorMessage,
-    open, close, back, forward, reload, clearDetectedMedia, setBounds,
+    navState, detectedMedia, detectorStatus, detectorMessage, downloadStatuses,
+    open, close, back, forward, reload, clearDetectedMedia, startStreamDownload, setBounds,
   };
 }
