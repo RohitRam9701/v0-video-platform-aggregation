@@ -3,7 +3,9 @@
 const { spawn } = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
-const { dialog } = require("electron");
+const dns = require("node:dns").promises;
+const net = require("node:net");
+const { app, dialog } = require("electron");
 
 const FORMAT_CONFIG = {
   mp4: { extension: ".mp4", label: "MP4 video" },
@@ -13,10 +15,37 @@ const FORMAT_CONFIG = {
   m4a: { extension: ".m4a", label: "M4A audio" },
 };
 
-function safeHttpUrl(value, label) {
+function isPrivateAddress(address) {
+  if (net.isIPv4(address)) {
+    const parts = address.split(".").map(Number);
+    const a = parts[0], b = parts[1];
+    return a === 0 || a === 10 || a === 127 || a >= 224 ||
+      (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) ||
+      (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127);
+  }
+  const value = address.toLowerCase();
+  if (value === "::1" || value === "::" || value.startsWith("fc") || value.startsWith("fd") || value.startsWith("fe8") || value.startsWith("fe9") || value.startsWith("fea") || value.startsWith("feb")) return true;
+  const mapped = value.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/);
+  return mapped ? isPrivateAddress(mapped[1]) : false;
+}
+
+async function safeHttpUrl(value, label) {
   let parsed;
   try { parsed = new URL(value); } catch { throw new Error("Invalid " + label + " URL."); }
   if (!["http:", "https:"].includes(parsed.protocol)) throw new Error("Only HTTP(S) " + label + " URLs are supported.");
+  const hostname = parsed.hostname.toLowerCase();
+  if (hostname === "localhost" || hostname.endsWith(".localhost") || hostname.endsWith(".local") || hostname.endsWith(".internal")) {
+    throw new Error("Private and local network media sources are not allowed.");
+  }
+  let addresses;
+  try {
+    addresses = net.isIP(hostname) ? [{ address: hostname }] : await dns.lookup(hostname, { all: true, verbatim: true });
+  } catch {
+    throw new Error("The media host could not be resolved.");
+  }
+  if (!addresses.length || addresses.some(entry => isPrivateAddress(entry.address))) {
+    throw new Error("Private and local network media sources are not allowed.");
+  }
   return parsed.toString();
 }
 
@@ -63,7 +92,7 @@ class MediaDownloadManager {
       const audioTrackUrl = options.audioTrackUrl ? safeHttpUrl(options.audioTrackUrl, "audio track") : "";
       const referer = typeof options.referer === "string" ? options.referer.slice(0, 2048) : "";
       const baseName = safeBaseName(options.filename);
-      const defaultPath = path.join(require("node:os").homedir(), "Downloads", baseName + format.extension);
+      const defaultPath = path.join(app.getPath("downloads"), baseName + format.extension);
       const save = await dialog.showSaveDialog(this.win, {
         title: "Save media from Master Player",
         defaultPath,
@@ -76,9 +105,9 @@ class MediaDownloadManager {
 
       const args = ["-hide_banner", "-y", "-loglevel", "warning", "-progress", "pipe:1", "-nostats"];
       const primaryUrl = variantUrl || manifestUrl;
-      args.push("-headers", await this.headersFor(primaryUrl, referer), "-i", primaryUrl);
+      args.push("-protocol_whitelist", "http,https,tcp,tls,crypto", "-headers", await this.headersFor(primaryUrl, referer), "-i", primaryUrl);
       if (audioTrackUrl && audioTrackUrl !== primaryUrl) {
-        args.push("-headers", await this.headersFor(audioTrackUrl, referer), "-i", audioTrackUrl);
+        args.push("-protocol_whitelist", "http,https,tcp,tls,crypto", "-headers", await this.headersFor(audioTrackUrl, referer), "-i", audioTrackUrl);
       }
 
       const audioOnly = options.mediaType === "audio" || options.format === "mp3" || options.format === "m4a";
