@@ -11,6 +11,8 @@ import { getActiveMode } from "@/lib/adult-mode";
 import { recordWatch } from "@/lib/library";
 import { VideoStage, type PlayableVideo } from "@/components/omnvid/video-stage";
 import { VideoDetails } from "@/components/omnvid/video-details";
+import { NativeVideoPlayer } from "@/components/native-video-player";
+import { getNativeVideo } from "@/lib/native-videos";
 
 interface VideoPlayerProps {
   /** The video to play, or null when the player is closed. */
@@ -54,6 +56,8 @@ export function VideoPlayer({ item, onOpenChange }: VideoPlayerProps) {
   const { activeProfile, openInMainframe } = useOmnvid();
   const mode = getActiveMode(activeProfile.id);
   const open = item !== null;
+  const isNativeUpload = Boolean(item?.url.startsWith("native:"));
+  const nativeVideo = isNativeUpload && item ? getNativeVideo(item.url.slice("native:".length)) ?? null : null;
   const platform = item ? resolvePlatformBadge(item.platformId) : undefined;
 
   // Record the watch in this profile's history (mode-scoped) when a video opens.
@@ -63,7 +67,7 @@ export function VideoPlayer({ item, onOpenChange }: VideoPlayerProps) {
 
   // Lock body scroll and support Esc-to-close while the player is open.
   useEffect(() => {
-    if (!open) return;
+    if (!open || isNativeUpload) return;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const onKey = (event: KeyboardEvent) => {
@@ -74,7 +78,11 @@ export function VideoPlayer({ item, onOpenChange }: VideoPlayerProps) {
       document.body.style.overflow = previousOverflow;
       window.removeEventListener("keydown", onKey);
     };
-  }, [open, onOpenChange]);
+  }, [open, isNativeUpload, onOpenChange]);
+
+  if (isNativeUpload) {
+    return <NativeVideoPlayer video={nativeVideo} onOpenChange={onOpenChange} />;
+  }
 
   if (!item || !platform) return null;
 
