@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { NativeVideoPlayer } from "@/components/native-video-player";
 import type { NativeVideo } from "@/lib/native-videos";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
-import { useDesktopBrowser, type DesktopMediaItem } from "@/hooks/use-desktop-browser";
+import { useDesktopBrowser, type DesktopMediaItem, type MediaStreamDownloadOptions } from "@/hooks/use-desktop-browser";
 import { SEARCH_ENGINES } from "@/lib/search-engines";
 import { getActiveMode } from "@/lib/adult-mode";
 
@@ -41,6 +41,11 @@ export function MasterPlayerPanel() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [item, setItem] = useState<{ video: NativeVideo; url: string } | null>(null);
+  const [downloadTarget, setDownloadTarget] = useState<DesktopMediaItem | null>(null);
+  const [downloadMode, setDownloadMode] = useState<"video" | "audio">("video");
+  const [downloadFormat, setDownloadFormat] = useState<"mp4" | "mkv" | "webm" | "mp3" | "m4a">("mp4");
+  const [qualityChoice, setQualityChoice] = useState("original");
+  const [audioChoice, setAudioChoice] = useState("auto");
   const browserRef = useRef<HTMLDivElement>(null);
   const engine = engines.find(entry => entry.id === engineId) || engines[0];
 
@@ -135,6 +140,40 @@ export function MasterPlayerPanel() {
     window.open("/api/master-player/download?" + params.toString(), "_blank", "noopener,noreferrer");
   }
 
+  function openStreamOptions(media: DesktopMediaItem) {
+    setDownloadTarget(media);
+    setDownloadMode("video");
+    setDownloadFormat("mp4");
+    setQualityChoice("original");
+    const tracks = media.details?.audioTracks || [];
+    const preferred = tracks.find(track => track.isDefault) || tracks[0];
+    setAudioChoice(preferred?.url || (preferred?.language ? "lang:" + preferred.language : "auto"));
+  }
+
+  function startStreamDownload() {
+    if (!downloadTarget) return;
+    const variants = downloadTarget.details?.variants || [];
+    const representations = downloadTarget.details?.representations || [];
+    const tracks = downloadTarget.details?.audioTracks || [];
+    const variant = variants.find(entry => entry.url === qualityChoice);
+    const representation = representations.find(entry => String(entry.height || "original") === qualityChoice);
+    const selectedTrack = tracks.find(track => (track.url || (track.language ? "lang:" + track.language : "")) === audioChoice);
+    const options: MediaStreamDownloadOptions = {
+      manifestUrl: downloadTarget.url,
+      variantUrl: downloadMode === "video" ? variant?.url : undefined,
+      audioTrackUrl: selectedTrack?.url || undefined,
+      audioLanguage: selectedTrack?.language || (audioChoice.startsWith("lang:") ? audioChoice.slice(5) : undefined),
+      mediaType: downloadMode,
+      format: downloadFormat,
+      qualityHeight: downloadMode === "video" && !variant ? (representation?.height || (qualityChoice !== "original" ? Number(qualityChoice) : undefined)) : undefined,
+      filename: "omnivid-" + (downloadMode === "audio" ? "audio" : "video"),
+      referer: desktop.navState.url,
+    };
+    desktop.startStreamDownload(options);
+    setDownloadTarget(null);
+    setNotice("FFmpeg stream processing started. Choose a save location in the desktop dialog.");
+  }
+
   async function copySource(url: string) {
     try {
       await navigator.clipboard.writeText(url);
@@ -201,7 +240,7 @@ export function MasterPlayerPanel() {
                     <div className="mt-2 flex flex-wrap gap-1.5">
                       {media.kind === "video" && <Button size="sm" className="h-7" onClick={() => playDetectedMedia(media)}><Play className="size-3.5" /> Play</Button>}
                       {(media.kind === "video" || media.kind === "audio") && <Button size="sm" variant="outline" className="h-7" onClick={() => downloadDetectedMedia(media)}><Download className="size-3.5" /> Download</Button>}
-                      {(media.kind === "hls" || media.kind === "dash") && <span className="self-center text-[10px] text-muted-foreground">Manifest detected; stream assembly pending</span>}
+                      {(media.kind === "hls" || media.kind === "dash") && <Button size="sm" variant="outline" className="h-7" disabled={!desktop.isDesktop} onClick={() => openStreamOptions(media)}><Download className="size-3.5" /> Download options</Button>}
                       <Button size="sm" variant="ghost" className="h-7" onClick={() => void copySource(media.url)}><Copy className="size-3.5" /> Copy URL</Button>
                     </div>
                   </article>
@@ -215,6 +254,8 @@ export function MasterPlayerPanel() {
               {detectedSegments.length > 0 && <details className="mt-3 rounded-lg border border-border p-2"><summary className="cursor-pointer text-xs font-medium">Detected media segments ({detectedSegments.length})</summary><div className="mt-2 max-h-40 space-y-1 overflow-auto">{detectedSegments.slice(-30).map(media => <p key={media.id} className="break-all text-[10px] text-muted-foreground">{media.url}</p>)}</div></details>}
             </section>
 
+            {desktop.downloadStatuses.length > 0 && <section className="rounded-xl border border-border bg-card/40 p-3"><h2 className="text-sm font-semibold">Stream downloads</h2><div className="mt-2 space-y-2">{desktop.downloadStatuses.slice().reverse().map(status => <div key={status.id} className="rounded-lg border border-border p-2"><div className="flex items-center justify-between gap-2"><span className="text-[11px] font-medium">{status.status}</span><span className="text-[10px] text-muted-foreground">{status.id}</span></div><p className="mt-1 break-words text-[11px] text-muted-foreground">{status.message}</p></div>)}</div></section>}
+
             <section className="rounded-xl border border-border bg-card/40 p-3">
               <p className="flex items-center gap-1.5 text-[11px] font-medium"><ShieldCheck className="size-3.5 text-emerald-600" /> Detection boundaries</p>
               <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">Detects observable network media requests and parses accessible HLS/DASH manifests. It does not decrypt DRM, bypass access controls, or guarantee that every site exposes extractable media. Manifest detection is implemented separately from full stream downloading and muxing.</p>
@@ -222,6 +263,20 @@ export function MasterPlayerPanel() {
           </aside>
         </div>
       </div>
+
+      {downloadTarget && <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4" role="dialog" aria-modal="true" aria-labelledby="master-stream-download-title">
+        <div className="w-full max-w-lg rounded-xl border border-border bg-background p-4 shadow-2xl">
+          <div className="flex items-center justify-between gap-3"><div><h2 id="master-stream-download-title" className="text-base font-semibold">Download stream options</h2><p className="mt-1 text-xs text-muted-foreground">{downloadTarget.kind.toUpperCase()} manifest detected</p></div><Button size="sm" variant="ghost" onClick={() => setDownloadTarget(null)}>Close</Button></div>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            <label className="grid gap-1 text-xs font-medium">Download type<select value={downloadMode} onChange={event => { const value = event.target.value as "video" | "audio"; setDownloadMode(value); setDownloadFormat(value === "audio" ? "mp3" : "mp4"); }} className="h-9 rounded-md border border-input bg-background px-2 text-sm"><option value="video">Video</option><option value="audio">Audio only</option></select></label>
+            <label className="grid gap-1 text-xs font-medium">Output format<select value={downloadFormat} onChange={event => setDownloadFormat(event.target.value as typeof downloadFormat)} className="h-9 rounded-md border border-input bg-background px-2 text-sm">{(downloadMode === "video" ? ["mp4", "mkv", "webm"] : ["mp3", "m4a"]).map(format => <option key={format} value={format}>{format.toUpperCase()}</option>)}</select></label>
+            {downloadMode === "video" && <label className="grid gap-1 text-xs font-medium">Video quality<select value={qualityChoice} onChange={event => setQualityChoice(event.target.value)} className="h-9 rounded-md border border-input bg-background px-2 text-sm"><option value="original">Best available / source default</option>{(downloadTarget.details?.variants || []).map((variant, index) => <option key={variant.url} value={variant.url}>{variant.resolution || "Variant " + (index + 1)}{variant.bandwidth ? " · " + Math.round(variant.bandwidth / 1000) + " kbps" : ""}</option>)}{(downloadTarget.details?.representations || []).filter(rep => rep.height).map(rep => <option key={rep.id || String(rep.height)} value={String(rep.height)}>{rep.height}p{rep.bandwidth ? " · " + Math.round(rep.bandwidth / 1000) + " kbps" : ""}</option>)}</select></label>}
+            <label className="grid gap-1 text-xs font-medium">Audio language / track<select value={audioChoice} onChange={event => setAudioChoice(event.target.value)} className="h-9 rounded-md border border-input bg-background px-2 text-sm"><option value="auto">Default audio track</option>{(downloadTarget.details?.audioTracks || []).map((track, index) => <option key={(track.url || track.language || "track") + index} value={track.url || (track.language ? "lang:" + track.language : "auto")}>{track.language || track.name || "Audio track " + (index + 1)}{track.isDefault ? " · Default" : ""}</option>)}</select></label>
+          </div>
+          <p className="mt-3 text-[11px] leading-relaxed text-muted-foreground">FFmpeg will download the selected accessible rendition and combine separate audio/video tracks where available. Quality conversion may re-encode the stream. DRM-protected streams and inaccessible media are not decrypted or bypassed.</p>
+          <div className="mt-4 flex justify-end gap-2"><Button variant="outline" onClick={() => setDownloadTarget(null)}>Cancel</Button><Button disabled={!desktop.isDesktop} onClick={startStreamDownload}><Download className="size-4" /> Choose location & Download</Button></div>
+        </div>
+      </div>}
 
       {item && <div className="flex min-h-0 flex-col"><div className="flex items-center justify-between border-y border-border bg-background px-3 py-2"><span className="truncate text-xs text-muted-foreground">Now playing: {item.video.title}</span><Button size="sm" variant="outline" className="h-7" onClick={() => setItem(null)}>Close player</Button></div><NativeVideoPlayer video={item.video} sourceUrl={item.url} variant="master" onOpenChange={open => !open && setItem(null)} /></div>}
     </div>
