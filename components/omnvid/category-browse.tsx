@@ -564,8 +564,8 @@ export function CategoryBrowseView({
         })()}
 
         {/* Main content */}
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-          <div className="mx-auto w-full px-3 pt-2 pb-3 lg:px-4 lg:pb-4">
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+          <div className="mx-auto w-full shrink-0 px-3 pt-2 lg:px-4">
             <div className="sticky top-0 z-40 bg-background/95 backdrop-blur">
               <div className="grid grid-cols-1 gap-2 border-b border-border bg-background/95 pb-2 sm:grid-cols-2">
                 <details className="group min-w-0">
@@ -626,6 +626,9 @@ export function CategoryBrowseView({
             </Button>
           </div>
             </div>
+          </div>
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+            <div className="mx-auto w-full px-3 pb-3 lg:px-4 lg:pb-4">
 
           {/* Content: inline search results when searching, otherwise the feed
               (All / Channels / Playlist tabs only filter search results). */}
@@ -891,7 +894,9 @@ export function CategoryBrowseView({
           )}
         </>
           )}
+            </div>
           </div>
+        </div>
         </div>
 
       <AddVideoDialog open={addOpen} onOpenChange={setAddOpen} />
