@@ -10,6 +10,7 @@ assert.equal(matchesUploadDate(undefined, "today", "", "", now), false);
 
 assert.equal(matchesUploadDate(localIso(2027, 0, 6, 9), "today", "", "", now), true);
 assert.equal(matchesUploadDate(localIso(2027, 0, 5, 23), "today", "", "", now), false);
+assert.equal(matchesUploadDate(localIso(2027, 0, 6, 13), "today", "", "", now), false);
 
 assert.equal(matchesUploadDate(localIso(2027, 0, 4), "week", "", "", now), true);
 assert.equal(matchesUploadDate(localIso(2027, 0, 3, 23), "week", "", "", now), false);
