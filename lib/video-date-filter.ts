@@ -16,7 +16,6 @@ export function matchesUploadDate(
   const timestamp = Date.parse(publishedAt ?? "");
   if (!Number.isFinite(timestamp)) return false;
 
-  const published = new Date(timestamp);
   const start = new Date(now);
   start.setHours(0, 0, 0, 0);
 
