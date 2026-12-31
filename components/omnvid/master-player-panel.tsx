@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Copy, Download, ExternalLink, Film, Play, RefreshCw, Search, ShieldCheck, Trash2, Volume2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -8,7 +8,7 @@ import { NativeVideoPlayer } from "@/components/native-video-player";
 import type { NativeVideo } from "@/lib/native-videos";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
 import { useDesktopBrowser, type DesktopMediaItem } from "@/hooks/use-desktop-browser";
-import { SEARCH_ENGINES } from "@/lib/discovery-agent";
+import { SEARCH_ENGINES } from "@/lib/search-engines";
 import { getActiveMode } from "@/lib/adult-mode";
 
 function mediaLabel(kind: DesktopMediaItem["kind"]) {
