@@ -307,10 +307,12 @@ export function SearchResults({
             </div>
           ))}
         </div>
-      ) : items.length === 0 ? (
+      ) : sorted.length === 0 ? (
         <div className="py-16 text-center">
           <p className="text-sm text-muted-foreground">
-            {describeSourceGaps(data?.sources ?? []) ?? "No results for this search."}
+            {items.length === 0
+              ? describeSourceGaps(data?.sources ?? []) ?? "No results for this search."
+              : "No videos match the selected filters."}
           </p>
         </div>
       ) : (
