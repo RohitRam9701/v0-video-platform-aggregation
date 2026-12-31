@@ -83,6 +83,7 @@ ipcMain.on("browser:reload", () => viewManager?.reload());
 ipcMain.on("browser:close", () => viewManager?.hide());
 ipcMain.on("browser:set-bounds", (_e, rect) => viewManager?.setBounds(rect));
 ipcMain.on("browser:clear-detected-media", () => viewManager?.clearDetectedMedia());
+ipcMain.on("browser:download-stream", (_e, options) => viewManager?.downloadStream(options));
 
 app.whenReady().then(async () => {
   createWindow();
