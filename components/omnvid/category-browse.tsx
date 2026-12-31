@@ -898,7 +898,6 @@ export function CategoryBrowseView({
             </div>
           </div>
         </div>
-        </div>
 
       <AddVideoDialog open={addOpen} onOpenChange={setAddOpen} />
     </div>
