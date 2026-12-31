@@ -6,6 +6,54 @@ const DIRECT_VIDEO_EXTENSIONS = /\.(?:mp4|m4v|webm|ogv|ogg|mov|mkv)(?:$|[?#])/i;
 const DIRECT_AUDIO_EXTENSIONS = /\.(?:mp3|m4a|aac|opus|wav|flac)(?:$|[?#])/i;
 const MAX_ITEMS = 250;
 const MAX_MANIFEST_BYTES = 2 * 1024 * 1024;
+const PLAYER_INSPECTOR_PREFIX = "__OMNVID_MEDIA_ELEMENT__";
+
+const PAGE_INSPECTOR = `(() => {
+  if (window.__omnvidMediaInspector) return;
+  window.__omnvidMediaInspector = true;
+  const seen = new WeakSet();
+  const report = element => {
+    try {
+      const source = element.currentSrc || element.getAttribute("src") || "";
+      const sourceNode = element.querySelector("source[src]");
+      const tracks = [];
+      try { for (const track of Array.from(element.audioTracks || [])) tracks.push({ type: "audio", language: track.language || "", label: track.label || "", enabled: Boolean(track.enabled) }); } catch (_) {}
+      try { for (const track of Array.from(element.textTracks || [])) tracks.push({ type: "text", language: track.language || "", label: track.label || "", mode: track.mode || "" }); } catch (_) {}
+      const payload = {
+        tag: element.tagName.toLowerCase(), source,
+        src: element.getAttribute("src") || (sourceNode && sourceNode.getAttribute("src")) || "",
+        mimeType: (sourceNode && sourceNode.getAttribute("type")) || element.getAttribute("type") || "",
+        duration: Number.isFinite(element.duration) ? element.duration : null,
+        width: element.videoWidth || 0, height: element.videoHeight || 0,
+        readyState: element.readyState, paused: Boolean(element.paused), tracks
+      };
+      if (payload.source || payload.src || element.srcObject) console.debug("__OMNVID_MEDIA_ELEMENT__" + JSON.stringify(payload));
+    } catch (_) {}
+  };
+  const attach = element => {
+    if (seen.has(element)) return;
+    seen.add(element);
+    ["loadedmetadata", "durationchange", "play", "playing", "emptied", "loadeddata", "resize"].forEach(name => element.addEventListener(name, () => report(element), { passive: true }));
+    report(element);
+  };
+  const scan = root => {
+    if (!root || !root.querySelectorAll) return;
+    root.querySelectorAll("video,audio").forEach(attach);
+    if (root.matches && root.matches("video,audio")) attach(root);
+  };
+  scan(document);
+  const observer = new MutationObserver(records => {
+    for (const record of records) {
+      if (record.type === "childList") record.addedNodes.forEach(scan);
+      else if (record.target && record.target.closest) {
+        const element = record.target.closest("video,audio");
+        if (element) report(element);
+      }
+    }
+  });
+  if (document.documentElement) observer.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ["src", "type"] });
+  document.addEventListener("play", event => { if (event.target && /^(VIDEO|AUDIO)$/.test(event.target.tagName)) report(event.target); }, true);
+})();`;
 
 function classify(url, mimeType = "", resourceType = "") {
   const lowerMime = String(mimeType).split(";")[0].trim().toLowerCase();
@@ -107,6 +155,7 @@ class MediaDetector {
     this.attached = false;
     this.onMessage = this.onMessage.bind(this);
     this.onDetach = this.onDetach.bind(this);
+    this.onConsoleMessage = this.onConsoleMessage.bind(this);
   }
 
   attach() {
@@ -120,10 +169,47 @@ class MediaDetector {
       });
       debuggerApi.on("message", this.onMessage);
       debuggerApi.on("detach", this.onDetach);
+      this.webContents.on("console-message", this.onConsoleMessage);
       this.attached = true;
     } catch (error) {
       this.emit({ type: "detector-status", status: "unavailable", message: error.message || "Chromium network inspection could not start." });
     }
+  }
+
+  installPageInspector() {
+    if (this.webContents.isDestroyed()) return;
+    this.webContents.executeJavaScript(PAGE_INSPECTOR, true).catch(() => {});
+  }
+
+  onConsoleMessage(...args) {
+    const details = args[1];
+    const message = typeof details === "string" ? details : details?.message || args[2];
+    if (typeof message !== "string" || !message.startsWith(PLAYER_INSPECTOR_PREFIX)) return;
+    try {
+      const player = JSON.parse(message.slice(PLAYER_INSPECTOR_PREFIX.length));
+      if (!player || !["video", "audio"].includes(player.tag)) return;
+      const url = typeof player.source === "string" && player.source ? player.source : (typeof player.src === "string" ? player.src : "");
+      if (!url) return;
+      this.upsert({
+        id: "player:" + player.tag + ":" + url,
+        url,
+        kind: "player",
+        mimeType: typeof player.mimeType === "string" ? player.mimeType : "",
+        status: player.source && player.source.startsWith("blob:") ? "blob-player-source" : "player-element",
+        source: "player-inspection",
+        player: {
+          tag: player.tag,
+          src: player.src || "",
+          currentSrc: player.source || "",
+          duration: Number.isFinite(player.duration) ? player.duration : null,
+          width: Number(player.width) || 0,
+          height: Number(player.height) || 0,
+          readyState: Number(player.readyState) || 0,
+          paused: Boolean(player.paused),
+          tracks: Array.isArray(player.tracks) ? player.tracks.slice(0, 32) : [],
+        },
+      });
+    } catch { /* Ignore malformed page console messages. */ }
   }
 
   onDetach() {
@@ -199,7 +285,7 @@ class MediaDetector {
   }
 
   upsert(input) {
-    const id = input.url;
+    const id = input.id || input.url;
     const previous = this.items.get(id);
     const next = {
       id,
@@ -213,7 +299,8 @@ class MediaDetector {
       initiator: input.initiator || previous?.initiator || null,
       firstSeenAt: previous?.firstSeenAt || new Date().toISOString(),
       lastSeenAt: new Date().toISOString(),
-      details: previous?.details || null,
+      details: input.details || previous?.details || null,
+      player: input.player || previous?.player || null,
     };
     this.items.delete(id);
     this.items.set(id, next);
@@ -238,6 +325,7 @@ class MediaDetector {
     try {
       debuggerApi.removeListener("message", this.onMessage);
       debuggerApi.removeListener("detach", this.onDetach);
+      this.webContents.removeListener("console-message", this.onConsoleMessage);
       if (debuggerApi.isAttached()) debuggerApi.detach();
     } catch { /* ignore shutdown races */ }
     this.attached = false;
