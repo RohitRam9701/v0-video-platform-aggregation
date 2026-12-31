@@ -268,6 +268,10 @@ export function AppShell() {
           onLanguageChange={setLanguage}
         />
 
+      <div aria-hidden="true" className="omnvid-page-load-track">
+        <div className="omnvid-page-load-bar" />
+      </div>
+
       <div className="flex min-h-0 flex-1 overflow-hidden">
         {/* Navigation opens beneath the fixed, full-width top bar. */}
         <WorkspaceSidebar
