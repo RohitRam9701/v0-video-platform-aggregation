@@ -136,6 +136,24 @@ class BrowserViewManager {
   }
 
   downloadStream(options) {
+    const manifest = this.detector?.getItem(options?.manifestUrl);
+    const reject = message => {
+      if (!this.win.isDestroyed() && !this.win.webContents.isDestroyed()) {
+        this.win.webContents.send("omnvid:browser-media", { type: "media-download-status", id: "blocked-" + Date.now(), status: "error", message });
+      }
+    };
+    if (!manifest || !["hls", "dash"].includes(manifest.kind)) {
+      reject("Download is available only for a detected HLS or DASH manifest.");
+      return;
+    }
+    if (!manifest.details) {
+      reject("The manifest is still being analyzed. Wait for its stream metadata before downloading.");
+      return;
+    }
+    if (manifest.details.drmProtected) {
+      reject("This manifest advertises DRM-protected media. OmniVid will not decrypt or download it.");
+      return;
+    }
     return this.downloadManager?.download(options);
   }
 
