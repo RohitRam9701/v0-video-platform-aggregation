@@ -60,9 +60,9 @@ export function MasterPlayerPanel() {
       window.removeEventListener("scroll", update, true);
       window.removeEventListener("resize", update);
     };
-  }, [desktop.isDesktop]);
+  }, [desktop.isDesktop, desktop.setBounds]);
 
-  useEffect(() => () => desktop.close(), []);
+  useEffect(() => () => desktop.close(), [desktop.close]);
 
   function navigate(event?: React.FormEvent) {
     event?.preventDefault();
