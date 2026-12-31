@@ -96,8 +96,12 @@ class MediaDownloadManager {
         if (!variantUrl && Number.isInteger(height) && height >= 144 && height <= 4320) {
           args.push("-vf", "scale=-2:" + height);
         }
-        if (options.format === "mp4") args.push("-c:v", variantUrl ? "copy" : "libx264", "-preset", "veryfast", "-crf", "20", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart");
-        else if (options.format === "webm") args.push("-c:v", "libvpx-vp9", "-deadline", "good", "-cpu-used", "4", "-c:a", "libopus");
+        if (options.format === "mp4") {
+          if (variantUrl) args.push("-c:v", "copy");
+          else args.push("-c:v", "libx264", "-preset", "veryfast", "-crf", "20");
+          args.push("-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart");
+        } else if (options.format === "webm") args.push("-c:v", "libvpx-vp9", "-deadline", "good", "-cpu-used", "4", "-c:a", "libopus");
+        else if (Number.isInteger(height) && height >= 144 && !variantUrl) args.push("-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-c:a", "copy");
         else args.push("-c", "copy");
       }
       args.push(save.filePath);
