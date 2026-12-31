@@ -8,7 +8,7 @@ import { NativeVideoPlayer } from "@/components/native-video-player";
 import type { NativeVideo } from "@/lib/native-videos";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
 import { useDesktopBrowser, type DesktopMediaItem } from "@/hooks/use-desktop-browser";
-import { getSearchEnginesForCountry } from "@/lib/discovery-agent";
+import { SEARCH_ENGINES } from "@/lib/discovery-agent";
 import { getActiveMode } from "@/lib/adult-mode";
 
 function mediaLabel(kind: DesktopMediaItem["kind"]) {
@@ -35,7 +35,7 @@ export function MasterPlayerPanel() {
   const { activeProfile, country } = useOmnvid();
   const mode = getActiveMode(activeProfile.id);
   const desktop = useDesktopBrowser();
-  const engines = useMemo(() => getSearchEnginesForCountry(country || "IN"), [country]);
+  const engines = SEARCH_ENGINES;
   const [engineId, setEngineId] = useState("google");
   const [query, setQuery] = useState("");
   const [error, setError] = useState("");
