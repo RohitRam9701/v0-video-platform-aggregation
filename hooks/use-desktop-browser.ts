@@ -37,6 +37,7 @@ export interface DesktopMediaItem {
     variants?: Array<{ url: string; bandwidth: number | null; resolution: string | null; codecs: string | null; audioGroup: string | null }>;
     audioTracks?: Array<{ url?: string; name?: string | null; language?: string | null; isDefault?: boolean; bandwidth?: number | null }>;
     representations?: Array<{ id: string | null; mimeType: string | null; bandwidth: number | null; width: number | null; height: number | null; codecs: string | null }>;
+    drmProtected?: boolean;
   } | null;
   player?: { tag: string; src: string; currentSrc: string; duration: number | null; width: number; height: number; readyState: number; paused: boolean; tracks: Array<{ type: string; language: string; label: string; enabled?: boolean; mode?: string }> } | null;
 }
