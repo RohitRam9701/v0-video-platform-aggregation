@@ -161,6 +161,7 @@ class MediaDetector {
   attach() {
     if (this.attached || this.webContents.isDestroyed()) return;
     const debuggerApi = this.webContents.debugger;
+    this.webContents.on("console-message", this.onConsoleMessage);
     try {
       if (!debuggerApi.isAttached()) debuggerApi.attach("1.3");
       debuggerApi.sendCommand("Network.enable", {
@@ -169,7 +170,6 @@ class MediaDetector {
       });
       debuggerApi.on("message", this.onMessage);
       debuggerApi.on("detach", this.onDetach);
-      this.webContents.on("console-message", this.onConsoleMessage);
       this.attached = true;
     } catch (error) {
       this.emit({ type: "detector-status", status: "unavailable", message: error.message || "Chromium network inspection could not start." });
