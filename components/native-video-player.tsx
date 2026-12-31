@@ -63,8 +63,8 @@ function useSliderDrag(onSeek: (value: number) => void) {
   const dragValueRef = useRef<number | null>(null);
 
   const start = useCallback(
-    (clientX: number, max: number, width: number) => {
-      const value = (clientX / width) * max;
+    (clientX: number, left: number, max: number, width: number) => {
+      const value = Math.max(0, Math.min(max, ((clientX - left) / width) * max));
       dragValueRef.current = value;
       setDragValue(value);
       setDragging(true);
@@ -74,9 +74,9 @@ function useSliderDrag(onSeek: (value: number) => void) {
   );
 
   const move = useCallback(
-    (clientX: number, max: number, width: number) => {
+    (clientX: number, left: number, max: number, width: number) => {
       if (!dragging) return;
-      const value = Math.max(0, Math.min(max, (clientX / width) * max));
+      const value = Math.max(0, Math.min(max, ((clientX - left) / width) * max));
       dragValueRef.current = value;
       setDragValue(value);
     },
@@ -558,25 +558,28 @@ export function NativeVideoPlayer({ video, onOpenChange }: NativeVideoPlayerProp
 
   // Progress bar drag (pointer events).
   const progressMax = duration || 0;
-  const progressWidthRef = useRef(0);
+  const progressBoundsRef = useRef({ left: 0, width: 0 });
   const { dragging, dragValue, start, move, end: endDrag } = useSliderDrag(onSeek);
 
   const onProgressPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (progressMax <= 0 || event.button !== 0) return;
+    event.preventDefault();
     const rect = event.currentTarget.getBoundingClientRect();
-    progressWidthRef.current = rect.width;
-    start(event.clientX, progressMax, rect.width);
-    (event.target as HTMLElement).setPointerCapture(event.pointerId);
+    progressBoundsRef.current = { left: rect.left, width: rect.width };
+    start(event.clientX, rect.left, progressMax, rect.width);
+    event.currentTarget.setPointerCapture(event.pointerId);
   };
   const onProgressPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (!dragging) return;
-    move(event.clientX, progressMax, progressWidthRef.current);
+    const { left, width } = progressBoundsRef.current;
+    if (width <= 0) return;
+    move(event.clientX, left, progressMax, width);
   };
   const onProgressPointerUp = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (!dragging) return;
     endDrag();
-    try {
-      (event.target as HTMLElement).releasePointerCapture(event.pointerId);
-    } catch {
-      // ignore
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
     }
   };
 
@@ -592,7 +595,7 @@ export function NativeVideoPlayer({ video, onOpenChange }: NativeVideoPlayerProp
 
   if (!video) return null;
 
-  const progress = (scrubbing && dragValue !== null ? dragValue : current) / (duration || 1);
+  const progress = (dragging && dragValue !== null ? dragValue : current) / (duration || 1);
   const bufferedPct = duration > 0 ? (buffered / duration) * 100 : 0;
   const VolumeIcon = muted || volume === 0 ? VolumeX : volume < 0.5 ? Volume1 : Volume2;
 
@@ -746,7 +749,7 @@ export function NativeVideoPlayer({ video, onOpenChange }: NativeVideoPlayerProp
               >
                 {/* Progress / timeline */}
                 <div
-                  className="group/progress relative h-3 cursor-pointer"
+                  className="group/progress relative h-3 cursor-pointer touch-none select-none"
                   onPointerDown={onProgressPointerDown}
                   onPointerMove={onProgressPointerMove}
                   onPointerUp={onProgressPointerUp}

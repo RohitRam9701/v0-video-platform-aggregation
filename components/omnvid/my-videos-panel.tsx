@@ -12,12 +12,12 @@ import { ChannelNameDialog } from "@/components/omnvid/channel-name-dialog";
 import { GoLiveButton } from "@/components/omnvid/go-live-dialog";
 import { AvatarVisual } from "@/components/omnvid/avatar-picker";
 import { StorageDialog } from "@/components/omnvid/storage-dialog";
-import { VideoPlayer } from "@/components/video-player";
+import { NativeVideoPlayer } from "@/components/native-video-player";
 import { VideoCard as SharedVideoCard } from "@/components/video-card";
 import type { MediaItem } from "@/lib/aggregator/types";
 import type { CommerceOffer } from "@/lib/commerce";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
-import { deleteNativeVideo, listNativeVideos, updateNativeVideoVisibility, videoKind, type NativeVideo, type NativeVideoVisibility } from "@/lib/native-videos";
+import { deleteNativeVideo, getNativeVideo, listNativeVideos, updateNativeVideoVisibility, videoKind, type NativeVideo, type NativeVideoVisibility } from "@/lib/native-videos";
 import { getActiveMode } from "@/lib/adult-mode";
 import { getActiveChannel, listChannels, setActiveChannel, type Channel, type ChannelMode } from "@/lib/profile-store";
 
@@ -61,14 +61,14 @@ export function MyVideosPanel() {
   const [storageOpen, setStorageOpen] = useState(false);
   const [channelsOpen, setChannelsOpen] = useState(false);
   const [channels, setChannels] = useState<Channel[]>([]);
-  const [playing, setPlaying] = useState<MediaItem | null>(null);
+  const [playing, setPlaying] = useState<NativeVideo | null>(null);
   const [personalSection, setPersonalSection] = useState<Section>("long");
   const [personalData, setPersonalData] = useState<OrganizerData>(EMPTY_ORGANIZER);
   const [videoVersion, setVideoVersion] = useState(0);
 
   const videos = useMemo(() => listNativeVideos(activeProfile.id, mode, false).filter(v => !activeChannel || v.channelId === activeChannel.id || (!v.channelId && activeChannel.id === channels[0]?.id)), [activeProfile.id, mode, activeChannel?.id, channels[0]?.id, loading, videoVersion]);
   const handlePlay = useCallback((item: MediaItem) => {
-    setPlaying(item);
+    setPlaying(getNativeVideo(item.id) ?? null);
   }, []);
 
   const reloadOrganizers = useCallback(() => {
@@ -157,7 +157,7 @@ export function MyVideosPanel() {
       <ChannelNameDialog open={channelsOpen} onOpenChange={setChannelsOpen} />
       <UploadVideoDialog open={personalUploadOpen} onOpenChange={setPersonalUploadOpen} community={false} onUploaded={video => handleUploaded("personal", video, personalUploadTarget)} />
       <StorageDialog open={storageOpen} onOpenChange={setStorageOpen} />
-      <VideoPlayer item={playing} onOpenChange={open => !open && setPlaying(null)} />
+      <NativeVideoPlayer video={playing} onOpenChange={open => !open && setPlaying(null)} />
     </div>
   );
 }
