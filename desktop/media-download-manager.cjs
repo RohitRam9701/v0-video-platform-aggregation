@@ -84,7 +84,10 @@ class MediaDownloadManager {
       const audioInputIndex = audioTrackUrl && audioTrackUrl !== primaryUrl ? "1" : "0";
       const audioOnly = options.mediaType === "audio" || options.format === "mp3" || options.format === "m4a";
       if (audioOnly) {
-        args.push("-vn", "-map", audioInputIndex + ":a:0?");
+        args.push("-vn");
+        if (audioTrackUrl && audioTrackUrl !== primaryUrl) args.push("-map", "1:a:0?");
+        else if (options.audioLanguage && /^[a-zA-Z0-9-]{2,16}$/.test(options.audioLanguage)) args.push("-map", "0:a:m:language:" + options.audioLanguage + "?");
+        else args.push("-map", "0:a:0?");
         if (options.format === "mp3") args.push("-c:a", "libmp3lame", "-q:a", "2");
         else args.push("-c:a", "aac", "-b:a", "192k");
       } else {
