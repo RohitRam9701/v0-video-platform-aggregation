@@ -238,3 +238,38 @@
     animation-duration: 0.01ms;
   }
 }
+
+/* Mobile application experience. User-agent detection selects this layout. */
+.omnvid-mobile-bottom-nav,.omnvid-mobile-nav-backdrop{display:none}
+@media(max-width:767px){
+ html[data-omnvid-device="mobile"],html[data-omnvid-device="mobile"] body{height:100%;overflow:hidden}
+ html[data-omnvid-device="mobile"] .omnvid-app-shell{height:100dvh;min-height:100dvh;padding-bottom:env(safe-area-inset-bottom,0px)}
+ html[data-omnvid-device="mobile"] header.sticky{height:58px;min-height:58px;max-height:58px;gap:6px;padding-left:8px;padding-right:8px}
+ html[data-omnvid-device="mobile"] header.sticky>div:first-child{gap:2px}
+ html[data-omnvid-device="mobile"] header.sticky>div:first-child>button:first-child{width:36px;height:40px}
+ html[data-omnvid-device="mobile"] header.sticky>div:last-child{min-width:0;gap:4px}
+ html[data-omnvid-device="mobile"] header.sticky>div:last-child>*:nth-child(n+3){display:none}
+ html[data-omnvid-device="mobile"] header.sticky>div:last-child>div:first-child{max-width:none;flex:1 1 auto}
+ html[data-omnvid-device="mobile"] header.sticky textarea{font-size:16px}
+ html[data-omnvid-device="mobile"] .omnvid-page-load-track{flex:0 0 2px}
+ html[data-omnvid-device="mobile"] #omnvid-navigation-sidebar{display:none}
+ html[data-omnvid-device="mobile"] .omnvid-mobile-sidebar-open #omnvid-navigation-sidebar{display:flex;position:fixed;z-index:90;top:58px;bottom:calc(66px + env(safe-area-inset-bottom,0px));left:0;width:min(88vw,340px);max-width:340px;border-right:1px solid var(--border);border-radius:0 16px 16px 0;background:var(--card);box-shadow:18px 0 48px rgb(0 0 0/.38)}
+ html[data-omnvid-device="mobile"] .omnvid-mobile-sidebar-open #omnvid-navigation-sidebar>div{width:100%}
+ html[data-omnvid-device="mobile"] .omnvid-mobile-nav-backdrop{display:block;position:fixed;z-index:80;inset:58px 0 calc(64px + env(safe-area-inset-bottom,0px));width:100%;border:0;background:rgb(0 0 0/.48)}
+ html[data-omnvid-device="mobile"] .omnvid-mobile-bottom-nav{position:fixed;z-index:100;inset:auto 0 0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));min-height:calc(62px + env(safe-area-inset-bottom,0px));padding:6px 5px calc(6px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--border);background:color-mix(in oklch,var(--card) 94%,transparent);backdrop-filter:blur(20px)}
+ html[data-omnvid-device="mobile"] .omnvid-mobile-nav-item{display:flex;min-width:0;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:0;border-radius:10px;background:transparent;color:var(--muted-foreground);font-size:10px;font-weight:550;-webkit-tap-highlight-color:transparent}
+ html[data-omnvid-device="mobile"] .omnvid-mobile-nav-item svg{width:20px;height:20px;stroke-width:1.9}
+ html[data-omnvid-device="mobile"] .omnvid-mobile-nav-item.is-active{color:var(--primary);background:color-mix(in oklch,var(--primary) 10%,transparent)}
+ html[data-omnvid-device="mobile"] .omnvid-app-shell>.flex.min-h-0.flex-1.overflow-hidden>div:last-child{padding-bottom:62px}
+ html[data-omnvid-device="mobile"] .omnvid-video-scroll{scrollbar-width:none;scrollbar-gutter:auto}
+ html[data-omnvid-device="mobile"] .omnvid-video-scroll::-webkit-scrollbar{display:none}
+ html[data-omnvid-device="mobile"] .grid.grid-cols-4,html[data-omnvid-device="mobile"] .grid.grid-cols-3{grid-template-columns:repeat(1,minmax(0,1fr))!important}
+ html[data-omnvid-device="mobile"] .grid.grid-cols-2{grid-template-columns:repeat(1,minmax(0,1fr))}
+ html[data-omnvid-device="mobile"] [role="tablist"]{max-width:100%;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}
+ html[data-omnvid-device="mobile"] [role="tablist"]::-webkit-scrollbar{display:none}
+ html[data-omnvid-device="mobile"] [role="tab"]{flex:0 0 auto}
+ html[data-omnvid-device="mobile"] input,html[data-omnvid-device="mobile"] textarea,html[data-omnvid-device="mobile"] select{font-size:16px}
+ html[data-omnvid-device="mobile"] button{touch-action:manipulation}
+ html[data-omnvid-device="mobile"] [data-radix-scroll-area-viewport]{overscroll-behavior:contain}
+ html[data-omnvid-device="mobile"] [role="dialog"]{max-width:calc(100vw - 20px);max-height:calc(100dvh - 28px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));overflow-y:auto}
+}

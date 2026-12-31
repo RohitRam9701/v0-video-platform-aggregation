@@ -31,6 +31,7 @@ import {
   AdultWorkspaceTab,
 } from "@/components/omnvid/adult-shell-views";
 import { type Platform } from "@/lib/platforms";
+import { MobileBottomNav } from "@/components/omnvid/mobile-bottom-nav";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
 import { UrlWebView } from "@/components/platform-web-view";
 import { getAdultStatus, type AdultStatus } from "@/lib/adult-mode";
@@ -96,6 +97,16 @@ export function AppShell() {
     closeMainframe,
   } = useOmnvid();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [mobileDevice, setMobileDevice] = useState(false);
+
+  useEffect(() => {
+    const userAgent = navigator.userAgent || "";
+    const mobile = /Android|iPhone|iPad|iPod|Mobile|Windows Phone|webOS|BlackBerry/i.test(userAgent)
+      || (navigator.userAgentData?.mobile === true);
+    setMobileDevice(mobile);
+    document.documentElement.dataset.omnvidDevice = mobile ? "mobile" : "desktop";
+    return () => { delete document.documentElement.dataset.omnvidDevice; };
+  }, []);
   const [activeTab, setActiveTab] = useState("browse");
   const [browsePlatform, setBrowsePlatform] = useState<Platform | null>(null);
   const [searchMode, setSearchMode] = useState(false);
@@ -200,6 +211,7 @@ export function AppShell() {
   // The wordmark is a Home action: restore the default Browse feed and
   // clear search state in both the main view and the top-bar input.
   const handleGoHome = useCallback(() => {
+    setSidebarOpen(false);
     setActiveTab("browse");
     setBrowsePlatform(null);
     setSearchMode(false);
@@ -220,11 +232,12 @@ export function AppShell() {
 
   // Selecting a tab leaves search mode.
   const handleTabSelect = useCallback((value: string) => {
+    if (mobileDevice) setSidebarOpen(false);
     setSearchMode(false);
 
     setAtlasResearchOpen(false);
     setActiveTab(value);
-  }, []);
+  }, [mobileDevice]);
 
   // Clear the active search: resets the query (mainframe returns to the feed)
   // and tells the top-bar search input to clear too.
@@ -257,7 +270,8 @@ export function AppShell() {
   }, [adultActive, adultUnlocked, activeTab]);
 
   return (
-    <div className="flex h-screen flex-col overflow-hidden bg-background">
+    <div className={`omnvid-app-shell flex h-screen flex-col overflow-hidden bg-background${mobileDevice ? " omnvid-mobile-device" : ""}${mobileDevice && sidebarOpen ? " omnvid-mobile-sidebar-open" : ""}`}>
+      {mobileDevice && sidebarOpen && <button type="button" className="omnvid-mobile-nav-backdrop" aria-label="Close navigation" onClick={() => setSidebarOpen(false)} /> }
       <TopBar
           onToggleSidebar={() => setSidebarOpen(open => !open)}
           onOpenSearch={() => {
@@ -392,6 +406,7 @@ export function AppShell() {
       </div>
       </div>
 
+      {mobileDevice && <MobileBottomNav activeTab={activeTab} onSelectTab={handleTabSelect} onMore={() => setSidebarOpen(open => !open)} moreActive={sidebarOpen} />}
       <UploadVideoDialog open={uploadOpen} onOpenChange={setUploadOpen} community={false} />
     </div>
   );
