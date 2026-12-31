@@ -125,7 +125,7 @@ class MediaDownloadManager {
         else args.push("-map", "0:a:0?");
         const height = Number(options.qualityHeight);
         if (!variantUrl && Number.isInteger(height) && height >= 144 && height <= 4320) {
-          args.push("-vf", "scale=-2:" + height);
+          args.push("-vf", "scale=-2:min(ih\\," + height + ")");
         }
         if (options.format === "mp4") {
           if (variantUrl) args.push("-c:v", "copy");
