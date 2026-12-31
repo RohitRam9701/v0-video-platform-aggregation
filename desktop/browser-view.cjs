@@ -2,6 +2,7 @@
 
 const { WebContentsView, shell } = require("electron");
 const { MediaDetector } = require("./media-detector.cjs");
+const { MediaDownloadManager } = require("./media-download-manager.cjs");
 
 class BrowserViewManager {
   constructor(win) {
@@ -32,6 +33,11 @@ class BrowserViewManager {
       }
     });
     this.detector.attach();
+    this.downloadManager = new MediaDownloadManager(this.win, wc, payload => {
+      if (!this.win.isDestroyed() && !this.win.webContents.isDestroyed()) {
+        this.win.webContents.send("omnvid:browser-media", payload);
+      }
+    });
     wc.on("dom-ready", () => this.detector?.installPageInspector());
     wc.on("did-finish-load", () => this.detector?.installPageInspector());
 
@@ -129,6 +135,10 @@ class BrowserViewManager {
     this.detector?.clear();
   }
 
+  downloadStream(options) {
+    return this.downloadManager?.download(options);
+  }
+
   emitState(loading) {
     if (!this.view || !this.win.webContents) return;
     this.win.webContents.send("omnvid:browser-nav-state", {
@@ -140,6 +150,8 @@ class BrowserViewManager {
   }
 
   destroy() {
+    this.downloadManager?.destroy();
+    this.downloadManager = null;
     if (this.detector) {
       this.detector.destroy();
       this.detector = null;
