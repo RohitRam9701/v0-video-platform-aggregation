@@ -4,11 +4,15 @@ import { requestPinnedPublicUrl, resolvePublicUrl } from "@/lib/master-player-se
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const VIDEO_TYPES = new Set(["video/mp4", "video/webm", "video/ogg", "video/quicktime", "video/x-matroska"]);
+const MEDIA_TYPES = new Set([
+  "video/mp4", "video/webm", "video/ogg", "video/quicktime", "video/x-matroska",
+  "audio/mpeg", "audio/mp4", "audio/aac", "audio/ogg", "audio/wav", "audio/x-wav",
+  "audio/flac", "audio/webm", "audio/opus", "audio/x-m4a", "audio/vnd.wave",
+]);
 
 function safeFilename(value: string): string {
   const cleaned = value.replace(/[\\/:*?"<>|\u0000-\u001f]/g, "_").replace(/\s+/g, " ").trim().slice(0, 160);
-  return cleaned || "omnivid-video.mp4";
+  return cleaned || "omnivid-media";
 }
 
 export async function GET(request: NextRequest) {
@@ -33,16 +37,16 @@ export async function GET(request: NextRequest) {
       throw new Error(`The media host returned HTTP ${upstream?.status ?? "error"}.`);
     }
     const type = upstream.headers.get("content-type")?.split(";")[0].trim().toLowerCase() ?? "";
-    if (!VIDEO_TYPES.has(type)) {
+    if (!MEDIA_TYPES.has(type)) {
       await upstream.body?.cancel();
-      throw new Error("The resolved URL is not a supported direct video file.");
+      throw new Error("The resolved URL is not a supported direct audio or video file.");
     }
     const length = Number(upstream.headers.get("content-length"));
     if (Number.isFinite(length) && length > 2_000_000_000) {
       await upstream.body?.cancel();
       throw new Error("The file exceeds the 2 GB download limit.");
     }
-    const filename = safeFilename(request.nextUrl.searchParams.get("filename") ?? "omnivid-video.mp4");
+    const filename = safeFilename(request.nextUrl.searchParams.get("filename") ?? "omnivid-media");
     const headers = new Headers({
       "Content-Type": type,
       "Content-Disposition": "attachment; filename*=UTF-8''" + encodeURIComponent(filename),
@@ -52,6 +56,6 @@ export async function GET(request: NextRequest) {
     if (upstream.headers.has("content-length")) headers.set("Content-Length", upstream.headers.get("content-length")!);
     return new Response(upstream.body, { status: 200, headers });
   } catch (error) {
-    return NextResponse.json({ error: error instanceof Error ? error.message : "The video download could not be started." }, { status: 422 });
+    return NextResponse.json({ error: error instanceof Error ? error.message : "The media download could not be started." }, { status: 422 });
   }
 }
