@@ -81,7 +81,6 @@ class MediaDownloadManager {
         args.push("-headers", await this.headersFor(audioTrackUrl, referer), "-i", audioTrackUrl);
       }
 
-      const audioInputIndex = audioTrackUrl && audioTrackUrl !== primaryUrl ? "1" : "0";
       const audioOnly = options.mediaType === "audio" || options.format === "mp3" || options.format === "m4a";
       if (audioOnly) {
         args.push("-vn");
