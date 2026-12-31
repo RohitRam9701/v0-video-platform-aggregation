@@ -109,6 +109,11 @@ export function NativeVideoPlayer({ video, onOpenChange, sourceUrl, variant = "n
   const [url, setUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [downloadDialogOpen, setDownloadDialogOpen] = useState(false);
+  const [downloadType, setDownloadType] = useState<"video" | "audio">("video");
+  const [downloadFormat, setDownloadFormat] = useState("original");
+  const [downloadQuality, setDownloadQuality] = useState("source");
+  const [downloadLanguage, setDownloadLanguage] = useState("original");
 
   const [playing, setPlaying] = useState(false);
   const [transcriptSync, setTranscriptSync] = useState(true);
@@ -517,8 +522,21 @@ export function NativeVideoPlayer({ video, onOpenChange, sourceUrl, variant = "n
     setRatingOpen(false);
   };
 
-  const handleDownload = async () => {
+  const handleDownload = () => {
     if (!url || !video) return;
+    setDownloadType("video");
+    setDownloadFormat("original");
+    setDownloadQuality("source");
+    setDownloadLanguage("original");
+    setDownloadDialogOpen(true);
+  };
+
+  const startConfiguredDownload = async () => {
+    if (!url || !video || downloadType !== "video" || downloadFormat !== "original" || downloadQuality !== "source" || downloadLanguage !== "original") {
+      setError("The selected conversion or alternate track is not available for this source yet. Choose the original video and original audio.");
+      return;
+    }
+    setDownloadDialogOpen(false);
     setDownloadCount(recordNativeDownload(video.id));
     try {
       const response = await fetch(url);
@@ -527,15 +545,13 @@ export function NativeVideoPlayer({ video, onOpenChange, sourceUrl, variant = "n
       const downloadUrl = URL.createObjectURL(blob);
       const anchor = document.createElement("a");
       anchor.href = downloadUrl;
-      anchor.download = video.fileName || `${video.title || "video"}.mp4`;
+      anchor.download = video.fileName || `${video.title || "video"}.${video.mimeType?.includes("webm") ? "webm" : video.mimeType?.includes("ogg") ? "ogv" : video.mimeType?.includes("quicktime") ? "mov" : video.mimeType?.includes("matroska") ? "mkv" : "mp4"}`;
       document.body.appendChild(anchor);
       anchor.click();
       anchor.remove();
       window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
       setError("");
     } catch {
-      // Some remote storage hosts disallow fetch through CORS. Keep a direct
-      // download attempt as a fallback; browsers may open cross-origin URLs.
       const anchor = document.createElement("a");
       anchor.href = url;
       anchor.download = video.fileName || `${video.title || "video"}.mp4`;
@@ -1101,8 +1117,67 @@ export function NativeVideoPlayer({ video, onOpenChange, sourceUrl, variant = "n
           </section>
         </div>
       </div>
+      {downloadDialogOpen && (
+        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/70 p-3" role="presentation" onClick={() => setDownloadDialogOpen(false)}>
+          <section role="dialog" aria-modal="true" aria-labelledby="download-options-title" onClick={event => event.stopPropagation()} className="w-full max-w-xl rounded-2xl border border-border bg-card p-4 shadow-2xl sm:p-5">
+            <div className="flex items-start justify-between gap-3">
+              <div><h2 id="download-options-title" className="text-lg font-semibold">Download options</h2><p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{video.title}</p></div>
+              <Button variant="ghost" size="icon" className="size-8 shrink-0" onClick={() => setDownloadDialogOpen(false)} aria-label="Close download options"><X className="size-4" /></Button>
+            </div>
+            <div className="mt-4 grid grid-cols-2 gap-2" role="group" aria-label="Download type">
+              <button type="button" onClick={() => setDownloadType("video")} aria-pressed={downloadType === "video"} className={`rounded-lg border p-3 text-left text-sm ${downloadType === "video" ? "border-primary bg-primary/10" : "border-border"}`}><FileVideo className="mb-1 size-5" />Video</button>
+              <button type="button" onClick={() => setDownloadType("audio")} aria-pressed={downloadType === "audio"} className={`rounded-lg border p-3 text-left text-sm ${downloadType === "audio" ? "border-primary bg-primary/10" : "border-border"}`}><AudioLines className="mb-1 size-5" />Audio only</button>
+            </div>
+            {downloadType === "video" ? (
+              <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                <label className="grid gap-1.5 text-xs font-medium">Video format
+                  <select value={downloadFormat} onChange={event => setDownloadFormat(event.target.value)} className="h-10 rounded-md border border-border bg-background px-3 text-sm">
+                    <option value="original">Original format ({formatLabel(video.mimeType)})</option>
+                    <option value="mp4" disabled={!video.mimeType?.includes("mp4")}>MP4 {video.mimeType?.includes("mp4") ? "(source)" : "(conversion unavailable)"}</option>
+                    <option value="webm" disabled={!video.mimeType?.includes("webm")}>WebM {video.mimeType?.includes("webm") ? "(source)" : "(conversion unavailable)"}</option>
+                    <option value="mkv" disabled={!video.mimeType?.includes("matroska")}>MKV (conversion unavailable)</option>
+                  </select>
+                </label>
+                <label className="grid gap-1.5 text-xs font-medium">Video quality
+                  <select value={downloadQuality} onChange={event => setDownloadQuality(event.target.value)} className="h-10 rounded-md border border-border bg-background px-3 text-sm">
+                    <option value="source">Original source quality</option>
+                    <option value="1080" disabled>1080p (not provided by source)</option>
+                    <option value="720" disabled>720p (not provided by source)</option>
+                    <option value="480" disabled>480p (not provided by source)</option>
+                  </select>
+                </label>
+                <label className="grid gap-1.5 text-xs font-medium sm:col-span-2">Audio language / track
+                  <select value={downloadLanguage} onChange={event => setDownloadLanguage(event.target.value)} className="h-10 rounded-md border border-border bg-background px-3 text-sm">
+                    <option value="original">Original audio track (language metadata unavailable)</option>
+                  </select>
+                </label>
+              </div>
+            ) : (
+              <div className="mt-4 rounded-lg border border-border bg-muted/30 p-3 text-sm">
+                <p className="font-medium">Audio extraction is not available for this source yet.</p>
+                <p className="mt-1 text-xs leading-relaxed text-muted-foreground">Audio-only export needs a media conversion pipeline. OmniVid will not rename a video file or offer a fake audio download.</p>
+              </div>
+            )}
+            <p className="mt-3 text-[11px] leading-relaxed text-muted-foreground">Only source-provided quality and tracks are selectable. Format conversion, alternate audio tracks and language-specific exports will appear when the source or conversion engine makes them available.</p>
+            <div className="mt-4 flex justify-end gap-2">
+              <Button variant="outline" onClick={() => setDownloadDialogOpen(false)}>Cancel</Button>
+              <Button onClick={() => void startConfiguredDownload()} disabled={downloadType !== "video" || downloadFormat !== "original" || downloadQuality !== "source" || downloadLanguage !== "original"}><Download className="mr-1.5 size-4" />Download original</Button>
+            </div>
+          </section>
+        </div>
+      )}
     </div>
   );
+}
+
+function formatLabel(mimeType?: string): string {
+  const type = (mimeType || "").toLowerCase();
+  if (type.includes("webm")) return "WebM";
+  if (type.includes("ogg")) return "Ogg";
+  if (type.includes("quicktime")) return "MOV";
+  if (type.includes("matroska")) return "MKV";
+  if (type.includes("mp4")) return "MP4";
+  return "source";
 }
 
 function EyeIcon() {
