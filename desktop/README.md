@@ -85,3 +85,28 @@ configured.
 Place a `512x512` icon and reference it in `package.json` → `build.win.icon`
 (`.ico` or `.png`). Without one, electron-builder uses the default Electron
 icon.
+
+## Master Player media detection
+
+The Master Player's Electron browser now attaches a dedicated Chromium DevTools
+Protocol network observer (desktop/media-detector.cjs) to its WebContentsView.
+It records observable media requests and identifies direct video/audio files,
+HLS (.m3u8) and DASH (.mpd) manifests, and common media segments (.ts, .m4s).
+Accessible HLS master playlists are parsed for variant resolutions, bandwidths
+and audio-language groups; DASH manifests are parsed for video representations
+and audio adaptation metadata.
+
+The detector reports metadata to the renderer through the narrow preload IPC
+bridge. It does not expose arbitrary Electron APIs to the page. Master Player
+uses the standalone search-engine directory for manual navigation and does not
+call Atlas's automated search endpoint.
+
+**Current scope:** direct video/audio files can be passed to the existing
+playback/download flows. HLS/DASH manifest and track detection is implemented,
+but full segment downloading, adaptive stream selection, remuxing/muxing and
+audio extraction are not yet implemented. DRM decryption and access-control
+bypass are not supported. Network visibility varies by site; some requests
+appear only after playback starts or quality changes. Opening Chromium DevTools
+may detach the network observer because Electron's debugger protocol is a
+single attached debugging session.
+
