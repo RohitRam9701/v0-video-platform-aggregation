@@ -5,6 +5,8 @@ import { Globe, Loader2, Play, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { VideoPlayer } from "@/components/video-player";
+import { NativeVideoPlayer } from "@/components/native-video-player";
+import type { NativeVideo } from "@/lib/native-videos";
 import { useOmnvid } from "@/hooks/use-omnvid-state";
 import { getActiveMode } from "@/lib/adult-mode";
 import type { MediaItem } from "@/lib/aggregator/types";
@@ -16,6 +18,29 @@ export function MasterPlayerPanel() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [item, setItem] = useState<MediaItem | null>(null);
+  const masterVideo: NativeVideo | null = item ? {
+    id: item.id,
+    ownerProfileId: activeProfile.id,
+    mode,
+    platformId: item.platformId,
+    title: item.title,
+    description: item.description,
+    tags: item.tags ?? [],
+    channel: "Master Player",
+    community: false,
+    pricing: "free",
+    visibility: "public",
+    fileName: `${item.title || "master-player-video"}.mp4`,
+    fileSize: 0,
+    mimeType: item.directMime || "video/mp4",
+    uploadedAt: item.publishedAt || new Date().toISOString(),
+    views: 0,
+    likes: 0,
+    liked: false,
+    comments: [],
+    storageProviderId: "external",
+    assetId: item.id,
+  } : null;
 
   async function resolve() {
     setError("");
@@ -68,7 +93,11 @@ export function MasterPlayerPanel() {
           <p className="mt-3 flex items-center gap-2 text-[11px] text-muted-foreground"><ShieldCheck className="size-3.5 text-emerald-600" /> Private network and local device URLs are blocked.</p>
         </div>
       </div>
-      <VideoPlayer item={item} onOpenChange={(open) => !open && setItem(null)} />
+      {item?.directMime && masterVideo ? (
+        <NativeVideoPlayer video={masterVideo} sourceUrl={item.url} variant="master" onOpenChange={(open) => !open && setItem(null)} />
+      ) : (
+        <VideoPlayer item={item} onOpenChange={(open) => !open && setItem(null)} />
+      )}
     </div>
   );
 }
