@@ -104,6 +104,7 @@ export function AppShell() {
   const [atlasHandoff, setAtlasHandoff] = useState<{ requestKey: number; query: string; model?: AtlasVisionModel; imageData?: string; imageContext?: string; imageFileName?: string } | null>(null);
   const [atlasResearchOpen, setAtlasResearchOpen] = useState(false);
   const [uploadOpen, setUploadOpen] = useState(false);
+  const [pageLoadKey, setPageLoadKey] = useState(0);
 
   // Track the separate Unrestricted Mode state for this profile.
   const [adultStatus, setAdultStatus] = useState<AdultStatus>(() =>
@@ -123,6 +124,12 @@ export function AppShell() {
     window.addEventListener("omnvid:adult-status-change", handler);
     return () => window.removeEventListener("omnvid:adult-status-change", handler);
   }, [refreshAdult]);
+
+  useEffect(() => {
+    const restartProgress = () => setPageLoadKey((key) => key + 1);
+    window.addEventListener("omnvid:show-page-progress", restartProgress);
+    return () => window.removeEventListener("omnvid:show-page-progress", restartProgress);
+  }, []);
 
   const adultActive = adultStatus.enabled;
   const adultUnlocked = adultStatus.unlocked;
@@ -269,7 +276,7 @@ export function AppShell() {
         />
 
       <div aria-hidden="true" className="omnvid-page-load-track">
-        <div className="omnvid-page-load-bar" />
+        <div key={pageLoadKey} className="omnvid-page-load-bar" />
       </div>
 
       <div className="flex min-h-0 flex-1 overflow-hidden">

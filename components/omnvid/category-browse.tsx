@@ -303,6 +303,7 @@ export function CategoryBrowseView({
   // Re-fetch all three feeds (long / shorts / live) when the refresh button
   // in the navigation bar is clicked.
   const handleRefresh = () => {
+    window.dispatchEvent(new Event("omnvid:show-page-progress"));
     longFeed.refresh();
     shortsFeed.refresh();
     liveFeed.refresh();
@@ -619,7 +620,7 @@ export function CategoryBrowseView({
               type="button"
               variant="ghost"
               size="sm"
-              className="h-7 shrink-0 gap-1 px-2 text-[11px] text-muted-foreground hover:text-foreground"
+              className="ml-auto h-7 shrink-0 gap-1 px-2 text-[11px] text-muted-foreground hover:text-foreground"
               onClick={handleRefresh}
               disabled={isRefreshing}
               aria-label="Refresh feed"

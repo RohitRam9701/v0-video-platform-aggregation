@@ -12,7 +12,7 @@ import { ChannelNameDialog } from "@/components/omnvid/channel-name-dialog";
 import { GoLiveButton } from "@/components/omnvid/go-live-dialog";
 import { AvatarVisual } from "@/components/omnvid/avatar-picker";
 import { StorageDialog } from "@/components/omnvid/storage-dialog";
-import { NativeVideoPlayer } from "@/components/native-video-player";
+import { VideoPlayer } from "@/components/video-player";
 import { VideoCard as SharedVideoCard } from "@/components/video-card";
 import type { MediaItem } from "@/lib/aggregator/types";
 import type { CommerceOffer } from "@/lib/commerce";
@@ -61,16 +61,15 @@ export function MyVideosPanel() {
   const [storageOpen, setStorageOpen] = useState(false);
   const [channelsOpen, setChannelsOpen] = useState(false);
   const [channels, setChannels] = useState<Channel[]>([]);
-  const [playing, setPlaying] = useState<NativeVideo | null>(null);
+  const [playing, setPlaying] = useState<MediaItem | null>(null);
   const [personalSection, setPersonalSection] = useState<Section>("long");
   const [personalData, setPersonalData] = useState<OrganizerData>(EMPTY_ORGANIZER);
   const [videoVersion, setVideoVersion] = useState(0);
 
   const videos = useMemo(() => listNativeVideos(activeProfile.id, mode, false).filter(v => !activeChannel || v.channelId === activeChannel.id || (!v.channelId && activeChannel.id === channels[0]?.id)), [activeProfile.id, mode, activeChannel?.id, channels[0]?.id, loading, videoVersion]);
   const handlePlay = useCallback((item: MediaItem) => {
-    const video = videos.find(v => v.id === item.id);
-    if (video) setPlaying(video);
-  }, [videos]);
+    setPlaying(item);
+  }, []);
 
   const reloadOrganizers = useCallback(() => {
     if (!activeChannel) { setPersonalData(EMPTY_ORGANIZER); return; }
@@ -158,7 +157,7 @@ export function MyVideosPanel() {
       <ChannelNameDialog open={channelsOpen} onOpenChange={setChannelsOpen} />
       <UploadVideoDialog open={personalUploadOpen} onOpenChange={setPersonalUploadOpen} community={false} onUploaded={video => handleUploaded("personal", video, personalUploadTarget)} />
       <StorageDialog open={storageOpen} onOpenChange={setStorageOpen} />
-      <NativeVideoPlayer video={playing} onOpenChange={open => !open && setPlaying(null)} />
+      <VideoPlayer item={playing} onOpenChange={open => !open && setPlaying(null)} />
     </div>
   );
 }
