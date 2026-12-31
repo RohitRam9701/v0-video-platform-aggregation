@@ -68,7 +68,8 @@ export function MasterPlayerPanel() {
         throw new Error("This page did not expose a directly playable media stream. Embedded players are not used by Master Player.");
       }
       if (action === "download") {
-        const params = new URLSearchParams({ url: data.url, filename: (video.title || "omnivid-video") + ".mp4" });
+        const extension = data.mimeType === "video/webm" ? ".webm" : data.mimeType === "video/ogg" ? ".ogv" : data.mimeType === "video/quicktime" ? ".mov" : data.mimeType === "video/x-matroska" ? ".mkv" : ".mp4";
+        const params = new URLSearchParams({ url: data.url, filename: (video.title || "omnivid-video") + extension });
         window.location.assign("/api/master-player/download?" + params.toString());
         setNotice("The media download has been handed to your browser.");
         return;
