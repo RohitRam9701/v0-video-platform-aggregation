@@ -518,3 +518,21 @@
     background: var(--card);
   }
 }
+
+
+/* Keep the navigation rail responsive while it expands and collapses. */
+.omnvid-app-shell #omnvid-navigation-sidebar {
+  transition: width 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  contain: layout paint;
+  -webkit-backdrop-filter: blur(12px) saturate(135%);
+  backdrop-filter: blur(12px) saturate(135%);
+}
+.light .omnvid-app-shell #omnvid-navigation-sidebar {
+  -webkit-backdrop-filter: blur(14px) saturate(155%);
+  backdrop-filter: blur(14px) saturate(155%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .omnvid-app-shell #omnvid-navigation-sidebar {
+    transition: none;
+  }
+}
