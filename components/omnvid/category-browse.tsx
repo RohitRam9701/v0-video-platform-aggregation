@@ -403,14 +403,14 @@ export function CategoryBrowseView({
   // Media categories are keyword-based across provider metadata.
   const longFiltered = useMemo(() => {
     const source = isCategorySearch
-      ? categoryItems.filter((item) => !item.isLive && item.kind !== "short")
+      ? sortByOption(categoryItems.filter((item) => !item.isLive && item.kind !== "short"), sort)
       : longItems;
     if (longSub === "all") return source.filter(byPricing).filter(byUploadDate);
     const keywords = longSub === "custom"
       ? (customMediaKeyword ? [customMediaKeyword.toLowerCase()] : [])
       : MEDIA_CATEGORY_KEYWORDS[longSub];
     return source.filter((item) => matchesKeywords(item, keywords)).filter(byPricing).filter(byUploadDate);
-  }, [isCategorySearch, categoryItems, longItems, longSub, customMediaKeyword, pricing, uploadDateFilter, customDateStart, customDateEnd]);
+  }, [isCategorySearch, categoryItems, longItems, longSub, customMediaKeyword, pricing, sort, uploadDateFilter, customDateStart, customDateEnd]);
 
   // Show the complete short-video feed together.
   const shortItems = useMemo(() => {
@@ -424,7 +424,7 @@ export function CategoryBrowseView({
 
   const liveItems = useMemo(
     () => {
-      const source = isCategorySearch ? categoryItems : (showRecs ? liveRecs : sortByOption(liveRawItems, sort));
+      const source = isCategorySearch ? sortByOption(categoryItems, sort) : (showRecs ? liveRecs : sortByOption(liveRawItems, sort));
       return source.filter((item) => item.isLive || item.kind === "live").filter(byPricing).filter(byUploadDate);
     },
     [isCategorySearch, categoryItems, showRecs, liveRecs, liveRawItems, sort, pricing, uploadDateFilter, customDateStart, customDateEnd],
