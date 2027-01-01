@@ -93,10 +93,10 @@ try {
   await searchMenu.waitFor({ state: "hidden" });
   console.log("Dropdown positioning passed.");
 
-  // Drag a real application dialog. Verify both axes, repeat dragging, and edge clamping.
-  const uploadTrigger = page.getByRole("button", { name: "Upload video" }).first();
-  console.log("Upload trigger count:", await page.getByRole("button", { name: "Upload video" }).count());
-  await uploadTrigger.click();
+  // Test the shared Dialog primitive in an isolated CI-only harness. This avoids
+  // depending on unrelated app state or the upload workflow to open the dialog.
+  await page.goto(`${baseUrl}/__popup-test`, { waitUntil: "domcontentloaded" });
+  await page.getByRole("button", { name: "Open drag test dialog" }).click();
   const dialog = page.locator('[data-slot="dialog-content"]');
   await dialog.waitFor({ state: "visible" });
   await page.waitForTimeout(300); // let the Radix open animation settle before measuring drag deltas
@@ -106,9 +106,9 @@ try {
   const dialogAfter = await dialog.boundingBox();
   console.log("Dialog first drag bounds:", { before: dialogBefore, after: dialogAfter });
   assert.ok(dialogAfter.x > dialogBefore.x + 35,
-    "Dialog should follow horizontal pointer movement instead of jumping");
+    "Dialog should follow horizontal pointer movement");
   assert.ok(dialogAfter.y > dialogBefore.y + 25,
-    "Dialog should follow vertical pointer movement without drifting down independently");
+    "Dialog should follow vertical pointer movement without drifting");
 
   await drag(page, dragHandle, 100, 70);
   const dialogAfterSecondDrag = await dialog.boundingBox();
