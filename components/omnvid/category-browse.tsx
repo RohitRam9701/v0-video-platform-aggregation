@@ -455,12 +455,13 @@ export function CategoryBrowseView({
       };
       [...longItems, ...shortItems, ...liveItems].forEach(push);
     }
+    list = sortByOption(list, sort);
     if (longSub === "all") return list.filter(byPricing).filter(byUploadDate);
     const keywords = longSub === "custom"
       ? (customMediaKeyword ? [customMediaKeyword.toLowerCase()] : [])
       : MEDIA_CATEGORY_KEYWORDS[longSub];
     return list.filter((item) => matchesKeywords(item, keywords)).filter(byPricing).filter(byUploadDate);
-  }, [isCategorySearch, categoryItems, longItems, shortItems, liveItems, longSub, customMediaKeyword, pricing, uploadDateFilter, customDateStart, customDateEnd]);
+  }, [isCategorySearch, categoryItems, longItems, shortItems, liveItems, longSub, customMediaKeyword, pricing, sort, uploadDateFilter, customDateStart, customDateEnd]);
 
   // Subscriptions: content from the platforms this profile follows. Built from
   // the long-form feed (uploads + trending) filtered to followed platform IDs.
