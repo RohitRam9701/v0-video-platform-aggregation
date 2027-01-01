@@ -29,3 +29,16 @@ jobs:
         run: pnpm test
       - name: Build application
         run: pnpm build
+      - name: Run popup browser interaction tests
+        run: |
+          PORT=3000 pnpm start > /tmp/omnvid-next.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill $SERVER_PID' EXIT
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:3000/ > /dev/null; then
+              break
+            fi
+            sleep 2
+          done
+          curl --fail --silent http://127.0.0.1:3000/ > /dev/null
+          node test/popup-interactions.e2e.mjs
