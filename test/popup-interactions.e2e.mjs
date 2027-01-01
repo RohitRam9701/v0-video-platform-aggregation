@@ -28,7 +28,7 @@ const drag = async (page, handle, deltaX, deltaY) => {
 };
 
 try {
-  const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+  const page = await browser.newPage({ viewport: { width: 1440, height: 1200 } });
   await page.goto(baseUrl, { waitUntil: "domcontentloaded" });
 
   // The on-screen keyboard must be portalled out of the sticky header's stacking context.
@@ -49,8 +49,11 @@ try {
     x: keyboardRect.x + keyboardRect.width / 2,
     y: keyboardRect.y + keyboardRect.height / 2,
   };
-  const topElement = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y), keyboardCenter);
-  assert.equal(await keyboard.evaluate((node, element) => node.contains(element), topElement), true,
+  const keyboardIsTopmost = await page.evaluate(({ x, y }) => {
+    const panel = document.querySelector("#omnivid-virtual-keyboard");
+    return Boolean(panel?.contains(document.elementFromPoint(x, y)));
+  }, keyboardCenter);
+  assert.equal(keyboardIsTopmost, true,
     "Virtual keyboard should be the topmost hit target over the navigation area");
 
   await page.getByRole("button", { name: "Insert q" }).click();
@@ -76,13 +79,16 @@ try {
   const menuRect = await searchMenu.boundingBox();
   assertInsideViewport(menuRect, viewport, "Search mode menu");
   const menuCenter = { x: menuRect.x + menuRect.width / 2, y: menuRect.y + menuRect.height / 2 };
-  const menuHit = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y), menuCenter);
-  assert.equal(await searchMenu.evaluate((node, element) => node.contains(element), menuHit), true,
+  const menuIsTopmost = await page.evaluate(({ x, y }) => {
+    const menu = document.querySelector('[role="menu"]');
+    return Boolean(menu?.contains(document.elementFromPoint(x, y)));
+  }, menuCenter);
+  assert.equal(menuIsTopmost, true,
     "Search mode menu should not be covered by the sticky navigation");
   await page.keyboard.press("Escape");
 
   // Drag a real application dialog. Verify both axes, repeat dragging, and edge clamping.
-  await page.getByRole("button", { name: "Upload video" }).click();
+  await page.locator("header").getByRole("button", { name: "Upload video" }).click();
   const dialog = page.locator('[data-slot="dialog-content"]');
   await dialog.waitFor({ state: "visible" });
   const dragHandle = dialog.locator('[data-popup-drag-handle="true"]');
