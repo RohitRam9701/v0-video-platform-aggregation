@@ -99,6 +99,64 @@ try {
   dialogPage.setDefaultTimeout(15_000);
   await dialogPage.goto(`${baseUrl}/popup-test`, { waitUntil: "domcontentloaded" });
   await dialogPage.evaluate(() => window.scrollTo(0, 0));
+  const assertPopupVisible = async (locator, label) => {
+    await locator.waitFor({ state: "visible" });
+    const rect = await locator.boundingBox();
+    assertInsideViewport(rect, dialogPage.viewportSize(), label);
+    const center = { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
+    const isTopmost = await locator.evaluate((node, point) => {
+      const top = document.elementFromPoint(point.x, point.y);
+      return Boolean(top && (node === top || node.contains(top)));
+    }, center);
+    assert.equal(isTopmost, true, `${label} should remain above surrounding navigation and content`);
+  };
+
+  await dialogPage.getByRole("button", { name: "Open popover test" }).click();
+  const popover = dialogPage.locator('[data-slot="popover-content"]');
+  await assertPopupVisible(popover, "Popover");
+  await dialogPage.keyboard.press("Escape");
+  await popover.waitFor({ state: "hidden" });
+
+  await dialogPage.getByRole("combobox", { name: "Open select test" }).click();
+  const select = dialogPage.locator('[data-slot="select-content"]');
+  await assertPopupVisible(select, "Select menu");
+  await dialogPage.getByRole("option", { name: "Beta option" }).click();
+  assert.equal(await dialogPage.getByRole("combobox", { name: "Open select test" }).innerText(), "Beta option",
+    "Select option should update the trigger value");
+
+  const tooltipTrigger = dialogPage.getByRole("button", { name: "Hover tooltip test" });
+  await tooltipTrigger.hover();
+  const tooltip = dialogPage.locator('[data-slot="tooltip-content"]');
+  await assertPopupVisible(tooltip, "Tooltip");
+  await dialogPage.mouse.move(10, 10);
+  await tooltip.waitFor({ state: "hidden" });
+
+  const hoverCardTrigger = dialogPage.getByRole("button", { name: "Hover card test" });
+  await hoverCardTrigger.hover();
+  const hoverCard = dialogPage.locator('[data-slot="hover-card-content"]');
+  await assertPopupVisible(hoverCard, "Hover card");
+  await dialogPage.mouse.move(10, 10);
+  await hoverCard.waitFor({ state: "hidden" });
+
+  await dialogPage.locator("#context-menu-test-trigger").click({ button: "right" });
+  const contextMenu = dialogPage.locator('[data-slot="context-menu-content"]');
+  await assertPopupVisible(contextMenu, "Context menu");
+  await dialogPage.keyboard.press("Escape");
+  await contextMenu.waitFor({ state: "hidden" });
+
+  await dialogPage.getByRole("button", { name: "Open sheet test" }).click();
+  const sheet = dialogPage.locator('[data-slot="sheet-content"]');
+  await assertPopupVisible(sheet, "Sheet");
+  await dialogPage.keyboard.press("Escape");
+  await sheet.waitFor({ state: "hidden" });
+
+  await dialogPage.getByRole("button", { name: "Open alert dialog test" }).click();
+  const alertDialog = dialogPage.locator('[data-slot="alert-dialog-content"]');
+  await assertPopupVisible(alertDialog, "Alert dialog");
+  await dialogPage.getByRole("button", { name: "Cancel" }).click();
+  await alertDialog.waitFor({ state: "hidden" });
+  console.log("Popover, select, tooltip, hover card, context menu, sheet and alert dialog checks passed.");
+
   await dialogPage.getByRole("button", { name: "Open drag test dialog" }).click();
   const dialog = dialogPage.locator('[data-slot="dialog-content"]');
   await dialog.waitFor({ state: "visible" });
