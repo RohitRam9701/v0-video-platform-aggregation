@@ -293,17 +293,17 @@ export function CategorySlider({
   const emptySize =
     level === "subRelated" ? "text-[9px]" : level === "related" ? "text-[10px]" : "text-[11px]";
   return (
-    <div className="flex items-center gap-2 border-b border-border border-l-2 border-l-primary/60 bg-accent/40 px-3 py-1.5">
+    <div className="mx-3 my-1 flex items-center gap-2 rounded-xl border border-border/70 bg-card/75 px-3 py-2 shadow-sm shadow-black/5 backdrop-blur-xl">
       {label && (
         <span
-          className={`shrink-0 rounded bg-background/70 px-1.5 font-bold uppercase tracking-wider text-foreground ${labelSize}`}
+          className={`shrink-0 rounded-lg bg-background/70 px-2 py-1 font-bold uppercase tracking-wider text-foreground ${labelSize}`}
         >
           {label}
         </span>
       )}
       {items.length === 0 ? (
         emptyText ? (
-          <span className={`rounded bg-background/50 px-1.5 ${emptySize} text-muted-foreground`}>{emptyText}</span>
+          <span className={`rounded-lg bg-background/50 px-2 py-1 ${emptySize} text-muted-foreground`}>{emptyText}</span>
         ) : null
       ) : (
         <nav
