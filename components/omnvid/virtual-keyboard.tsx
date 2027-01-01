@@ -74,7 +74,7 @@ export function VirtualKeyboard<T extends HTMLInputElement | HTMLTextAreaElement
   const [symbols, setSymbols] = useState(false);
   const [position, setPosition] = useState({ x: 0, y: 0 });
   const panelRef = useRef<HTMLElement>(null);
-  const drag = useRef<{ x: number; y: number; originX: number; originY: number; baseLeft: number; baseTop: number; width: number; height: number } | null>(null);
+  const drag = useRef<{ pointerId: number; x: number; y: number; originX: number; originY: number; baseLeft: number; baseTop: number; width: number; height: number } | null>(null);
   const active = layouts.find((layout) => layout.id === language) ?? layouts[0];
   const filteredLayouts = useMemo(
     () => layouts.filter((layout) => `${layout.label} ${layout.script}`.toLowerCase().includes(languageSearch.toLowerCase())),
