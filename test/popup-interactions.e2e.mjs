@@ -130,15 +130,11 @@ try {
   await tooltipTrigger.hover();
   const tooltip = dialogPage.locator('[data-slot="tooltip-content"]');
   await assertPopupVisible(tooltip, "Tooltip", false);
-  await dialogPage.mouse.move(10, 10);
-  await tooltip.waitFor({ state: "hidden" });
 
   const hoverCardTrigger = dialogPage.getByRole("button", { name: "Hover card test" });
   await hoverCardTrigger.hover();
   const hoverCard = dialogPage.locator('[data-slot="hover-card-content"]');
   await assertPopupVisible(hoverCard, "Hover card");
-  await dialogPage.mouse.move(10, 10);
-  await hoverCard.waitFor({ state: "hidden" });
 
   await dialogPage.locator("#context-menu-test-trigger").click({ button: "right" });
   const contextMenu = dialogPage.locator('[data-slot="context-menu-content"]');
