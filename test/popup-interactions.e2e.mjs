@@ -1,0 +1,110 @@
+import assert from "node:assert/strict";
+import chromium from "@sparticuz/chromium";
+import { chromium as playwright } from "playwright-core";
+
+const baseUrl = process.env.BASE_URL ?? "http://127.0.0.1:3000";
+const browser = await playwright.launch({
+  args: chromium.args,
+  executablePath: await chromium.executablePath(),
+  headless: true,
+});
+
+const assertInsideViewport = (rect, viewport, label) => {
+  assert.ok(rect, `${label} should have a rendered bounding box`);
+  assert.ok(rect.x >= 0 && rect.y >= 0, `${label} should not start outside the viewport`);
+  assert.ok(rect.x + rect.width <= viewport.width, `${label} should not overflow the right edge`);
+  assert.ok(rect.y + rect.height <= viewport.height, `${label} should not overflow the bottom edge`);
+};
+
+const drag = async (page, handle, deltaX, deltaY) => {
+  const rect = await handle.boundingBox();
+  assert.ok(rect, "Drag handle should be visible");
+  const startX = rect.x + rect.width / 2;
+  const startY = rect.y + rect.height / 2;
+  await page.mouse.move(startX, startY);
+  await page.mouse.down();
+  await page.mouse.move(startX + deltaX, startY + deltaY, { steps: 8 });
+  await page.mouse.up();
+};
+
+try {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+  await page.goto(baseUrl, { waitUntil: "domcontentloaded" });
+
+  // The on-screen keyboard must be portalled out of the sticky header's stacking context.
+  const keyboardTrigger = page.getByRole("button", { name: "Open virtual keyboard" });
+  await keyboardTrigger.waitFor({ state: "visible", timeout: 60_000 });
+  await keyboardTrigger.click();
+  const keyboard = page.locator("#omnivid-virtual-keyboard");
+  await keyboard.waitFor({ state: "visible" });
+  assert.equal(await keyboard.evaluate((node) => node.parentElement === document.body), true,
+    "Virtual keyboard should be portalled directly under document.body");
+  assert.equal(await keyboard.evaluate((node) => Number(getComputedStyle(node).zIndex) >= 10000), true,
+    "Virtual keyboard should stack above navigation bars and ordinary popups");
+
+  const keyboardRect = await keyboard.boundingBox();
+  const viewport = page.viewportSize();
+  assertInsideViewport(keyboardRect, viewport, "Virtual keyboard");
+  const keyboardCenter = {
+    x: keyboardRect.x + keyboardRect.width / 2,
+    y: keyboardRect.y + keyboardRect.height / 2,
+  };
+  const topElement = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y), keyboardCenter);
+  assert.equal(await keyboard.evaluate((node, element) => node.contains(element), topElement), true,
+    "Virtual keyboard should be the topmost hit target over the navigation area");
+
+  await page.getByRole("button", { name: "Insert q" }).click();
+  assert.match(await page.locator('textarea[aria-label="Search videos"]').inputValue(), /q/,
+    "Virtual keyboard keys should insert text into the search field");
+
+  const keyboardHeader = keyboard.locator(":scope > div").first();
+  const keyboardBeforeDrag = await keyboard.boundingBox();
+  await drag(page, keyboardHeader, 90, 65);
+  const keyboardAfterDrag = await keyboard.boundingBox();
+  assert.ok(keyboardAfterDrag.x > keyboardBeforeDrag.x + 30,
+    "Virtual keyboard should follow horizontal pointer movement");
+  assert.ok(keyboardAfterDrag.y > keyboardBeforeDrag.y + 20,
+    "Virtual keyboard should follow vertical pointer movement");
+  await drag(page, keyboardHeader, 2000, 2000);
+  assertInsideViewport(await keyboard.boundingBox(), viewport, "Dragged virtual keyboard");
+  await keyboardTrigger.click();
+
+  // Exercise a Radix dropdown as well as the dialog overlay.
+  await page.getByRole("button", { name: "Choose search mode" }).click();
+  const searchMenu = page.getByRole("menu");
+  await searchMenu.waitFor({ state: "visible" });
+  const menuRect = await searchMenu.boundingBox();
+  assertInsideViewport(menuRect, viewport, "Search mode menu");
+  const menuCenter = { x: menuRect.x + menuRect.width / 2, y: menuRect.y + menuRect.height / 2 };
+  const menuHit = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y), menuCenter);
+  assert.equal(await searchMenu.evaluate((node, element) => node.contains(element), menuHit), true,
+    "Search mode menu should not be covered by the sticky navigation");
+  await page.keyboard.press("Escape");
+
+  // Drag a real application dialog. Verify both axes, repeat dragging, and edge clamping.
+  await page.getByRole("button", { name: "Upload video" }).click();
+  const dialog = page.locator('[data-slot="dialog-content"]');
+  await dialog.waitFor({ state: "visible" });
+  const dragHandle = dialog.locator('[data-popup-drag-handle="true"]');
+  const dialogBefore = await dialog.boundingBox();
+  await drag(page, dragHandle, 100, 75);
+  const dialogAfter = await dialog.boundingBox();
+  assert.ok(dialogAfter.x > dialogBefore.x + 35,
+    "Dialog should follow horizontal pointer movement instead of jumping");
+  assert.ok(dialogAfter.y > dialogBefore.y + 25,
+    "Dialog should follow vertical pointer movement without drifting down independently");
+
+  await drag(page, dragHandle, 100, 70);
+  const dialogAfterSecondDrag = await dialog.boundingBox();
+  assert.ok(dialogAfterSecondDrag.x > dialogAfter.x + 25,
+    "Repeated dialog drags should continue from the current position");
+  assert.ok(dialogAfterSecondDrag.y > dialogAfter.y + 20,
+    "Repeated dialog drags should preserve the pointer's vertical delta");
+
+  await drag(page, dragHandle, 2000, 2000);
+  assertInsideViewport(await dialog.boundingBox(), viewport, "Dragged dialog at viewport edge");
+
+  console.log("Popup browser checks passed: keyboard portal/stacking/input/drag, dropdown visibility, dialog drag/repeated drag/viewport clamp.");
+} finally {
+  await browser.close();
+}
