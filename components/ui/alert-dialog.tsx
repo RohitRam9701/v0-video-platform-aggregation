@@ -74,11 +74,12 @@ function AlertDialogContent({
     if (!drag.started && Math.hypot(deltaX, deltaY) < 4) return
     drag.started = true
     const rect = element.getBoundingClientRect()
-    const maxLeft = Math.max(0, window.innerWidth - rect.width)
-    const maxTop = Math.max(0, window.innerHeight - rect.height)
+    const gutter = 12
+    const maxLeft = Math.max(gutter, window.innerWidth - rect.width - gutter)
+    const maxTop = Math.max(gutter, window.innerHeight - rect.height - gutter)
     setPosition({
-      left: Math.min(maxLeft, Math.max(0, drag.left + deltaX)),
-      top: Math.min(maxTop, Math.max(0, drag.top + deltaY)),
+      left: Math.min(maxLeft, Math.max(gutter, drag.left + deltaX)),
+      top: Math.min(maxTop, Math.max(gutter, drag.top + deltaY)),
     })
   }
 
