@@ -390,7 +390,9 @@
   opacity: 0;
   transform: translate3d(-1000px, -1000px, 0);
   background:
-    radial-gradient(circle at 48% 48%, oklch(0.74 0.19 165 / 0.20) 0%, oklch(0.66 0.18 205 / 0.12) 28%, oklch(0.62 0.18 265 / 0.055) 48%, transparent 72%);
+    radial-gradient(ellipse at 34% 40%, oklch(0.80 0.15 195 / 0.18) 0%, transparent 38%),
+    radial-gradient(ellipse at 68% 42%, oklch(0.72 0.17 275 / 0.14) 0%, transparent 42%),
+    radial-gradient(ellipse at 52% 70%, oklch(0.75 0.16 335 / 0.12) 0%, transparent 48%);
   filter: blur(14px);
   mix-blend-mode: screen;
   will-change: transform, opacity;
@@ -401,7 +403,7 @@
   position: absolute;
   inset: 19%;
   border-radius: inherit;
-  background: radial-gradient(circle, oklch(0.78 0.16 175 / 0.12), transparent 68%);
+  background: conic-gradient(from 35deg, oklch(0.78 0.15 190 / 0.13), oklch(0.72 0.16 270 / 0.10), oklch(0.76 0.16 335 / 0.12), oklch(0.82 0.14 85 / 0.08), transparent 78%);
   filter: blur(18px);
 }
 .omnvid-cursor-glow.is-visible { opacity: 1; }
