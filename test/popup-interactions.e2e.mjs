@@ -62,9 +62,9 @@ try {
 
   const keyboardHeader = keyboard.locator(":scope > div").first();
   const keyboardBeforeDrag = await keyboard.boundingBox();
-  await drag(page, keyboardHeader, 90, 65);
+  await drag(page, keyboardHeader, -90, 65);
   const keyboardAfterDrag = await keyboard.boundingBox();
-  assert.ok(keyboardAfterDrag.x > keyboardBeforeDrag.x + 30,
+  assert.ok(keyboardAfterDrag.x < keyboardBeforeDrag.x - 30,
     "Virtual keyboard should follow horizontal pointer movement");
   assert.ok(keyboardAfterDrag.y > keyboardBeforeDrag.y + 20,
     "Virtual keyboard should follow vertical pointer movement");
