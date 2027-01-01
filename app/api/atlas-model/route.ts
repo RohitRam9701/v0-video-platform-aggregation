@@ -11,6 +11,7 @@ interface Body {
   prompt?: string;
   imageData?: string;
   test?: boolean;
+  vision?: boolean;
   direct?: boolean;
   maxTokens?: number;
   limits?: AtlasModelLimits;
@@ -50,13 +51,15 @@ export async function POST(request: Request) {
     // Keep the existing vision-capability onboarding test small and isolated.
     // It deliberately uses one user message for classification-model compatibility.
     if (body.test) {
-      const content: Array<Record<string, unknown>> = [{
-        type: "text",
-        text: "Look at the supplied image. It is a solid blue square. If you can process the image input, reply exactly BLUE_SQUARE_SEEN. If image input is unavailable, reply NO_IMAGE.",
-      }, {
-        type: "image_url",
-        image_url: { url: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAAK0lEQVR42u3NQQEAQAQAMC6IdGILcyX4bQWW1ROXXhwTCAQCgUAgEAgEWz4hdAGeOhdHjwAAAABJRU5ErkJggg==" },
-      }];
+      const content: Array<Record<string, unknown>> = body.vision === false
+        ? [{ type: "text", text: "Reply exactly API_KEY_VALID." }]
+        : [{
+            type: "text",
+            text: "Look at the supplied image. It is a solid blue square. If you can process the image input, reply exactly BLUE_SQUARE_SEEN. If image input is unavailable, reply NO_IMAGE.",
+          }, {
+            type: "image_url",
+            image_url: { url: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAAK0lEQVR42u3NQQEAQAQAMC6IdAGeOhdHjwAAAABJRU5ErkJggg==" },
+          }];
       const response = await fetch(url, {
         method: "POST",
         headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
@@ -73,8 +76,9 @@ export async function POST(request: Request) {
       }
       const message = data.choices?.[0]?.message?.content;
       const text = typeof message === "string" ? message : Array.isArray(message) ? message.map(part => part.text ?? "").join("\n") : "";
-      if (!text.toUpperCase().includes("BLUE_SQUARE_SEEN")) {
-        return NextResponse.json({ error: "The model did not confirm that it could process the test image. Choose a vision-capable model." }, { status: 422 });
+      const expected = body.vision === false ? "API_KEY_VALID" : "BLUE_SQUARE_SEEN";
+      if (!text.toUpperCase().includes(expected)) {
+        return NextResponse.json({ error: body.vision === false ? "The provider did not return the expected text response." : "The model did not confirm that it could process the test image. Choose a vision-capable model." }, { status: 422 });
       }
       return NextResponse.json({ ok: true, text });
     }
