@@ -527,7 +527,8 @@ export function CategoryBrowseView({
 
   return (
     <div className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden">
-      {/* Fixed category navigation stays outside the video-feed scroll area. */}
+      {/* Category rail and its cascading levels share one floating surface. */}
+      <div className="mx-3 mt-2 mb-2 overflow-hidden rounded-2xl border border-border/70 bg-card/85 shadow-lg shadow-black/10 backdrop-blur-xl">
         <CategoryNavigation
           profile={activeProfile}
           activeCategory={activeCategory}
@@ -578,6 +579,8 @@ export function CategoryBrowseView({
             />
           );
         })()}
+
+      </div>
 
         {/* Main content */}
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
