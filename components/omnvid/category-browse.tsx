@@ -528,7 +528,7 @@ export function CategoryBrowseView({
   return (
     <div className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden">
       {/* Category rail and its cascading levels share one floating surface. */}
-      <div className="mx-3 mt-2 mb-2 overflow-hidden rounded-2xl border border-border/70 bg-card/85 shadow-lg shadow-black/10 backdrop-blur-xl">
+      <div className="mx-3 mt-1 mb-2 overflow-hidden rounded-2xl border border-white/10 bg-background/45 shadow-lg shadow-black/15 backdrop-blur-2xl supports-[backdrop-filter]:bg-background/35">
         <CategoryNavigation
           profile={activeProfile}
           activeCategory={activeCategory}
@@ -586,7 +586,7 @@ export function CategoryBrowseView({
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
           <div className="mx-auto w-full shrink-0 px-3 pt-0 lg:px-4">
             <div className="sticky top-0 z-40 flex flex-col gap-2 pt-0 pb-2">
-              <section className="overflow-hidden rounded-2xl border border-border/70 bg-card/85 shadow-lg shadow-black/10 backdrop-blur-xl">
+              <section className="overflow-hidden rounded-2xl border border-white/10 bg-background/45 shadow-lg shadow-black/15 backdrop-blur-2xl supports-[backdrop-filter]:bg-background/35">
               <div className="flex min-h-10 items-center gap-2 px-3">
                 <SlidersHorizontal className="size-3.5 shrink-0 text-muted-foreground" />
                 <span className="w-[104px] shrink-0 text-[11px] font-semibold">Manage video filters</span>
@@ -594,7 +594,7 @@ export function CategoryBrowseView({
                   {([{value:"type",label:"Video Type"},{value:"media",label:"Media Category"},{value:"access",label:"Video Access"},{value:"discovery",label:"Discovery"},{value:"date",label:"Upload Date"},{value:"features",label:"Features"}] as const).map(tab=><Button key={tab.value} type="button" size="sm" variant="ghost" className={cn("relative h-8 shrink-0 rounded-none border-b-2 px-2 text-[11px] transition-colors",filterTab===tab.value?"border-primary text-primary":"border-transparent text-muted-foreground hover:text-foreground") } role="tab" aria-selected={filterTab===tab.value} aria-expanded={expandedNavigation.filters} onClick={()=>{setFilterTab(tab.value);setExpandedNavigation(current=>({...current,filters:!(current.filters&&filterTab===tab.value)}));}}>{tab.label}</Button>)}
                 </div>
               </div>
-              {expandedNavigation.filters && <div className="border-t border-border/50 px-3 py-2">
+              {expandedNavigation.filters && <div className="border-t border-white/10 bg-background/20 px-3 py-2 backdrop-blur-xl">
                 <div className="flex min-w-0 items-center gap-1.5 overflow-x-auto [scrollbar-width:thin]" role="tabpanel" aria-label={filterTab}>
                   {filterTab==="type" && VIDEO_TYPES.map(t=><Button key={t.value} type="button" size="sm" variant={videoType===t.value?"default":"outline"} className="h-7 shrink-0 px-2 text-[10px]" onClick={()=>setVideoType(t.value)}><t.icon className="size-3.5"/>{t.label==="All"?"All videos":t.label}</Button>)}
                   {filterTab==="media" && <>{LONG_SUB_FILTERS.map(x=><Button key={x.value} type="button" size="sm" variant={longSub===x.value?"default":"outline"} className="h-7 shrink-0 px-2 text-[10px]" onClick={()=>setLongSub(x.value)}>{x.label}</Button>)}<Button type="button" size="sm" variant={longSub==="custom"?"default":"outline"} className="h-7 shrink-0 px-2 text-[10px]" onClick={async()=>{const v=await appPrompt("Enter a keyword for your custom media filter.",customMediaKeyword,"Custom media filter");if(v?.trim()){setCustomMediaKeyword(v.trim());setLongSub("custom");}}}>Custom+</Button></>}
@@ -620,7 +620,7 @@ export function CategoryBrowseView({
                 </div>
               </div>}
                             </section>
-              <section className="overflow-hidden rounded-2xl border border-border/70 bg-card/85 shadow-sm">
+              <section className="overflow-hidden rounded-2xl border border-white/10 bg-background/45 shadow-lg shadow-black/15 backdrop-blur-2xl supports-[backdrop-filter]:bg-background/35">
               <div className="flex min-h-10 items-center gap-2 px-3">
                 <LayoutGrid className="size-3.5 shrink-0 text-muted-foreground" />
                 <span className="w-[104px] shrink-0 text-[11px] font-semibold">Selected platforms</span>
@@ -629,7 +629,7 @@ export function CategoryBrowseView({
                 </div>
                 <span className="shrink-0 rounded-full bg-muted px-1.5 py-0.5 text-[9px] tabular-nums">{enabledPlatformCount}/{availablePlatforms.length}</span>
               </div>
-              {expandedNavigation.platforms && <div className="border-t border-border/60 bg-muted/20 px-3 py-2">
+              {expandedNavigation.platforms && <div className="border-t border-white/10 bg-background/20 px-3 py-2 backdrop-blur-xl">
                 <div className="flex min-w-0 items-center gap-1.5 overflow-x-auto [scrollbar-width:thin]" role="tabpanel" aria-label={platformTab==="all"?"All platforms":platformTab+" platforms"}>
                   {availablePlatforms.filter(p=>platformTab==="all"||getPlatformType({name:p.name})===platformTab).map(p=>{const on=!disabledProviders.has(p.id);return <button key={p.id} type="button" aria-pressed={on} title={on?`Turn off ${p.name}`:`Turn on ${p.name}`} onClick={()=>{setProfileProviderDisabled(activeProfile.id,p.id,on);setProviderVersion(v=>v+1);}} className={cn("flex h-7 shrink-0 items-center gap-1.5 rounded-md border px-2 text-[10px] transition-colors",on?"border-primary/40 bg-primary/10":"border-border bg-muted/50 opacity-60")}><span className="size-1.5 rounded-full" style={{backgroundColor:p.color}} aria-hidden="true"/>{p.name}<span className="text-[9px]">{on?"On":"Off"}</span></button>;})}
                   {availablePlatforms.filter(p=>platformTab==="all"||getPlatformType({name:p.name})===platformTab).length===0 && <span className="px-1 py-2 text-[11px] text-muted-foreground">No platforms are available in this category for the selected region.</span>}
