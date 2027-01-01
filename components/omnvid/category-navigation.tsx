@@ -85,7 +85,7 @@ export function CategoryNavigation({
         aria-label="Video categories"
         className={cn(
           "flex gap-2 overflow-x-auto rounded-2xl border border-border/70 bg-card/85 p-2 shadow-lg shadow-black/10 backdrop-blur-xl",
-          vertical ? "flex-col overflow-visible" : "sticky top-0 z-40 flex-row whitespace-nowrap",
+          vertical ? "flex-col overflow-visible" : cn("flex-row whitespace-nowrap", stickyRail && "sticky top-0 z-40"),
         )}
       >
         {/* "All" reset — returns to browsing every video across all subjects */}
