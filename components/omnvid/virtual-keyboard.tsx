@@ -222,6 +222,8 @@ export function VirtualKeyboard<T extends HTMLInputElement | HTMLTextAreaElement
             <span>{layouts.length} language layouts · Direct Unicode input</span>
             <span>Drag the header to move</span>
           </div>
-        </section>\n      ), document.body)}\n    </div>
+        </section>
+      ), document.body)}
+    </div>
   );
 }
