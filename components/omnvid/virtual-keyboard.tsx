@@ -144,10 +144,12 @@ export function VirtualKeyboard<T extends HTMLInputElement | HTMLTextAreaElement
               if (!drag.current) return;
               const current = drag.current;
               const gutter = 12;
-              const minX = gutter - current.baseLeft;
-              const minY = gutter - current.baseTop;
-              const maxX = Math.max(minX, window.innerWidth - gutter - current.baseLeft - current.width);
-              const maxY = Math.max(minY, window.innerHeight - gutter - current.baseTop - current.height);
+              const originLeft = current.baseLeft - current.originX;
+              const originTop = current.baseTop - current.originY;
+              const minX = gutter - originLeft;
+              const minY = gutter - originTop;
+              const maxX = Math.max(minX, window.innerWidth - gutter - originLeft - current.width);
+              const maxY = Math.max(minY, window.innerHeight - gutter - originTop - current.height);
               setPosition({
                 x: Math.min(maxX, Math.max(minX, current.originX + event.clientX - current.x)),
                 y: Math.min(maxY, Math.max(minY, current.originY + event.clientY - current.y)),
