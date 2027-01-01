@@ -48,7 +48,7 @@ function read(): EngagementData {
     const now = Date.now();
     let changed = false;
     for (const record of [...data.subscriptions, ...data.memberships]) {
-      if (record.status === "active" && !record.nextRenewalAt) {
+      if (record.status === "active" && !record.nextRenewalAt && !record.accessUntil) {
         const activatedAt = new Date(record.activatedAt);
         if (!Number.isNaN(activatedAt.getTime())) {
           record.nextRenewalAt = nextMonthStart(activatedAt).toISOString();
