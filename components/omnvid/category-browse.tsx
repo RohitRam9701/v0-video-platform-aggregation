@@ -743,7 +743,7 @@ export function CategoryBrowseView({
                 )}
                 <FeedGrid
                   countryCode={country}
-                  filter={sort === "recommended" ? "trending" : sort}
+                  filter={sort === "recommended" || sort === "highly-rated" ? "trending" : sort}
                   items={allItems}
                 />
               </div>
@@ -771,7 +771,7 @@ export function CategoryBrowseView({
                 )}
                 <FeedGrid
                   countryCode={country}
-                  filter={sort === "recommended" ? "trending" : sort}
+                  filter={sort === "recommended" || sort === "highly-rated" ? "trending" : sort}
                   items={longFiltered}
                 />
               </div>
@@ -861,7 +861,7 @@ export function CategoryBrowseView({
               <p className="text-[11px] text-muted-foreground">Channel follows and subscriptions made inside OmniVid appear here together. External account subscriptions appear only when a provider API returns them. The current YouTube API-key connection cannot read a user’s subscription list.</p>
               {followingItems.length === 0 ? (
                 <p className="py-8 text-center text-xs text-muted-foreground">{followedChannels.length ? "No videos from followed channels are available in the current feeds." : "Follow channels from a video card to see their videos here."}</p>
-              ) : <FeedGrid countryCode={country} filter={sort === "recommended" ? "trending" : sort} items={followingItems} />}
+              ) : <FeedGrid countryCode={country} filter={sort === "recommended" || sort === "highly-rated" ? "trending" : sort} items={followingItems} />}
               <VideoPlayer item={followingPlayer} onOpenChange={open => !open && setFollowingPlayer(null)} />
             </section>
           )}
@@ -921,7 +921,7 @@ export function CategoryBrowseView({
               ) : (
                 <FeedGrid
                   countryCode={country}
-                  filter={sort === "recommended" ? "trending" : sort}
+                  filter={sort === "recommended" || sort === "highly-rated" ? "trending" : sort}
                   items={subscriptionsItems}
                 />
               )}
