@@ -74,6 +74,7 @@ try {
   assertInsideViewport(await keyboard.boundingBox(), viewport, "Dragged virtual keyboard");
   console.log("Keyboard drag and viewport clamping passed.");
   await keyboardTrigger.click();
+  await keyboard.waitFor({ state: "hidden" });
 
   // Exercise a Radix dropdown as well as the dialog overlay.
   await page.getByRole("button", { name: "Choose search mode" }).click();
@@ -89,10 +90,13 @@ try {
   assert.equal(menuIsTopmost, true,
     "Search mode menu should not be covered by the sticky navigation");
   await page.keyboard.press("Escape");
+  await searchMenu.waitFor({ state: "hidden" });
   console.log("Dropdown positioning passed.");
 
   // Drag a real application dialog. Verify both axes, repeat dragging, and edge clamping.
-  await page.locator("header").getByRole("button", { name: "Upload video" }).click();
+  const uploadTrigger = page.getByRole("button", { name: "Upload video" }).first();
+  console.log("Upload trigger count:", await page.getByRole("button", { name: "Upload video" }).count());
+  await uploadTrigger.click();
   const dialog = page.locator('[data-slot="dialog-content"]');
   await dialog.waitFor({ state: "visible" });
   await page.waitForTimeout(300); // let the Radix open animation settle before measuring drag deltas
