@@ -145,6 +145,14 @@ try {
   await dialogPage.getByRole("button", { name: "Open sheet test" }).click();
   await dialogPage.waitForTimeout(550); // wait for the sheet slide-in transition to finish
   const sheet = dialogPage.locator('[data-slot="sheet-content"]');
+  console.log("Sheet geometry:", await sheet.evaluate((node) => {
+    const style = getComputedStyle(node);
+    return {
+      rect: node.getBoundingClientRect().toJSON(),
+      viewport: { width: innerWidth, height: innerHeight },
+      style: { position: style.position, left: style.left, right: style.right, width: style.width, maxWidth: style.maxWidth, transform: style.transform },
+    };
+  }));
   await assertPopupVisible(sheet, "Sheet");
   await dialogPage.keyboard.press("Escape");
   await sheet.waitFor({ state: "hidden" });
