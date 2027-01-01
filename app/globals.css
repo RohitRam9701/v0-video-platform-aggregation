@@ -779,7 +779,7 @@
 [data-slot="dialog-content"],
 [data-slot="alert-dialog-content"] {
   max-width: min(32rem, calc(100vw - 24px));
-  max-height: calc(100dvh - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  max-height: min(92dvh, calc(100dvh - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)));
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -821,7 +821,7 @@
   [data-slot="dialog-content"],
   [data-slot="alert-dialog-content"] {
     max-width: calc(100vw - 20px);
-    max-height: calc(100dvh - 20px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+    max-height: min(92dvh, calc(100dvh - 20px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)));
     padding: 1rem;
   }
   [data-slot="sheet-content"] {
