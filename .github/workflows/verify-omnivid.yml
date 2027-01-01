@@ -31,7 +31,7 @@ jobs:
         run: pnpm build
       - name: Run popup browser interaction tests
         run: |
-          PORT=3000 pnpm start > /tmp/omnvid-next.log 2>&1 &
+          OMNVID_E2E_TEST=1 PORT=3000 pnpm start > /tmp/omnvid-next.log 2>&1 &
           SERVER_PID=$!
           trap 'kill $SERVER_PID' EXIT
           for attempt in $(seq 1 60); do
