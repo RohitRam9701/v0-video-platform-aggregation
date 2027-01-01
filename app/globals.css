@@ -398,10 +398,14 @@
 .omnvid-cursor-glow::after {
   content: "";
   position: absolute;
-  inset: 19%;
-  border-radius: inherit;
-  background: conic-gradient(from 35deg, oklch(0.78 0.15 190 / 0.13), oklch(0.72 0.16 270 / 0.10), oklch(0.76 0.16 335 / 0.12), oklch(0.82 0.14 85 / 0.08), transparent 78%);
-  filter: blur(18px);
+  inset: 8%;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 42% 38%, oklch(0.82 0.14 190 / 0.12) 0%, transparent 42%),
+    radial-gradient(circle at 62% 56%, oklch(0.76 0.16 270 / 0.11) 0%, transparent 48%),
+    radial-gradient(circle at 48% 66%, oklch(0.78 0.15 330 / 0.08) 0%, transparent 54%);
+  filter: blur(30px);
+  transform: scale(1.12);
 }
 .omnvid-cursor-glow.is-visible { opacity: 1; }
 
