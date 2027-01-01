@@ -629,7 +629,7 @@ export function NativeVideoPlayer({ video, onOpenChange, sourceUrl, variant = "n
       <div
         data-player-text-size={playerTextSize}
         onClick={(event) => event.stopPropagation()}
-        className="native-player-typography relative flex w-[calc(100vw-2rem)] max-w-[1600px] min-w-0 flex-col gap-4 overflow-visible rounded-2xl bg-card shadow-2xl lg:-translate-x-1 lg:flex-row"
+        className="native-player-typography native-video-player-surface relative flex w-[calc(100vw-2rem)] max-w-[1600px] min-w-0 flex-col gap-4 overflow-visible rounded-2xl border border-white/15 bg-card/80 shadow-2xl backdrop-blur-2xl lg:-translate-x-1 lg:flex-row"
       >
         <style>{".native-player-typography [class~=\"text-xs\"]{font-size:calc(.75rem * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-sm\"]{font-size:calc(.875rem * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-base\"]{font-size:calc(1rem * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-lg\"]{font-size:calc(1.125rem * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-xl\"]{font-size:calc(1.25rem * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-[10px]\"]{font-size:calc(10px * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-[11px]\"]{font-size:calc(11px * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-[10.5px]\"]{font-size:calc(10.5px * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-[11.5px]\"]{font-size:calc(11.5px * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-[12px]\"]{font-size:calc(12px * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-[13px]\"]{font-size:calc(13px * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-[13.5px]\"]{font-size:calc(13.5px * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-[14px]\"]{font-size:calc(14px * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-[14.5px]\"]{font-size:calc(14.5px * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-[15px]\"]{font-size:calc(15px * var(--player-text-scale,.86))!important}.native-player-typography[data-player-text-size=small]{--player-text-scale:.78}.native-player-typography[data-player-text-size=normal]{--player-text-scale:.88}.native-player-typography[data-player-text-size=large]{--player-text-scale:1.05}.native-player-typography[data-player-text-size=xlarge]{--player-text-scale:1.18}.native-player-typography[data-player-text-size=xxlarge]{--player-text-scale:1.32}"}</style>
         {/* Left: title + video stage with custom controls */}
@@ -652,12 +652,12 @@ export function NativeVideoPlayer({ video, onOpenChange, sourceUrl, variant = "n
 <h2 className="line-clamp-2 text-left text-base font-semibold text-foreground sm:text-lg">{video.title}</h2>
               <p className="truncate text-xs text-muted-foreground">{isMasterPlayer ? "Master Player" : video.channel}</p>
             </div>
-            <div className="flex shrink-0 items-center gap-0.5 rounded-lg border border-border bg-background/70 p-1" role="group" aria-label="Player text size">
-              <Button type="button" variant={playerTextSize === "small" ? "secondary" : "ghost"} size="icon" className="size-7" onClick={() => setPlayerTextSize("small")} aria-label="Extra small text" title="Extra small"><span className="text-[10px] font-semibold">A−</span></Button>
-              <Button type="button" variant={playerTextSize === "normal" ? "secondary" : "ghost"} size="icon" className="size-7" onClick={() => setPlayerTextSize("normal")} aria-label="Small text" title="Small"><span className="text-xs font-semibold">A</span></Button>
-              <Button type="button" variant={playerTextSize === "large" ? "secondary" : "ghost"} size="icon" className="size-7" onClick={() => setPlayerTextSize("large")} aria-label="Default text size" title="Default · A+"><span className="text-sm font-semibold">A+</span></Button>
-              <Button type="button" variant={playerTextSize === "xlarge" ? "secondary" : "ghost"} size="icon" className="size-7" onClick={() => setPlayerTextSize("xlarge")} aria-label="Extra large text" title="Extra large"><span className="text-sm font-semibold">A++</span></Button>
-              <Button type="button" variant={playerTextSize === "xxlarge" ? "secondary" : "ghost"} size="icon" className="size-7" onClick={() => setPlayerTextSize("xxlarge")} aria-label="Maximum text size" title="Maximum"><span className="text-sm font-semibold">A+++</span></Button>
+            <div className="native-player-text-size flex shrink-0 items-center gap-0.5 rounded-xl border border-white/20 bg-white/10 p-1 shadow-sm backdrop-blur-xl" role="group" aria-label="Player text size">
+              <Button type="button" variant={playerTextSize === "small" ? "secondary" : "ghost"} size="icon" className="h-8 min-w-8 rounded-lg px-1 text-[11px]" onClick={() => setPlayerTextSize("small")} aria-label="Smallest text" aria-pressed={playerTextSize === "small"} title="Smallest text"><span className="whitespace-nowrap text-[11px] font-semibold tracking-tight">A−</span></Button>
+              <Button type="button" variant={playerTextSize === "normal" ? "secondary" : "ghost"} size="icon" className="h-8 min-w-8 rounded-lg px-1 text-[11px]" onClick={() => setPlayerTextSize("normal")} aria-label="Small text" aria-pressed={playerTextSize === "normal"} title="Small text"><span className="whitespace-nowrap text-[11px] font-semibold tracking-tight">A</span></Button>
+              <Button type="button" variant={playerTextSize === "large" ? "secondary" : "ghost"} size="icon" className="h-8 min-w-8 rounded-lg px-1 text-[11px]" onClick={() => setPlayerTextSize("large")} aria-label="Default text size" aria-pressed={playerTextSize === "large"} title="Default text size"><span className="whitespace-nowrap text-[11px] font-semibold tracking-tight">A+</span></Button>
+              <Button type="button" variant={playerTextSize === "xlarge" ? "secondary" : "ghost"} size="icon" className="h-8 min-w-8 rounded-lg px-1 text-[11px]" onClick={() => setPlayerTextSize("xlarge")} aria-label="Large text" aria-pressed={playerTextSize === "xlarge"} title="Large text"><span className="whitespace-nowrap text-[11px] font-semibold tracking-tight">A++</span></Button>
+              <Button type="button" variant={playerTextSize === "xxlarge" ? "secondary" : "ghost"} size="icon" className="h-8 min-w-9 rounded-lg px-1 text-[11px]" onClick={() => setPlayerTextSize("xxlarge")} aria-label="Largest text" aria-pressed={playerTextSize === "xxlarge"} title="Largest text"><span className="whitespace-nowrap text-[11px] font-semibold tracking-tight">A+++</span></Button>
             </div>
             <Button
               variant="ghost"
@@ -673,7 +673,7 @@ export function NativeVideoPlayer({ video, onOpenChange, sourceUrl, variant = "n
           {/* Video stage */}
           <div
             ref={stageRef}
-            className="group relative w-full overflow-hidden rounded-xl border border-border bg-black"
+            className="native-video-player-stage group relative w-full overflow-hidden rounded-2xl border border-white/15 bg-black shadow-xl"
             onMouseMove={revealControls}
             onMouseLeave={() => playing && setControlsVisible(false)}
           >
@@ -761,7 +761,7 @@ export function NativeVideoPlayer({ video, onOpenChange, sourceUrl, variant = "n
             {/* Control bar (auto-hides while playing) */}
             {url && (
               <div
-                className={`absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/95 to-black/40 px-3 pb-2 pt-10 transition-opacity duration-300 ${
+                className={`native-video-player-controls absolute inset-x-0 bottom-0 px-3 pb-2 pt-10 transition-opacity duration-300 ${
                   controlsVisible ? "opacity-100" : "opacity-0"
                 }`}
                 onMouseMove={revealControls}
@@ -1004,7 +1004,7 @@ export function NativeVideoPlayer({ video, onOpenChange, sourceUrl, variant = "n
         </div>
 
         {/* Right: details + likes + comments */}
-        <div className="flex w-full min-w-0 flex-col gap-4 overflow-auto border-t border-border p-4 text-[15px] sm:p-5 lg:w-[26rem] lg:shrink-0 lg:border-l lg:border-t-0 xl:w-[30rem]">
+        <div className="native-video-player-sidebar flex w-full min-w-0 flex-col gap-4 overflow-auto border-t border-white/10 p-4 text-[15px] sm:p-5 lg:w-[26rem] lg:shrink-0 lg:border-l lg:border-t-0 xl:w-[30rem]">
           {/* Compact metadata and icon-only viewer actions */}
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-border pt-2.5">
             <span className="inline-flex items-center gap-1 text-xs text-muted-foreground" title="Video views"><EyeIcon />{formatCount(viewCount)}</span>
