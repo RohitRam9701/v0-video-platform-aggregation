@@ -599,7 +599,7 @@ export function CategoryBrowseView({
                     <Button type="button" size="sm" className="h-8 shrink-0" variant={sort==="trending"?"default":"outline"} onClick={()=>setSort("trending")}>Top picks</Button>
                     <Button type="button" size="sm" className="h-8 shrink-0" variant={sort==="latest"?"default":"outline"} onClick={()=>setSort("latest")}>Latest</Button>
                     <Button type="button" size="sm" className="h-8 shrink-0" variant={sort==="popular"?"default":"outline"} onClick={()=>setSort("popular")}>Most viewed</Button>
-                    <Button type="button" size="sm" className="h-8 shrink-0" variant="outline" onClick={()=>appPrompt("Highly rated sorting requires provider rating data. The rating system is not yet exposed to the Browse feed.","","Highly rated")}>Highly rated</Button>
+                    <Button type="button" size="sm" className="h-8 shrink-0" variant="outline" disabled title="Rating-based sorting is not yet connected to the Browse feed">Highly rated</Button>
                   </>}
                   {filterTab==="features" && (["4K","HD","Subtitles/CC","Creative Commons","360°","VR180","3D","HDR"] as const).map(x=><Button key={x} type="button" size="sm" className="h-8 shrink-0" variant={featureFilters.includes(x)?"default":"outline"} aria-pressed={featureFilters.includes(x)} onClick={()=>setFeatureFilters(current=>current.includes(x)?current.filter(v=>v!==x):[...current,x])}>{x}</Button>)}
                   {filterTab==="date" && <div className="flex min-w-0 flex-wrap items-center gap-1.5">
