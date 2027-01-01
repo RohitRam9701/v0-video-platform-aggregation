@@ -76,17 +76,16 @@ export function CategoryNavigation({
     <div
       aria-label="Category navigation"
       className={cn(
-        "flex flex-col gap-0.5",
-        vertical ? "w-full" : "w-full",
+        "flex min-w-0 flex-col gap-0",
+        vertical ? "w-auto" : "w-auto",
       )}
     >
       {/* Category rail */}
       <nav
         aria-label="Video categories"
         className={cn(
-          "flex gap-0.5 overflow-x-auto",
-          vertical ? "flex-col overflow-visible" : "flex-row whitespace-nowrap",
-          stickyRail && !vertical && "sticky top-0 z-40 border-b border-border bg-background/95 px-3 py-1.5 backdrop-blur",
+          "flex gap-1.5 overflow-x-auto px-3 py-1",
+          vertical ? "flex-col overflow-visible" : cn("flex-row whitespace-nowrap", stickyRail && "sticky top-0 z-40"),
         )}
       >
         {/* "All" reset — returns to browsing every video across all subjects */}
@@ -97,11 +96,11 @@ export function CategoryNavigation({
             onSelectCategory("all");
           }}
           className={cn(
-            "flex flex-shrink-0 items-center gap-1.5 rounded-lg border px-3 py-1 text-xs font-semibold transition-colors",
+            "flex flex-shrink-0 items-center gap-1.5 rounded-none border-b-2 px-2.5 py-1.5 text-[11px] font-semibold transition-colors",
             vertical ? "w-full justify-start" : "",
             activeCategory === "all"
-              ? "border-primary/40 bg-primary/10 text-primary"
-              : "border-transparent text-muted-foreground hover:bg-accent hover:text-foreground",
+              ? "border-primary text-primary"
+              : "border-transparent text-muted-foreground hover:text-foreground",
           )}
         >
           <span aria-hidden="true">🌍</span>
@@ -117,11 +116,11 @@ export function CategoryNavigation({
               aria-current={isActive ? "page" : undefined}
               onClick={() => selectCategory(category.id)}
               className={cn(
-                "flex flex-shrink-0 items-center gap-1.5 rounded-lg border px-3 py-1 text-xs font-semibold transition-colors",
+                "flex flex-shrink-0 items-center gap-1.5 rounded-none border-b-2 px-3 py-2 text-xs font-semibold transition-colors",
                 vertical ? "w-full justify-start" : "",
                 isActive
-                  ? "border-primary/40 bg-primary/10 text-primary"
-                  : "border-transparent text-muted-foreground hover:bg-accent hover:text-foreground",
+                  ? "border-primary text-primary"
+                  : "border-transparent text-muted-foreground hover:text-foreground",
               )}
             >
               <span aria-hidden="true">{category.icon}</span>
@@ -135,7 +134,7 @@ export function CategoryNavigation({
           type="button"
           onClick={() => setBuilderOpen((v) => !v)}
           className={cn(
-            "flex flex-shrink-0 items-center gap-1 rounded-lg border border-dashed px-3 py-1 text-xs font-semibold text-primary transition-colors hover:bg-accent",
+            "flex flex-shrink-0 items-center gap-1 rounded-none border-b-2 border-dashed border-transparent px-2.5 py-1.5 text-[11px] font-semibold text-primary transition-colors hover:border-primary",
             vertical ? "w-full justify-start" : "",
           )}
         >
@@ -294,17 +293,17 @@ export function CategorySlider({
   const emptySize =
     level === "subRelated" ? "text-[9px]" : level === "related" ? "text-[10px]" : "text-[11px]";
   return (
-    <div className="flex items-center gap-2 border-b border-border border-l-2 border-l-primary/60 bg-accent/40 px-3 py-1.5">
+    <div className="flex min-w-0 items-center gap-2 border-t border-border/50 px-3 py-2">
       {label && (
         <span
-          className={`shrink-0 rounded bg-background/70 px-1.5 font-bold uppercase tracking-wider text-foreground ${labelSize}`}
+          className={`shrink-0 rounded-md px-1.5 py-0.5 font-bold uppercase tracking-wider text-foreground ${labelSize}`}
         >
           {label}
         </span>
       )}
       {items.length === 0 ? (
         emptyText ? (
-          <span className={`rounded bg-background/50 px-1.5 ${emptySize} text-muted-foreground`}>{emptyText}</span>
+          <span className={`rounded-md px-1.5 py-0.5 ${emptySize} text-muted-foreground`}>{emptyText}</span>
         ) : null
       ) : (
         <nav

@@ -31,6 +31,9 @@ export interface MediaItem {
   durationSeconds?: number;
   views?: number;
   likes?: number;
+  /** Local OmniVid aggregate rating, when the source exposes it. */
+  ratingAverage?: number;
+  ratingCount?: number;
   viewers?: number;
   publishedAt?: string;
   isLive: boolean;

@@ -101,6 +101,7 @@ function audience(item: MediaItem): number {
 function sortByOption(items: MediaItem[], sort: SortOption): MediaItem[] {
   if (sort === "latest") return [...items].sort((a, b) => publishedTime(b) - publishedTime(a));
   if (sort === "popular") return [...items].sort((a, b) => audience(b) - audience(a));
+  if (sort === "highly-rated") return [...items].sort((a, b) => (b.ratingAverage ?? -1) - (a.ratingAverage ?? -1) || (b.ratingCount ?? 0) - (a.ratingCount ?? 0));
   return items;
 }
 
@@ -119,7 +120,7 @@ const VIDEO_TYPES: { value: SearchVideoType; label: string; icon: LucideIcon }[]
 ];
 
 /** Shared media categories shown beneath the primary Browse filters. */
-type LongSubFilter = "all" | "music" | "albums" | "podcasts" | "courses" | "movies" | "news" | "custom";
+type LongSubFilter = "all" | "music" | "albums" | "podcasts" | "courses" | "movies" | "news" | "gaming" | "custom";
 const LONG_SUB_FILTERS: { value: LongSubFilter; label: string; icon: LucideIcon }[] = [
   { value: "all", label: "All", icon: LayoutGrid },
   { value: "music", label: "Music", icon: Music },
@@ -128,6 +129,7 @@ const LONG_SUB_FILTERS: { value: LongSubFilter; label: string; icon: LucideIcon 
   { value: "courses", label: "Courses", icon: GraduationCap },
   { value: "movies", label: "Movies", icon: Film },
   { value: "news", label: "News", icon: Newspaper },
+  { value: "gaming", label: "Gaming", icon: Clapperboard },
 ];
 const MEDIA_CATEGORY_KEYWORDS: Record<Exclude<LongSubFilter, "all" | "custom">, string[]> = {
   music: ["music", "song", "audio", "track", "singer"],
@@ -136,6 +138,7 @@ const MEDIA_CATEGORY_KEYWORDS: Record<Exclude<LongSubFilter, "all" | "custom">, 
   courses: ["course", "tutorial", "lesson", "learn", "masterclass", "guide"],
   movies: ["movie", "film", "full movie", "cinema", "feature film", "watch movie"],
   news: ["news", "breaking", "headline", "report"],
+  gaming: ["gaming", "gameplay", "walkthrough", "esports", "video game"],
 };
 function matchesKeywords(item: MediaItem, keywords: string[]): boolean {
   const haystack = `${item.title} ${item.creator} ${(item.tags ?? []).join(" ")}`.toLowerCase();
@@ -207,6 +210,7 @@ export function CategoryBrowseView({
   const [addOpen, setAddOpen] = useState(false);
   const [providerVersion, setProviderVersion] = useState(0);
   const [filterTab, setFilterTab] = useState<"type" | "media" | "access" | "discovery" | "date" | "features">("type");
+  const [expandedNavigation, setExpandedNavigation] = useState({ filters: false, platforms: false });
   const [uploadDateFilter, setUploadDateFilter] = useState<UploadDateFilter>("all");
   const [customDateStart, setCustomDateStart] = useState("");
   const [customDateEnd, setCustomDateEnd] = useState("");
@@ -399,14 +403,14 @@ export function CategoryBrowseView({
   // Media categories are keyword-based across provider metadata.
   const longFiltered = useMemo(() => {
     const source = isCategorySearch
-      ? categoryItems.filter((item) => !item.isLive && item.kind !== "short")
+      ? sortByOption(categoryItems.filter((item) => !item.isLive && item.kind !== "short"), sort)
       : longItems;
     if (longSub === "all") return source.filter(byPricing).filter(byUploadDate);
     const keywords = longSub === "custom"
       ? (customMediaKeyword ? [customMediaKeyword.toLowerCase()] : [])
       : MEDIA_CATEGORY_KEYWORDS[longSub];
     return source.filter((item) => matchesKeywords(item, keywords)).filter(byPricing).filter(byUploadDate);
-  }, [isCategorySearch, categoryItems, longItems, longSub, customMediaKeyword, pricing, uploadDateFilter, customDateStart, customDateEnd]);
+  }, [isCategorySearch, categoryItems, longItems, longSub, customMediaKeyword, pricing, sort, uploadDateFilter, customDateStart, customDateEnd]);
 
   // Show the complete short-video feed together.
   const shortItems = useMemo(() => {
@@ -420,7 +424,7 @@ export function CategoryBrowseView({
 
   const liveItems = useMemo(
     () => {
-      const source = isCategorySearch ? categoryItems : (showRecs ? liveRecs : sortByOption(liveRawItems, sort));
+      const source = isCategorySearch ? sortByOption(categoryItems, sort) : (showRecs ? liveRecs : sortByOption(liveRawItems, sort));
       return source.filter((item) => item.isLive || item.kind === "live").filter(byPricing).filter(byUploadDate);
     },
     [isCategorySearch, categoryItems, showRecs, liveRecs, liveRawItems, sort, pricing, uploadDateFilter, customDateStart, customDateEnd],
@@ -451,12 +455,13 @@ export function CategoryBrowseView({
       };
       [...longItems, ...shortItems, ...liveItems].forEach(push);
     }
+    list = sortByOption(list, sort);
     if (longSub === "all") return list.filter(byPricing).filter(byUploadDate);
     const keywords = longSub === "custom"
       ? (customMediaKeyword ? [customMediaKeyword.toLowerCase()] : [])
       : MEDIA_CATEGORY_KEYWORDS[longSub];
     return list.filter((item) => matchesKeywords(item, keywords)).filter(byPricing).filter(byUploadDate);
-  }, [isCategorySearch, categoryItems, longItems, shortItems, liveItems, longSub, customMediaKeyword, pricing, uploadDateFilter, customDateStart, customDateEnd]);
+  }, [isCategorySearch, categoryItems, longItems, shortItems, liveItems, longSub, customMediaKeyword, pricing, sort, uploadDateFilter, customDateStart, customDateEnd]);
 
   // Subscriptions: content from the platforms this profile follows. Built from
   // the long-form feed (uploads + trending) filtered to followed platform IDs.
@@ -522,7 +527,8 @@ export function CategoryBrowseView({
 
   return (
     <div className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden">
-      {/* Fixed category navigation stays outside the video-feed scroll area. */}
+      {/* Category rail and its cascading levels share one floating surface. */}
+      <div className="mx-3 mt-1 mb-2 overflow-hidden rounded-2xl border border-white/10 bg-background/45 shadow-lg shadow-black/15 backdrop-blur-2xl supports-[backdrop-filter]:bg-background/35">
         <CategoryNavigation
           profile={activeProfile}
           activeCategory={activeCategory}
@@ -574,44 +580,63 @@ export function CategoryBrowseView({
           );
         })()}
 
+      </div>
+
         {/* Main content */}
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-          <div className="mx-auto w-full shrink-0 px-3 pt-2 lg:px-4">
-            <div className="sticky top-0 z-40 bg-background/95 backdrop-blur">
-              <div className="grid grid-cols-1 gap-2 border-b border-border bg-background/95 pb-2 sm:grid-cols-2">
-                <details className="group min-w-0">
-                  <summary className="flex cursor-pointer list-none items-center gap-2 rounded-md px-2 py-2 text-xs font-semibold hover:bg-accent/60"><SlidersHorizontal className="size-3.5" />Manage video filters<span className="ml-auto">⌄</span></summary>
-                  <div className="rounded-b-xl border border-t-0 border-border bg-card/95 p-3 shadow-sm">
-                    <div className="mb-3 flex flex-wrap gap-1 border-b border-border pb-2" role="tablist" aria-label="Video filter subtabs">
-                      {([{value:"type",label:"Video Type"},{value:"media",label:"Media Category"},{value:"access",label:"Video Access"},{value:"discovery",label:"Discovery"},{value:"date",label:"Upload Date"},{value:"features",label:"Features"}] as const).map(tab=><Button key={tab.value} type="button" size="sm" variant={filterTab===tab.value?"default":"ghost"} className="h-8 text-[11px]" role="tab" aria-selected={filterTab===tab.value} onClick={()=>setFilterTab(tab.value)}>{tab.label}</Button>)}
-                    </div>
-                    {filterTab==="type" && <div className="flex flex-wrap gap-1.5">{VIDEO_TYPES.map(t=><Button key={t.value} type="button" size="sm" variant={videoType===t.value?"default":"outline"} className="h-8 text-[11px]" onClick={()=>setVideoType(t.value)}><t.icon className="size-3.5"/>{t.label}</Button>)}</div>}
-                    {filterTab==="media" && <div className="flex flex-wrap gap-1.5">{LONG_SUB_FILTERS.filter(x=>x.value!=="custom").map(x=><Button key={x.value} type="button" size="sm" variant={longSub===x.value?"default":"outline"} className="h-8 text-[11px]" onClick={()=>setLongSub(x.value)}><x.icon className="size-3.5"/>{x.label}</Button>)}<Button type="button" size="sm" variant={longSub==="custom"?"default":"outline"} className="h-8 text-[11px]" onClick={async()=>{const v=await appPrompt("Enter a keyword for your custom media filter.",customMediaKeyword,"Custom media filter");if(v?.trim()){setCustomMediaKeyword(v.trim());setLongSub("custom");}}}>+ Custom</Button></div>}
-                    {filterTab==="access" && <div className="flex gap-1.5">{(["all","free","paid"] as const).map(v=><Button key={v} type="button" size="sm" variant={pricing===v?"default":"outline"} onClick={()=>setPricing(v)}>{v[0].toUpperCase()+v.slice(1)}</Button>)}</div>}
-                    {filterTab==="discovery" && <div className="flex flex-wrap gap-1.5">{SORT_OPTIONS.map(x=><Button key={x.value} type="button" size="sm" variant={sort===x.value?"default":"outline"} onClick={()=>setSort(x.value)}><x.icon className="size-3.5"/>{x.label}</Button>)}</div>}
-                    {filterTab==="date" && <div className="flex flex-col gap-3">
-                      <div className="flex flex-wrap gap-1.5">{([{value:"all",label:"Any time"},{value:"today",label:"Today"},{value:"week",label:"This week"},{value:"month",label:"This month"},{value:"year",label:"This year"}] as const).map(x=><Button key={x.value} type="button" size="sm" variant={uploadDateFilter===x.value?"default":"outline"} aria-pressed={uploadDateFilter===x.value} onClick={()=>setUploadDateFilter(x.value)}>{x.label}</Button>)}<Button type="button" size="sm" variant={uploadDateFilter==="custom"?"default":"outline"} aria-pressed={uploadDateFilter==="custom"} onClick={()=>setUploadDateFilter("custom")}>Custom range</Button></div>
-                      {uploadDateFilter==="custom" && <div className="grid gap-3 sm:grid-cols-2">
-                        <label className="grid gap-1 text-[11px] font-medium text-muted-foreground">From date and time<input type="datetime-local" value={customDateStart} onChange={event=>setCustomDateStart(event.target.value)} className="h-9 min-w-0 rounded-md border border-input bg-background px-2 text-xs text-foreground"/></label>
-                        <label className="grid gap-1 text-[11px] font-medium text-muted-foreground">To date and time<input type="datetime-local" value={customDateEnd} min={customDateStart || undefined} onChange={event=>setCustomDateEnd(event.target.value)} className="h-9 min-w-0 rounded-md border border-input bg-background px-2 text-xs text-foreground"/></label>
-                        <p className="text-[11px] text-muted-foreground sm:col-span-2">Choose either boundary or both. The range uses your device's local time.</p>
-                        {invalidCustomDateRange && <p role="alert" className="text-[11px] text-destructive sm:col-span-2">The end date and time must be after the start date and time.</p>}
-                        <div className="sm:col-span-2"><Button type="button" size="sm" variant="ghost" className="h-7 px-2 text-[11px]" onClick={()=>{setCustomDateStart("");setCustomDateEnd("");setUploadDateFilter("all");}}>Clear custom range</Button></div>
-                      </div>}
+          <div className="mx-auto w-full shrink-0 px-3 pt-0 lg:px-4">
+            <div className="sticky top-0 z-40 flex flex-col gap-2 pt-0 pb-2">
+              <section className="overflow-hidden rounded-2xl border border-white/10 bg-background/45 shadow-lg shadow-black/15 backdrop-blur-2xl supports-[backdrop-filter]:bg-background/35">
+              <div className="flex min-h-10 items-center gap-2 px-3">
+                <SlidersHorizontal className="size-3.5 shrink-0 text-muted-foreground" />
+                <span className="w-[104px] shrink-0 text-[11px] font-semibold">Manage video filters</span>
+                <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="tablist" aria-label="Manage video filters">
+                  {([{value:"type",label:"Video Type"},{value:"media",label:"Media Category"},{value:"access",label:"Video Access"},{value:"discovery",label:"Discovery"},{value:"date",label:"Upload Date"},{value:"features",label:"Features"}] as const).map(tab=><Button key={tab.value} type="button" size="sm" variant="ghost" className={cn("relative h-8 shrink-0 rounded-none border-b-2 px-2 text-[11px] transition-colors",filterTab===tab.value?"border-primary text-primary":"border-transparent text-muted-foreground hover:text-foreground") } role="tab" aria-selected={filterTab===tab.value} aria-expanded={expandedNavigation.filters} onClick={()=>{setFilterTab(tab.value);setExpandedNavigation(current=>({...current,filters:!(current.filters&&filterTab===tab.value)}));}}>{tab.label}</Button>)}
+                </div>
+              </div>
+              {expandedNavigation.filters && <div className="border-t border-white/10 bg-background/20 px-3 py-2 backdrop-blur-xl">
+                <div className="flex min-w-0 items-center gap-1.5 overflow-x-auto [scrollbar-width:thin]" role="tabpanel" aria-label={filterTab}>
+                  {filterTab==="type" && VIDEO_TYPES.map(t=><Button key={t.value} type="button" size="sm" variant={videoType===t.value?"default":"outline"} className="h-7 shrink-0 px-2 text-[10px]" onClick={()=>setVideoType(t.value)}><t.icon className="size-3.5"/>{t.label==="All"?"All videos":t.label}</Button>)}
+                  {filterTab==="media" && <>{LONG_SUB_FILTERS.map(x=><Button key={x.value} type="button" size="sm" variant={longSub===x.value?"default":"outline"} className="h-7 shrink-0 px-2 text-[10px]" onClick={()=>setLongSub(x.value)}>{x.label}</Button>)}<Button type="button" size="sm" variant={longSub==="custom"?"default":"outline"} className="h-7 shrink-0 px-2 text-[10px]" onClick={async()=>{const v=await appPrompt("Enter a keyword for your custom media filter.",customMediaKeyword,"Custom media filter");if(v?.trim()){setCustomMediaKeyword(v.trim());setLongSub("custom");}}}>Custom+</Button></>}
+                  {filterTab==="access" && <><div className="flex items-center gap-1">{(["all","free","paid"] as const).map(v=><Button key={v} type="button" size="sm" className="h-7 shrink-0 px-2 text-[10px]" variant={pricing===v?"default":"outline"} onClick={()=>setPricing(v)}>{v==="all"?"All":v==="free"?"Free":"Paid"}</Button>)}</div><span className="mx-1 h-5 w-px shrink-0 bg-border"/><Button type="button" size="sm" className="h-7 shrink-0 px-2 text-[10px] opacity-45" variant="outline" disabled title="Rental entitlement and expiry tracking are not implemented yet">Rented</Button><Button type="button" size="sm" className="h-7 shrink-0 px-2 text-[10px] opacity-45" variant="outline" disabled title="Purchase entitlement tracking is not implemented yet">Purchased</Button></>}
+                  {filterTab==="discovery" && <>
+                    <Button type="button" size="sm" className="h-7 shrink-0 px-2 text-[10px]" variant={sort==="recommended"?"default":"outline"} onClick={()=>setSort("recommended")}>Recommended</Button>
+                    <Button type="button" size="sm" className="h-7 shrink-0 px-2 text-[10px]" variant={sort==="trending"?"default":"outline"} onClick={()=>setSort("trending")}>Top picks</Button>
+                    <Button type="button" size="sm" className="h-7 shrink-0 px-2 text-[10px]" variant={sort==="latest"?"default":"outline"} onClick={()=>setSort("latest")}>Latest</Button>
+                    <Button type="button" size="sm" className="h-7 shrink-0 px-2 text-[10px]" variant={sort==="popular"?"default":"outline"} onClick={()=>setSort("popular")}>Most viewed</Button>
+                    <Button type="button" size="sm" className="h-7 shrink-0 px-2 text-[10px]" variant={sort==="highly-rated"?"default":"outline"} onClick={()=>setSort("highly-rated")} title="Sort by available OmniVid ratings; videos without ratings appear last">Highly rated</Button>
+                  </>}
+                  {filterTab==="features" && (["4K","HD","Subtitles/CC","Creative Commons","360°","VR180","3D","HDR"] as const).map(x=><Button key={x} type="button" size="sm" className="h-7 shrink-0 px-2 text-[10px]" variant={featureFilters.includes(x)?"default":"outline"} aria-pressed={featureFilters.includes(x)} onClick={()=>setFeatureFilters(current=>current.includes(x)?current.filter(v=>v!==x):[...current,x])}>{x}</Button>)}
+                  {filterTab==="date" && <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                    {([{value:"all",label:"Any time"},{value:"today",label:"Today"},{value:"week",label:"This week"},{value:"month",label:"This month"},{value:"year",label:"This year"}] as const).map(x=><Button key={x.value} type="button" size="sm" className="h-7 shrink-0 px-2 text-[10px]" variant={uploadDateFilter===x.value?"default":"outline"} aria-pressed={uploadDateFilter===x.value} onClick={()=>setUploadDateFilter(x.value)}>{x.label}</Button>)}
+                    <Button type="button" size="sm" className="h-7 shrink-0 px-2 text-[10px]" variant={uploadDateFilter==="custom"?"default":"outline"} aria-pressed={uploadDateFilter==="custom"} onClick={()=>setUploadDateFilter("custom")}>Custom range</Button>
+                    {uploadDateFilter==="custom" && <div className="flex min-w-0 flex-wrap items-center gap-2 pl-1">
+                      <label className="flex items-center gap-1 text-[10px] text-muted-foreground">From<input type="datetime-local" value={customDateStart} onChange={event=>setCustomDateStart(event.target.value)} className="h-7 min-w-0 rounded-md border border-input bg-background px-2 text-[10px] text-foreground"/></label>
+                      <label className="flex items-center gap-1 text-[10px] text-muted-foreground">To<input type="datetime-local" value={customDateEnd} min={customDateStart||undefined} onChange={event=>setCustomDateEnd(event.target.value)} className="h-7 min-w-0 rounded-md border border-input bg-background px-2 text-[10px] text-foreground"/></label>
+                      <Button type="button" size="sm" variant="ghost" className="h-7 text-[10px]" onClick={()=>{setCustomDateStart("");setCustomDateEnd("");setUploadDateFilter("all");}}>Clear</Button>
+                      {invalidCustomDateRange && <span role="alert" className="text-[10px] text-destructive">End must be after start.</span>}
                     </div>}
-                    {filterTab==="features" && <div className="flex flex-wrap gap-1.5">{(["4K","HD","Subtitles/CC","Creative Commons","360°","VR180","3D","HDR"] as const).map(x=><Button key={x} type="button" size="sm" variant={featureFilters.includes(x)?"default":"outline"} aria-pressed={featureFilters.includes(x)} onClick={()=>setFeatureFilters(current=>current.includes(x)?current.filter(v=>v!==x):[...current,x])}>{x}</Button>)}</div>}
-                  </div>
-                </details>
-                <details className="group min-w-0">
-                  <summary className="flex cursor-pointer list-none items-center gap-2 rounded-md px-2 py-2 text-xs font-semibold hover:bg-accent/60"><LayoutGrid className="size-3.5"/>Selected platforms<span className="rounded-full bg-muted px-1.5 py-0.5 text-[10px]">{enabledPlatformCount}/{availablePlatforms.length}</span><span className="ml-auto">⌄</span></summary>
-                  <div className="rounded-b-xl border border-t-0 border-border bg-card/95 p-3 shadow-sm">
-                    <div className="mb-3 flex gap-1 overflow-x-auto border-b border-border pb-2" role="tablist" aria-label="Platform category subtabs">
-                      {([{value:"all",label:"All"},{value:"creator",label:"Video-sharing platforms"},{value:"ott",label:"OTT streaming services"},{value:"tv",label:"TV channels & broadcasters"},{value:"education",label:"Educational video platforms"},{value:"animation",label:"Animation platforms"}] as const).map(tab=>{const count=tab.value==="all"?availablePlatforms.length:availablePlatforms.filter(p=>getPlatformType({name:p.name})===tab.value).length;return <Button key={tab.value} type="button" size="sm" variant={platformTab===tab.value?"default":"ghost"} className="h-8 shrink-0 text-[11px]" role="tab" aria-selected={platformTab===tab.value} onClick={()=>setPlatformTab(tab.value)}>{tab.label} ({count})</Button>;})}
-                    </div>
-                    <div className="flex flex-wrap gap-1.5">{availablePlatforms.filter(p=>platformTab==="all"||getPlatformType({name:p.name})===platformTab).map(p=>{const on=!disabledProviders.has(p.id);return <button key={p.id} type="button" aria-pressed={on} title={on?`Turn off ${p.name}`:`Turn on ${p.name}`} onClick={()=>{setProfileProviderDisabled(activeProfile.id,p.id,on);setProviderVersion(v=>v+1);}} className={cn("flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs",on?"border-primary/40 bg-primary/10":"border-border bg-muted/50 opacity-60")}><span className="size-1.5 rounded-full" style={{backgroundColor:p.color}} aria-hidden="true"/>{p.name}<span className="text-[10px]">{on?"On":"Off"}</span></button>;})}</div>
-                  </div>
-                </details>
-
+                  </div>}
+                </div>
+              </div>}
+                            </section>
+              <section className="overflow-hidden rounded-2xl border border-white/10 bg-background/45 shadow-lg shadow-black/15 backdrop-blur-2xl supports-[backdrop-filter]:bg-background/35">
+              <div className="flex min-h-10 items-center gap-2 px-3">
+                <LayoutGrid className="size-3.5 shrink-0 text-muted-foreground" />
+                <span className="w-[104px] shrink-0 text-[11px] font-semibold">Selected platforms</span>
+                <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="tablist" aria-label="Selected platform categories">
+                  {([{value:"all",label:"All"},{value:"creator",label:"Video-sharing platforms"},{value:"ott",label:"OTT streaming services"},{value:"tv",label:"TV channels & broadcasters"},{value:"education",label:"Educational video platforms"},{value:"animation",label:"Animation platforms"}] as const).map(tab=>{const count=tab.value==="all"?availablePlatforms.length:availablePlatforms.filter(p=>getPlatformType({name:p.name})===tab.value).length;return <Button key={tab.value} type="button" size="sm" variant="ghost" className={cn("relative h-8 shrink-0 rounded-none border-b-2 px-2 text-[11px] transition-colors",expandedNavigation.platforms&&platformTab===tab.value?"border-primary text-primary":"border-transparent text-muted-foreground hover:text-foreground") } role="tab" aria-selected={platformTab===tab.value} aria-expanded={expandedNavigation.platforms} onClick={()=>{setPlatformTab(tab.value);setExpandedNavigation(current=>({...current,platforms:!(current.platforms&&platformTab===tab.value)}));}}>{tab.label}<span className="ml-1 text-[9px] text-muted-foreground">{count}</span></Button>;})}
+                </div>
+                <span className="shrink-0 rounded-full bg-muted px-1.5 py-0.5 text-[9px] tabular-nums">{enabledPlatformCount}/{availablePlatforms.length}</span>
+              </div>
+              {expandedNavigation.platforms && <div className="border-t border-white/10 bg-background/20 px-3 py-2 backdrop-blur-xl">
+                <div className="flex min-w-0 items-center gap-1.5 overflow-x-auto [scrollbar-width:thin]" role="tabpanel" aria-label={platformTab==="all"?"All platforms":platformTab+" platforms"}>
+                  {availablePlatforms.filter(p=>platformTab==="all"||getPlatformType({name:p.name})===platformTab).map(p=>{const on=!disabledProviders.has(p.id);return <button key={p.id} type="button" aria-pressed={on} title={on?`Turn off ${p.name}`:`Turn on ${p.name}`} onClick={()=>{setProfileProviderDisabled(activeProfile.id,p.id,on);setProviderVersion(v=>v+1);}} className={cn("flex h-7 shrink-0 items-center gap-1.5 rounded-md border px-2 text-[10px] transition-colors",on?"border-primary/40 bg-primary/10":"border-border bg-muted/50 opacity-60")}><span className="size-1.5 rounded-full" style={{backgroundColor:p.color}} aria-hidden="true"/>{p.name}<span className="text-[9px]">{on?"On":"Off"}</span></button>;})}
+                  {availablePlatforms.filter(p=>platformTab==="all"||getPlatformType({name:p.name})===platformTab).length===0 && <span className="px-1 py-2 text-[11px] text-muted-foreground">No platforms are available in this category for the selected region.</span>}
+                </div>
+              </div>}
+              </section>
+            </div>
 
           {/* One context line combines the media type, media-category filter,
               selected category details, and refresh control. */}
@@ -648,8 +673,6 @@ export function CategoryBrowseView({
             </Button>
           </div>
             </div>
-          </div>
-          </div>
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
             <div className="mx-auto w-full px-3 pb-3 lg:px-4 lg:pb-4">
 
@@ -726,7 +749,7 @@ export function CategoryBrowseView({
                 )}
                 <FeedGrid
                   countryCode={country}
-                  filter={sort === "recommended" ? "trending" : sort}
+                  filter={sort === "recommended" || sort === "highly-rated" ? "trending" : sort}
                   items={allItems}
                 />
               </div>
@@ -754,7 +777,7 @@ export function CategoryBrowseView({
                 )}
                 <FeedGrid
                   countryCode={country}
-                  filter={sort === "recommended" ? "trending" : sort}
+                  filter={sort === "recommended" || sort === "highly-rated" ? "trending" : sort}
                   items={longFiltered}
                 />
               </div>
@@ -844,7 +867,7 @@ export function CategoryBrowseView({
               <p className="text-[11px] text-muted-foreground">Channel follows and subscriptions made inside OmniVid appear here together. External account subscriptions appear only when a provider API returns them. The current YouTube API-key connection cannot read a user’s subscription list.</p>
               {followingItems.length === 0 ? (
                 <p className="py-8 text-center text-xs text-muted-foreground">{followedChannels.length ? "No videos from followed channels are available in the current feeds." : "Follow channels from a video card to see their videos here."}</p>
-              ) : <FeedGrid countryCode={country} filter={sort === "recommended" ? "trending" : sort} items={followingItems} />}
+              ) : <FeedGrid countryCode={country} filter={sort === "recommended" || sort === "highly-rated" ? "trending" : sort} items={followingItems} />}
               <VideoPlayer item={followingPlayer} onOpenChange={open => !open && setFollowingPlayer(null)} />
             </section>
           )}
@@ -904,7 +927,7 @@ export function CategoryBrowseView({
               ) : (
                 <FeedGrid
                   countryCode={country}
-                  filter={sort === "recommended" ? "trending" : sort}
+                  filter={sort === "recommended" || sort === "highly-rated" ? "trending" : sort}
                   items={subscriptionsItems}
                 />
               )}

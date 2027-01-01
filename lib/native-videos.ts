@@ -651,6 +651,8 @@ export function nativeVideosToMediaItems(
     durationSeconds: video.durationSeconds,
     views: video.views,
     likes: video.likes,
+    ratingAverage: video.ratingCount ? (video.ratingTotal ?? 0) / video.ratingCount : undefined,
+    ratingCount: video.ratingCount ?? 0,
     publishedAt: video.uploadedAt,
     isLive: false,
     kind: videoKind(video.durationSeconds),
