@@ -110,6 +110,30 @@ export function VirtualKeyboard<T extends HTMLInputElement | HTMLTextAreaElement
   const keyRows = symbols ? symbolRows : active.rows;
   const keyLabel = (key: string) => shift ? key.toLocaleUpperCase(active.id) : key;
 
+  const handleDragMove = (event: PointerEvent) => {
+    const current = drag.current;
+    if (!current || current.pointerId !== event.pointerId) return;
+    const gutter = 12;
+    const originLeft = current.baseLeft - current.originX;
+    const originTop = current.baseTop - current.originY;
+    const minX = gutter - originLeft;
+    const minY = gutter - originTop;
+    const maxX = Math.max(minX, window.innerWidth - gutter - originLeft - current.width);
+    const maxY = Math.max(minY, window.innerHeight - gutter - originTop - current.height);
+    setPosition({
+      x: Math.min(maxX, Math.max(minX, current.originX + event.clientX - current.x)),
+      y: Math.min(maxY, Math.max(minY, current.originY + event.clientY - current.y)),
+    });
+  };
+
+  const handleDragEnd = (event: PointerEvent) => {
+    if (drag.current?.pointerId !== event.pointerId) return;
+    drag.current = null;
+    window.removeEventListener("pointermove", handleDragMove);
+    window.removeEventListener("pointerup", handleDragEnd);
+    window.removeEventListener("pointercancel", handleDragEnd);
+  };
+
   return (
     <div className="contents">
       <button
@@ -136,27 +160,13 @@ export function VirtualKeyboard<T extends HTMLInputElement | HTMLTextAreaElement
             className="mb-3 flex cursor-move touch-none items-center justify-between gap-2 border-b border-border pb-2"
             onPointerDown={(event) => {
               if (event.button !== 0 || !panelRef.current) return;
+              event.preventDefault();
               const rect = panelRef.current.getBoundingClientRect();
-              drag.current = { x: event.clientX, y: event.clientY, originX: position.x, originY: position.y, baseLeft: rect.left, baseTop: rect.top, width: rect.width, height: rect.height };
-              event.currentTarget.setPointerCapture(event.pointerId);
+              drag.current = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, originX: position.x, originY: position.y, baseLeft: rect.left, baseTop: rect.top, width: rect.width, height: rect.height };
+              window.addEventListener("pointermove", handleDragMove);
+              window.addEventListener("pointerup", handleDragEnd);
+              window.addEventListener("pointercancel", handleDragEnd);
             }}
-            onPointerMove={(event) => {
-              if (!drag.current) return;
-              const current = drag.current;
-              const gutter = 12;
-              const originLeft = current.baseLeft - current.originX;
-              const originTop = current.baseTop - current.originY;
-              const minX = gutter - originLeft;
-              const minY = gutter - originTop;
-              const maxX = Math.max(minX, window.innerWidth - gutter - originLeft - current.width);
-              const maxY = Math.max(minY, window.innerHeight - gutter - originTop - current.height);
-              setPosition({
-                x: Math.min(maxX, Math.max(minX, current.originX + event.clientX - current.x)),
-                y: Math.min(maxY, Math.max(minY, current.originY + event.clientY - current.y)),
-              });
-            }}
-            onPointerUp={() => { drag.current = null; }}
-            onPointerCancel={() => { drag.current = null; }}
           >
             <div className="flex min-w-0 items-center gap-2">
               <Grip className="size-4 shrink-0 text-muted-foreground" />
