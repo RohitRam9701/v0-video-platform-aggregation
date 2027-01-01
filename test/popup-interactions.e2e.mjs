@@ -95,7 +95,7 @@ try {
 
   // Test the shared Dialog primitive in an isolated CI-only harness. This avoids
   // depending on unrelated app state or the upload workflow to open the dialog.
-  await page.goto(`${baseUrl}/__popup-test`, { waitUntil: "domcontentloaded" });
+  await page.goto(`${baseUrl}/popup-test`, { waitUntil: "domcontentloaded" });
   await page.getByRole("button", { name: "Open drag test dialog" }).click();
   const dialog = page.locator('[data-slot="dialog-content"]');
   await dialog.waitFor({ state: "visible" });
