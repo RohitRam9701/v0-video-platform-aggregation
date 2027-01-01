@@ -249,6 +249,7 @@ export function DiscoveryAgentPanel({ country, unrestricted = false, initialQuer
       let searchQuery = searchText;
       if (effectiveImageData) {
         if (!effectiveModel) throw new Error("Select a saved vision-capable model to search from an image or video.");
+        if (!effectiveModel.visionCapable) throw new Error("The selected model supports text only. Choose a model marked Vision to use image or video attachments.");
         searchQuery = await inferVisualSearchQuery(effectiveImageData, searchText, effectiveFileContext, effectiveModel);
       } else if (searchQuery.length < 2 && effectiveFileContext) {
         searchQuery = deriveDocumentSearchSeed(rawFileContext);
