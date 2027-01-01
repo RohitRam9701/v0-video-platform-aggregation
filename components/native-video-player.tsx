@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
   type PointerEvent as ReactPointerEvent,
+  type CSSProperties,
 } from "react";
 import {
   Badge as BadgeIcon,
@@ -437,9 +438,13 @@ export function NativeVideoPlayer({ video, onOpenChange, sourceUrl, variant = "n
         limiter.threshold.value = -8;
         limiter.knee.value = 18;
         limiter.ratio.value = 8;
+        analyserNodeRef.current = audioContextRef.current.createAnalyser();
+        analyserNodeRef.current.fftSize = 64;
+        analyserNodeRef.current.smoothingTimeConstant = 0.78;
         mediaSourceRef.current.connect(gainNodeRef.current);
         gainNodeRef.current.connect(limiter);
-        limiter.connect(audioContextRef.current.destination);
+        limiter.connect(analyserNodeRef.current);
+        analyserNodeRef.current.connect(audioContextRef.current.destination);
       }
       await audioContextRef.current.resume();
       if (gainNodeRef.current) gainNodeRef.current.gain.value = value;
@@ -777,7 +782,7 @@ export function NativeVideoPlayer({ video, onOpenChange, sourceUrl, variant = "n
                   {spectrumActive && playing && (
                     <div className="omnvid-live-spectrum" role="img" aria-label="Live audio spectrum">
                       {spectrumLevels.map((level, index) => (
-                        <span key={index} style={{ "--spectrum-level": level } as React.CSSProperties} />
+                        <span key={index} style={{ "--spectrum-level": level } as CSSProperties} />
                       ))}
                     </div>
                   )}
