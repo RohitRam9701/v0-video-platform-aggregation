@@ -142,6 +142,9 @@ export function NativeVideoPlayer({ video, onOpenChange, sourceUrl, variant = "n
   const audioContextRef = useRef<AudioContext | null>(null);
   const gainNodeRef = useRef<GainNode | null>(null);
   const mediaSourceRef = useRef<MediaElementAudioSourceNode | null>(null);
+  const analyserNodeRef = useRef<AnalyserNode | null>(null);
+  const [spectrumLevels, setSpectrumLevels] = useState<number[]>(Array(20).fill(0.08));
+  const [spectrumActive, setSpectrumActive] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
   const [controlsVisible, setControlsVisible] = useState(true);
   const [scrubbing, setScrubbing] = useState(false);
@@ -447,6 +450,58 @@ export function NativeVideoPlayer({ video, onOpenChange, sourceUrl, variant = "n
       setBooster(1);
     }
   }, []);
+  
+  // Spectrum uses real Web Audio frequency samples. Restrict it to local blob
+  // media so cross-origin sources are never routed through an opaque analyser.
+  const startSpectrumAnalysis = useCallback(async () => {
+    const element = videoRef.current;
+    if (!element || !url?.startsWith("blob:") || sourceUrl) return;
+    try {
+      if (!audioContextRef.current) audioContextRef.current = new AudioContext();
+      if (!mediaSourceRef.current) {
+        mediaSourceRef.current = audioContextRef.current.createMediaElementSource(element);
+        gainNodeRef.current = audioContextRef.current.createGain();
+        const limiter = audioContextRef.current.createDynamicsCompressor();
+        limiter.threshold.value = -8;
+        limiter.knee.value = 18;
+        limiter.ratio.value = 8;
+        analyserNodeRef.current = audioContextRef.current.createAnalyser();
+        analyserNodeRef.current.fftSize = 64;
+        analyserNodeRef.current.smoothingTimeConstant = 0.78;
+        mediaSourceRef.current.connect(gainNodeRef.current);
+        gainNodeRef.current.connect(limiter);
+        limiter.connect(analyserNodeRef.current);
+        analyserNodeRef.current.connect(audioContextRef.current.destination);
+      }
+      await audioContextRef.current.resume();
+      setSpectrumActive(Boolean(analyserNodeRef.current));
+    } catch {
+      setSpectrumActive(false);
+    }
+  }, [url, sourceUrl]);
+
+  useEffect(() => {
+    const analyser = analyserNodeRef.current;
+    if (!playing || !spectrumActive || !analyser) {
+      setSpectrumLevels(Array(20).fill(0.08));
+      return;
+    }
+    const bins = new Uint8Array(analyser.frequencyBinCount);
+    let raf = 0;
+    let lastUpdate = 0;
+    const sample = (now: number) => {
+      raf = requestAnimationFrame(sample);
+      if (now - lastUpdate < 50) return;
+      lastUpdate = now;
+      analyser.getByteFrequencyData(bins);
+      setSpectrumLevels(Array.from({ length: 20 }, (_, index) => {
+        const bin = bins[Math.min(bins.length - 1, Math.floor(index * bins.length / 20))] ?? 0;
+        return Math.max(0.08, Math.min(1, bin / 255));
+      }));
+    };
+    raf = requestAnimationFrame(sample);
+    return () => cancelAnimationFrame(raf);
+  }, [playing, spectrumActive]);
 
   const saveFrame = useCallback(async () => {
     const element = videoRef.current;
@@ -629,7 +684,7 @@ export function NativeVideoPlayer({ video, onOpenChange, sourceUrl, variant = "n
       <div
         data-player-text-size={playerTextSize}
         onClick={(event) => event.stopPropagation()}
-        className="native-player-typography native-video-player-surface relative flex w-[calc(100vw-2rem)] max-w-[1600px] min-w-0 flex-col gap-4 overflow-visible rounded-2xl border border-white/15 bg-card/80 shadow-2xl backdrop-blur-2xl lg:-translate-x-1 lg:flex-row"
+        className="native-player-typography native-video-player-surface omnvid-prism-surface relative flex w-[calc(100vw-2rem)] max-w-[1600px] min-w-0 flex-col gap-4 overflow-visible rounded-2xl border border-white/15 bg-card/80 shadow-2xl backdrop-blur-2xl lg:-translate-x-1 lg:flex-row"
       >
         <style>{".native-player-typography [class~=\"text-xs\"]{font-size:calc(.75rem * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-sm\"]{font-size:calc(.875rem * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-base\"]{font-size:calc(1rem * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-lg\"]{font-size:calc(1.125rem * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-xl\"]{font-size:calc(1.25rem * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-[10px]\"]{font-size:calc(10px * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-[11px]\"]{font-size:calc(11px * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-[10.5px]\"]{font-size:calc(10.5px * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-[11.5px]\"]{font-size:calc(11.5px * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-[12px]\"]{font-size:calc(12px * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-[13px]\"]{font-size:calc(13px * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-[13.5px]\"]{font-size:calc(13.5px * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-[14px]\"]{font-size:calc(14px * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-[14.5px]\"]{font-size:calc(14.5px * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-[15px]\"]{font-size:calc(15px * var(--player-text-scale,.86))!important}.native-player-typography[data-player-text-size=small]{--player-text-scale:.78}.native-player-typography[data-player-text-size=normal]{--player-text-scale:.88}.native-player-typography[data-player-text-size=large]{--player-text-scale:1.05}.native-player-typography[data-player-text-size=xlarge]{--player-text-scale:1.18}.native-player-typography[data-player-text-size=xxlarge]{--player-text-scale:1.32}"}</style>
         {/* Left: title + video stage with custom controls */}
@@ -705,6 +760,7 @@ export function NativeVideoPlayer({ video, onOpenChange, sourceUrl, variant = "n
                     }}
                     onPlay={() => {
                       setPlaying(true);
+                      void startSpectrumAnalysis();
                       revealControls();
                     }}
                     onPause={() => {
@@ -717,6 +773,14 @@ export function NativeVideoPlayer({ video, onOpenChange, sourceUrl, variant = "n
                     }}
                     onClick={handleVideoClick}
                   />
+
+                  {spectrumActive && playing && (
+                    <div className="omnvid-live-spectrum" role="img" aria-label="Live audio spectrum">
+                      {spectrumLevels.map((level, index) => (
+                        <span key={index} style={{ "--spectrum-level": level } as React.CSSProperties} />
+                      ))}
+                    </div>
+                  )}
 
                   {/* Buffering spinner */}
                   {loading && (
