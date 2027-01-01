@@ -582,22 +582,22 @@ export function CategoryBrowseView({
         {/* Main content */}
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
           <div className="mx-auto w-full shrink-0 px-3 pt-2 lg:px-4">
-            <div className="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur">
-              <div className="flex min-h-10 items-center gap-2 border-b border-border px-1">
+            <div className="sticky top-0 z-40 flex flex-col gap-2 bg-background/70 py-2 backdrop-blur-xl">
+              <section className="overflow-hidden rounded-2xl border border-border/70 bg-card/85 shadow-sm">
+              <div className="flex min-h-10 items-center gap-2 px-3">
                 <SlidersHorizontal className="size-3.5 shrink-0 text-muted-foreground" />
                 <span className="w-[104px] shrink-0 text-[11px] font-semibold">Manage video filters</span>
                 <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="tablist" aria-label="Manage video filters">
                   {([{value:"type",label:"Video Type"},{value:"media",label:"Media Category"},{value:"access",label:"Video Access"},{value:"discovery",label:"Discovery"},{value:"date",label:"Upload Date"},{value:"features",label:"Features"}] as const).map(tab=><Button key={tab.value} type="button" size="sm" variant={filterTab===tab.value?"secondary":"ghost"} className="h-7 shrink-0 px-2 text-[11px]" role="tab" aria-selected={filterTab===tab.value} aria-expanded={expandedNavigation.filters} onClick={()=>{setFilterTab(tab.value);setExpandedNavigation(current=>({...current,filters:!(current.filters&&filterTab===tab.value)}));}}>{tab.label}</Button>)}
                 </div>
               </div>
-              {expandedNavigation.filters && <div className="border-b border-border bg-card/80 px-2 py-2">
+              {expandedNavigation.filters && <div className="border-t border-border/60 bg-muted/20 px-3 py-2">
                 <div className="flex min-w-0 items-center gap-1.5 overflow-x-auto [scrollbar-width:thin]" role="tabpanel" aria-label={filterTab}>
                   {filterTab==="type" && VIDEO_TYPES.map(t=><Button key={t.value} type="button" size="sm" variant={videoType===t.value?"default":"outline"} className="h-7 shrink-0 px-2 text-[10px]" onClick={()=>setVideoType(t.value)}><t.icon className="size-3.5"/>{t.label==="All"?"All videos":t.label}</Button>)}
                   {filterTab==="media" && <>{LONG_SUB_FILTERS.map(x=><Button key={x.value} type="button" size="sm" variant={longSub===x.value?"default":"outline"} className="h-7 shrink-0 px-2 text-[10px]" onClick={()=>setLongSub(x.value)}>{x.label}</Button>)}<Button type="button" size="sm" variant={longSub==="custom"?"default":"outline"} className="h-7 shrink-0 px-2 text-[10px]" onClick={async()=>{const v=await appPrompt("Enter a keyword for your custom media filter.",customMediaKeyword,"Custom media filter");if(v?.trim()){setCustomMediaKeyword(v.trim());setLongSub("custom");}}}>Custom+</Button></>}
                   {filterTab==="access" && <><div className="flex items-center gap-1">{(["all","free","paid"] as const).map(v=><Button key={v} type="button" size="sm" className="h-7 shrink-0 px-2 text-[10px]" variant={pricing===v?"default":"outline"} onClick={()=>setPricing(v)}>{v==="all"?"All":v==="free"?"Free":"Paid"}</Button>)}</div><span className="mx-1 h-5 w-px shrink-0 bg-border"/><Button type="button" size="sm" className="h-7 shrink-0 px-2 text-[10px] opacity-45" variant="outline" disabled title="Rental entitlement and expiry tracking are not implemented yet">Rented</Button><Button type="button" size="sm" className="h-7 shrink-0 px-2 text-[10px] opacity-45" variant="outline" disabled title="Purchase entitlement tracking is not implemented yet">Purchased</Button></>}
                   {filterTab==="discovery" && <>
                     <Button type="button" size="sm" className="h-7 shrink-0 px-2 text-[10px]" variant={sort==="recommended"?"default":"outline"} onClick={()=>setSort("recommended")}>Recommended</Button>
-                    <Button type="button" size="sm" className="h-7 shrink-0 px-2 text-[10px]" variant={sort==="trending"?"default":"outline"} onClick={()=>setSort("trending")}>Trending</Button>
                     <Button type="button" size="sm" className="h-7 shrink-0 px-2 text-[10px]" variant={sort==="trending"?"default":"outline"} onClick={()=>setSort("trending")}>Top picks</Button>
                     <Button type="button" size="sm" className="h-7 shrink-0 px-2 text-[10px]" variant={sort==="latest"?"default":"outline"} onClick={()=>setSort("latest")}>Latest</Button>
                     <Button type="button" size="sm" className="h-7 shrink-0 px-2 text-[10px]" variant={sort==="popular"?"default":"outline"} onClick={()=>setSort("popular")}>Most viewed</Button>
@@ -616,7 +616,9 @@ export function CategoryBrowseView({
                   </div>}
                 </div>
               </div>}
-              <div className="flex min-h-10 items-center gap-2 border-b border-border px-1">
+                            </section>
+              <section className="overflow-hidden rounded-2xl border border-border/70 bg-card/85 shadow-sm">
+              <div className="flex min-h-10 items-center gap-2 px-3">
                 <LayoutGrid className="size-3.5 shrink-0 text-muted-foreground" />
                 <span className="w-[104px] shrink-0 text-[11px] font-semibold">Selected platforms</span>
                 <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="tablist" aria-label="Selected platform categories">
@@ -624,12 +626,13 @@ export function CategoryBrowseView({
                 </div>
                 <span className="shrink-0 rounded-full bg-muted px-1.5 py-0.5 text-[9px] tabular-nums">{enabledPlatformCount}/{availablePlatforms.length}</span>
               </div>
-              {expandedNavigation.platforms && <div className="bg-card/80 px-2 py-2">
+              {expandedNavigation.platforms && <div className="border-t border-border/60 bg-muted/20 px-3 py-2">
                 <div className="flex min-w-0 items-center gap-1.5 overflow-x-auto [scrollbar-width:thin]" role="tabpanel" aria-label={platformTab==="all"?"All platforms":platformTab+" platforms"}>
                   {availablePlatforms.filter(p=>platformTab==="all"||getPlatformType({name:p.name})===platformTab).map(p=>{const on=!disabledProviders.has(p.id);return <button key={p.id} type="button" aria-pressed={on} title={on?`Turn off ${p.name}`:`Turn on ${p.name}`} onClick={()=>{setProfileProviderDisabled(activeProfile.id,p.id,on);setProviderVersion(v=>v+1);}} className={cn("flex h-7 shrink-0 items-center gap-1.5 rounded-md border px-2 text-[10px] transition-colors",on?"border-primary/40 bg-primary/10":"border-border bg-muted/50 opacity-60")}><span className="size-1.5 rounded-full" style={{backgroundColor:p.color}} aria-hidden="true"/>{p.name}<span className="text-[9px]">{on?"On":"Off"}</span></button>;})}
                   {availablePlatforms.filter(p=>platformTab==="all"||getPlatformType({name:p.name})===platformTab).length===0 && <span className="px-1 py-2 text-[11px] text-muted-foreground">No platforms are available in this category for the selected region.</span>}
                 </div>
               </div>}
+              </section>
             </div>
 
           {/* One context line combines the media type, media-category filter,
