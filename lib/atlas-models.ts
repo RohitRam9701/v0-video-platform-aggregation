@@ -1,5 +1,8 @@
 export interface AtlasVisionModel {
  id:string; provider:string; model:string; baseUrl:string; apiKey:string; visionCapable:boolean;
+ availability?: "available" | "missing";
+ lastCheckedAt?: string;
+ healthMessage?: string;
  contextWindow?:number; maxOutputTokens?:number; maxInputTokensPerMinute?:number; requestsPerMinute?:number;
 }
 function storageKey(profileId:string){return `omnvid.atlas.models.v1.${profileId}`;}
