@@ -33,7 +33,7 @@ try {
   await page.goto(baseUrl, { waitUntil: "domcontentloaded" });
 
   // The on-screen keyboard must be portalled out of the sticky header's stacking context.
-  const keyboardTrigger = page.locator('button[aria-controls="omnivid-virtual-keyboard"]');
+  const keyboardTrigger = page.locator('header button[aria-controls="omnivid-virtual-keyboard"]');
   await keyboardTrigger.waitFor({ state: "visible", timeout: 60_000 });
   await keyboardTrigger.click();
   const keyboard = page.locator("#omnivid-virtual-keyboard");
@@ -59,7 +59,7 @@ try {
     "Virtual keyboard should be the topmost hit target over the navigation area");
 
   await page.getByRole("button", { name: "Insert q" }).click();
-  assert.match(await page.locator('textarea[aria-label="Search videos"]').inputValue(), /q/,
+  assert.match(await page.locator('header textarea[aria-label="Search videos"]').inputValue(), /q/,
     "Virtual keyboard keys should insert text into the search field");
 
   const keyboardHeader = keyboard.locator(":scope > div").first();
