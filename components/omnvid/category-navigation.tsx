@@ -76,7 +76,7 @@ export function CategoryNavigation({
     <div
       aria-label="Category navigation"
       className={cn(
-        "mx-3 mt-2 mb-1 flex min-w-0 flex-col gap-1",
+        "flex min-w-0 flex-col gap-0",
         vertical ? "w-auto" : "w-auto",
       )}
     >
@@ -84,7 +84,7 @@ export function CategoryNavigation({
       <nav
         aria-label="Video categories"
         className={cn(
-          "flex gap-2 overflow-x-auto rounded-2xl border border-border/70 bg-card/85 p-2 shadow-lg shadow-black/10 backdrop-blur-xl",
+          "flex gap-2 overflow-x-auto px-3 py-2",
           vertical ? "flex-col overflow-visible" : cn("flex-row whitespace-nowrap", stickyRail && "sticky top-0 z-40"),
         )}
       >
