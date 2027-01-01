@@ -58,7 +58,7 @@ export async function POST(request: Request) {
             text: "Look at the supplied image. It is a solid blue square. If you can process the image input, reply exactly BLUE_SQUARE_SEEN. If image input is unavailable, reply NO_IMAGE.",
           }, {
             type: "image_url",
-            image_url: { url: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAAK0lEQVR42u3NQQEAQAQAMC6IdAGeOhdHjwAAAABJRU5ErkJggg==" },
+            image_url: { url: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAKklEQVR4nO3OIQEAAAACIP+f1hkWAp0k7ZeAgICAgICAgICAgICAgMA5MFuV+GrdUsdsAAAAAElFTkSuQmCC" },
           }];
       const response = await fetch(url, {
         method: "POST",
