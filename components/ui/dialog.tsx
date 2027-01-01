@@ -77,10 +77,12 @@ function DialogContent({
     if (!drag.started && Math.hypot(deltaX, deltaY) < 4) return
     drag.started = true
     const gutter = 12
-    const minX = gutter - drag.baseLeft
-    const minY = gutter - drag.baseTop
-    const maxX = Math.max(minX, window.innerWidth - gutter - drag.baseLeft - drag.width)
-    const maxY = Math.max(minY, window.innerHeight - gutter - drag.baseTop - drag.height)
+    const originLeft = drag.baseLeft - drag.originX
+    const originTop = drag.baseTop - drag.originY
+    const minX = gutter - originLeft
+    const minY = gutter - originTop
+    const maxX = Math.max(minX, window.innerWidth - gutter - originLeft - drag.width)
+    const maxY = Math.max(minY, window.innerHeight - gutter - originTop - drag.height)
     setPosition({
       x: Math.min(maxX, Math.max(minX, drag.originX + deltaX)),
       y: Math.min(maxY, Math.max(minY, drag.originY + deltaY)),
