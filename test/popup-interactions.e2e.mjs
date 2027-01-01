@@ -143,6 +143,7 @@ try {
   await contextMenu.waitFor({ state: "hidden" });
 
   await dialogPage.getByRole("button", { name: "Open sheet test" }).click();
+  await dialogPage.waitForTimeout(550); // wait for the sheet slide-in transition to finish
   const sheet = dialogPage.locator('[data-slot="sheet-content"]');
   await assertPopupVisible(sheet, "Sheet");
   await dialogPage.keyboard.press("Escape");
