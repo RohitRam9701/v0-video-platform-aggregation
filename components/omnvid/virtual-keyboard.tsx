@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState, type RefObject } from "react";
+import { createPortal } from "react-dom";
 import { Grip, Keyboard, Search, X } from "lucide-react";
 
 type KeyboardLayout = {
@@ -71,7 +72,8 @@ export function VirtualKeyboard<T extends HTMLInputElement | HTMLTextAreaElement
   const [shift, setShift] = useState(false);
   const [symbols, setSymbols] = useState(false);
   const [position, setPosition] = useState({ x: 0, y: 0 });
-  const drag = useRef<{ x: number; y: number; originX: number; originY: number } | null>(null);
+  const panelRef = useRef<HTMLElement>(null);
+  const drag = useRef<{ x: number; y: number; originX: number; originY: number; baseLeft: number; baseTop: number; width: number; height: number } | null>(null);
   const active = layouts.find((layout) => layout.id === language) ?? layouts[0];
   const filteredLayouts = useMemo(
     () => layouts.filter((layout) => `${layout.label} ${layout.script}`.toLowerCase().includes(languageSearch.toLowerCase())),
@@ -122,11 +124,10 @@ export function VirtualKeyboard<T extends HTMLInputElement | HTMLTextAreaElement
       </button>
 
       {open && (
-        <section
-          id="omnivid-virtual-keyboard"
+        <section\n          ref={panelRef}\n          id="omnivid-virtual-keyboard"
           aria-label="Multilingual on-screen keyboard"
-          className="absolute right-0 top-[calc(100%+0.65rem)] z-[80] max-h-[min(72vh,560px)] overflow-y-auto rounded-2xl border border-border bg-card/95 p-3 shadow-2xl backdrop-blur-xl"
-          style={{ width: `min(${widths[size]}px, calc(100vw - 24px))`, transform: `translate(${position.x}px, ${position.y}px)` }}
+          className="fixed right-4 top-[72px] z-[10000] max-h-[min(calc(100dvh-88px),560px)] overflow-y-auto rounded-2xl border border-border bg-card/95 p-3 shadow-2xl backdrop-blur-xl"
+          style={{ width: `min(${widths[size]}px, calc(100vw - 24px))`, transform: `translate3d(${position.x}px, ${position.y}px, 0)` }}
         >
           <div
             className="mb-3 flex cursor-move touch-none items-center justify-between gap-2 border-b border-border pb-2"
@@ -210,8 +211,6 @@ export function VirtualKeyboard<T extends HTMLInputElement | HTMLTextAreaElement
             <span>{layouts.length} language layouts · Direct Unicode input</span>
             <span>Drag the header to move</span>
           </div>
-        </section>
-      )}
-    </div>
+        </section>\n      ), document.body)}\n    </div>
   );
 }
