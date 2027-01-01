@@ -32,7 +32,7 @@ export function AiModelSettingsDialog({open,onOpenChange}:{open:boolean;onOpenCh
   const updated=entries.map(entry=>{
    if(entry.provider!==targetProvider.label)return entry;
    const found=remote.get(entry.model);
-   return {...entry,availability:found?"available":"missing",lastCheckedAt:result.checkedAt,healthMessage:found?undefined:"Model ID was not returned by the provider catalogue."};
+   return {...entry,availability:found?("available" as const):("missing" as const),lastCheckedAt:result.checkedAt,healthMessage:found?undefined:"Model ID was not returned by the provider catalogue."};
   });
   const known=new Set(existing.map(entry=>entry.model));
   const additions=result.models.filter(model=>!known.has(model.id)).map(model=>({
