@@ -56,15 +56,15 @@ function DialogContent({
   showCloseButton?: boolean
 }) {
   const contentRef = React.useRef<HTMLDivElement>(null)
-  const dragRef = React.useRef<{ pointerId: number; startX: number; startY: number; left: number; top: number; started: boolean } | null>(null)
-  const [position, setPosition] = React.useState<{ left: number; top: number } | null>(null)
+  const dragRef = React.useRef<{ pointerId: number; startX: number; startY: number; baseLeft: number; baseTop: number; width: number; height: number; originX: number; originY: number; started: boolean } | null>(null)
+  const [position, setPosition] = React.useState<{ x: number; y: number } | null>(null)
 
   const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
     if (event.button !== 0 || !contentRef.current) return
     const target = event.target as HTMLElement
     if (!target.closest('[data-popup-drag-handle="true"]')) return
     const rect = contentRef.current.getBoundingClientRect()
-    dragRef.current = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, left: rect.left, top: rect.top, started: false }
+    dragRef.current = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, baseLeft: rect.left, baseTop: rect.top, width: rect.width, height: rect.height, originX: position?.x ?? 0, originY: position?.y ?? 0, started: false }
     contentRef.current.setPointerCapture(event.pointerId)
   }
 
@@ -76,13 +76,14 @@ function DialogContent({
     const deltaY = event.clientY - drag.startY
     if (!drag.started && Math.hypot(deltaX, deltaY) < 4) return
     drag.started = true
-    const rect = element.getBoundingClientRect()
     const gutter = 12
-    const maxLeft = Math.max(gutter, window.innerWidth - rect.width - gutter)
-    const maxTop = Math.max(gutter, window.innerHeight - rect.height - gutter)
+    const minX = gutter - drag.baseLeft
+    const minY = gutter - drag.baseTop
+    const maxX = Math.max(minX, window.innerWidth - gutter - drag.baseLeft - drag.width)
+    const maxY = Math.max(minY, window.innerHeight - gutter - drag.baseTop - drag.height)
     setPosition({
-      left: Math.min(maxLeft, Math.max(gutter, drag.left + deltaX)),
-      top: Math.min(maxTop, Math.max(gutter, drag.top + deltaY)),
+      x: Math.min(maxX, Math.max(minX, drag.originX + deltaX)),
+      y: Math.min(maxY, Math.max(minY, drag.originY + deltaY)),
     })
   }
 
@@ -103,7 +104,7 @@ function DialogContent({
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
-        style={{ ...styleProp, ...(position ? { left: position.left, top: position.top, transform: 'none', translate: 'none' } : {}) }}
+        style={{ ...styleProp, ...(position ? { translate: `calc(-50% + ${position.x}px) calc(-50% + ${position.y}px)` } : {}) }}
         className={cn(
           'bg-background data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-lg border p-6 shadow-lg duration-200 sm:max-w-lg max-h-[calc(100dvh-2rem)] overflow-y-auto [&_[data-slot=dialog-header]]:cursor-default',
           className,
