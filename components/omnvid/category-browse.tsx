@@ -101,6 +101,7 @@ function audience(item: MediaItem): number {
 function sortByOption(items: MediaItem[], sort: SortOption): MediaItem[] {
   if (sort === "latest") return [...items].sort((a, b) => publishedTime(b) - publishedTime(a));
   if (sort === "popular") return [...items].sort((a, b) => audience(b) - audience(a));
+  if (sort === "highly-rated") return [...items].sort((a, b) => (b.ratingAverage ?? -1) - (a.ratingAverage ?? -1) || (b.ratingCount ?? 0) - (a.ratingCount ?? 0));
   return items;
 }
 
@@ -592,14 +593,14 @@ export function CategoryBrowseView({
                 <div className="flex min-w-0 items-center gap-1.5 overflow-x-auto [scrollbar-width:thin]" role="tabpanel" aria-label={filterTab}>
                   {filterTab==="type" && VIDEO_TYPES.map(t=><Button key={t.value} type="button" size="sm" variant={videoType===t.value?"default":"outline"} className="h-8 shrink-0 text-[11px]" onClick={()=>setVideoType(t.value)}><t.icon className="size-3.5"/>{t.label==="All"?"All videos":t.label}</Button>)}
                   {filterTab==="media" && <>{LONG_SUB_FILTERS.map(x=><Button key={x.value} type="button" size="sm" variant={longSub===x.value?"default":"outline"} className="h-8 shrink-0 text-[11px]" onClick={()=>setLongSub(x.value)}>{x.label}</Button>)}<Button type="button" size="sm" variant={longSub==="custom"?"default":"outline"} className="h-8 shrink-0 text-[11px]" onClick={async()=>{const v=await appPrompt("Enter a keyword for your custom media filter.",customMediaKeyword,"Custom media filter");if(v?.trim()){setCustomMediaKeyword(v.trim());setLongSub("custom");}}}>Custom+</Button></>}
-                  {filterTab==="access" && <>{(["all","free","paid"] as const).map(v=><Button key={v} type="button" size="sm" className="h-8 shrink-0" variant={pricing===v?"default":"outline"} onClick={()=>setPricing(v)}>{v==="all"?"All":v==="free"?"Free":"Paid"}</Button>)}<span className="ml-1 text-[10px] text-muted-foreground">Paid includes rented and purchased items where provider data supports that distinction.</span></>}
+                  {filterTab==="access" && <><div className="flex items-center gap-1">{(["all","free","paid"] as const).map(v=><Button key={v} type="button" size="sm" className="h-8 shrink-0" variant={pricing===v?"default":"outline"} onClick={()=>setPricing(v)}>{v==="all"?"All":v==="free"?"Free":"Paid"}</Button>)}</div><span className="mx-1 h-5 w-px shrink-0 bg-border"/><Button type="button" size="sm" className="h-8 shrink-0 opacity-45" variant="outline" disabled title="Rental entitlement and expiry tracking are not implemented yet">Rented</Button><Button type="button" size="sm" className="h-8 shrink-0 opacity-45" variant="outline" disabled title="Purchase entitlement tracking is not implemented yet">Purchased</Button></>}
                   {filterTab==="discovery" && <>
                     <Button type="button" size="sm" className="h-8 shrink-0" variant={sort==="recommended"?"default":"outline"} onClick={()=>setSort("recommended")}>Recommended</Button>
                     <Button type="button" size="sm" className="h-8 shrink-0" variant={sort==="trending"?"default":"outline"} onClick={()=>setSort("trending")}>Trending</Button>
                     <Button type="button" size="sm" className="h-8 shrink-0" variant={sort==="trending"?"default":"outline"} onClick={()=>setSort("trending")}>Top picks</Button>
                     <Button type="button" size="sm" className="h-8 shrink-0" variant={sort==="latest"?"default":"outline"} onClick={()=>setSort("latest")}>Latest</Button>
                     <Button type="button" size="sm" className="h-8 shrink-0" variant={sort==="popular"?"default":"outline"} onClick={()=>setSort("popular")}>Most viewed</Button>
-                    <Button type="button" size="sm" className="h-8 shrink-0" variant="outline" disabled title="Rating-based sorting is not yet connected to the Browse feed">Highly rated</Button>
+                    <Button type="button" size="sm" className="h-8 shrink-0" variant={sort==="highly-rated"?"default":"outline"} onClick={()=>setSort("highly-rated")} title="Sort by available OmniVid ratings; videos without ratings appear last">Highly rated</Button>
                   </>}
                   {filterTab==="features" && (["4K","HD","Subtitles/CC","Creative Commons","360°","VR180","3D","HDR"] as const).map(x=><Button key={x} type="button" size="sm" className="h-8 shrink-0" variant={featureFilters.includes(x)?"default":"outline"} aria-pressed={featureFilters.includes(x)} onClick={()=>setFeatureFilters(current=>current.includes(x)?current.filter(v=>v!==x):[...current,x])}>{x}</Button>)}
                   {filterTab==="date" && <div className="flex min-w-0 flex-wrap items-center gap-1.5">
