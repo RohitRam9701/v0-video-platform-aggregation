@@ -136,7 +136,7 @@ export function WorkspaceSidebar({
       id="omnivid-navigation-sidebar"
       aria-label="Main navigation"
       className={cn(
-        "my-2 ml-2 flex shrink-0 flex-col overflow-hidden rounded-xl border border-border bg-card/30 transition-[width] duration-[50ms] ease-out",
+        "my-2 ml-2 flex shrink-0 flex-col overflow-hidden rounded-xl border border-border bg-card/30 transition-[width] duration-[10ms] ease-out",
         isOpen ? "w-60 lg:w-64 xl:w-72" : "w-14",
       )}
     >
@@ -288,7 +288,7 @@ function AdultNavRail({
       id="omnivid-navigation-sidebar"
       aria-label="Unrestricted mode navigation"
       className={cn(
-        "flex shrink-0 flex-col overflow-hidden border-r border-border bg-card/30 transition-[width] duration-[50ms] ease-out",
+        "flex shrink-0 flex-col overflow-hidden border-r border-border bg-card/30 transition-[width] duration-[10ms] ease-out",
         isOpen ? "w-60 lg:w-64 xl:w-72" : "w-14",
       )}
     >
