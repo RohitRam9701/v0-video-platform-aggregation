@@ -128,7 +128,7 @@ export function Pagination({
 
 /** Sort options shared with the Browse mainframe (kept here to avoid a
     circular import with category-browse). */
-export type SortOption = "trending" | "latest" | "popular" | "recommended";
+export type SortOption = "trending" | "latest" | "popular" | "recommended" | "highly-rated";
 /** Video types the inline search / browse nav can filter by. */
 export type SearchVideoType =
   | "all"
