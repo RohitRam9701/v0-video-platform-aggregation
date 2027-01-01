@@ -84,7 +84,7 @@ export function CategoryNavigation({
       <nav
         aria-label="Video categories"
         className={cn(
-          "flex gap-2 overflow-x-auto px-3 py-2",
+          "flex gap-1.5 overflow-x-auto px-3 py-1",
           vertical ? "flex-col overflow-visible" : cn("flex-row whitespace-nowrap", stickyRail && "sticky top-0 z-40"),
         )}
       >
@@ -96,7 +96,7 @@ export function CategoryNavigation({
             onSelectCategory("all");
           }}
           className={cn(
-            "flex flex-shrink-0 items-center gap-1.5 rounded-none border-b-2 px-3 py-2 text-xs font-semibold transition-colors",
+            "flex flex-shrink-0 items-center gap-1.5 rounded-none border-b-2 px-2.5 py-1.5 text-[11px] font-semibold transition-colors",
             vertical ? "w-full justify-start" : "",
             activeCategory === "all"
               ? "border-primary text-primary"
@@ -134,7 +134,7 @@ export function CategoryNavigation({
           type="button"
           onClick={() => setBuilderOpen((v) => !v)}
           className={cn(
-            "flex flex-shrink-0 items-center gap-1 rounded-none border-b-2 border-dashed border-transparent px-3 py-2 text-xs font-semibold text-primary transition-colors hover:border-primary",
+            "flex flex-shrink-0 items-center gap-1 rounded-none border-b-2 border-dashed border-transparent px-2.5 py-1.5 text-[11px] font-semibold text-primary transition-colors hover:border-primary",
             vertical ? "w-full justify-start" : "",
           )}
         >
