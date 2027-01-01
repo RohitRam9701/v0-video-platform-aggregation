@@ -317,11 +317,6 @@
     0 16px 42px rgb(0 0 0 / 0.16),
     0 0 24px color-mix(in oklch, var(--primary) 8%, transparent);
 }
-.omnvid-app-shell [role="dialog"] {
-  background-color: color-mix(in oklch, var(--popover) 88%, transparent);
-  border: 1px solid color-mix(in oklch, var(--border) 78%, white 12%);
-  box-shadow: 0 24px 80px rgb(0 0 0 / 0.32), inset 0 1px 0 rgb(255 255 255 / 0.10);
-}
 .omnvid-app-shell input,
 .omnvid-app-shell textarea,
 .omnvid-app-shell select {
