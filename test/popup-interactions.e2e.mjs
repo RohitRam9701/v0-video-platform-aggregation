@@ -99,6 +99,7 @@ try {
   const dialogBefore = await dialog.boundingBox();
   await drag(page, dragHandle, 100, 75);
   const dialogAfter = await dialog.boundingBox();
+  console.log("Dialog first drag bounds:", { before: dialogBefore, after: dialogAfter });
   assert.ok(dialogAfter.x > dialogBefore.x + 35,
     "Dialog should follow horizontal pointer movement instead of jumping");
   assert.ok(dialogAfter.y > dialogBefore.y + 25,
