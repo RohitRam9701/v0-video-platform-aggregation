@@ -388,9 +388,8 @@
   opacity: 0;
   transform: translate3d(-1000px, -1000px, 0);
   background:
-    radial-gradient(ellipse at 34% 40%, oklch(0.80 0.15 195 / 0.18) 0%, transparent 38%),
-    radial-gradient(ellipse at 68% 42%, oklch(0.72 0.17 275 / 0.14) 0%, transparent 42%),
-    radial-gradient(ellipse at 52% 70%, oklch(0.75 0.16 335 / 0.12) 0%, transparent 48%);
+    radial-gradient(circle at 50% 50%, oklch(0.80 0.15 195 / 0.20) 0%, oklch(0.72 0.17 255 / 0.15) 28%, oklch(0.72 0.17 305 / 0.12) 48%, oklch(0.75 0.16 345 / 0.09) 61%, transparent 74%),
+    radial-gradient(circle at 36% 32%, rgb(255 255 255 / 0.07), transparent 28%);
   filter: blur(14px);
   mix-blend-mode: screen;
   will-change: transform, opacity;
@@ -534,9 +533,8 @@
   pointer-events: none;
   opacity: 0.24;
   background:
-    radial-gradient(ellipse at 18% 18%, color-mix(in oklch, var(--omnvid-prism-cyan) 24%, transparent), transparent 34%),
-    radial-gradient(ellipse at 76% 22%, color-mix(in oklch, var(--omnvid-prism-violet) 19%, transparent), transparent 36%),
-    radial-gradient(ellipse at 68% 82%, color-mix(in oklch, var(--omnvid-prism-magenta) 14%, transparent), transparent 38%);
+    radial-gradient(circle at 50% 50%, color-mix(in oklch, var(--omnvid-prism-cyan) 17%, transparent) 0%, color-mix(in oklch, var(--omnvid-prism-blue) 13%, transparent) 24%, color-mix(in oklch, var(--omnvid-prism-violet) 11%, transparent) 43%, color-mix(in oklch, var(--omnvid-prism-magenta) 8%, transparent) 57%, transparent 72%),
+    radial-gradient(circle at 36% 32%, rgb(255 255 255 / 5%), transparent 26%);
   transform: translate3d(-1.5%, -1%, 0) scale(1.02);
   animation: omnvid-prism-drift 32s ease-in-out infinite alternate;
   will-change: transform;
@@ -545,9 +543,8 @@
 .light .omnvid-app-shell::before {
   opacity: 0.34;
   background:
-    radial-gradient(ellipse at 18% 18%, color-mix(in oklch, var(--omnvid-prism-cyan) 29%, transparent), transparent 34%),
-    radial-gradient(ellipse at 76% 22%, color-mix(in oklch, var(--omnvid-prism-violet) 23%, transparent), transparent 36%),
-    radial-gradient(ellipse at 68% 82%, color-mix(in oklch, var(--omnvid-prism-magenta) 17%, transparent), transparent 38%);
+    radial-gradient(circle at 50% 50%, color-mix(in oklch, var(--omnvid-prism-cyan) 20%, transparent) 0%, color-mix(in oklch, var(--omnvid-prism-blue) 17%, transparent) 24%, color-mix(in oklch, var(--omnvid-prism-violet) 14%, transparent) 43%, color-mix(in oklch, var(--omnvid-prism-magenta) 10%, transparent) 57%, transparent 72%),
+    radial-gradient(circle at 36% 32%, rgb(255 255 255 / 8%), transparent 26%);
 }
 
 @keyframes omnvid-prism-drift {
