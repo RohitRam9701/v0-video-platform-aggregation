@@ -2,6 +2,7 @@
 
 import { useMemo, useRef, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
+import { createPortal } from "react-dom";
 import { Grip, Keyboard, Search, X } from "lucide-react";
 
 type KeyboardLayout = {
@@ -123,8 +124,10 @@ export function VirtualKeyboard<T extends HTMLInputElement | HTMLTextAreaElement
         <Keyboard className="size-4" />
       </button>
 
-      {open && (
-        <section\n          ref={panelRef}\n          id="omnivid-virtual-keyboard"
+      {open && createPortal((
+        <section
+          ref={panelRef}
+          id="omnivid-virtual-keyboard"
           aria-label="Multilingual on-screen keyboard"
           className="fixed right-4 top-[72px] z-[10000] max-h-[min(calc(100dvh-88px),560px)] overflow-y-auto rounded-2xl border border-border bg-card/95 p-3 shadow-2xl backdrop-blur-xl"
           style={{ width: `min(${widths[size]}px, calc(100vw - 24px))`, transform: `translate3d(${position.x}px, ${position.y}px, 0)` }}
@@ -132,14 +135,22 @@ export function VirtualKeyboard<T extends HTMLInputElement | HTMLTextAreaElement
           <div
             className="mb-3 flex cursor-move touch-none items-center justify-between gap-2 border-b border-border pb-2"
             onPointerDown={(event) => {
-              drag.current = { x: event.clientX, y: event.clientY, originX: position.x, originY: position.y };
+              if (event.button !== 0 || !panelRef.current) return;
+              const rect = panelRef.current.getBoundingClientRect();
+              drag.current = { x: event.clientX, y: event.clientY, originX: position.x, originY: position.y, baseLeft: rect.left, baseTop: rect.top, width: rect.width, height: rect.height };
               event.currentTarget.setPointerCapture(event.pointerId);
             }}
             onPointerMove={(event) => {
               if (!drag.current) return;
+              const current = drag.current;
+              const gutter = 12;
+              const minX = gutter - current.baseLeft;
+              const minY = gutter - current.baseTop;
+              const maxX = Math.max(minX, window.innerWidth - gutter - current.baseLeft - current.width);
+              const maxY = Math.max(minY, window.innerHeight - gutter - current.baseTop - current.height);
               setPosition({
-                x: drag.current.originX + event.clientX - drag.current.x,
-                y: drag.current.originY + event.clientY - drag.current.y,
+                x: Math.min(maxX, Math.max(minX, current.originX + event.clientX - current.x)),
+                y: Math.min(maxY, Math.max(minY, current.originY + event.clientY - current.y)),
               });
             }}
             onPointerUp={() => { drag.current = null; }}
