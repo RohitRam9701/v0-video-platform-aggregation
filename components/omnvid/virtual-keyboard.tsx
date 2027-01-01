@@ -2,7 +2,7 @@
 
 import { useMemo, useRef, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
-import { createPortal } from "react-dom";
+
 import { Grip, Keyboard, Search, X } from "lucide-react";
 
 type KeyboardLayout = {
