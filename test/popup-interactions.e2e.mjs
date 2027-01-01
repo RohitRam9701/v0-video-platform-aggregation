@@ -93,16 +93,28 @@ try {
   await searchMenu.waitFor({ state: "hidden" });
   console.log("Dropdown positioning passed.");
 
-  // Test the shared Dialog primitive in an isolated CI-only harness. This avoids
-  // depending on unrelated app state or the upload workflow to open the dialog.
-  await page.goto(`${baseUrl}/popup-test`, { waitUntil: "domcontentloaded" });
-  await page.getByRole("button", { name: "Open drag test dialog" }).click();
-  const dialog = page.locator('[data-slot="dialog-content"]');
+  // Test the shared Dialog primitive in a fresh page so prior keyboard dragging
+  // cannot leave the document at a different scroll position.
+  const dialogPage = await browser.newPage({ viewport: { width: 1440, height: 1200 } });
+  dialogPage.setDefaultTimeout(15_000);
+  await dialogPage.goto(`${baseUrl}/popup-test`, { waitUntil: "domcontentloaded" });
+  await dialogPage.evaluate(() => window.scrollTo(0, 0));
+  await dialogPage.getByRole("button", { name: "Open drag test dialog" }).click();
+  const dialog = dialogPage.locator('[data-slot="dialog-content"]');
   await dialog.waitFor({ state: "visible" });
-  await page.waitForTimeout(300); // let the Radix open animation settle before measuring drag deltas
+  await dialogPage.waitForTimeout(500);
+  const geometry = await dialog.evaluate((node) => {
+    const style = getComputedStyle(node);
+    return {
+      rect: node.getBoundingClientRect().toJSON(),
+      viewport: { width: innerWidth, height: innerHeight, scrollX, scrollY },
+      style: { position: style.position, left: style.left, top: style.top, transform: style.transform, translate: style.translate },
+    };
+  });
+  console.log("Dialog initial geometry:", geometry);
   const dragHandle = dialog.locator('[data-popup-drag-handle="true"]');
   const dialogBefore = await dialog.boundingBox();
-  await drag(page, dragHandle, 100, 75);
+  await drag(dialogPage, dragHandle, 100, 75);
   const dialogAfter = await dialog.boundingBox();
   console.log("Dialog first drag bounds:", { before: dialogBefore, after: dialogAfter });
   assert.ok(dialogAfter.x > dialogBefore.x + 35,
@@ -110,15 +122,16 @@ try {
   assert.ok(dialogAfter.y > dialogBefore.y + 25,
     "Dialog should follow vertical pointer movement without drifting");
 
-  await drag(page, dragHandle, 100, 70);
+  await drag(dialogPage, dragHandle, 100, 70);
   const dialogAfterSecondDrag = await dialog.boundingBox();
   assert.ok(dialogAfterSecondDrag.x > dialogAfter.x + 25,
     "Repeated dialog drags should continue from the current position");
   assert.ok(dialogAfterSecondDrag.y > dialogAfter.y + 20,
     "Repeated dialog drags should preserve the pointer's vertical delta");
 
-  await drag(page, dragHandle, 2000, 2000);
-  assertInsideViewport(await dialog.boundingBox(), viewport, "Dragged dialog at viewport edge");
+  await drag(dialogPage, dragHandle, 2000, 2000);
+  assertInsideViewport(await dialog.boundingBox(), dialogPage.viewportSize(), "Dragged dialog at viewport edge");
+  await dialogPage.close();
   console.log("Dialog drag, repeated drag and edge clamping passed.");
 
   console.log("Popup browser checks passed: keyboard portal/stacking/input/drag, dropdown visibility, dialog drag/repeated drag/viewport clamp.");
