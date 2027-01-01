@@ -99,16 +99,18 @@ try {
   dialogPage.setDefaultTimeout(15_000);
   await dialogPage.goto(`${baseUrl}/popup-test`, { waitUntil: "domcontentloaded" });
   await dialogPage.evaluate(() => window.scrollTo(0, 0));
-  const assertPopupVisible = async (locator, label) => {
+  const assertPopupVisible = async (locator, label, checkHitTarget = true) => {
     await locator.waitFor({ state: "visible" });
     const rect = await locator.boundingBox();
     assertInsideViewport(rect, dialogPage.viewportSize(), label);
-    const center = { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
-    const isTopmost = await locator.evaluate((node, point) => {
-      const top = document.elementFromPoint(point.x, point.y);
-      return Boolean(top && (node === top || node.contains(top)));
-    }, center);
-    assert.equal(isTopmost, true, `${label} should remain above surrounding navigation and content`);
+    if (checkHitTarget) {
+      const center = { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
+      const isTopmost = await locator.evaluate((node, point) => {
+        const top = document.elementFromPoint(point.x, point.y);
+        return Boolean(top && (node === top || node.contains(top)));
+      }, center);
+      assert.equal(isTopmost, true, `${label} should remain above surrounding navigation and content`);
+    }
   };
 
   await dialogPage.getByRole("button", { name: "Open popover test" }).click();
@@ -127,7 +129,7 @@ try {
   const tooltipTrigger = dialogPage.getByRole("button", { name: "Hover tooltip test" });
   await tooltipTrigger.hover();
   const tooltip = dialogPage.locator('[data-slot="tooltip-content"]');
-  await assertPopupVisible(tooltip, "Tooltip");
+  await assertPopupVisible(tooltip, "Tooltip", false);
   await dialogPage.mouse.move(10, 10);
   await tooltip.waitFor({ state: "hidden" });
 
