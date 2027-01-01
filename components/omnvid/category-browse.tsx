@@ -581,8 +581,8 @@ export function CategoryBrowseView({
 
         {/* Main content */}
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-          <div className="mx-auto w-full shrink-0 px-3 pt-2 lg:px-4">
-            <div className="sticky top-0 z-40 flex flex-col gap-2 py-2">
+          <div className="mx-auto w-full shrink-0 px-3 pt-0 lg:px-4">
+            <div className="sticky top-0 z-40 flex flex-col gap-2 pt-0 pb-2">
               <section className="overflow-hidden rounded-2xl border border-border/70 bg-card/85 shadow-lg shadow-black/10 backdrop-blur-xl">
               <div className="flex min-h-10 items-center gap-2 px-3">
                 <SlidersHorizontal className="size-3.5 shrink-0 text-muted-foreground" />
