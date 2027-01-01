@@ -76,8 +76,8 @@ export function CategoryNavigation({
     <div
       aria-label="Category navigation"
       className={cn(
-        "flex flex-col gap-0.5",
-        vertical ? "w-full" : "w-full",
+        "mx-3 mt-2 mb-1 flex min-w-0 flex-col gap-1",
+        vertical ? "w-auto" : "w-auto",
       )}
     >
       {/* Category rail */}
