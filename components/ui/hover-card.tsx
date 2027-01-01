@@ -29,6 +29,7 @@ function HoverCardContent({
     <HoverCardPrimitive.Portal data-slot="hover-card-portal">
       <HoverCardPrimitive.Content
         data-slot="hover-card-content"
+        collisionPadding={12}
         align={align}
         sideOffset={sideOffset}
         className={cn(
