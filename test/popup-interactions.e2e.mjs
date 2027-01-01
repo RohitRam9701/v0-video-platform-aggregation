@@ -29,14 +29,16 @@ const drag = async (page, handle, deltaX, deltaY) => {
 
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 1200 } });
+  page.setDefaultTimeout(15_000);
   await page.goto(baseUrl, { waitUntil: "domcontentloaded" });
 
   // The on-screen keyboard must be portalled out of the sticky header's stacking context.
-  const keyboardTrigger = page.getByRole("button", { name: "Open virtual keyboard" });
+  const keyboardTrigger = page.locator('button[aria-controls="omnivid-virtual-keyboard"]');
   await keyboardTrigger.waitFor({ state: "visible", timeout: 60_000 });
   await keyboardTrigger.click();
   const keyboard = page.locator("#omnivid-virtual-keyboard");
   await keyboard.waitFor({ state: "visible" });
+  console.log("Keyboard opened and portalled.");
   assert.equal(await keyboard.evaluate((node) => node.parentElement === document.body), true,
     "Virtual keyboard should be portalled directly under document.body");
   assert.equal(await keyboard.evaluate((node) => Number(getComputedStyle(node).zIndex) >= 10000), true,
@@ -70,6 +72,7 @@ try {
     "Virtual keyboard should follow vertical pointer movement");
   await drag(page, keyboardHeader, 2000, 2000);
   assertInsideViewport(await keyboard.boundingBox(), viewport, "Dragged virtual keyboard");
+  console.log("Keyboard drag and viewport clamping passed.");
   await keyboardTrigger.click();
 
   // Exercise a Radix dropdown as well as the dialog overlay.
@@ -86,6 +89,7 @@ try {
   assert.equal(menuIsTopmost, true,
     "Search mode menu should not be covered by the sticky navigation");
   await page.keyboard.press("Escape");
+  console.log("Dropdown positioning passed.");
 
   // Drag a real application dialog. Verify both axes, repeat dragging, and edge clamping.
   await page.locator("header").getByRole("button", { name: "Upload video" }).click();
@@ -109,6 +113,7 @@ try {
 
   await drag(page, dragHandle, 2000, 2000);
   assertInsideViewport(await dialog.boundingBox(), viewport, "Dragged dialog at viewport edge");
+  console.log("Dialog drag, repeated drag and edge clamping passed.");
 
   console.log("Popup browser checks passed: keyboard portal/stacking/input/drag, dropdown visibility, dialog drag/repeated drag/viewport clamp.");
 } finally {
