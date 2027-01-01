@@ -95,6 +95,7 @@ try {
   await page.locator("header").getByRole("button", { name: "Upload video" }).click();
   const dialog = page.locator('[data-slot="dialog-content"]');
   await dialog.waitFor({ state: "visible" });
+  await page.waitForTimeout(300); // let the Radix open animation settle before measuring drag deltas
   const dragHandle = dialog.locator('[data-popup-drag-handle="true"]');
   const dialogBefore = await dialog.boundingBox();
   await drag(page, dragHandle, 100, 75);
