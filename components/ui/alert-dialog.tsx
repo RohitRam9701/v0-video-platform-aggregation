@@ -53,15 +53,16 @@ function AlertDialogContent({
   ...props
 }: React.ComponentProps<typeof AlertDialogPrimitive.Content>) {
   const contentRef = React.useRef<HTMLDivElement>(null)
-  const dragRef = React.useRef<{ pointerId: number; startX: number; startY: number; baseLeft: number; baseTop: number; width: number; height: number; originX: number; originY: number; started: boolean } | null>(null)
-  const [position, setPosition] = React.useState<{ x: number; y: number } | null>(null)
+  const dragRef = React.useRef<{ pointerId: number; startX: number; startY: number; baseLeft: number; baseTop: number; width: number; height: number; started: boolean } | null>(null)
+  const [position, setPosition] = React.useState<{ left: number; top: number } | null>(null)
 
   const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
     if (event.button !== 0 || !contentRef.current) return
     const target = event.target as HTMLElement
     if (!target.closest('[data-popup-drag-handle="true"]')) return
     const rect = contentRef.current.getBoundingClientRect()
-    dragRef.current = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, baseLeft: rect.left, baseTop: rect.top, width: rect.width, height: rect.height, originX: position?.x ?? 0, originY: position?.y ?? 0, started: false }
+    dragRef.current = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, baseLeft: rect.left, baseTop: rect.top, width: rect.width, height: rect.height, started: false }
+    setPosition({ left: rect.left, top: rect.top })
     contentRef.current.setPointerCapture(event.pointerId)
   }
 
@@ -74,15 +75,13 @@ function AlertDialogContent({
     if (!drag.started && Math.hypot(deltaX, deltaY) < 4) return
     drag.started = true
     const gutter = 12
-    const originLeft = drag.baseLeft - drag.originX
-    const originTop = drag.baseTop - drag.originY
-    const minX = gutter - originLeft
-    const minY = gutter - originTop
-    const maxX = Math.max(minX, window.innerWidth - gutter - originLeft - drag.width)
-    const maxY = Math.max(minY, window.innerHeight - gutter - originTop - drag.height)
+    const minLeft = gutter
+    const minTop = gutter
+    const maxLeft = Math.max(minLeft, window.innerWidth - gutter - drag.width)
+    const maxTop = Math.max(minTop, window.innerHeight - gutter - drag.height)
     setPosition({
-      x: Math.min(maxX, Math.max(minX, drag.originX + deltaX)),
-      y: Math.min(maxY, Math.max(minY, drag.originY + deltaY)),
+      left: Math.min(maxLeft, Math.max(minLeft, drag.baseLeft + deltaX)),
+      top: Math.min(maxTop, Math.max(minTop, drag.baseTop + deltaY)),
     })
   }
 
@@ -103,7 +102,7 @@ function AlertDialogContent({
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
-        style={{ ...styleProp, left: position ? `calc(50% + ${position.x}px)` : "50%", top: position ? `calc(50% + ${position.y}px)` : "50%", transform: "translate(-50%, -50%)", translate: "none" }}
+        style={{ ...styleProp, left: position ? `${position.left}px` : "50%", top: position ? `${position.top}px` : "50%", transform: position ? "none" : "translate(-50%, -50%)", translate: "none" }}
         className={cn(
           'bg-background data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-lg border p-6 shadow-lg duration-200 sm:max-w-lg max-h-[calc(100dvh-2rem)] overflow-y-auto [&_[data-slot=alert-dialog-header]]:cursor-default',
           className,
