@@ -13,7 +13,7 @@ async function readJson<T>(response:Response):Promise<T>{
 }
 export function AiModelSettingsDialog({open,onOpenChange}:{open:boolean;onOpenChange:(open:boolean)=>void}){
  const{activeProfile}=useOmnvid();const[models,setModels]=useState<AtlasVisionModel[]>([]);
- const[providerId,setProviderId]=useState(ATLAS_PROVIDER_CATALOG[0].id);const[apiKey,setApiKey]=useState("");const[testing,setTesting]=useState(false);const[message,setMessage]=useState("");
+ const[providerId,setProviderId]=useState(ATLAS_PROVIDER_CATALOG[0].id);const[apiKey,setApiKey]=useState("");const[cloudflareAccountId,setCloudflareAccountId]=useState("");const[testing,setTesting]=useState(false);const[message,setMessage]=useState("");
  const provider=useMemo(()=>ATLAS_PROVIDER_CATALOG.find(entry=>entry.id===providerId)??ATLAS_PROVIDER_CATALOG[0],[providerId]);
  const savedProviderModels=models.filter(entry=>entry.provider===provider.label);
  const refresh=()=>setModels(listAtlasVisionModels(activeProfile.id));
@@ -21,11 +21,11 @@ export function AiModelSettingsDialog({open,onOpenChange}:{open:boolean;onOpenCh
  useEffect(()=>{const handler=()=>refresh();window.addEventListener("omnvid:ai-models-updated",handler);return()=>window.removeEventListener("omnvid:ai-models-updated",handler);},[activeProfile.id]);
  useEffect(()=>{setApiKey(savedProviderModels[0]?.apiKey??"");},[providerId,models]);
  const saveProvider=async()=>{
-  const key=apiKey.trim();if(!key)return;setTesting(true);setMessage("");
+  const key=apiKey.trim();if(!key)return;const baseUrl=provider.id==="cloudflare"?provider.baseUrl.replace("{_CF_ACCOUNT_ID}",cloudflareAccountId.trim()):provider.baseUrl;if(baseUrl.includes("{_CF_ACCOUNT_ID}")){setMessage("Enter your Cloudflare account ID to complete its API endpoint.");return;}setTesting(true);setMessage("");
   try{
    const testModel=provider.models.find(entry=>entry.vision)??provider.models[0];if(!testModel)throw new Error("This provider has no preconfigured models.");
-   await readJson<{ok?:boolean}>(await fetch("/api/atlas-model",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({baseUrl:provider.baseUrl,model:testModel.id,apiKey:key,test:true,vision:testModel.vision})}));
-   const entries:AtlasVisionModel[]=provider.models.map(entry=>({id:`${provider.id}:${entry.id}`,provider:provider.label,model:entry.id,baseUrl:provider.baseUrl,apiKey:key,visionCapable:entry.vision}));
+   await readJson<{ok?:boolean}>(await fetch("/api/atlas-model",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({baseUrl,model:testModel.id,apiKey:key,test:true,vision:testModel.vision})}));
+   const entries:AtlasVisionModel[]=provider.models.map(entry=>({id:`${provider.id}:${entry.id}`,provider:provider.label,model:entry.id,baseUrl,apiKey:key,visionCapable:entry.vision}));
    saveAtlasVisionModels(activeProfile.id,entries);refresh();window.dispatchEvent(new Event("omnvid:ai-models-updated"));
    setMessage(`${provider.label} connected. ${entries.length} model presets saved with their modalities.`);
   }catch(cause){setMessage(cause instanceof Error?cause.message:"Provider key could not be verified.");}finally{setTesting(false);}
@@ -43,9 +43,9 @@ export function AiModelSettingsDialog({open,onOpenChange}:{open:boolean;onOpenCh
    <div className="rounded-lg border border-border bg-muted/20 p-3 text-xs"><div className="flex flex-wrap items-center justify-between gap-2"><strong>{provider.label} model presets</strong><a href={provider.keyUrl} target="_blank" rel="noreferrer" className="text-primary underline underline-offset-2">Get API key</a></div>
     <p className="mt-1 break-all text-[10px] text-muted-foreground">Base API URL: {provider.baseUrl}</p><div className="mt-2 grid gap-1 sm:grid-cols-2">{provider.models.map(entry=><div key={entry.id} className="flex min-w-0 items-center gap-2"><Badge variant="outline" className="shrink-0">{entry.vision?"Vision":"Text"}</Badge><span className="truncate font-mono text-[10px]" title={entry.id}>{entry.id}</span></div>)}</div>
    </div>
-   <input type="password" value={apiKey} onChange={event=>setApiKey(event.target.value)} placeholder={`${provider.label} API key`} autoComplete="new-password" className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"/>
-   <div className="flex flex-wrap items-center gap-2"><Button size="sm" disabled={testing||!apiKey.trim()} onClick={()=>void saveProvider()}>{testing?<Loader2 className="mr-1.5 size-3.5 animate-spin"/>:<KeyRound className="mr-1.5 size-3.5"/>}{savedProviderModels.length?"Verify and update key":"Verify and add provider"}</Button>{message&&<span role="status" className="text-xs text-muted-foreground">{message}</span>}</div>
-   <p className="text-[10px] leading-relaxed text-muted-foreground">The app tests one preconfigured model before saving. Provider model availability and free-tier limits can change. Cloudflare requires your account ID in its endpoint URL, so replace the account ID placeholder before using that provider.</p>
+   {provider.id==="cloudflare"&&<input value={cloudflareAccountId} onChange={event=>setCloudflareAccountId(event.target.value)} placeholder="Cloudflare account ID (required for this provider)" className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"/>}<input type="password" value={apiKey} onChange={event=>setApiKey(event.target.value)} placeholder={`${provider.label} API key`} autoComplete="new-password" className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"/>
+   <div className="flex flex-wrap items-center gap-2"><Button size="sm" disabled={testing||!apiKey.trim()||(provider.id==="cloudflare"&&!cloudflareAccountId.trim())} onClick={()=>void saveProvider()}>{testing?<Loader2 className="mr-1.5 size-3.5 animate-spin"/>:<KeyRound className="mr-1.5 size-3.5"/>}{savedProviderModels.length?"Verify and update key":"Verify and add provider"}</Button>{message&&<span role="status" className="text-xs text-muted-foreground">{message}</span>}</div>
+   <p className="text-[10px] leading-relaxed text-muted-foreground">The app tests one preconfigured model before saving. Provider model availability and free-tier limits can change. Cloudflare also asks for your account ID, shown only when Cloudflare is selected.</p>
   </section>
  </DialogContent></Dialog>;
 }
