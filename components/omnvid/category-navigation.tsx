@@ -84,9 +84,8 @@ export function CategoryNavigation({
       <nav
         aria-label="Video categories"
         className={cn(
-          "flex gap-0.5 overflow-x-auto",
-          vertical ? "flex-col overflow-visible" : "flex-row whitespace-nowrap",
-          stickyRail && !vertical && "sticky top-0 z-40 border-b border-border bg-background/95 px-3 py-1.5 backdrop-blur",
+          "flex gap-2 overflow-x-auto rounded-2xl border border-border/70 bg-card/85 p-2 shadow-lg shadow-black/10 backdrop-blur-xl",
+          vertical ? "flex-col overflow-visible" : "sticky top-0 z-40 flex-row whitespace-nowrap",
         )}
       >
         {/* "All" reset — returns to browsing every video across all subjects */}
@@ -97,11 +96,11 @@ export function CategoryNavigation({
             onSelectCategory("all");
           }}
           className={cn(
-            "flex flex-shrink-0 items-center gap-1.5 rounded-lg border px-3 py-1 text-xs font-semibold transition-colors",
+            "flex flex-shrink-0 items-center gap-1.5 rounded-none border-b-2 px-3 py-2 text-xs font-semibold transition-colors",
             vertical ? "w-full justify-start" : "",
             activeCategory === "all"
-              ? "border-primary/40 bg-primary/10 text-primary"
-              : "border-transparent text-muted-foreground hover:bg-accent hover:text-foreground",
+              ? "border-primary text-primary"
+              : "border-transparent text-muted-foreground hover:text-foreground",
           )}
         >
           <span aria-hidden="true">🌍</span>
@@ -117,11 +116,11 @@ export function CategoryNavigation({
               aria-current={isActive ? "page" : undefined}
               onClick={() => selectCategory(category.id)}
               className={cn(
-                "flex flex-shrink-0 items-center gap-1.5 rounded-lg border px-3 py-1 text-xs font-semibold transition-colors",
+                "flex flex-shrink-0 items-center gap-1.5 rounded-none border-b-2 px-3 py-2 text-xs font-semibold transition-colors",
                 vertical ? "w-full justify-start" : "",
                 isActive
-                  ? "border-primary/40 bg-primary/10 text-primary"
-                  : "border-transparent text-muted-foreground hover:bg-accent hover:text-foreground",
+                  ? "border-primary text-primary"
+                  : "border-transparent text-muted-foreground hover:text-foreground",
               )}
             >
               <span aria-hidden="true">{category.icon}</span>
@@ -135,7 +134,7 @@ export function CategoryNavigation({
           type="button"
           onClick={() => setBuilderOpen((v) => !v)}
           className={cn(
-            "flex flex-shrink-0 items-center gap-1 rounded-lg border border-dashed px-3 py-1 text-xs font-semibold text-primary transition-colors hover:bg-accent",
+            "flex flex-shrink-0 items-center gap-1 rounded-none border-b-2 border-dashed border-transparent px-3 py-2 text-xs font-semibold text-primary transition-colors hover:border-primary",
             vertical ? "w-full justify-start" : "",
           )}
         >
