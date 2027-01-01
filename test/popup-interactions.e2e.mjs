@@ -143,7 +143,10 @@ try {
   await contextMenu.waitFor({ state: "hidden" });
 
   await dialogPage.getByRole("button", { name: "Open sheet test" }).click();
-  await dialogPage.waitForTimeout(550); // wait for the sheet slide-in transition to finish
+  await dialogPage.waitForFunction(() => {
+    const panel = document.querySelector('[data-slot="sheet-content"]');
+    return Boolean(panel && Math.abs(panel.getBoundingClientRect().right - window.innerWidth) < 1);
+  }, null, { timeout: 3000 }); // wait until the sheet has completed its slide-in transition
   const sheet = dialogPage.locator('[data-slot="sheet-content"]');
   console.log("Sheet geometry:", await sheet.evaluate((node) => {
     const style = getComputedStyle(node);
