@@ -177,7 +177,6 @@ export function WorkspaceSidebar({
                   aria-current={active ? "page" : undefined}
                   data-sidebar-active={active ? "true" : "false"}
                   title={t(item.tKey)}
-                  data-sidebar-active="false"
                   onClick={() => handleNav(item.value)}
                   className="omnvid-sidebar-nav-item flex h-10 w-full shrink-0 items-center gap-[13px] rounded-lg px-[11px] text-sm font-medium"
                 >
@@ -324,16 +323,10 @@ function AdultNavRail({
                   data-sidebar-active={activeTabMatch ? "true" : "false"}
                   title={t(item.tKey)}
                   onClick={() => handleNav(item.value)}
-                  className={cn(
-                    "flex h-10 w-full items-center gap-2.5 rounded-lg transition-colors",
-                    isOpen ? "px-2.5 text-sm font-medium" : "justify-center w-full px-0",
-                    activeTabMatch
-                      ? "bg-primary/20 text-foreground ring-1 ring-inset ring-primary/25"
-                      : "text-muted-foreground hover:text-foreground hover:bg-primary/20 hover:ring-1 hover:ring-inset hover:ring-primary/25",
-                  )}
+                  className="omnvid-sidebar-nav-item flex h-10 w-full shrink-0 items-center gap-[13px] rounded-lg px-[11px] text-sm font-medium"
                 >
-                  <Icon className="size-4 shrink-0" aria-hidden="true" />
-                  {isOpen && <span className="truncate">{t(item.tKey)}</span>}
+                  <span className="omnvid-sidebar-icon-slot flex h-5 w-5 shrink-0 items-center justify-center"><Icon className="size-4 shrink-0" aria-hidden="true" /></span>
+                  <span className="omnvid-sidebar-nav-label min-w-0 flex-1 truncate whitespace-nowrap" aria-hidden={!isOpen}>{t(item.tKey)}</span>
                 </button>
                 </div>
               );
@@ -351,11 +344,7 @@ function AdultNavRail({
                   type="button"
                   title={t(item.tKey)}
                   onClick={() => handleNav(item.value)}
-                  className={cn(
-                    "flex h-10 w-full items-center gap-2.5 rounded-lg transition-colors",
-                    isOpen ? "px-2.5 text-sm font-medium" : "justify-center w-full px-0",
-                    "text-muted-foreground hover:text-foreground hover:bg-primary/20 hover:ring-1 hover:ring-inset hover:ring-primary/25",
-                  )}
+                  className="omnvid-sidebar-nav-item flex h-10 w-full shrink-0 items-center gap-[13px] rounded-lg px-[11px] text-sm font-medium"
                 >
                   <Icon className="size-4 shrink-0" aria-hidden="true" />
                   {isOpen && <span className="truncate">{t(item.tKey)}</span>}
