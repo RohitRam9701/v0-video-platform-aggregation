@@ -307,7 +307,8 @@ export function AppShell() {
           onOpenClips={handleOpenClips}
         />
 
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"> 
+      <div id="omnvid-main-content" className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+        <div id="omnvid-player-portal" className="pointer-events-none absolute inset-0 z-[60]" /> 
         {/* Unrestricted Mode enabled but locked: show the PIN unlock screen. */}
         {adultActive && !adultUnlocked ? (
           <div className="flex flex-1 flex-col overflow-hidden">
