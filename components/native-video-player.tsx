@@ -731,7 +731,7 @@ export function NativeVideoPlayer({ video, onOpenChange, sourceUrl, variant = "n
       <div
         data-player-text-size={playerTextSize}
         onClick={(event) => event.stopPropagation()}
-        className="native-player-typography native-video-player-surface omnvid-prism-surface relative flex w-full max-w-[1600px] min-w-0 flex-col gap-4 overflow-visible rounded-2xl border border-white/15 bg-card/80 shadow-2xl backdrop-blur-2xl lg:-translate-x-1 lg:flex-row"
+        className="native-player-typography native-video-player-surface omnvid-prism-surface relative flex w-full max-w-[1440px] min-w-0 flex-col gap-4 overflow-visible rounded-2xl border border-white/15 bg-card/80 shadow-2xl backdrop-blur-2xl lg:-translate-x-1 lg:flex-row"
       >
         <style>{".native-player-typography [class~=\"text-xs\"]{font-size:calc(.75rem * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-sm\"]{font-size:calc(.875rem * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-base\"]{font-size:calc(1rem * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-lg\"]{font-size:calc(1.125rem * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-xl\"]{font-size:calc(1.25rem * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-[10px]\"]{font-size:calc(10px * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-[11px]\"]{font-size:calc(11px * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-[10.5px]\"]{font-size:calc(10.5px * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-[11.5px]\"]{font-size:calc(11.5px * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-[12px]\"]{font-size:calc(12px * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-[13px]\"]{font-size:calc(13px * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-[13.5px]\"]{font-size:calc(13.5px * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-[14px]\"]{font-size:calc(14px * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-[14.5px]\"]{font-size:calc(14.5px * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-[15px]\"]{font-size:calc(15px * var(--player-text-scale,.86))!important}.native-player-typography[data-player-text-size=small]{--player-text-scale:.78}.native-player-typography[data-player-text-size=normal]{--player-text-scale:.88}.native-player-typography[data-player-text-size=large]{--player-text-scale:1.05}.native-player-typography[data-player-text-size=xlarge]{--player-text-scale:1.18}.native-player-typography[data-player-text-size=xxlarge]{--player-text-scale:1.32}"}</style>
         {/* Left: title + video stage with custom controls */}
@@ -1112,48 +1112,8 @@ export function NativeVideoPlayer({ video, onOpenChange, sourceUrl, variant = "n
               </div>
             )}
           </div>
-        </div>
 
-        {/* Right: details + likes + comments */}
-        <div className="native-video-player-sidebar flex w-full min-w-0 flex-col gap-4 overflow-auto border-t border-white/10 p-4 text-[15px] sm:p-5 lg:w-[26rem] lg:shrink-0 lg:border-l lg:border-t-0 xl:w-[30rem]">
-          {/* Compact metadata and icon-only viewer actions */}
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-border pt-2.5">
-            <span className="inline-flex items-center gap-1 text-xs text-muted-foreground" title="Video views"><EyeIcon />{formatCount(viewCount)}</span>
-            <span className="text-xs text-muted-foreground">{formatAgo(video.uploadedAt)}</span>
-            <span className="mx-0.5 h-4 w-px bg-border" aria-hidden="true" />
-            <Button variant="ghost" size="icon" className={"size-7 rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-foreground "+(liked?"text-rose-400":"")} onClick={handleLike} aria-label={liked?"Unlike video":"Like video"} aria-pressed={liked} title={`Like · ${formatCount(likes)} likes`}>
-              <Heart className={`size-4 ${liked?"fill-current":""}`} />
-            </Button><span className="text-[10px] tabular-nums text-muted-foreground" title="Likes">{formatCount(likes)}</span>
-            <Button variant="ghost" size="icon" className="size-7 rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-foreground" onClick={() => setRatingOpen(value => !value)} aria-label="Rate video" aria-expanded={ratingOpen} title={`Rating · ${ratingCount?(ratingTotal/ratingCount).toFixed(1)+"/10 ("+ratingCount+" ratings)":"Not rated yet"} · Your rating: ${myRating?myRating+"/10":"Not rated"}`}>
-              <Star className="size-4" />
-            </Button>
-            <span className="text-[10px] tabular-nums text-muted-foreground" title={`Average rating: ${ratingCount?(ratingTotal/ratingCount).toFixed(1)+"/10":"No ratings"}`}>{ratingCount?(ratingTotal/ratingCount).toFixed(1):"—"}</span>
-            {!isMasterPlayer && <>
-            <Button variant="ghost" size="icon" className="size-7 rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-foreground" onClick={handleDonationClick} disabled={!video.donateUrl} aria-label="Support creator" title={video.donateUrl?`Support · ${formatCount(donationClickCount)} support-link opens (not confirmed payments)`:"No donation link provided"}>
-              <Gift className="size-4" />
-            </Button><span className="text-[10px] tabular-nums text-muted-foreground" title="Support-link opens, not confirmed payments">{formatCount(donationClickCount)}</span>
-            </>}
-            <Button variant="ghost" size="icon" className="size-7 rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-foreground" onClick={() => void handleDownload()} disabled={!url || loading} aria-label="Download video" title={`Download · ${formatCount(downloadCount)} download starts on this device`}>
-              <Download className="size-4" />
-            </Button><span className="text-[10px] tabular-nums text-muted-foreground" title="Download starts recorded on this device">{formatCount(downloadCount)}</span>
-          </div>
-          {ratingOpen && (
-            <div className="rounded-lg border border-border bg-muted/30 p-3">
-              <div className="mb-2 flex items-center justify-between gap-3">
-                <span className="text-sm font-medium text-muted-foreground">{myRating ? "Your rating: " + myRating + "/10" : "Rate this video"}</span>
-                <span className="text-sm tabular-nums text-muted-foreground">{ratingCount ? (ratingTotal / ratingCount).toFixed(1) + " / 10 · " + ratingCount + " ratings" : "10-point scale"}</span>
-              </div>
-              <div className="grid grid-cols-10 gap-1" role="group" aria-label="Rate this video from one to ten">
-                {Array.from({ length: 10 }, (_, index) => index + 1).map((value) => (
-                  <button key={value} type="button" onClick={() => handleRate(value)} aria-label={"Rate " + value + " out of 10"} aria-pressed={myRating === value} className={"flex h-9 items-center justify-center rounded-md border text-sm font-semibold tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring " + (value <= myRating ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background text-muted-foreground hover:border-primary hover:text-foreground")}>
-                    {value}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
-                    {/* Creator comments are only available for uploaded videos. */}
+          {/* Creator comments are only available for uploaded videos. */}
           {!isMasterPlayer && <div className="flex flex-col gap-3 border-t border-border pt-3">
             <button type="button" onClick={() => setCommentsOpen((value) => !value)} aria-expanded={commentsOpen} className="flex w-full items-center justify-between gap-2 text-left">
               <span className="flex items-center gap-2 text-sm font-medium">
@@ -1205,7 +1165,48 @@ export function NativeVideoPlayer({ video, onOpenChange, sourceUrl, variant = "n
               </>
             )}
           </div>}
-          {/* Collapsible Video Analysis workspace */}
+        </div>
+
+        {/* Right: details + likes + comments */}
+        <div className="native-video-player-sidebar flex w-full min-w-0 flex-col gap-3 overflow-auto border-t border-white/10 p-3 text-[15px] sm:p-4 lg:w-[22rem] lg:shrink-0 lg:border-l lg:border-t-0 xl:w-[24rem]">
+          {/* Compact metadata and icon-only viewer actions */}
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-border pt-2.5">
+            <span className="inline-flex items-center gap-1 text-xs text-muted-foreground" title="Video views"><EyeIcon />{formatCount(viewCount)}</span>
+            <span className="text-xs text-muted-foreground">{formatAgo(video.uploadedAt)}</span>
+            <span className="mx-0.5 h-4 w-px bg-border" aria-hidden="true" />
+            <Button variant="ghost" size="icon" className={"size-7 rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-foreground "+(liked?"text-rose-400":"")} onClick={handleLike} aria-label={liked?"Unlike video":"Like video"} aria-pressed={liked} title={`Like · ${formatCount(likes)} likes`}>
+              <Heart className={`size-4 ${liked?"fill-current":""}`} />
+            </Button><span className="text-[10px] tabular-nums text-muted-foreground" title="Likes">{formatCount(likes)}</span>
+            <Button variant="ghost" size="icon" className="size-7 rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-foreground" onClick={() => setRatingOpen(value => !value)} aria-label="Rate video" aria-expanded={ratingOpen} title={`Rating · ${ratingCount?(ratingTotal/ratingCount).toFixed(1)+"/10 ("+ratingCount+" ratings)":"Not rated yet"} · Your rating: ${myRating?myRating+"/10":"Not rated"}`}>
+              <Star className="size-4" />
+            </Button>
+            <span className="text-[10px] tabular-nums text-muted-foreground" title={`Average rating: ${ratingCount?(ratingTotal/ratingCount).toFixed(1)+"/10":"No ratings"}`}>{ratingCount?(ratingTotal/ratingCount).toFixed(1):"—"}</span>
+            {!isMasterPlayer && <>
+            <Button variant="ghost" size="icon" className="size-7 rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-foreground" onClick={handleDonationClick} disabled={!video.donateUrl} aria-label="Support creator" title={video.donateUrl?`Support · ${formatCount(donationClickCount)} support-link opens (not confirmed payments)`:"No donation link provided"}>
+              <Gift className="size-4" />
+            </Button><span className="text-[10px] tabular-nums text-muted-foreground" title="Support-link opens, not confirmed payments">{formatCount(donationClickCount)}</span>
+            </>}
+            <Button variant="ghost" size="icon" className="size-7 rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-foreground" onClick={() => void handleDownload()} disabled={!url || loading} aria-label="Download video" title={`Download · ${formatCount(downloadCount)} download starts on this device`}>
+              <Download className="size-4" />
+            </Button><span className="text-[10px] tabular-nums text-muted-foreground" title="Download starts recorded on this device">{formatCount(downloadCount)}</span>
+          </div>
+          {ratingOpen && (
+            <div className="rounded-lg border border-border bg-muted/30 p-3">
+              <div className="mb-2 flex items-center justify-between gap-3">
+                <span className="text-sm font-medium text-muted-foreground">{myRating ? "Your rating: " + myRating + "/10" : "Rate this video"}</span>
+                <span className="text-sm tabular-nums text-muted-foreground">{ratingCount ? (ratingTotal / ratingCount).toFixed(1) + " / 10 · " + ratingCount + " ratings" : "10-point scale"}</span>
+              </div>
+              <div className="grid grid-cols-10 gap-1" role="group" aria-label="Rate this video from one to ten">
+                {Array.from({ length: 10 }, (_, index) => index + 1).map((value) => (
+                  <button key={value} type="button" onClick={() => handleRate(value)} aria-label={"Rate " + value + " out of 10"} aria-pressed={myRating === value} className={"flex h-9 items-center justify-center rounded-md border text-sm font-semibold tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring " + (value <= myRating ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background text-muted-foreground hover:border-primary hover:text-foreground")}>
+                    {value}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+                    {/* Collapsible Video Analysis workspace */}
           <section className="flex flex-col gap-3 border-t border-border pt-3">
             <button
               type="button"
