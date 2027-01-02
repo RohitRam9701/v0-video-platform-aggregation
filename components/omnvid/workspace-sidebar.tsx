@@ -166,7 +166,7 @@ export function WorkspaceSidebar({
               return (
                 <div key={item.value} className="contents">
                   {index === 0 && (
-                    <span className="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Discover</span>
+                    <span className={cn("pb-1 font-semibold uppercase whitespace-nowrap text-muted-foreground", isOpen ? "px-2.5 text-[10px] tracking-wider" : "px-0.5 text-[8px] tracking-tight")}>Discover</span>
                   )}
                   {index === 3 && (
                     <span className="mt-3 px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Your space</span>
@@ -194,7 +194,7 @@ export function WorkspaceSidebar({
 
           {/* Manage */}
           <nav aria-label="Management" className="flex flex-col gap-0.5 pt-3">
-            <span className="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Manage</span>
+            <span className={cn("pb-1 font-semibold uppercase whitespace-nowrap text-muted-foreground", isOpen ? "px-2.5 text-[10px] tracking-wider" : "px-0.5 text-[8px] tracking-tight")}>Manage</span>
             {MANAGE_ITEMS.map((item) => {
               const Icon = item.icon;
               return (
@@ -216,7 +216,7 @@ export function WorkspaceSidebar({
             })}
           </nav>
           <div className={cn("mt-auto border-t border-border pt-3", isOpen ? "px-1" : "px-0")}>
-            <span className="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Account</span>
+            <span className={cn("pb-1 font-semibold uppercase whitespace-nowrap text-muted-foreground", isOpen ? "px-2.5 text-[10px] tracking-wider" : "px-0.5 text-[8px] tracking-tight")}>Account</span>
             <button type="button" title={activeProfile.name + " · Profiles & account"} onClick={() => handleNav("manage:profiles")}
               className={cn("flex h-10 w-full items-center gap-2.5 rounded-lg transition-colors hover:bg-primary/15", isOpen ? "px-2.5 text-sm" : "justify-center", activeTab === "manage:profiles" ? "bg-primary/15 text-foreground" : "text-muted-foreground")}>
               <span className="flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-primary/10"><AvatarVisual value={activeProfile.avatar} className="size-full" /></span>
@@ -315,7 +315,7 @@ function AdultNavRail({
               return (
                 <div key={item.value} className="contents">
                   {index === 0 && (
-                    <span className="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Discover</span>
+                    <span className={cn("pb-1 font-semibold uppercase whitespace-nowrap text-muted-foreground", isOpen ? "px-2.5 text-[10px] tracking-wider" : "px-0.5 text-[8px] tracking-tight")}>Discover</span>
                   )}
                   {index === 3 && (
                     <span className="mt-3 px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Your space</span>
@@ -343,7 +343,7 @@ function AdultNavRail({
 
           {/* Manage */}
           <nav aria-label="Management" className="flex flex-col gap-0.5 pt-3">
-            <span className="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Manage</span>
+            <span className={cn("pb-1 font-semibold uppercase whitespace-nowrap text-muted-foreground", isOpen ? "px-2.5 text-[10px] tracking-wider" : "px-0.5 text-[8px] tracking-tight")}>Manage</span>
             {MANAGE_ITEMS.map((item) => {
               const Icon = item.icon;
               return (
