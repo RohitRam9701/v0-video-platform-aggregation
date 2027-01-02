@@ -62,7 +62,7 @@ function AlertDialogContent({
     if (!target.closest('[data-popup-drag-handle="true"]')) return
     const rect = contentRef.current.getBoundingClientRect()
     dragRef.current = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, baseLeft: rect.left, baseTop: rect.top, width: rect.width, height: rect.height, started: false }
-    setPosition({ left: rect.left, top: rect.top })
+    // Keep the centered layout untouched until a real drag crosses the movement threshold.
     contentRef.current.setPointerCapture(event.pointerId)
   }
 
