@@ -137,7 +137,7 @@ export function WorkspaceSidebar({
       aria-label="Main navigation"
       className={cn(
         "my-2 ml-2 flex shrink-0 flex-col overflow-hidden rounded-xl border border-border bg-card/30 transition-[width] duration-[1ms] ease-out",
-        isOpen ? "w-52 lg:w-54 xl:w-56" : "w-14",
+        isOpen ? "w-52 lg:w-54 xl:w-56" : "w-[4.5rem]",
       )}
     >
       <ScrollArea className="min-h-0 flex-1">
@@ -166,10 +166,10 @@ export function WorkspaceSidebar({
               return (
                 <div key={item.value} className="contents">
                   {index === 0 && (
-                    <span className={cn("pb-1 font-semibold uppercase whitespace-nowrap text-muted-foreground", "px-2.5 text-[10px] tracking-wider")}>Discover</span>
+                    <span className={cn("w-full pb-1 font-semibold uppercase whitespace-nowrap text-muted-foreground text-center", isOpen ? "px-2.5 text-left text-[10px] tracking-wider" : "px-0 text-[9px] tracking-[0.04em]")}>Discover</span>
                   )}
                   {index === 3 && (
-                    <span className="mt-3 px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">You</span>
+                    <span className={cn("mt-3 w-full pb-1 text-center font-semibold uppercase whitespace-nowrap text-muted-foreground", isOpen ? "px-2.5 text-left text-[10px] tracking-wider" : "px-0 text-[9px] tracking-[0.04em]")}>You</span>
                   )}
                   <button
                   type="button"
@@ -177,7 +177,7 @@ export function WorkspaceSidebar({
                   title={t(item.tKey)}
                   onClick={() => handleNav(item.value)}
                   className={cn(
-                    "mx-0.5 flex h-10 w-[calc(100%-0.25rem)] items-center justify-start gap-2 rounded-lg px-2 text-sm font-medium transition-colors",
+                    "mx-0.5 flex h-10 w-[calc(100%-0.25rem)] items-center gap-2 rounded-lg text-sm font-medium transition-colors", isOpen ? "justify-start px-2" : "justify-center px-0",
                     active
                       ? "bg-primary/20 text-foreground ring-1 ring-inset ring-primary/25"
                       : "text-muted-foreground hover:text-foreground hover:bg-primary/20 hover:ring-1 hover:ring-inset hover:ring-primary/25",
@@ -193,7 +193,7 @@ export function WorkspaceSidebar({
 
           {/* Manage */}
           <nav aria-label="Management" className="flex flex-col gap-0.5 pt-3">
-            <span className={cn("pb-1 font-semibold uppercase whitespace-nowrap text-muted-foreground", "px-2.5 text-[10px] tracking-wider")}>Manage</span>
+            <span className={cn("w-full pb-1 font-semibold uppercase whitespace-nowrap text-muted-foreground text-center", isOpen ? "px-2.5 text-left text-[10px] tracking-wider" : "px-0 text-[9px] tracking-[0.04em]")}>Manage</span>
             {MANAGE_ITEMS.map((item) => {
               const Icon = item.icon;
               return (
@@ -203,7 +203,7 @@ export function WorkspaceSidebar({
                   title={t(item.tKey)}
                   onClick={() => handleNav(item.value)}
                   className={cn(
-                    "mx-0.5 flex h-10 w-[calc(100%-0.25rem)] items-center justify-start gap-2 rounded-lg px-2 text-sm font-medium transition-colors",
+                    "mx-0.5 flex h-10 w-[calc(100%-0.25rem)] items-center gap-2 rounded-lg text-sm font-medium transition-colors", isOpen ? "justify-start px-2" : "justify-center px-0",
                     "text-muted-foreground hover:text-foreground hover:bg-primary/20 hover:ring-1 hover:ring-inset hover:ring-primary/25",
                   )}
                 >
@@ -214,9 +214,9 @@ export function WorkspaceSidebar({
             })}
           </nav>
           <div className={cn("mt-auto border-t border-border pt-3", isOpen ? "px-1" : "px-0")}>
-            <span className={cn("pb-1 font-semibold uppercase whitespace-nowrap text-muted-foreground", "px-2.5 text-[10px] tracking-wider")}>Account</span>
+            <span className={cn("w-full pb-1 font-semibold uppercase whitespace-nowrap text-muted-foreground text-center", isOpen ? "px-2.5 text-left text-[10px] tracking-wider" : "px-0 text-[9px] tracking-[0.04em]")}>Account</span>
             <button type="button" title={activeProfile.name + " · Profiles & account"} onClick={() => handleNav("manage:profiles")}
-              className={cn("mx-0.5 flex h-10 w-[calc(100%-0.25rem)] items-center justify-start gap-2 rounded-lg px-2 text-sm transition-colors hover:bg-primary/20 hover:ring-1 hover:ring-inset hover:ring-primary/25", activeTab === "manage:profiles" ? "bg-primary/20 text-foreground ring-1 ring-inset ring-primary/25" : "text-muted-foreground")}>
+              className={cn("mx-0.5 flex h-10 w-[calc(100%-0.25rem)] items-center gap-2 rounded-lg text-sm transition-colors hover:bg-primary/20 hover:ring-1 hover:ring-inset hover:ring-primary/25", isOpen ? "justify-start px-2" : "justify-center px-0", activeTab === "manage:profiles" ? "bg-primary/20 text-foreground ring-1 ring-inset ring-primary/25" : "text-muted-foreground")}>
               <span className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-primary/10"><AvatarVisual value={activeProfile.avatar} className="size-full" /></span>
               <span className="min-w-0 flex-1 truncate whitespace-nowrap transition-opacity duration-100" style={{ opacity: isOpen ? 1 : 0 }}>{activeProfile.name} · Profiles</span>
             </button>
@@ -288,7 +288,7 @@ function AdultNavRail({
       aria-label="Unrestricted mode navigation"
       className={cn(
         "flex shrink-0 flex-col overflow-hidden border-r border-border bg-card/30 transition-[width] duration-[1ms] ease-out",
-        isOpen ? "w-52 lg:w-54 xl:w-56" : "w-14",
+        isOpen ? "w-52 lg:w-54 xl:w-56" : "w-[4.5rem]",
       )}
     >
       <ScrollArea className="min-h-0 flex-1">
@@ -313,10 +313,10 @@ function AdultNavRail({
               return (
                 <div key={item.value} className="contents">
                   {index === 0 && (
-                    <span className={cn("pb-1 font-semibold uppercase whitespace-nowrap text-muted-foreground", "px-2.5 text-[10px] tracking-wider")}>Discover</span>
+                    <span className={cn("w-full pb-1 font-semibold uppercase whitespace-nowrap text-muted-foreground text-center", isOpen ? "px-2.5 text-left text-[10px] tracking-wider" : "px-0 text-[9px] tracking-[0.04em]")}>Discover</span>
                   )}
                   {index === 3 && (
-                    <span className="mt-3 px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">You</span>
+                    <span className={cn("mt-3 w-full pb-1 text-center font-semibold uppercase whitespace-nowrap text-muted-foreground", isOpen ? "px-2.5 text-left text-[10px] tracking-wider" : "px-0 text-[9px] tracking-[0.04em]")}>You</span>
                   )}
                 <button
                   type="button"
@@ -324,7 +324,7 @@ function AdultNavRail({
                   title={t(item.tKey)}
                   onClick={() => handleNav(item.value)}
                   className={cn(
-                    "mx-0.5 flex h-10 w-[calc(100%-0.25rem)] items-center justify-start gap-2 rounded-lg px-2 text-sm font-medium transition-colors",
+                    "mx-0.5 flex h-10 w-[calc(100%-0.25rem)] items-center gap-2 rounded-lg text-sm font-medium transition-colors", isOpen ? "justify-start px-2" : "justify-center px-0",
                     activeTabMatch
                       ? "bg-primary/20 text-foreground ring-1 ring-inset ring-primary/25"
                       : "text-muted-foreground hover:text-foreground hover:bg-primary/20 hover:ring-1 hover:ring-inset hover:ring-primary/25",
@@ -340,7 +340,7 @@ function AdultNavRail({
 
           {/* Manage */}
           <nav aria-label="Management" className="flex flex-col gap-0.5 pt-3">
-            <span className={cn("pb-1 font-semibold uppercase whitespace-nowrap text-muted-foreground", "px-2.5 text-[10px] tracking-wider")}>Manage</span>
+            <span className={cn("w-full pb-1 font-semibold uppercase whitespace-nowrap text-muted-foreground text-center", isOpen ? "px-2.5 text-left text-[10px] tracking-wider" : "px-0 text-[9px] tracking-[0.04em]")}>Manage</span>
             {MANAGE_ITEMS.map((item) => {
               const Icon = item.icon;
               return (
@@ -350,7 +350,7 @@ function AdultNavRail({
                   title={t(item.tKey)}
                   onClick={() => handleNav(item.value)}
                   className={cn(
-                    "mx-0.5 flex h-10 w-[calc(100%-0.25rem)] items-center justify-start gap-2 rounded-lg px-2 text-sm font-medium transition-colors",
+                    "mx-0.5 flex h-10 w-[calc(100%-0.25rem)] items-center gap-2 rounded-lg text-sm font-medium transition-colors", isOpen ? "justify-start px-2" : "justify-center px-0",
                     "text-muted-foreground hover:text-foreground hover:bg-primary/20 hover:ring-1 hover:ring-inset hover:ring-primary/25",
                   )}
                 >
