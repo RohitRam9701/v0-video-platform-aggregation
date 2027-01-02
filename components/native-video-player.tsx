@@ -721,6 +721,7 @@ export function NativeVideoPlayer({ video, onOpenChange, sourceUrl, variant = "n
   const VolumeIcon = muted || volume === 0 ? VolumeX : volume < 0.5 ? Volume1 : Volume2;
 
   return createPortal((
+    <>
     <div
       role="dialog"
       aria-modal="true"
@@ -1298,6 +1299,7 @@ export function NativeVideoPlayer({ video, onOpenChange, sourceUrl, variant = "n
         </div>
       )}
     </div>
+    </>
   ), portalContainer);
 }
 
