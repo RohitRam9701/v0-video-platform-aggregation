@@ -50,7 +50,7 @@ import {
 } from "@/lib/native-videos";
 import { formatAgo, formatCount, resolvePlatformBadge } from "@/lib/media";
 import { NativeVideoIntelligencePanel } from "@/components/native-video-intelligence-panel";
-import { BookOpen, Bookmark, Share2, MessageCircle } from "lucide-react";
+import { BookOpen, Share2 } from "lucide-react";
 import { getActiveMode } from "@/lib/adult-mode";
 import {
   isSaved as isLibrarySaved,
