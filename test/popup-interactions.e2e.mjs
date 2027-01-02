@@ -64,6 +64,16 @@ try {
 
   const keyboardHeader = keyboard.locator(":scope > div").first();
   const keyboardBeforeDrag = await keyboard.boundingBox();
+  const keyboardHeaderRect = await keyboardHeader.boundingBox();
+  const keyboardHeaderX = keyboardHeaderRect.x + keyboardHeaderRect.width / 2;
+  const keyboardHeaderY = keyboardHeaderRect.y + keyboardHeaderRect.height / 2;
+  await page.mouse.move(keyboardHeaderX, keyboardHeaderY);
+  await page.mouse.down();
+  await page.waitForTimeout(100);
+  const keyboardAfterPress = await keyboard.boundingBox();
+  assert.ok(Math.abs(keyboardAfterPress.x - keyboardBeforeDrag.x) < 1 && Math.abs(keyboardAfterPress.y - keyboardBeforeDrag.y) < 1,
+    "Pressing the keyboard drag header without moving must not reposition the keyboard");
+  await page.mouse.up();
   await drag(page, keyboardHeader, -90, 65);
   const keyboardAfterDrag = await keyboard.boundingBox();
   assert.ok(keyboardAfterDrag.x < keyboardBeforeDrag.x - 30,
