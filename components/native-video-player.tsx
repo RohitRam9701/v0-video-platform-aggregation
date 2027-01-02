@@ -7,11 +7,12 @@ import {
   useRef,
   useState,
   type PointerEvent as ReactPointerEvent,
+  type CSSProperties,
 } from "react";
 import {
   Badge as BadgeIcon,
   Captions, Cast, PictureInPicture2, Repeat, Save, Sun, AudioLines, FileVideo, Search, Star, Download, Gift,
-  ChevronDown, ChevronUp,
+  ChevronDown, ChevronUp, Grip,
   Maximize,
   Minimize,
   Pause,
@@ -110,6 +111,36 @@ export function NativeVideoPlayer({ video, onOpenChange, sourceUrl, variant = "n
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [downloadDialogOpen, setDownloadDialogOpen] = useState(false);
+  const downloadDialogRef = useRef<HTMLElement>(null);
+  const downloadDragRef = useRef<{ pointerId: number; startX: number; startY: number; baseLeft: number; baseTop: number; width: number; height: number; started: boolean } | null>(null);
+  const [downloadDialogPosition, setDownloadDialogPosition] = useState<{ left: number; top: number } | null>(null);
+
+  const handleDownloadDialogPointerDown = (event: ReactPointerEvent<HTMLElement>) => {
+    if (event.button !== 0 || !(event.target as HTMLElement).closest('[data-download-dialog-drag-handle="true"]') || !downloadDialogRef.current) return;
+    const rect = downloadDialogRef.current.getBoundingClientRect();
+    downloadDragRef.current = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, baseLeft: rect.left, baseTop: rect.top, width: rect.width, height: rect.height, started: false };
+    downloadDialogRef.current.setPointerCapture(event.pointerId);
+  };
+
+  const handleDownloadDialogPointerMove = (event: ReactPointerEvent<HTMLElement>) => {
+    const drag = downloadDragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    const deltaX = event.clientX - drag.startX;
+    const deltaY = event.clientY - drag.startY;
+    if (!drag.started && Math.hypot(deltaX, deltaY) < 4) return;
+    drag.started = true;
+    const gutter = 12;
+    setDownloadDialogPosition({
+      left: Math.min(Math.max(gutter, window.innerWidth - gutter - drag.width), Math.max(gutter, drag.baseLeft + deltaX)),
+      top: Math.min(Math.max(gutter, window.innerHeight - gutter - drag.height), Math.max(gutter, drag.baseTop + deltaY)),
+    });
+  };
+
+  const handleDownloadDialogPointerUp = (event: ReactPointerEvent<HTMLElement>) => {
+    if (downloadDragRef.current?.pointerId !== event.pointerId) return;
+    downloadDragRef.current = null;
+    if (downloadDialogRef.current?.hasPointerCapture(event.pointerId)) downloadDialogRef.current.releasePointerCapture(event.pointerId);
+  };
   const [downloadType, setDownloadType] = useState<"video" | "audio">("video");
   const [downloadFormat, setDownloadFormat] = useState("original");
   const [downloadQuality, setDownloadQuality] = useState("source");
@@ -142,6 +173,9 @@ export function NativeVideoPlayer({ video, onOpenChange, sourceUrl, variant = "n
   const audioContextRef = useRef<AudioContext | null>(null);
   const gainNodeRef = useRef<GainNode | null>(null);
   const mediaSourceRef = useRef<MediaElementAudioSourceNode | null>(null);
+  const analyserNodeRef = useRef<AnalyserNode | null>(null);
+  const [spectrumLevels, setSpectrumLevels] = useState<number[]>(Array(20).fill(0.08));
+  const [spectrumActive, setSpectrumActive] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
   const [controlsVisible, setControlsVisible] = useState(true);
   const [scrubbing, setScrubbing] = useState(false);
@@ -434,9 +468,13 @@ export function NativeVideoPlayer({ video, onOpenChange, sourceUrl, variant = "n
         limiter.threshold.value = -8;
         limiter.knee.value = 18;
         limiter.ratio.value = 8;
+        analyserNodeRef.current = audioContextRef.current.createAnalyser();
+        analyserNodeRef.current.fftSize = 64;
+        analyserNodeRef.current.smoothingTimeConstant = 0.78;
         mediaSourceRef.current.connect(gainNodeRef.current);
         gainNodeRef.current.connect(limiter);
-        limiter.connect(audioContextRef.current.destination);
+        limiter.connect(analyserNodeRef.current);
+        analyserNodeRef.current.connect(audioContextRef.current.destination);
       }
       await audioContextRef.current.resume();
       if (gainNodeRef.current) gainNodeRef.current.gain.value = value;
@@ -447,6 +485,58 @@ export function NativeVideoPlayer({ video, onOpenChange, sourceUrl, variant = "n
       setBooster(1);
     }
   }, []);
+  
+  // Spectrum uses real Web Audio frequency samples. Restrict it to local blob
+  // media so cross-origin sources are never routed through an opaque analyser.
+  const startSpectrumAnalysis = useCallback(async () => {
+    const element = videoRef.current;
+    if (!element || !url?.startsWith("blob:") || sourceUrl) return;
+    try {
+      if (!audioContextRef.current) audioContextRef.current = new AudioContext();
+      if (!mediaSourceRef.current) {
+        mediaSourceRef.current = audioContextRef.current.createMediaElementSource(element);
+        gainNodeRef.current = audioContextRef.current.createGain();
+        const limiter = audioContextRef.current.createDynamicsCompressor();
+        limiter.threshold.value = -8;
+        limiter.knee.value = 18;
+        limiter.ratio.value = 8;
+        analyserNodeRef.current = audioContextRef.current.createAnalyser();
+        analyserNodeRef.current.fftSize = 64;
+        analyserNodeRef.current.smoothingTimeConstant = 0.78;
+        mediaSourceRef.current.connect(gainNodeRef.current);
+        gainNodeRef.current.connect(limiter);
+        limiter.connect(analyserNodeRef.current);
+        analyserNodeRef.current.connect(audioContextRef.current.destination);
+      }
+      await audioContextRef.current.resume();
+      setSpectrumActive(Boolean(analyserNodeRef.current));
+    } catch {
+      setSpectrumActive(false);
+    }
+  }, [url, sourceUrl]);
+
+  useEffect(() => {
+    const analyser = analyserNodeRef.current;
+    if (!playing || !spectrumActive || !analyser) {
+      setSpectrumLevels(Array(20).fill(0.08));
+      return;
+    }
+    const bins = new Uint8Array(analyser.frequencyBinCount);
+    let raf = 0;
+    let lastUpdate = 0;
+    const sample = (now: number) => {
+      raf = requestAnimationFrame(sample);
+      if (now - lastUpdate < 50) return;
+      lastUpdate = now;
+      analyser.getByteFrequencyData(bins);
+      setSpectrumLevels(Array.from({ length: 20 }, (_, index) => {
+        const bin = bins[Math.min(bins.length - 1, Math.floor(index * bins.length / 20))] ?? 0;
+        return Math.max(0.08, Math.min(1, bin / 255));
+      }));
+    };
+    raf = requestAnimationFrame(sample);
+    return () => cancelAnimationFrame(raf);
+  }, [playing, spectrumActive]);
 
   const saveFrame = useCallback(async () => {
     const element = videoRef.current;
@@ -528,6 +618,7 @@ export function NativeVideoPlayer({ video, onOpenChange, sourceUrl, variant = "n
     setDownloadFormat("original");
     setDownloadQuality("source");
     setDownloadLanguage("original");
+    setDownloadDialogPosition(null);
     setDownloadDialogOpen(true);
   };
 
@@ -629,7 +720,7 @@ export function NativeVideoPlayer({ video, onOpenChange, sourceUrl, variant = "n
       <div
         data-player-text-size={playerTextSize}
         onClick={(event) => event.stopPropagation()}
-        className="native-player-typography native-video-player-surface relative flex w-[calc(100vw-2rem)] max-w-[1600px] min-w-0 flex-col gap-4 overflow-visible rounded-2xl border border-white/15 bg-card/80 shadow-2xl backdrop-blur-2xl lg:-translate-x-1 lg:flex-row"
+        className="native-player-typography native-video-player-surface omnvid-prism-surface relative flex w-[calc(100vw-2rem)] max-w-[1600px] min-w-0 flex-col gap-4 overflow-visible rounded-2xl border border-white/15 bg-card/80 shadow-2xl backdrop-blur-2xl lg:-translate-x-1 lg:flex-row"
       >
         <style>{".native-player-typography [class~=\"text-xs\"]{font-size:calc(.75rem * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-sm\"]{font-size:calc(.875rem * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-base\"]{font-size:calc(1rem * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-lg\"]{font-size:calc(1.125rem * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-xl\"]{font-size:calc(1.25rem * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-[10px]\"]{font-size:calc(10px * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-[11px]\"]{font-size:calc(11px * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-[10.5px]\"]{font-size:calc(10.5px * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-[11.5px]\"]{font-size:calc(11.5px * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-[12px]\"]{font-size:calc(12px * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-[13px]\"]{font-size:calc(13px * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-[13.5px]\"]{font-size:calc(13.5px * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-[14px]\"]{font-size:calc(14px * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-[14.5px]\"]{font-size:calc(14.5px * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-[15px]\"]{font-size:calc(15px * var(--player-text-scale,.86))!important}.native-player-typography[data-player-text-size=small]{--player-text-scale:.78}.native-player-typography[data-player-text-size=normal]{--player-text-scale:.88}.native-player-typography[data-player-text-size=large]{--player-text-scale:1.05}.native-player-typography[data-player-text-size=xlarge]{--player-text-scale:1.18}.native-player-typography[data-player-text-size=xxlarge]{--player-text-scale:1.32}"}</style>
         {/* Left: title + video stage with custom controls */}
@@ -705,6 +796,7 @@ export function NativeVideoPlayer({ video, onOpenChange, sourceUrl, variant = "n
                     }}
                     onPlay={() => {
                       setPlaying(true);
+                      void startSpectrumAnalysis();
                       revealControls();
                     }}
                     onPause={() => {
@@ -717,6 +809,14 @@ export function NativeVideoPlayer({ video, onOpenChange, sourceUrl, variant = "n
                     }}
                     onClick={handleVideoClick}
                   />
+
+                  {spectrumActive && playing && (
+                    <div className="omnvid-live-spectrum" role="img" aria-label="Live audio spectrum">
+                      {spectrumLevels.map((level, index) => (
+                        <span key={index} style={{ "--spectrum-level": level } as CSSProperties} />
+                      ))}
+                    </div>
+                  )}
 
                   {/* Buffering spinner */}
                   {loading && (
@@ -1119,10 +1219,25 @@ export function NativeVideoPlayer({ video, onOpenChange, sourceUrl, variant = "n
       </div>
       {downloadDialogOpen && (
         <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/70 p-3" role="presentation" onClick={() => setDownloadDialogOpen(false)}>
-          <section role="dialog" aria-modal="true" aria-labelledby="download-options-title" onClick={event => event.stopPropagation()} className="w-full max-w-xl rounded-2xl border border-border bg-card p-4 shadow-2xl sm:p-5">
+          <section
+            ref={downloadDialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="download-options-title"
+            onClick={event => event.stopPropagation()}
+            onPointerDown={handleDownloadDialogPointerDown}
+            onPointerMove={handleDownloadDialogPointerMove}
+            onPointerUp={handleDownloadDialogPointerUp}
+            onPointerCancel={handleDownloadDialogPointerUp}
+            style={downloadDialogPosition ? { position: "fixed", left: downloadDialogPosition.left, top: downloadDialogPosition.top, transform: "none" } : undefined}
+            className="relative w-full max-w-xl rounded-2xl border border-border bg-card p-4 shadow-2xl sm:p-5"
+          >
             <div className="flex items-start justify-between gap-3">
               <div><h2 id="download-options-title" className="text-lg font-semibold">Download options</h2><p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{video.title}</p></div>
-              <Button variant="ghost" size="icon" className="size-8 shrink-0" onClick={() => setDownloadDialogOpen(false)} aria-label="Close download options"><X className="size-4" /></Button>
+              <div className="flex shrink-0 items-center gap-1">
+                <button type="button" data-download-dialog-drag-handle="true" aria-label="Drag download options" title="Drag popup" className="inline-flex size-8 cursor-grab touch-none items-center justify-center rounded-md text-muted-foreground opacity-75 transition-colors hover:bg-accent hover:text-foreground active:cursor-grabbing"><Grip className="size-4" /></button>
+                <Button variant="ghost" size="icon" className="size-8" onClick={() => setDownloadDialogOpen(false)} aria-label="Close download options"><X className="size-4" /></Button>
+              </div>
             </div>
             <div className="mt-4 grid grid-cols-2 gap-2" role="group" aria-label="Download type">
               <button type="button" onClick={() => setDownloadType("video")} aria-pressed={downloadType === "video"} className={`rounded-lg border p-3 text-left text-sm ${downloadType === "video" ? "border-primary bg-primary/10" : "border-border"}`}><FileVideo className="mb-1 size-5" />Video</button>

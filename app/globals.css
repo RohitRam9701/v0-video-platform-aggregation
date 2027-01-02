@@ -290,7 +290,6 @@
 .omnvid-app-shell [data-slot="card"],
 .omnvid-app-shell .bg-card.border,
 .omnvid-app-shell [role="dialog"],
-.omnvid-app-shell [data-radix-popper-content-wrapper] > *,
 .omnvid-app-shell header.sticky,
 .omnvid-app-shell #omnvid-navigation-sidebar,
 .omnvid-app-shell .omnvid-mobile-bottom-nav,
@@ -317,11 +316,6 @@
     0 16px 42px rgb(0 0 0 / 0.16),
     0 0 24px color-mix(in oklch, var(--primary) 8%, transparent);
 }
-.omnvid-app-shell [role="dialog"] {
-  background-color: color-mix(in oklch, var(--popover) 88%, transparent);
-  border: 1px solid color-mix(in oklch, var(--border) 78%, white 12%);
-  box-shadow: 0 24px 80px rgb(0 0 0 / 0.32), inset 0 1px 0 rgb(255 255 255 / 0.10);
-}
 .omnvid-app-shell input,
 .omnvid-app-shell textarea,
 .omnvid-app-shell select {
@@ -343,7 +337,6 @@
 .light .omnvid-app-shell [data-slot="card"],
 .light .omnvid-app-shell .bg-card.border,
 .light .omnvid-app-shell [role="dialog"],
-.light .omnvid-app-shell [data-radix-popper-content-wrapper] > *,
 .light .omnvid-app-shell header.sticky,
 .light .omnvid-app-shell #omnvid-navigation-sidebar,
 .light .omnvid-app-shell .omnvid-mobile-bottom-nav,
@@ -370,11 +363,6 @@
     0 14px 34px rgb(71 85 105 / 13%),
     0 0 22px color-mix(in oklch, var(--primary) 10%, transparent);
 }
-.light .omnvid-app-shell [role="dialog"] {
-  background-color: rgb(255 255 255 / 78%);
-  border-color: rgb(255 255 255 / 92%);
-  box-shadow: 0 24px 70px rgb(51 65 85 / 18%), inset 0 1px 0 rgb(255 255 255 / 100%);
-}
 .light .omnvid-app-shell input,
 .light .omnvid-app-shell textarea,
 .light .omnvid-app-shell select {
@@ -385,15 +373,7 @@
   background-color: rgb(255 255 255 / 72%);
   border-color: rgb(255 255 255 / 85%);
 }
-@media (prefers-reduced-transparency: reduce) {
-  .light .omnvid-app-shell [data-slot="card"],
-  .light .omnvid-app-shell .bg-card.border,
-  .light .omnvid-app-shell [role="dialog"],
-  .light .omnvid-app-shell header.sticky,
-  .light .omnvid-app-shell #omnvid-navigation-sidebar {
-    background-color: var(--card);
-  }
-}
+
 
 /* Large, softly blurred ambient light that eases behind the pointer. */
 .omnvid-cursor-glow {
@@ -401,14 +381,15 @@
   z-index: 0;
   top: 0;
   left: 0;
-  width: 440px;
-  height: 440px;
+  width: 360px;
+  height: 360px;
   border-radius: 50%;
   pointer-events: none;
   opacity: 0;
   transform: translate3d(-1000px, -1000px, 0);
   background:
-    radial-gradient(circle at 48% 48%, oklch(0.74 0.19 165 / 0.20) 0%, oklch(0.66 0.18 205 / 0.12) 28%, oklch(0.62 0.18 265 / 0.055) 48%, transparent 72%);
+    radial-gradient(circle at 50% 50%, oklch(0.80 0.15 195 / 0.20) 0%, oklch(0.72 0.17 255 / 0.15) 28%, oklch(0.72 0.17 305 / 0.12) 48%, oklch(0.75 0.16 345 / 0.09) 61%, transparent 74%),
+    radial-gradient(circle at 36% 32%, rgb(255 255 255 / 0.07), transparent 28%);
   filter: blur(14px);
   mix-blend-mode: screen;
   will-change: transform, opacity;
@@ -417,27 +398,21 @@
 .omnvid-cursor-glow::after {
   content: "";
   position: absolute;
-  inset: 19%;
-  border-radius: inherit;
-  background: radial-gradient(circle, oklch(0.78 0.16 175 / 0.12), transparent 68%);
-  filter: blur(18px);
+  inset: 8%;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 42% 38%, oklch(0.82 0.14 190 / 0.12) 0%, transparent 42%),
+    radial-gradient(circle at 62% 56%, oklch(0.76 0.16 270 / 0.11) 0%, transparent 48%),
+    radial-gradient(circle at 48% 66%, oklch(0.78 0.15 330 / 0.08) 0%, transparent 54%);
+  filter: blur(30px);
+  transform: scale(1.12);
 }
 .omnvid-cursor-glow.is-visible { opacity: 1; }
 
 @media (hover: none), (pointer: coarse), (prefers-reduced-motion: reduce) {
   .omnvid-cursor-glow { display: none !important; }
 }
-@media (prefers-reduced-transparency: reduce) {
-  .omnvid-app-shell [data-slot="card"],
-  .omnvid-app-shell .bg-card.border,
-  .omnvid-app-shell [role="dialog"],
-  .omnvid-app-shell header.sticky,
-  .omnvid-app-shell #omnvid-navigation-sidebar {
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-    background-color: var(--card);
-  }
-}
+
 @media (max-width: 1023px) {
   .omnvid-app-shell [data-slot="card"],
   .omnvid-app-shell .bg-card.border,
@@ -509,15 +484,7 @@
   .native-player-text-size { gap: 0; padding: 2px; }
   .native-player-text-size button { min-width: 1.8rem; height: 1.8rem; padding-inline: 3px; }
 }
-@media (prefers-reduced-transparency: reduce) {
-  .native-video-player-surface,
-  .native-player-text-size,
-  .native-video-player-sidebar {
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-    background: var(--card);
-  }
-}
+
 
 
 /* Keep the navigation rail responsive while it expands and collapses. */
@@ -535,4 +502,401 @@
   .omnvid-app-shell #omnvid-navigation-sidebar {
     transition: none;
   }
+}
+
+
+/* --------------------------------------------------------------------------
+   Prism + Spectrum identity
+   Prism = refracted light and glass. Spectrum = colour and responsive motion.
+   Keep the base UI neutral; reserve spectral colour for ambient light,
+   selected states, the native player and progress feedback.
+   -------------------------------------------------------------------------- */
+
+:root {
+  --omnvid-prism-cyan: oklch(0.78 0.13 205);
+  --omnvid-prism-blue: oklch(0.70 0.16 255);
+  --omnvid-prism-violet: oklch(0.72 0.16 305);
+  --omnvid-prism-magenta: oklch(0.73 0.16 345);
+  --omnvid-prism-amber: oklch(0.82 0.14 80);
+  --omnvid-spectrum-gradient: linear-gradient(
+    112deg,
+    var(--omnvid-prism-cyan) 0%,
+    var(--omnvid-prism-blue) 28%,
+    var(--omnvid-prism-violet) 55%,
+    var(--omnvid-prism-magenta) 76%,
+    var(--omnvid-prism-amber) 100%
+  );
+}
+
+/* A slow, low-contrast field of refracted light behind the application. */
+.omnvid-app-shell::before {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  inset: -22%;
+  pointer-events: none;
+  opacity: 0.24;
+  background:
+    radial-gradient(circle at 50% 50%, color-mix(in oklch, var(--omnvid-prism-cyan) 17%, transparent) 0%, color-mix(in oklch, var(--omnvid-prism-blue) 13%, transparent) 24%, color-mix(in oklch, var(--omnvid-prism-violet) 11%, transparent) 43%, color-mix(in oklch, var(--omnvid-prism-magenta) 8%, transparent) 57%, transparent 72%),
+    radial-gradient(circle at 36% 32%, rgb(255 255 255 / 5%), transparent 26%);
+  transform: translate3d(-1.5%, -1%, 0) scale(1.02);
+  animation: omnvid-prism-drift 32s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+.light .omnvid-app-shell::before {
+  opacity: 0.34;
+  background:
+    radial-gradient(circle at 50% 50%, color-mix(in oklch, var(--omnvid-prism-cyan) 20%, transparent) 0%, color-mix(in oklch, var(--omnvid-prism-blue) 17%, transparent) 24%, color-mix(in oklch, var(--omnvid-prism-violet) 14%, transparent) 43%, color-mix(in oklch, var(--omnvid-prism-magenta) 10%, transparent) 57%, transparent 72%),
+    radial-gradient(circle at 36% 32%, rgb(255 255 255 / 8%), transparent 26%);
+}
+
+@keyframes omnvid-prism-drift {
+  from { transform: translate3d(-1.5%, -1%, 0) scale(1.02); }
+  to { transform: translate3d(1.5%, 1%, 0) scale(1.06); }
+}
+
+/* Spectral edge: apply only to the currently selected navigation target. */
+.omnvid-app-shell [aria-current="page"],
+.omnvid-app-shell [role="tab"][aria-selected="true"] {
+  background-image:
+    linear-gradient(115deg,
+      color-mix(in oklch, var(--omnvid-prism-cyan) 12%, transparent),
+      color-mix(in oklch, var(--omnvid-prism-violet) 10%, transparent) 58%,
+      color-mix(in oklch, var(--omnvid-prism-magenta) 8%, transparent));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.13),
+    inset 0 -1px 0 color-mix(in oklch, var(--omnvid-prism-violet) 18%, transparent);
+  text-shadow: 0 0 18px color-mix(in oklch, var(--omnvid-prism-cyan) 18%, transparent);
+}
+
+.light .omnvid-app-shell [aria-current="page"],
+.light .omnvid-app-shell [role="tab"][aria-selected="true"] {
+  background-image:
+    linear-gradient(115deg,
+      color-mix(in oklch, var(--omnvid-prism-cyan) 16%, white),
+      color-mix(in oklch, var(--omnvid-prism-violet) 10%, white) 58%,
+      color-mix(in oklch, var(--omnvid-prism-magenta) 8%, white));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.96),
+    0 2px 12px color-mix(in oklch, var(--omnvid-prism-blue) 9%, transparent);
+}
+
+/* The native player gets the clearest Prism signature: a fine refracted rim. */
+.native-video-player-surface {
+  position: relative;
+  isolation: isolate;
+  background-image:
+    linear-gradient(135deg, color-mix(in oklch, var(--omnvid-prism-cyan) 5%, transparent), transparent 38%),
+    linear-gradient(315deg, color-mix(in oklch, var(--omnvid-prism-violet) 6%, transparent), transparent 42%);
+}
+
+.native-video-player-stage {
+  position: relative;
+  isolation: isolate;
+}
+
+.native-video-player-stage::before {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  border: 1px solid transparent;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  opacity: 0.62;
+  background: var(--omnvid-spectrum-gradient) border-box;
+  -webkit-mask: linear-gradient(#fff 0 0) padding-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+
+.native-video-player-surface:focus-within .native-video-player-stage::before {
+  opacity: 0.88;
+}
+
+/* Spectrum progress is the responsive counterpart to Prism's ambient light. */
+.omnvid-page-load-bar {
+  background: var(--omnvid-spectrum-gradient);
+  background-size: 180% 100%;
+  animation: omnvid-page-load 1.35s cubic-bezier(0.22, 1, 0.36, 1) forwards,
+    omnvid-spectrum-flow 3.2s linear infinite;
+  box-shadow: 0 0 10px color-mix(in oklch, var(--omnvid-prism-blue) 30%, transparent);
+}
+
+@keyframes omnvid-spectrum-flow {
+  from { background-position: 0% 50%; }
+  to { background-position: 180% 50%; }
+}
+
+/* Reusable hooks for future loaders, featured cards and audio visualizers. */
+.omnvid-prism-surface {
+  border: 1px solid color-mix(in oklch, var(--omnvid-prism-cyan) 22%, var(--border));
+  background:
+    linear-gradient(135deg, color-mix(in oklch, white 9%, transparent), transparent 48%),
+    color-mix(in oklch, var(--card) 78%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.16),
+    0 12px 34px color-mix(in oklch, var(--omnvid-prism-blue) 7%, transparent);
+  -webkit-backdrop-filter: blur(22px) saturate(155%);
+  backdrop-filter: blur(22px) saturate(155%);
+}
+
+.omnvid-spectrum-shimmer {
+  background-image: linear-gradient(105deg,
+    color-mix(in oklch, var(--omnvid-prism-cyan) 5%, transparent) 15%,
+    color-mix(in oklch, var(--omnvid-prism-violet) 17%, transparent) 45%,
+    color-mix(in oklch, var(--omnvid-prism-magenta) 7%, transparent) 68%);
+  background-size: 220% 100%;
+  animation: omnvid-spectrum-flow 2.8s linear infinite;
+}
+
+.omnvid-spectrum-bars {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.omnvid-spectrum-bars > span {
+  width: 2px;
+  min-height: 4px;
+  border-radius: 999px;
+  background: var(--omnvid-spectrum-gradient);
+  transform-origin: center;
+  animation: omnvid-spectrum-pulse 850ms ease-in-out infinite alternate;
+}
+
+.omnvid-spectrum-bars > span:nth-child(2n) { animation-delay: -420ms; }
+.omnvid-spectrum-bars > span:nth-child(3n) { animation-delay: -650ms; }
+
+@keyframes omnvid-spectrum-pulse {
+  from { transform: scaleY(0.42); opacity: 0.66; }
+  to { transform: scaleY(1); opacity: 1; }
+}
+
+/* Accessibility and low-power fallbacks. */
+@media (prefers-reduced-motion: reduce) {
+  .omnvid-app-shell::before,
+  .omnvid-page-load-bar,
+  .omnvid-spectrum-shimmer,
+  .omnvid-spectrum-bars > span {
+    animation: none !important;
+    will-change: auto;
+  }
+}
+
+
+
+@media (max-width: 1023px) {
+  .omnvid-app-shell::before { opacity: 0.14; }
+}
+
+
+/* Popup surfaces: style the actual Radix panel, never its positioning wrapper.
+   Radix remains responsible for collision detection, transforms and placement. */
+:root {
+  --omnvid-popup-glass-dark: rgb(20 23 34 / 82%);
+  --omnvid-popup-glass-light: rgb(255 255 255 / 76%);
+}
+
+[data-slot="dialog-content"],
+[data-slot="alert-dialog-content"],
+[data-slot="sheet-content"],
+[data-slot="popover-content"],
+[data-slot="dropdown-menu-content"],
+[data-slot="dropdown-menu-sub-content"],
+[data-slot="context-menu-content"],
+[data-slot="context-menu-sub-content"],
+[data-slot="menubar-content"],
+[data-slot="menubar-sub-content"],
+[data-slot="select-content"],
+[data-slot="hover-card-content"],
+[data-slot="tooltip-content"],
+[data-slot="calendar"] {
+  background-color: var(--omnvid-popup-glass-dark) !important;
+  border-color: color-mix(in oklch, var(--omnvid-prism-cyan) 15%, var(--border)) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(155%);
+  backdrop-filter: blur(22px) saturate(155%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 12%),
+    inset 0 -1px 0 rgb(255 255 255 / 3%),
+    0 18px 54px rgb(0 0 0 / 28%);
+  box-sizing: border-box;
+}
+
+.light [data-slot="dialog-content"],
+.light [data-slot="alert-dialog-content"],
+.light [data-slot="sheet-content"],
+.light [data-slot="popover-content"],
+.light [data-slot="dropdown-menu-content"],
+.light [data-slot="dropdown-menu-sub-content"],
+.light [data-slot="context-menu-content"],
+.light [data-slot="context-menu-sub-content"],
+.light [data-slot="menubar-content"],
+.light [data-slot="menubar-sub-content"],
+.light [data-slot="select-content"],
+.light [data-slot="hover-card-content"],
+.light [data-slot="tooltip-content"],
+.light [data-slot="calendar"] {
+  background-color: var(--omnvid-popup-glass-light) !important;
+  border-color: rgb(255 255 255 / 88%) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(165%);
+  backdrop-filter: blur(24px) saturate(165%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 96%),
+    inset 0 -1px 0 rgb(148 163 184 / 8%),
+    0 18px 48px rgb(51 65 85 / 16%);
+}
+
+/* Viewport-safe sizing for anchored popups. The Radix wrapper keeps its
+   transform and collision calculations untouched. */
+[data-slot="popover-content"],
+[data-slot="dropdown-menu-content"],
+[data-slot="dropdown-menu-sub-content"],
+[data-slot="context-menu-content"],
+[data-slot="context-menu-sub-content"],
+[data-slot="menubar-content"],
+[data-slot="menubar-sub-content"],
+[data-slot="select-content"],
+[data-slot="hover-card-content"],
+[data-slot="tooltip-content"] {
+  max-width: min(calc(100vw - 24px), var(--radix-popper-available-width, calc(100vw - 24px)));
+  max-height: min(var(--radix-popper-available-height, calc(100dvh - 24px)), calc(100dvh - 24px));
+  overscroll-behavior: contain;
+}
+
+[data-slot="popover-content"],
+[data-slot="dropdown-menu-content"],
+[data-slot="dropdown-menu-sub-content"],
+[data-slot="context-menu-content"],
+[data-slot="context-menu-sub-content"],
+[data-slot="menubar-content"],
+[data-slot="menubar-sub-content"],
+[data-slot="select-content"],
+[data-slot="hover-card-content"] {
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+[data-slot="dialog-content"],
+[data-slot="alert-dialog-content"] {
+  max-width: min(32rem, calc(100vw - 24px));
+  max-height: min(92dvh, calc(100dvh - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)));
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+[data-slot="sheet-content"] {
+  max-height: 100dvh;
+  max-width: min(100vw, 28rem);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+[data-slot="tooltip-content"] {
+  width: max-content;
+  max-width: min(18rem, calc(100vw - 24px));
+  overflow-wrap: anywhere;
+  pointer-events: none;
+  z-index: 100;
+}
+
+/* Keep popup text crisp. The removed pseudo overlays no longer cover controls. */
+[data-slot="dialog-content"] *,
+[data-slot="alert-dialog-content"] *,
+[data-slot="sheet-content"] *,
+[data-slot="popover-content"] *,
+[data-slot="dropdown-menu-content"] *,
+[data-slot="dropdown-menu-sub-content"] *,
+[data-slot="context-menu-content"] *,
+[data-slot="context-menu-sub-content"] *,
+[data-slot="menubar-content"] *,
+[data-slot="menubar-sub-content"] *,
+[data-slot="select-content"] *,
+[data-slot="hover-card-content"] * {
+  text-shadow: none;
+}
+
+@media (max-width: 640px) {
+  [data-slot="dialog-content"],
+  [data-slot="alert-dialog-content"] {
+    max-width: calc(100vw - 20px);
+    max-height: min(92dvh, calc(100dvh - 20px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)));
+    padding: 1rem;
+  }
+  [data-slot="sheet-content"] {
+    max-width: 100vw;
+  }
+}
+
+/* Prism is directional light on a translucent material, not another gradient fill. */
+.omnvid-prism-surface {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.omnvid-prism-surface::before {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.34;
+  background:
+    linear-gradient(118deg, transparent 12%, rgb(255 255 255 / 10%) 28%, transparent 43%),
+    radial-gradient(ellipse at var(--prism-x, 18%) var(--prism-y, 0%), rgb(255 255 255 / 15%), transparent 42%);
+  transition: opacity 240ms ease, background-position 360ms ease;
+}
+.omnvid-prism-surface:hover::before,
+.omnvid-prism-surface:focus-within::before { opacity: 0.72; }
+.omnvid-prism-surface > * { position: relative; z-index: 1; }
+
+/* Keep Radix in control of popup positioning. Only create an internal
+   stacking context for content layers; never override fixed/absolute placement. */
+[data-slot="dialog-content"],
+[data-slot="alert-dialog-content"],
+[data-slot="sheet-content"],
+[data-slot="popover-content"],
+[data-slot="dropdown-menu-content"],
+[data-slot="context-menu-content"],
+[data-slot="menubar-content"],
+[data-slot="select-content"],
+[data-slot="hover-card-content"] {
+  isolation: isolate;
+}
+
+.light/* Live audio spectrum, driven by analyser samples from local native playback. */
+.omnvid-live-spectrum {
+  position: absolute;
+  z-index: 3;
+  top: 14px;
+  right: 14px;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  height: 26px;
+  padding: 5px 8px;
+  border: 1px solid rgb(255 255 255 / 18%);
+  border-radius: 999px;
+  background: rgb(10 13 22 / 42%);
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  backdrop-filter: blur(14px) saturate(160%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 18%), 0 4px 18px rgb(0 0 0 / 18%);
+  pointer-events: none;
+}
+.omnvid-live-spectrum > span {
+  width: 2.5px;
+  height: calc(4px + var(--spectrum-level, .08) * 16px);
+  border-radius: 999px;
+  background: var(--omnvid-spectrum-gradient);
+  box-shadow: 0 0 7px color-mix(in oklch, var(--omnvid-prism-cyan) 28%, transparent);
+  transition: height 70ms linear;
+}
+@media (prefers-reduced-motion: reduce) {
+  .omnvid-prism-surface::before,
+  .omnvid-live-spectrum > span { transition: none; }
 }

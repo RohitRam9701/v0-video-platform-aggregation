@@ -1,6 +1,8 @@
 "use client";
 
 import { useMemo, useRef, useState, type RefObject } from "react";
+import { createPortal } from "react-dom";
+
 import { Grip, Keyboard, Search, X } from "lucide-react";
 
 type KeyboardLayout = {
@@ -71,7 +73,8 @@ export function VirtualKeyboard<T extends HTMLInputElement | HTMLTextAreaElement
   const [shift, setShift] = useState(false);
   const [symbols, setSymbols] = useState(false);
   const [position, setPosition] = useState({ x: 0, y: 0 });
-  const drag = useRef<{ x: number; y: number; originX: number; originY: number } | null>(null);
+  const panelRef = useRef<HTMLElement>(null);
+  const drag = useRef<{ pointerId: number; x: number; y: number; originX: number; originY: number; baseLeft: number; baseTop: number; width: number; height: number } | null>(null);
   const active = layouts.find((layout) => layout.id === language) ?? layouts[0];
   const filteredLayouts = useMemo(
     () => layouts.filter((layout) => `${layout.label} ${layout.script}`.toLowerCase().includes(languageSearch.toLowerCase())),
@@ -107,6 +110,30 @@ export function VirtualKeyboard<T extends HTMLInputElement | HTMLTextAreaElement
   const keyRows = symbols ? symbolRows : active.rows;
   const keyLabel = (key: string) => shift ? key.toLocaleUpperCase(active.id) : key;
 
+  const handleDragMove = (event: PointerEvent) => {
+    const current = drag.current;
+    if (!current || current.pointerId !== event.pointerId) return;
+    const gutter = 12;
+    const originLeft = current.baseLeft - current.originX;
+    const originTop = current.baseTop - current.originY;
+    const minX = gutter - originLeft;
+    const minY = gutter - originTop;
+    const maxX = Math.max(minX, window.innerWidth - gutter - originLeft - current.width);
+    const maxY = Math.max(minY, window.innerHeight - gutter - originTop - current.height);
+    setPosition({
+      x: Math.min(maxX, Math.max(minX, current.originX + event.clientX - current.x)),
+      y: Math.min(maxY, Math.max(minY, current.originY + event.clientY - current.y)),
+    });
+  };
+
+  const handleDragEnd = (event: PointerEvent) => {
+    if (drag.current?.pointerId !== event.pointerId) return;
+    drag.current = null;
+    window.removeEventListener("pointermove", handleDragMove);
+    window.removeEventListener("pointerup", handleDragEnd);
+    window.removeEventListener("pointercancel", handleDragEnd);
+  };
+
   return (
     <div className="contents">
       <button
@@ -121,28 +148,25 @@ export function VirtualKeyboard<T extends HTMLInputElement | HTMLTextAreaElement
         <Keyboard className="size-4" />
       </button>
 
-      {open && (
+      {open && createPortal((
         <section
+          ref={panelRef}
           id="omnivid-virtual-keyboard"
           aria-label="Multilingual on-screen keyboard"
-          className="absolute right-0 top-[calc(100%+0.65rem)] z-[80] max-h-[min(72vh,560px)] overflow-y-auto rounded-2xl border border-border bg-card/95 p-3 shadow-2xl backdrop-blur-xl"
-          style={{ width: `min(${widths[size]}px, calc(100vw - 24px))`, transform: `translate(${position.x}px, ${position.y}px)` }}
+          className="fixed right-4 top-[72px] z-[10000] max-h-[min(calc(100dvh-88px),560px)] overflow-y-auto rounded-2xl border border-border bg-card/95 p-3 shadow-2xl backdrop-blur-xl"
+          style={{ width: `min(${widths[size]}px, calc(100vw - 24px))`, transform: `translate3d(${position.x}px, ${position.y}px, 0)` }}
         >
           <div
             className="mb-3 flex cursor-move touch-none items-center justify-between gap-2 border-b border-border pb-2"
             onPointerDown={(event) => {
-              drag.current = { x: event.clientX, y: event.clientY, originX: position.x, originY: position.y };
-              event.currentTarget.setPointerCapture(event.pointerId);
+              if (event.button !== 0 || !panelRef.current) return;
+              event.preventDefault();
+              const rect = panelRef.current.getBoundingClientRect();
+              drag.current = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, originX: position.x, originY: position.y, baseLeft: rect.left, baseTop: rect.top, width: rect.width, height: rect.height };
+              window.addEventListener("pointermove", handleDragMove);
+              window.addEventListener("pointerup", handleDragEnd);
+              window.addEventListener("pointercancel", handleDragEnd);
             }}
-            onPointerMove={(event) => {
-              if (!drag.current) return;
-              setPosition({
-                x: drag.current.originX + event.clientX - drag.current.x,
-                y: drag.current.originY + event.clientY - drag.current.y,
-              });
-            }}
-            onPointerUp={() => { drag.current = null; }}
-            onPointerCancel={() => { drag.current = null; }}
           >
             <div className="flex min-w-0 items-center gap-2">
               <Grip className="size-4 shrink-0 text-muted-foreground" />
@@ -211,7 +235,7 @@ export function VirtualKeyboard<T extends HTMLInputElement | HTMLTextAreaElement
             <span>Drag the header to move</span>
           </div>
         </section>
-      )}
+      ), document.body)}
     </div>
   );
 }
