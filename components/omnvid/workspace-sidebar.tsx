@@ -141,8 +141,8 @@ export function WorkspaceSidebar({
       )}
     >
       <ScrollArea className="min-h-0 flex-1">
-        <div className={cn("flex min-h-full flex-col gap-1 py-3", "px-1.5")}>
-          <div className={cn("flex h-11 items-center gap-2 rounded-lg border border-border bg-card/50", "relative px-1.5")}>
+        <div className={cn("flex min-h-full flex-col gap-1 py-3", isOpen ? "px-3" : "px-1.5")}>
+          <div className={cn("flex h-11 items-center gap-2 rounded-lg border border-border bg-card/50", isOpen ? "px-2" : "justify-center px-0")}>
             <span className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-primary/10">
               {activeChannel?.avatar ? <AvatarVisual value={activeChannel.avatar} className="size-full" /> : <Tv className="size-4 text-muted-foreground" />}
             </span>
@@ -166,10 +166,10 @@ export function WorkspaceSidebar({
               return (
                 <div key={item.value} className="contents">
                   {index === 0 && (
-                    <span className={cn("px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground", !isOpen && "invisible")} aria-hidden={!isOpen}>Discover</span>
+                    <span className="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Discover</span>
                   )}
                   {index === 3 && (
-                    <span className={cn("mt-3 px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground", !isOpen && "invisible")} aria-hidden={!isOpen}>Your space</span>
+                    <span className="mt-3 px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Your space</span>
                   )}
                   <button
                   type="button"
@@ -177,14 +177,15 @@ export function WorkspaceSidebar({
                   title={t(item.tKey)}
                   onClick={() => handleNav(item.value)}
                   className={cn(
-                    "relative flex h-10 w-full items-center rounded-lg pl-2 pr-2 text-sm font-medium transition-colors",
+                    "flex h-10 items-center gap-2.5 rounded-lg transition-colors",
+                    isOpen ? "px-2.5 text-sm font-medium" : "justify-center w-full px-0",
                     active
                       ? "bg-primary/15 text-foreground"
                       : "text-muted-foreground hover:text-foreground hover:bg-primary/15",
                   )}
                 >
-                  <span className="absolute left-2 flex size-8 shrink-0 items-center justify-center" aria-hidden="true"><Icon className="size-4" /></span>
-                  <span className={cn("min-w-0 truncate pl-10", !isOpen && "invisible")} aria-hidden={!isOpen}>{t(item.tKey)}</span>
+                  <Icon className="size-4 shrink-0" aria-hidden="true" />
+                  {isOpen && <span className="truncate">{t(item.tKey)}</span>}
                   </button>
                 </div>
               );
@@ -193,7 +194,7 @@ export function WorkspaceSidebar({
 
           {/* Manage */}
           <nav aria-label="Management" className="flex flex-col gap-0.5 pt-3">
-            <span className={cn("px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground", !isOpen && "invisible")} aria-hidden={!isOpen}>Manage</span>
+            <span className="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Manage</span>
             {MANAGE_ITEMS.map((item) => {
               const Icon = item.icon;
               return (
@@ -203,21 +204,22 @@ export function WorkspaceSidebar({
                   title={t(item.tKey)}
                   onClick={() => handleNav(item.value)}
                   className={cn(
-                    "relative flex h-10 w-full items-center rounded-lg pl-2 pr-2 text-sm font-medium transition-colors",
+                    "flex h-10 items-center gap-2.5 rounded-lg transition-colors",
+                    isOpen ? "px-2.5 text-sm font-medium" : "justify-center w-full px-0",
                     "text-muted-foreground hover:text-foreground hover:bg-primary/15",
                   )}
                 >
-                  <span className="absolute left-2 flex size-8 shrink-0 items-center justify-center" aria-hidden="true"><Icon className="size-4" /></span>
-                  <span className={cn("min-w-0 truncate pl-10", !isOpen && "invisible")} aria-hidden={!isOpen}>{t(item.tKey)}</span>
+                  <Icon className="size-4 shrink-0" aria-hidden="true" />
+                  {isOpen && <span className="truncate">{t(item.tKey)}</span>}
                 </button>
               );
             })}
           </nav>
-          <div className="mt-auto border-t border-border px-1.5 pt-3">
+          <div className={cn("mt-auto border-t border-border pt-3", isOpen ? "px-1" : "px-0")}>
             <button type="button" title={activeProfile.name + " · Profiles & account"} onClick={() => handleNav("manage:profiles")}
-              className={cn("relative flex h-10 w-full items-center rounded-lg pl-2 pr-2 text-sm transition-colors hover:bg-primary/15", activeTab === "manage:profiles" ? "bg-primary/15 text-foreground" : "text-muted-foreground")}>
-              <span className="absolute left-2 flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-primary/10"><AvatarVisual value={activeProfile.avatar} className="size-full" /></span>
-              <span className={cn("min-w-0 truncate pl-10", !isOpen && "invisible")} aria-hidden={!isOpen}>{activeProfile.name} · Profiles</span>
+              className={cn("flex h-10 w-full items-center gap-2.5 rounded-lg transition-colors hover:bg-primary/15", isOpen ? "px-2.5 text-sm" : "justify-center", activeTab === "manage:profiles" ? "bg-primary/15 text-foreground" : "text-muted-foreground")}>
+              <span className="flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-primary/10"><AvatarVisual value={activeProfile.avatar} className="size-full" /></span>
+              {isOpen && <span className="truncate">{activeProfile.name} · Profiles</span>}
             </button>
           </div>
         </div>
@@ -291,8 +293,8 @@ function AdultNavRail({
       )}
     >
       <ScrollArea className="min-h-0 flex-1">
-        <div className={cn("flex min-h-full flex-col gap-1 py-3", "px-1.5")}>
-          <div className={cn("flex h-11 items-center gap-2 rounded-lg border border-border bg-card/50", "relative px-1.5")}>
+        <div className={cn("flex min-h-full flex-col gap-1 py-3", isOpen ? "px-3" : "px-1.5")}>
+          <div className={cn("flex h-11 items-center gap-2 rounded-lg border border-border bg-card/50", isOpen ? "px-2" : "justify-center px-0")}>
             <span className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-primary/10">{activeAdultChannel?.avatar ? <AvatarVisual value={activeAdultChannel.avatar} className="size-full" /> : <Tv className="size-4" />}</span>
             {isOpen && <div className="min-w-0 flex-1"><p className="text-[10px] uppercase tracking-wider text-muted-foreground">Active channel</p><p className="truncate text-xs font-semibold">{activeAdultChannel?.name ?? "No channel selected"}</p></div>}
             {isOpen && <DropdownMenu>
@@ -312,10 +314,10 @@ function AdultNavRail({
               return (
                 <div key={item.value} className="contents">
                   {index === 0 && (
-                    <span className={cn("px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground", !isOpen && "invisible")} aria-hidden={!isOpen}>Discover</span>
+                    <span className="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Discover</span>
                   )}
                   {index === 3 && (
-                    <span className={cn("mt-3 px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground", !isOpen && "invisible")} aria-hidden={!isOpen}>Your space</span>
+                    <span className="mt-3 px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Your space</span>
                   )}
                 <button
                   type="button"
@@ -323,14 +325,15 @@ function AdultNavRail({
                   title={t(item.tKey)}
                   onClick={() => handleNav(item.value)}
                   className={cn(
-                    "relative flex h-10 w-full items-center rounded-lg pl-2 pr-2 text-sm font-medium transition-colors",
+                    "flex h-10 items-center gap-2.5 rounded-lg transition-colors",
+                    isOpen ? "px-2.5 text-sm font-medium" : "justify-center w-full px-0",
                     activeTabMatch
                       ? "bg-primary/15 text-foreground"
                       : "text-muted-foreground hover:text-foreground hover:bg-primary/15",
                   )}
                 >
-                  <span className="absolute left-2 flex size-8 shrink-0 items-center justify-center" aria-hidden="true"><Icon className="size-4" /></span>
-                  <span className={cn("min-w-0 truncate pl-10", !isOpen && "invisible")} aria-hidden={!isOpen}>{t(item.tKey)}</span>
+                  <Icon className="size-4 shrink-0" aria-hidden="true" />
+                  {isOpen && <span className="truncate">{t(item.tKey)}</span>}
                 </button>
                 </div>
               );
@@ -339,7 +342,7 @@ function AdultNavRail({
 
           {/* Manage */}
           <nav aria-label="Management" className="flex flex-col gap-0.5 pt-3">
-            <span className={cn("px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground", !isOpen && "invisible")} aria-hidden={!isOpen}>Manage</span>
+            <span className="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Manage</span>
             {MANAGE_ITEMS.map((item) => {
               const Icon = item.icon;
               return (
@@ -349,12 +352,13 @@ function AdultNavRail({
                   title={t(item.tKey)}
                   onClick={() => handleNav(item.value)}
                   className={cn(
-                    "relative flex h-10 w-full items-center rounded-lg pl-2 pr-2 text-sm font-medium transition-colors",
+                    "flex h-10 items-center gap-2.5 rounded-lg transition-colors",
+                    isOpen ? "px-2.5 text-sm font-medium" : "justify-center w-full px-0",
                     "text-muted-foreground hover:text-foreground hover:bg-primary/15",
                   )}
                 >
-                  <span className="absolute left-2 flex size-8 shrink-0 items-center justify-center" aria-hidden="true"><Icon className="size-4" /></span>
-                  <span className={cn("min-w-0 truncate pl-10", !isOpen && "invisible")} aria-hidden={!isOpen}>{t(item.tKey)}</span>
+                  <Icon className="size-4 shrink-0" aria-hidden="true" />
+                  {isOpen && <span className="truncate">{t(item.tKey)}</span>}
                 </button>
               );
             })}
