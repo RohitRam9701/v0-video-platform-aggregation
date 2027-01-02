@@ -748,7 +748,6 @@ export function NativeVideoPlayer({ video, onOpenChange, sourceUrl, variant = "n
               <X className="size-5" />
             </Button>
           </div>
-          </div>
 
           {/* Video stage */}
           <div
