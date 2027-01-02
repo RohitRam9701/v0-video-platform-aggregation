@@ -184,7 +184,7 @@ export function WorkspaceSidebar({
                   )}
                 >
                   <span className="flex h-7 w-7 shrink-0 items-center justify-center"><Icon className="size-4 shrink-0" aria-hidden="true" /></span>
-                  <span className="min-w-0 flex-1 truncate whitespace-nowrap transition-opacity duration-100" style={{ opacity: isOpen ? 1 : 0 }}>{t(item.tKey)}</span>
+                  <span className={cn("truncate whitespace-nowrap transition-opacity duration-100", isOpen ? "min-w-0 flex-1" : "w-0 flex-none overflow-hidden")} style={{ opacity: isOpen ? 1 : 0 }}>{t(item.tKey)}</span>
                   </button>
                 </div>
               );
@@ -208,7 +208,7 @@ export function WorkspaceSidebar({
                   )}
                 >
                   <span className="flex h-7 w-7 shrink-0 items-center justify-center"><Icon className="size-4 shrink-0" aria-hidden="true" /></span>
-                  <span className="min-w-0 flex-1 truncate whitespace-nowrap transition-opacity duration-100" style={{ opacity: isOpen ? 1 : 0 }}>{t(item.tKey)}</span>
+                  <span className={cn("truncate whitespace-nowrap transition-opacity duration-100", isOpen ? "min-w-0 flex-1" : "w-0 flex-none overflow-hidden")} style={{ opacity: isOpen ? 1 : 0 }}>{t(item.tKey)}</span>
                 </button>
               );
             })}
@@ -218,7 +218,7 @@ export function WorkspaceSidebar({
             <button type="button" title={activeProfile.name + " · Profiles & account"} onClick={() => handleNav("manage:profiles")}
               className={cn("mx-0.5 flex h-10 w-[calc(100%-0.25rem)] items-center gap-2 rounded-lg text-sm transition-colors hover:bg-primary/20 hover:ring-1 hover:ring-inset hover:ring-primary/25", isOpen ? "justify-start px-2" : "justify-center px-0", activeTab === "manage:profiles" ? "bg-primary/20 text-foreground ring-1 ring-inset ring-primary/25" : "text-muted-foreground")}>
               <span className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-primary/10"><AvatarVisual value={activeProfile.avatar} className="size-full" /></span>
-              <span className="min-w-0 flex-1 truncate whitespace-nowrap transition-opacity duration-100" style={{ opacity: isOpen ? 1 : 0 }}>{activeProfile.name} · Profiles</span>
+              <span className={cn("truncate whitespace-nowrap transition-opacity duration-100", isOpen ? "min-w-0 flex-1" : "w-0 flex-none overflow-hidden")} style={{ opacity: isOpen ? 1 : 0 }}>{activeProfile.name} · Profiles</span>
             </button>
           </div>
         </div>
@@ -331,7 +331,7 @@ function AdultNavRail({
                   )}
                 >
                   <span className="flex h-7 w-7 shrink-0 items-center justify-center"><Icon className="size-4 shrink-0" aria-hidden="true" /></span>
-                  <span className="min-w-0 flex-1 truncate whitespace-nowrap transition-opacity duration-100" style={{ opacity: isOpen ? 1 : 0 }}>{t(item.tKey)}</span>
+                  <span className={cn("truncate whitespace-nowrap transition-opacity duration-100", isOpen ? "min-w-0 flex-1" : "w-0 flex-none overflow-hidden")} style={{ opacity: isOpen ? 1 : 0 }}>{t(item.tKey)}</span>
                 </button>
                 </div>
               );
@@ -355,7 +355,7 @@ function AdultNavRail({
                   )}
                 >
                   <span className="flex h-7 w-7 shrink-0 items-center justify-center"><Icon className="size-4 shrink-0" aria-hidden="true" /></span>
-                  <span className="min-w-0 flex-1 truncate whitespace-nowrap transition-opacity duration-100" style={{ opacity: isOpen ? 1 : 0 }}>{t(item.tKey)}</span>
+                  <span className={cn("truncate whitespace-nowrap transition-opacity duration-100", isOpen ? "min-w-0 flex-1" : "w-0 flex-none overflow-hidden")} style={{ opacity: isOpen ? 1 : 0 }}>{t(item.tKey)}</span>
                 </button>
               );
             })}
