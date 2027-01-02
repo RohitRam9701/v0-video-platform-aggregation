@@ -12,7 +12,7 @@ import {
 import {
   Badge as BadgeIcon,
   Captions, Cast, PictureInPicture2, Repeat, Save, Sun, AudioLines, FileVideo, Search, Star, Download, Gift,
-  ChevronDown, ChevronUp,
+  ChevronDown, ChevronUp, Grip,
   Maximize,
   Minimize,
   Pause,
@@ -111,6 +111,36 @@ export function NativeVideoPlayer({ video, onOpenChange, sourceUrl, variant = "n
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [downloadDialogOpen, setDownloadDialogOpen] = useState(false);
+  const downloadDialogRef = useRef<HTMLElement>(null);
+  const downloadDragRef = useRef<{ pointerId: number; startX: number; startY: number; baseLeft: number; baseTop: number; width: number; height: number; started: boolean } | null>(null);
+  const [downloadDialogPosition, setDownloadDialogPosition] = useState<{ left: number; top: number } | null>(null);
+
+  const handleDownloadDialogPointerDown = (event: ReactPointerEvent<HTMLElement>) => {
+    if (event.button !== 0 || !(event.target as HTMLElement).closest('[data-download-dialog-drag-handle="true"]') || !downloadDialogRef.current) return;
+    const rect = downloadDialogRef.current.getBoundingClientRect();
+    downloadDragRef.current = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, baseLeft: rect.left, baseTop: rect.top, width: rect.width, height: rect.height, started: false };
+    downloadDialogRef.current.setPointerCapture(event.pointerId);
+  };
+
+  const handleDownloadDialogPointerMove = (event: ReactPointerEvent<HTMLElement>) => {
+    const drag = downloadDragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    const deltaX = event.clientX - drag.startX;
+    const deltaY = event.clientY - drag.startY;
+    if (!drag.started && Math.hypot(deltaX, deltaY) < 4) return;
+    drag.started = true;
+    const gutter = 12;
+    setDownloadDialogPosition({
+      left: Math.min(Math.max(gutter, window.innerWidth - gutter - drag.width), Math.max(gutter, drag.baseLeft + deltaX)),
+      top: Math.min(Math.max(gutter, window.innerHeight - gutter - drag.height), Math.max(gutter, drag.baseTop + deltaY)),
+    });
+  };
+
+  const handleDownloadDialogPointerUp = (event: ReactPointerEvent<HTMLElement>) => {
+    if (downloadDragRef.current?.pointerId !== event.pointerId) return;
+    downloadDragRef.current = null;
+    if (downloadDialogRef.current?.hasPointerCapture(event.pointerId)) downloadDialogRef.current.releasePointerCapture(event.pointerId);
+  };
   const [downloadType, setDownloadType] = useState<"video" | "audio">("video");
   const [downloadFormat, setDownloadFormat] = useState("original");
   const [downloadQuality, setDownloadQuality] = useState("source");
@@ -1188,10 +1218,25 @@ export function NativeVideoPlayer({ video, onOpenChange, sourceUrl, variant = "n
       </div>
       {downloadDialogOpen && (
         <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/70 p-3" role="presentation" onClick={() => setDownloadDialogOpen(false)}>
-          <section role="dialog" aria-modal="true" aria-labelledby="download-options-title" onClick={event => event.stopPropagation()} className="w-full max-w-xl rounded-2xl border border-border bg-card p-4 shadow-2xl sm:p-5">
+          <section
+            ref={downloadDialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="download-options-title"
+            onClick={event => event.stopPropagation()}
+            onPointerDown={handleDownloadDialogPointerDown}
+            onPointerMove={handleDownloadDialogPointerMove}
+            onPointerUp={handleDownloadDialogPointerUp}
+            onPointerCancel={handleDownloadDialogPointerUp}
+            style={downloadDialogPosition ? { position: "fixed", left: downloadDialogPosition.left, top: downloadDialogPosition.top, transform: "none" } : undefined}
+            className="relative w-full max-w-xl rounded-2xl border border-border bg-card p-4 shadow-2xl sm:p-5"
+          >
             <div className="flex items-start justify-between gap-3">
               <div><h2 id="download-options-title" className="text-lg font-semibold">Download options</h2><p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{video.title}</p></div>
-              <Button variant="ghost" size="icon" className="size-8 shrink-0" onClick={() => setDownloadDialogOpen(false)} aria-label="Close download options"><X className="size-4" /></Button>
+              <div className="flex shrink-0 items-center gap-1">
+                <button type="button" data-download-dialog-drag-handle="true" aria-label="Drag download options" title="Drag popup" className="inline-flex size-8 cursor-grab touch-none items-center justify-center rounded-md text-muted-foreground opacity-75 transition-colors hover:bg-accent hover:text-foreground active:cursor-grabbing"><Grip className="size-4" /></button>
+                <Button variant="ghost" size="icon" className="size-8" onClick={() => setDownloadDialogOpen(false)} aria-label="Close download options"><X className="size-4" /></Button>
+              </div>
             </div>
             <div className="mt-4 grid grid-cols-2 gap-2" role="group" aria-label="Download type">
               <button type="button" onClick={() => setDownloadType("video")} aria-pressed={downloadType === "video"} className={`rounded-lg border p-3 text-left text-sm ${downloadType === "video" ? "border-primary bg-primary/10" : "border-border"}`}><FileVideo className="mb-1 size-5" />Video</button>
