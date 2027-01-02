@@ -199,11 +199,8 @@ export function WorkspaceSidebar({
                   type="button"
                   title={t(item.tKey)}
                   onClick={() => handleNav(item.value)}
-                  className={cn(
-                    "flex h-10 items-center gap-2.5 transition-colors",
-                    isOpen ? "w-full rounded-lg px-2.5 text-sm font-medium" : "mx-auto size-10 justify-center rounded-lg px-0",
-                    "text-muted-foreground hover:text-foreground hover:bg-primary/20 hover:ring-1 hover:ring-inset hover:ring-primary/25",
-                  )}
+                  data-sidebar-active="false"
+                  className="omnvid-sidebar-nav-item flex h-10 w-full shrink-0 items-center gap-[13px] rounded-lg px-[11px] text-sm font-medium"
                 >
                   <span className="omnvid-sidebar-icon-slot flex h-5 w-5 shrink-0 items-center justify-center"><Icon className="size-4 shrink-0" aria-hidden="true" /></span>
                   <span className="omnvid-sidebar-nav-label min-w-0 flex-1 truncate whitespace-nowrap" aria-hidden={!isOpen}>{t(item.tKey)}</span>
@@ -211,10 +208,10 @@ export function WorkspaceSidebar({
               );
             })}
           </nav>
-          <div className={cn("mt-auto border-t border-border pt-3", isOpen ? "px-1" : "px-0")}>
+          <div className="mt-auto border-t border-border px-1.5 pt-3">
             <span className={cn("pb-1 font-semibold uppercase whitespace-nowrap text-muted-foreground", isOpen ? "px-2.5 text-[10px] tracking-wider" : "px-0.5 text-[9px] tracking-tight text-center")}>Account</span>
             <button type="button" title={activeProfile.name + " · Profiles & account"} onClick={() => handleNav("manage:profiles")}
-              className={cn("omnvid-sidebar-nav-item flex h-10 w-full shrink-0 items-center gap-[13px] rounded-lg px-[11px] text-sm", activeTab === "manage:profiles" ? "bg-primary/20 text-foreground ring-1 ring-inset ring-primary/25" : "text-muted-foreground")}>
+              className="omnvid-sidebar-nav-item flex h-10 w-full shrink-0 items-center gap-[13px] rounded-lg px-[11px] text-sm" data-sidebar-active={activeTab === "manage:profiles" ? "true" : "false"}>
               <span className="omnvid-sidebar-icon-slot flex h-5 w-5 shrink-0 items-center justify-center"><span className="size-5 overflow-hidden rounded-full border border-border bg-primary/10"><AvatarVisual value={activeProfile.avatar} className="size-full" /></span></span>
               <span className="omnvid-sidebar-nav-label min-w-0 flex-1 truncate whitespace-nowrap" aria-hidden={!isOpen}>{activeProfile.name} · Profiles</span>
             </button>
@@ -291,7 +288,7 @@ function AdultNavRail({
       )}
     >
       <ScrollArea className="min-h-0 flex-1">
-        <div className={cn("flex min-h-full flex-col gap-1 py-3", isOpen ? "px-3" : "px-1.5")}>
+        <div className={cn("flex min-h-full flex-col gap-1 py-3", "px-1.5")}>
           <div className={cn("flex h-11 items-center gap-2 rounded-lg border border-border bg-card/50", isOpen ? "px-2" : "justify-center px-0")}>
             <span className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-primary/10">{activeAdultChannel?.avatar ? <AvatarVisual value={activeAdultChannel.avatar} className="size-full" /> : <Tv className="size-4" />}</span>
             {isOpen && <div className="min-w-0 flex-1"><p className="text-[10px] uppercase tracking-wider text-muted-foreground">Active channel</p><p className="truncate text-xs font-semibold">{activeAdultChannel?.name ?? "No channel selected"}</p></div>}
@@ -312,10 +309,10 @@ function AdultNavRail({
               return (
                 <div key={item.value} className="contents">
                   {index === 0 && (
-                    <span className={cn("pb-1 font-semibold uppercase whitespace-nowrap text-muted-foreground", isOpen ? "px-2.5 text-[10px] tracking-wider" : "px-0.5 text-[8px] tracking-tight")}>Discover</span>
+                    <span className={cn("pb-1 font-semibold uppercase whitespace-nowrap text-muted-foreground", isOpen ? "px-2.5 text-[10px] tracking-wider" : "px-0.5 text-[9px] tracking-tight text-center")}>Discover</span>
                   )}
                   {index === 3 && (
-                    <span className="mt-3 px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">You</span>
+                    <span className={cn("mt-3 pb-1 font-semibold uppercase whitespace-nowrap text-muted-foreground", isOpen ? "px-2.5 text-[10px] tracking-wider" : "px-0.5 text-[9px] tracking-tight text-center")}>You</span>
                   )}
                 <button
                   type="button"
@@ -335,7 +332,7 @@ function AdultNavRail({
 
           {/* Manage */}
           <nav aria-label="Management" className="flex flex-col gap-0.5 pt-3">
-            <span className={cn("pb-1 font-semibold uppercase whitespace-nowrap text-muted-foreground", isOpen ? "px-2.5 text-[10px] tracking-wider" : "px-0.5 text-[8px] tracking-tight")}>Manage</span>
+            <span className={cn("pb-1 font-semibold uppercase whitespace-nowrap text-muted-foreground", isOpen ? "px-2.5 text-[10px] tracking-wider" : "px-0.5 text-[9px] tracking-tight text-center")}>Manage</span>
             {MANAGE_ITEMS.map((item) => {
               const Icon = item.icon;
               return (
@@ -346,8 +343,8 @@ function AdultNavRail({
                   onClick={() => handleNav(item.value)}
                   className="omnvid-sidebar-nav-item flex h-10 w-full shrink-0 items-center gap-[13px] rounded-lg px-[11px] text-sm font-medium"
                 >
-                  <Icon className="size-4 shrink-0" aria-hidden="true" />
-                  {isOpen && <span className="truncate">{t(item.tKey)}</span>}
+                  <span className="omnvid-sidebar-icon-slot flex h-5 w-5 shrink-0 items-center justify-center"><Icon className="size-4 shrink-0" aria-hidden="true" /></span>
+                  <span className="omnvid-sidebar-nav-label min-w-0 flex-1 truncate whitespace-nowrap" aria-hidden={!isOpen}>{t(item.tKey)}</span>
                 </button>
               );
             })}
