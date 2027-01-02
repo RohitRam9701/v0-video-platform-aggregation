@@ -167,10 +167,10 @@ export function WorkspaceSidebar({
               return (
                 <div key={item.value} className="contents">
                   {index === 0 && (
-                    <span className={cn("pb-1 font-semibold uppercase whitespace-nowrap text-muted-foreground", isOpen ? "px-2.5 text-[10px] tracking-wider" : "px-0.5 text-[9px] tracking-tight text-center")}>Discover</span>
+                    <span className="omnvid-sidebar-section-label pb-1 font-semibold uppercase whitespace-nowrap text-muted-foreground">Discover</span>
                   )}
                   {index === 3 && (
-                    <span className={cn("mt-3 pb-1 font-semibold uppercase whitespace-nowrap text-muted-foreground", isOpen ? "px-2.5 text-[10px] tracking-wider" : "px-0.5 text-[9px] tracking-tight text-center")}>You</span>
+                    <span className="omnvid-sidebar-section-label mt-3 pb-1 font-semibold uppercase whitespace-nowrap text-muted-foreground">You</span>
                   )}
                   <button
                   type="button"
@@ -178,6 +178,7 @@ export function WorkspaceSidebar({
                   data-sidebar-active={active ? "true" : "false"}
                   title={t(item.tKey)}
                   onClick={() => handleNav(item.value)}
+                  data-sidebar-active={activeTab === item.value ? "true" : "false"}
                   className="omnvid-sidebar-nav-item flex h-10 w-full shrink-0 items-center gap-[13px] rounded-lg px-[11px] text-sm font-medium"
                 >
                   <span className="omnvid-sidebar-icon-slot flex h-5 w-5 shrink-0 items-center justify-center"><Icon className="size-4 shrink-0" aria-hidden="true" /></span>
@@ -190,7 +191,7 @@ export function WorkspaceSidebar({
 
           {/* Manage */}
           <nav aria-label="Management" className="flex flex-col gap-0.5 pt-3">
-            <span className={cn("pb-1 font-semibold uppercase whitespace-nowrap text-muted-foreground", isOpen ? "px-2.5 text-[10px] tracking-wider" : "px-0.5 text-[9px] tracking-tight text-center")}>Manage</span>
+            <span className="omnvid-sidebar-section-label pb-1 font-semibold uppercase whitespace-nowrap text-muted-foreground">Manage</span>
             {MANAGE_ITEMS.map((item) => {
               const Icon = item.icon;
               return (
@@ -199,7 +200,7 @@ export function WorkspaceSidebar({
                   type="button"
                   title={t(item.tKey)}
                   onClick={() => handleNav(item.value)}
-                  data-sidebar-active="false"
+                  data-sidebar-active={activeTab === item.value ? "true" : "false"}
                   className="omnvid-sidebar-nav-item flex h-10 w-full shrink-0 items-center gap-[13px] rounded-lg px-[11px] text-sm font-medium"
                 >
                   <span className="omnvid-sidebar-icon-slot flex h-5 w-5 shrink-0 items-center justify-center"><Icon className="size-4 shrink-0" aria-hidden="true" /></span>
@@ -209,7 +210,7 @@ export function WorkspaceSidebar({
             })}
           </nav>
           <div className="mt-auto border-t border-border px-1.5 pt-3">
-            <span className={cn("pb-1 font-semibold uppercase whitespace-nowrap text-muted-foreground", isOpen ? "px-2.5 text-[10px] tracking-wider" : "px-0.5 text-[9px] tracking-tight text-center")}>Account</span>
+            <span className="omnvid-sidebar-section-label pb-1 font-semibold uppercase whitespace-nowrap text-muted-foreground">Account</span>
             <button type="button" title={activeProfile.name + " · Profiles & account"} onClick={() => handleNav("manage:profiles")}
               className="omnvid-sidebar-nav-item flex h-10 w-full shrink-0 items-center gap-[13px] rounded-lg px-[11px] text-sm" data-sidebar-active={activeTab === "manage:profiles" ? "true" : "false"}>
               <span className="omnvid-sidebar-icon-slot flex h-5 w-5 shrink-0 items-center justify-center"><span className="size-5 overflow-hidden rounded-full border border-border bg-primary/10"><AvatarVisual value={activeProfile.avatar} className="size-full" /></span></span>
@@ -283,7 +284,7 @@ function AdultNavRail({
       aria-label="Unrestricted mode navigation"
       data-sidebar-open={isOpen ? "true" : "false"}
       className={cn(
-        "flex shrink-0 flex-col overflow-hidden border-r border-border bg-card/30 transition-[width] duration-[1ms] ease-out",
+        "flex shrink-0 flex-col overflow-hidden border-r border-border bg-card/30 transition-[width] duration-200 ease-in-out",
         isOpen ? "w-52 lg:w-54 xl:w-56" : "w-14",
       )}
     >
@@ -309,10 +310,10 @@ function AdultNavRail({
               return (
                 <div key={item.value} className="contents">
                   {index === 0 && (
-                    <span className={cn("pb-1 font-semibold uppercase whitespace-nowrap text-muted-foreground", isOpen ? "px-2.5 text-[10px] tracking-wider" : "px-0.5 text-[9px] tracking-tight text-center")}>Discover</span>
+                    <span className="omnvid-sidebar-section-label pb-1 font-semibold uppercase whitespace-nowrap text-muted-foreground">Discover</span>
                   )}
                   {index === 3 && (
-                    <span className={cn("mt-3 pb-1 font-semibold uppercase whitespace-nowrap text-muted-foreground", isOpen ? "px-2.5 text-[10px] tracking-wider" : "px-0.5 text-[9px] tracking-tight text-center")}>You</span>
+                    <span className="omnvid-sidebar-section-label mt-3 pb-1 font-semibold uppercase whitespace-nowrap text-muted-foreground">You</span>
                   )}
                 <button
                   type="button"
@@ -332,7 +333,7 @@ function AdultNavRail({
 
           {/* Manage */}
           <nav aria-label="Management" className="flex flex-col gap-0.5 pt-3">
-            <span className={cn("pb-1 font-semibold uppercase whitespace-nowrap text-muted-foreground", isOpen ? "px-2.5 text-[10px] tracking-wider" : "px-0.5 text-[9px] tracking-tight text-center")}>Manage</span>
+            <span className="omnvid-sidebar-section-label pb-1 font-semibold uppercase whitespace-nowrap text-muted-foreground">Manage</span>
             {MANAGE_ITEMS.map((item) => {
               const Icon = item.icon;
               return (
@@ -349,6 +350,25 @@ function AdultNavRail({
               );
             })}
           </nav>
+          <div className="mt-auto border-t border-border px-1.5 pt-3">
+            <span className="omnvid-sidebar-section-label pb-1 font-semibold uppercase whitespace-nowrap text-muted-foreground">Account</span>
+            <button
+              type="button"
+              title={activeProfile.name + " · Profiles & account"}
+              onClick={() => handleNav("manage:profiles")}
+              data-sidebar-active={activeTab === "manage:profiles" ? "true" : "false"}
+              className="omnvid-sidebar-nav-item flex h-10 w-full shrink-0 items-center gap-[13px] rounded-lg px-[11px] text-sm"
+            >
+              <span className="omnvid-sidebar-icon-slot flex h-5 w-5 shrink-0 items-center justify-center">
+                <span className="size-5 overflow-hidden rounded-full border border-border bg-primary/10">
+                  <AvatarVisual value={activeProfile.avatar} className="size-full" />
+                </span>
+              </span>
+              <span className="omnvid-sidebar-nav-label min-w-0 flex-1 truncate whitespace-nowrap" aria-hidden={!isOpen}>
+                {activeProfile.name} · Profiles
+              </span>
+            </button>
+          </div>
         </div>
       </ScrollArea>
     </aside>
