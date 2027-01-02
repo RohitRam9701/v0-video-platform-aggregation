@@ -736,32 +736,8 @@ export function NativeVideoPlayer({ video, onOpenChange, sourceUrl, variant = "n
         <style>{".native-player-typography [class~=\"text-xs\"]{font-size:calc(.75rem * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-sm\"]{font-size:calc(.875rem * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-base\"]{font-size:calc(1rem * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-lg\"]{font-size:calc(1.125rem * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-xl\"]{font-size:calc(1.25rem * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-[10px]\"]{font-size:calc(10px * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-[11px]\"]{font-size:calc(11px * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-[10.5px]\"]{font-size:calc(10.5px * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-[11.5px]\"]{font-size:calc(11.5px * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-[12px]\"]{font-size:calc(12px * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-[13px]\"]{font-size:calc(13px * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-[13.5px]\"]{font-size:calc(13.5px * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-[14px]\"]{font-size:calc(14px * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-[14.5px]\"]{font-size:calc(14.5px * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-[15px]\"]{font-size:calc(15px * var(--player-text-scale,.86))!important}.native-player-typography[data-player-text-size=small]{--player-text-scale:.78}.native-player-typography[data-player-text-size=normal]{--player-text-scale:.88}.native-player-typography[data-player-text-size=large]{--player-text-scale:1.05}.native-player-typography[data-player-text-size=xlarge]{--player-text-scale:1.18}.native-player-typography[data-player-text-size=xxlarge]{--player-text-scale:1.32}"}</style>
         {/* Left: title + video stage with custom controls */}
         <div className="flex min-w-0 flex-1 flex-col gap-3 p-1 sm:p-2 lg:gap-4 lg:p-2">
-          <div className="flex items-start justify-between gap-3 px-1">
-            <div className="flex min-w-0 flex-1 flex-col gap-1">
-              <div className="flex items-center gap-2">
-                <Badge
-                  className="border-0 gap-1.5 font-semibold"
-                  style={{ backgroundColor: `${platform?.color}22`, color: platform?.color }}
-                >
-                  <span
-                    className="size-1.5 rounded-full"
-                    style={{ backgroundColor: platform?.color }}
-                    aria-hidden="true"
-                  />
-                  {platform?.name ?? "My Videos"}
-                </Badge>
-              </div>
-<h2 className="line-clamp-2 text-left text-base font-semibold text-foreground sm:text-lg">{video.title}</h2>
-              <p className="truncate text-xs text-muted-foreground">{isMasterPlayer ? "Master Player" : video.channel}</p>
-            </div>
-            <div className="native-player-text-size flex shrink-0 items-center gap-0.5 rounded-xl border border-white/20 bg-white/10 p-1 shadow-sm backdrop-blur-xl" role="group" aria-label="Player text size">
-              <Button type="button" variant={playerTextSize === "small" ? "secondary" : "ghost"} size="icon" className="h-8 min-w-8 rounded-lg px-1 text-[11px]" onClick={() => setPlayerTextSize("small")} aria-label="Smallest text" aria-pressed={playerTextSize === "small"} title="Smallest text"><span className="whitespace-nowrap text-[11px] font-semibold tracking-tight">A−</span></Button>
-              <Button type="button" variant={playerTextSize === "normal" ? "secondary" : "ghost"} size="icon" className="h-8 min-w-8 rounded-lg px-1 text-[11px]" onClick={() => setPlayerTextSize("normal")} aria-label="Small text" aria-pressed={playerTextSize === "normal"} title="Small text"><span className="whitespace-nowrap text-[11px] font-semibold tracking-tight">A</span></Button>
-              <Button type="button" variant={playerTextSize === "large" ? "secondary" : "ghost"} size="icon" className="h-8 min-w-8 rounded-lg px-1 text-[11px]" onClick={() => setPlayerTextSize("large")} aria-label="Default text size" aria-pressed={playerTextSize === "large"} title="Default text size"><span className="whitespace-nowrap text-[11px] font-semibold tracking-tight">A+</span></Button>
-              <Button type="button" variant={playerTextSize === "xlarge" ? "secondary" : "ghost"} size="icon" className="h-8 min-w-8 rounded-lg px-1 text-[11px]" onClick={() => setPlayerTextSize("xlarge")} aria-label="Large text" aria-pressed={playerTextSize === "xlarge"} title="Large text"><span className="whitespace-nowrap text-[11px] font-semibold tracking-tight">A++</span></Button>
-              <Button type="button" variant={playerTextSize === "xxlarge" ? "secondary" : "ghost"} size="icon" className="h-8 min-w-9 rounded-lg px-1 text-[11px]" onClick={() => setPlayerTextSize("xxlarge")} aria-label="Largest text" aria-pressed={playerTextSize === "xxlarge"} title="Largest text"><span className="whitespace-nowrap text-[11px] font-semibold tracking-tight">A+++</span></Button>
-            </div>
-            <Button
+          <div className="flex justify-end px-1">
+<Button
               variant="ghost"
               size="icon"
               className="size-9 shrink-0 text-muted-foreground hover:text-foreground"
@@ -770,6 +746,7 @@ export function NativeVideoPlayer({ video, onOpenChange, sourceUrl, variant = "n
             >
               <X className="size-5" />
             </Button>
+          </div>
           </div>
 
           {/* Video stage */}
@@ -1111,6 +1088,33 @@ export function NativeVideoPlayer({ video, onOpenChange, sourceUrl, variant = "n
                 </div>
               </div>
             )}
+          </div>
+
+          <div className="flex items-center justify-between gap-3 px-1">
+            <div className="flex min-w-0 flex-1 flex-col gap-1">
+              <div className="flex items-center gap-2">
+                <Badge
+                  className="border-0 gap-1.5 font-semibold"
+                  style={{ backgroundColor: `${platform?.color}22`, color: platform?.color }}
+                >
+                  <span
+                    className="size-1.5 rounded-full"
+                    style={{ backgroundColor: platform?.color }}
+                    aria-hidden="true"
+                  />
+                  {platform?.name ?? "My Videos"}
+                </Badge>
+              </div>
+<h2 className="line-clamp-2 text-left text-base font-semibold text-foreground sm:text-lg">{video.title}</h2>
+              <p className="truncate text-xs text-muted-foreground">{isMasterPlayer ? "Master Player" : video.channel}</p>
+            </div>
+            <div className="native-player-text-size flex shrink-0 items-center gap-0.5 rounded-xl border border-white/20 bg-white/10 p-1 shadow-sm backdrop-blur-xl" role="group" aria-label="Player text size">
+              <Button type="button" variant={playerTextSize === "small" ? "secondary" : "ghost"} size="icon" className="h-8 min-w-8 rounded-lg px-1 text-[11px]" onClick={() => setPlayerTextSize("small")} aria-label="Smallest text" aria-pressed={playerTextSize === "small"} title="Smallest text"><span className="whitespace-nowrap text-[11px] font-semibold tracking-tight">A−</span></Button>
+              <Button type="button" variant={playerTextSize === "normal" ? "secondary" : "ghost"} size="icon" className="h-8 min-w-8 rounded-lg px-1 text-[11px]" onClick={() => setPlayerTextSize("normal")} aria-label="Small text" aria-pressed={playerTextSize === "normal"} title="Small text"><span className="whitespace-nowrap text-[11px] font-semibold tracking-tight">A</span></Button>
+              <Button type="button" variant={playerTextSize === "large" ? "secondary" : "ghost"} size="icon" className="h-8 min-w-8 rounded-lg px-1 text-[11px]" onClick={() => setPlayerTextSize("large")} aria-label="Default text size" aria-pressed={playerTextSize === "large"} title="Default text size"><span className="whitespace-nowrap text-[11px] font-semibold tracking-tight">A+</span></Button>
+              <Button type="button" variant={playerTextSize === "xlarge" ? "secondary" : "ghost"} size="icon" className="h-8 min-w-8 rounded-lg px-1 text-[11px]" onClick={() => setPlayerTextSize("xlarge")} aria-label="Large text" aria-pressed={playerTextSize === "xlarge"} title="Large text"><span className="whitespace-nowrap text-[11px] font-semibold tracking-tight">A++</span></Button>
+              <Button type="button" variant={playerTextSize === "xxlarge" ? "secondary" : "ghost"} size="icon" className="h-8 min-w-9 rounded-lg px-1 text-[11px]" onClick={() => setPlayerTextSize("xxlarge")} aria-label="Largest text" aria-pressed={playerTextSize === "xxlarge"} title="Largest text"><span className="whitespace-nowrap text-[11px] font-semibold tracking-tight">A+++</span></Button>
+            </div>
           </div>
 
           {/* Creator comments are only available for uploaded videos. */}
