@@ -178,7 +178,6 @@ export function WorkspaceSidebar({
                   data-sidebar-active={active ? "true" : "false"}
                   title={t(item.tKey)}
                   onClick={() => handleNav(item.value)}
-                  data-sidebar-active={activeTab === item.value ? "true" : "false"}
                   className="omnvid-sidebar-nav-item flex h-10 w-full shrink-0 items-center gap-[13px] rounded-lg px-[11px] text-sm font-medium"
                 >
                   <span className="omnvid-sidebar-icon-slot flex h-5 w-5 shrink-0 items-center justify-center"><Icon className="size-4 shrink-0" aria-hidden="true" /></span>
@@ -342,6 +341,7 @@ function AdultNavRail({
                   type="button"
                   title={t(item.tKey)}
                   onClick={() => handleNav(item.value)}
+                  data-sidebar-active={activeTab === item.value ? "true" : "false"}
                   className="omnvid-sidebar-nav-item flex h-10 w-full shrink-0 items-center gap-[13px] rounded-lg px-[11px] text-sm font-medium"
                 >
                   <span className="omnvid-sidebar-icon-slot flex h-5 w-5 shrink-0 items-center justify-center"><Icon className="size-4 shrink-0" aria-hidden="true" /></span>
