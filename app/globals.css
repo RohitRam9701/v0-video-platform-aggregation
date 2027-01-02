@@ -1065,4 +1065,7 @@
     bottom: calc(62px + env(safe-area-inset-bottom, 0px));
     left: 0;
   }
+  html[data-omnvid-device="mobile"] .omnvid-app-shell:has(#omnvid-navigation-sidebar[data-sidebar-open="true"]) .native-video-player-overlay {
+    left: min(88vw, 340px);
+  }
 }
