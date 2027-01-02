@@ -143,7 +143,7 @@ export function WorkspaceSidebar({
     >
       <ScrollArea className="min-h-0 flex-1">
         <div className={cn("flex min-h-full flex-col gap-1 py-3", "px-1.5")}>
-          <div className={cn("flex h-11 items-center gap-2 rounded-lg border border-border bg-card/50", isOpen ? "px-2" : "justify-center px-0")}>
+          <div className="flex h-11 items-center gap-2 rounded-lg border border-border bg-card/50 px-2">
             <span className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-primary/10">
               {activeChannel?.avatar ? <AvatarVisual value={activeChannel.avatar} className="size-full" /> : <Tv className="size-4 text-muted-foreground" />}
             </span>
@@ -289,7 +289,7 @@ function AdultNavRail({
     >
       <ScrollArea className="min-h-0 flex-1">
         <div className={cn("flex min-h-full flex-col gap-1 py-3", "px-1.5")}>
-          <div className={cn("flex h-11 items-center gap-2 rounded-lg border border-border bg-card/50", isOpen ? "px-2" : "justify-center px-0")}>
+          <div className="flex h-11 items-center gap-2 rounded-lg border border-border bg-card/50 px-2">
             <span className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-primary/10">{activeAdultChannel?.avatar ? <AvatarVisual value={activeAdultChannel.avatar} className="size-full" /> : <Tv className="size-4" />}</span>
             {isOpen && <div className="min-w-0 flex-1"><p className="text-[10px] uppercase tracking-wider text-muted-foreground">Active channel</p><p className="truncate text-xs font-semibold">{activeAdultChannel?.name ?? "No channel selected"}</p></div>}
             {isOpen && <DropdownMenu>
