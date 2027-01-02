@@ -900,3 +900,70 @@
   .omnvid-prism-surface::before,
   .omnvid-live-spectrum > span { transition: none; }
 }
+
+
+/* Sidebar navigation: keep the icon and label columns fixed. Only the rail
+   width and the active/hover surface change between expanded and collapsed. */
+#omnivid-navigation-sidebar[data-sidebar-open] {
+  transition: width 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+#omnivid-navigation-sidebar .omnvid-sidebar-nav-item {
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  color: var(--muted-foreground);
+  background: transparent;
+  transition: color 140ms ease;
+}
+#omnivid-navigation-sidebar .omnvid-sidebar-nav-item::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 2px;
+  left: 2px;
+  width: calc(100% - 4px);
+  height: 36px;
+  border-radius: 10px;
+  background: transparent;
+  transition: width 200ms cubic-bezier(0.2, 0.8, 0.2, 1), background-color 140ms ease;
+  pointer-events: none;
+}
+#omnivid-navigation-sidebar[data-sidebar-open="false"] .omnvid-sidebar-nav-item::before {
+  width: 40px;
+}
+#omnivid-navigation-sidebar .omnvid-sidebar-nav-item[data-sidebar-active="true"] {
+  color: var(--foreground);
+}
+#omnivid-navigation-sidebar .omnvid-sidebar-nav-item[data-sidebar-active="true"]::before {
+  background: color-mix(in oklch, var(--primary) 20%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--primary) 25%, transparent);
+}
+#omnivid-navigation-sidebar .omnvid-sidebar-nav-item:hover {
+  color: var(--foreground);
+}
+#omnivid-navigation-sidebar .omnvid-sidebar-nav-item:hover::before {
+  background: color-mix(in oklch, var(--primary) 20%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--primary) 25%, transparent);
+}
+#omnivid-navigation-sidebar .omnvid-sidebar-icon-slot {
+  position: relative;
+  z-index: 1;
+  flex: 0 0 20px;
+}
+#omnivid-navigation-sidebar .omnvid-sidebar-nav-label {
+  position: relative;
+  z-index: 1;
+  opacity: 1;
+  transition: opacity 120ms ease;
+}
+#omnivid-navigation-sidebar[data-sidebar-open="false"] .omnvid-sidebar-nav-label {
+  opacity: 0;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  #omnivid-navigation-sidebar[data-sidebar-open] ,
+  #omnivid-navigation-sidebar .omnvid-sidebar-nav-item::before,
+  #omnivid-navigation-sidebar .omnvid-sidebar-nav-label {
+    transition: none;
+  }
+}
