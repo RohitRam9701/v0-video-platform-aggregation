@@ -272,7 +272,7 @@ export function NativeVideoPlayer({ video, onOpenChange, sourceUrl, variant = "n
       setPortalContainer(null);
       return;
     }
-    setPortalContainer(document.getElementById("omnvid-main-content"));
+    setPortalContainer(document.getElementById("omnvid-player-portal") ?? document.body);
   }, [open]);
 
   /* ------------------------------ body scroll lock -------------------------- */
@@ -726,12 +726,12 @@ export function NativeVideoPlayer({ video, onOpenChange, sourceUrl, variant = "n
       aria-modal="true"
       aria-label={video.title}
       onClick={() => onOpenChange(false)}
-      className="native-video-player-overlay absolute inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/95 p-3 sm:p-5 lg:p-7"
+      className="native-video-player-overlay pointer-events-auto absolute inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/95 p-3 sm:p-5 lg:p-7"
     >
       <div
         data-player-text-size={playerTextSize}
         onClick={(event) => event.stopPropagation()}
-        className="native-player-typography native-video-player-surface omnvid-prism-surface relative flex w-[calc(100vw-2rem)] max-w-[1600px] min-w-0 flex-col gap-4 overflow-visible rounded-2xl border border-white/15 bg-card/80 shadow-2xl backdrop-blur-2xl lg:-translate-x-1 lg:flex-row"
+        className="native-player-typography native-video-player-surface omnvid-prism-surface relative flex w-full max-w-[1600px] min-w-0 flex-col gap-4 overflow-visible rounded-2xl border border-white/15 bg-card/80 shadow-2xl backdrop-blur-2xl lg:-translate-x-1 lg:flex-row"
       >
         <style>{".native-player-typography [class~=\"text-xs\"]{font-size:calc(.75rem * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-sm\"]{font-size:calc(.875rem * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-base\"]{font-size:calc(1rem * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-lg\"]{font-size:calc(1.125rem * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-xl\"]{font-size:calc(1.25rem * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-[10px]\"]{font-size:calc(10px * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-[11px]\"]{font-size:calc(11px * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-[10.5px]\"]{font-size:calc(10.5px * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-[11.5px]\"]{font-size:calc(11.5px * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-[12px]\"]{font-size:calc(12px * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-[13px]\"]{font-size:calc(13px * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-[13.5px]\"]{font-size:calc(13.5px * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-[14px]\"]{font-size:calc(14px * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-[14.5px]\"]{font-size:calc(14.5px * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-[15px]\"]{font-size:calc(15px * var(--player-text-scale,.86))!important}.native-player-typography[data-player-text-size=small]{--player-text-scale:.78}.native-player-typography[data-player-text-size=normal]{--player-text-scale:.88}.native-player-typography[data-player-text-size=large]{--player-text-scale:1.05}.native-player-typography[data-player-text-size=xlarge]{--player-text-scale:1.18}.native-player-typography[data-player-text-size=xxlarge]{--player-text-scale:1.32}"}</style>
         {/* Left: title + video stage with custom controls */}
