@@ -15,7 +15,7 @@ export function AmbientCursorGlow() {
 
     const onPointerMove = (event: PointerEvent) => {
       if (event.pointerType !== "mouse") return;
-      glow.style.transform = `translate3d(${event.clientX - 220}px, ${event.clientY - 220}px, 0)`;
+      glow.style.transform = `translate3d(${event.clientX - 180}px, ${event.clientY - 180}px, 0)`;
       glow.classList.add("is-visible");
     };
     const onPointerLeave = () => glow.classList.remove("is-visible");
