@@ -1035,37 +1035,3 @@
   }
 }
 
-
-/* Keep the global navigation outside the native player backdrop.
-   The player occupies only the content column on desktop and the space
-   between the global header and mobile bottom navigation on mobile. */
-.native-video-player-overlay {
-  top: 58px;
-  right: 0;
-  bottom: 0;
-  left: 64px;
-}
-.omnvid-app-shell:has(#omnvid-navigation-sidebar[data-sidebar-open="true"]) .native-video-player-overlay {
-  left: 216px;
-}
-@media (min-width: 1024px) {
-  .omnvid-app-shell:has(#omnvid-navigation-sidebar[data-sidebar-open="true"]) .native-video-player-overlay {
-    left: 224px;
-  }
-}
-@media (min-width: 1280px) {
-  .omnvid-app-shell:has(#omnvid-navigation-sidebar[data-sidebar-open="true"]) .native-video-player-overlay {
-    left: 232px;
-  }
-}
-@media (max-width: 1023px) {
-  html[data-omnvid-device="mobile"] .native-video-player-overlay {
-    top: 60px;
-    right: 0;
-    bottom: calc(62px + env(safe-area-inset-bottom, 0px));
-    left: 0;
-  }
-  html[data-omnvid-device="mobile"] .omnvid-app-shell:has(#omnvid-navigation-sidebar[data-sidebar-open="true"]) .native-video-player-overlay {
-    left: min(88vw, 340px);
-  }
-}
