@@ -58,6 +58,7 @@ function DialogContent({
   const contentRef = React.useRef<HTMLDivElement>(null)
   const dragRef = React.useRef<{ pointerId: number; startX: number; startY: number; baseLeft: number; baseTop: number; width: number; height: number; started: boolean } | null>(null)
   const [position, setPosition] = React.useState<{ left: number; top: number } | null>(null)
+  const [isDragging, setIsDragging] = React.useState(false)
 
   const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
     if (event.button !== 0 || !contentRef.current) return
@@ -65,7 +66,8 @@ function DialogContent({
     if (!target.closest('[data-popup-drag-handle="true"]')) return
     const rect = contentRef.current.getBoundingClientRect()
     dragRef.current = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, baseLeft: rect.left, baseTop: rect.top, width: rect.width, height: rect.height, started: false }
-    // Keep the centered layout untouched until a real drag crosses the movement threshold.
+    // Keep the gesture inside the dialog layer so it cannot be interpreted as an outside interaction.
+    event.stopPropagation()
     contentRef.current.setPointerCapture(event.pointerId)
   }
 
@@ -77,6 +79,9 @@ function DialogContent({
     const deltaY = event.clientY - drag.startY
     if (!drag.started && Math.hypot(deltaX, deltaY) < 4) return
     drag.started = true
+    event.preventDefault()
+    event.stopPropagation()
+    setIsDragging(true)
     const gutter = 12
     const minLeft = gutter
     const minTop = gutter
@@ -90,7 +95,9 @@ function DialogContent({
 
   const handlePointerUp = (event: React.PointerEvent<HTMLDivElement>) => {
     if (dragRef.current?.pointerId !== event.pointerId) return
+    event.stopPropagation()
     dragRef.current = null
+    setIsDragging(false)
     if (contentRef.current?.hasPointerCapture(event.pointerId)) contentRef.current.releasePointerCapture(event.pointerId)
   }
 
@@ -105,7 +112,7 @@ function DialogContent({
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
-        style={{ ...styleProp, left: position ? `${position.left}px` : "50%", top: position ? `${position.top}px` : "50%", transform: position ? "none" : "translate(-50%, -50%)", translate: "none" }}
+        style={{ ...styleProp, left: position ? `${position.left}px` : "50%", top: position ? `${position.top}px` : "50%", transform: position ? "none" : "translate(-50%, -50%)", translate: "none", transition: isDragging ? "none" : styleProp?.transition }}
         className={cn(
           'bg-background data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-lg border p-6 shadow-lg duration-200 sm:max-w-lg max-h-[calc(100dvh-2rem)] overflow-y-auto [&_[data-slot=dialog-header]]:cursor-default',
           className,
