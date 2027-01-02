@@ -165,8 +165,12 @@ export function WorkspaceSidebar({
               const active = activeTab === item.value;
               return (
                 <div key={item.value} className="contents">
-                  <span className={cn("px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground", !isOpen && "invisible")} aria-hidden={!isOpen}>Discover</span>
-                  <span className={cn("mt-3 px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground", !isOpen && "invisible")} aria-hidden={!isOpen}>Your space</span>
+                  {index === 0 && (
+                    <span className={cn("px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground", !isOpen && "invisible")} aria-hidden={!isOpen}>Discover</span>
+                  )}
+                  {index === 3 && (
+                    <span className={cn("mt-3 px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground", !isOpen && "invisible")} aria-hidden={!isOpen}>Your space</span>
+                  )}
                   <button
                   type="button"
                   aria-current={active ? "page" : undefined}
@@ -307,8 +311,12 @@ function AdultNavRail({
               const activeTabMatch = activeTab === item.value;
               return (
                 <div key={item.value} className="contents">
-                  <span className={cn("px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground", !isOpen && "invisible")} aria-hidden={!isOpen}>Discover</span>
-                  <span className={cn("mt-3 px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground", !isOpen && "invisible")} aria-hidden={!isOpen}>Your space</span>
+                  {index === 0 && (
+                    <span className={cn("px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground", !isOpen && "invisible")} aria-hidden={!isOpen}>Discover</span>
+                  )}
+                  {index === 3 && (
+                    <span className={cn("mt-3 px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground", !isOpen && "invisible")} aria-hidden={!isOpen}>Your space</span>
+                  )}
                 <button
                   type="button"
                   aria-current={activeTabMatch ? "page" : undefined}
