@@ -50,6 +50,17 @@ import {
 } from "@/lib/native-videos";
 import { formatAgo, formatCount, resolvePlatformBadge } from "@/lib/media";
 import { NativeVideoIntelligencePanel } from "@/components/native-video-intelligence-panel";
+import { BookOpen, Bookmark, Share2, MessageCircle } from "lucide-react";
+import { getActiveMode } from "@/lib/adult-mode";
+import {
+  isSaved as isLibrarySaved,
+  isLiked as isLibraryLiked,
+  isFollowedChannel,
+  toggleSave as toggleLibrarySave,
+  toggleLike as toggleLibraryLike,
+  toggleFollowChannel,
+} from "@/lib/library";
+import type { MediaItem } from "@/lib/aggregator/types";
 
 interface NativeVideoPlayerProps {
   video: NativeVideo | null;
@@ -197,6 +208,58 @@ export function NativeVideoPlayer({ video, onOpenChange, sourceUrl, variant = "n
   const [viewCount, setViewCount] = useState(0);
   const [downloadCount, setDownloadCount] = useState(0);
   const [donationClickCount, setDonationClickCount] = useState(0);
+  const libraryMode = getActiveMode(activeProfile.id);
+  const libraryItem = useMemo<MediaItem | null>(() => video ? ({
+    id: `native:${video.id}`,
+    platformId: video.platformId,
+    title: video.title,
+    creator: video.channel,
+    url: `native:${video.id}`,
+    description: video.description,
+    tags: video.tags,
+    durationSeconds: video.durationSeconds,
+    views: video.views,
+    likes: video.likes,
+    publishedAt: video.uploadedAt,
+    isLive: false,
+    kind: "long",
+    pricing: video.pricing,
+  }) : null, [video]);
+  const [librarySaved, setLibrarySaved] = useState(false);
+  const [libraryLiked, setLibraryLiked] = useState(false);
+  const [channelFollowed, setChannelFollowed] = useState(false);
+
+  useEffect(() => {
+    if (!libraryItem) return;
+    setLibrarySaved(isLibrarySaved(activeProfile.id, libraryItem.id, libraryMode));
+    setLibraryLiked(isLibraryLiked(activeProfile.id, libraryItem.id, libraryMode));
+    setChannelFollowed(isFollowedChannel(activeProfile.id, libraryItem.creator, libraryMode));
+  }, [activeProfile.id, libraryItem, libraryMode]);
+
+  const handleLibrarySave = () => {
+    if (!libraryItem) return;
+    setLibrarySaved(toggleLibrarySave(activeProfile.id, libraryItem, libraryMode));
+  };
+  const handleLibraryLike = () => {
+    if (!libraryItem) return;
+    setLibraryLiked(toggleLibraryLike(activeProfile.id, libraryItem, libraryMode));
+  };
+  const handleChannelFollow = () => {
+    if (!libraryItem) return;
+    setChannelFollowed(toggleFollowChannel(activeProfile.id, libraryItem.creator, libraryMode));
+  };
+  const handleShareVideo = async () => {
+    if (!video) return;
+    const shareData = { title: video.title, text: `${video.title} • ${video.channel} (OmniVid)` };
+    try {
+      if (navigator.share) await navigator.share(shareData);
+      else if (navigator.clipboard) await navigator.clipboard.writeText(shareData.text);
+      else setError("Sharing is not supported by this browser.");
+    } catch { /* The user cancelled the native share sheet. */ }
+  };
+  const focusCreatorComments = () => {
+    document.getElementById("native-player-creator-comments")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  };
 
   const platform = useMemo(() => resolvePlatformBadge("native"), []);
   const activeCue = useMemo(
@@ -1106,7 +1169,7 @@ export function NativeVideoPlayer({ video, onOpenChange, sourceUrl, variant = "n
           </div>
 
           {/* Creator comments are only available for uploaded videos. */}
-          {!isMasterPlayer && <div className="flex flex-col gap-3 border-t border-border pt-3">
+          {!isMasterPlayer && <div id="native-player-creator-comments" className="flex flex-col gap-3 border-t border-border pt-3">
             <button type="button" onClick={() => setCommentsOpen((value) => !value)} aria-expanded={commentsOpen} className="flex w-full items-center justify-between gap-2 text-left">
               <span className="flex items-center gap-2 text-sm font-medium">
                 <MessageSquare className="size-4" />
@@ -1198,7 +1261,27 @@ export function NativeVideoPlayer({ video, onOpenChange, sourceUrl, variant = "n
             </div>
           )}
 
-                    {/* Collapsible Video Analysis workspace */}
+                    {/* Browse Feed-style actions for the currently playing upload. */}
+          <div className="flex flex-wrap items-center gap-1 border-t border-border pt-2.5" role="group" aria-label="Video actions">
+            <Button type="button" variant={librarySaved ? "secondary" : "ghost"} size="icon" className="size-8" onClick={handleLibrarySave} aria-label={librarySaved ? "Remove from Watch Later" : "Save to Watch Later"} aria-pressed={librarySaved} title={librarySaved ? "Saved to Watch Later" : "Save to Watch Later"}>
+              <Save className={`size-4 ${librarySaved ? "text-primary" : ""}`} />
+            </Button>
+            <Button type="button" variant={libraryLiked ? "secondary" : "ghost"} size="icon" className="size-8" onClick={handleLibraryLike} aria-label={libraryLiked ? "Unlike video" : "Like video"} aria-pressed={libraryLiked} title={libraryLiked ? "Liked" : "Like video"}>
+              <Heart className={`size-4 ${libraryLiked ? "fill-current text-rose-500" : ""}`} />
+            </Button>
+            <Button type="button" variant={channelFollowed ? "secondary" : "ghost"} size="icon" className="size-8" onClick={handleChannelFollow} aria-label={channelFollowed ? "Unfollow channel" : "Follow channel"} aria-pressed={channelFollowed} title={channelFollowed ? "Following channel" : "Follow channel"}>
+              <BookOpen className={`size-4 ${channelFollowed ? "text-primary" : ""}`} />
+            </Button>
+            <Button type="button" variant="ghost" size="icon" className="size-8" onClick={handleShareVideo} aria-label="Share video" title="Share video">
+              <Share2 className="size-4" />
+            </Button>
+            {!isMasterPlayer && <Button type="button" variant="ghost" size="icon" className="size-8" onClick={focusCreatorComments} aria-label="Jump to comments" title="Comments">
+              <MessageSquare className="size-4" />
+            </Button>}
+            <span className="ml-1 text-[11px] text-muted-foreground">Save · Like · Follow · Share</span>
+          </div>
+
+          {/* Collapsible Video Analysis workspace */}
           <section className="flex flex-col gap-3 border-t border-border pt-3">
             <button
               type="button"
