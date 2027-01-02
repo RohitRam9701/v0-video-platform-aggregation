@@ -137,7 +137,7 @@ export function WorkspaceSidebar({
       aria-label="Main navigation"
       data-sidebar-open={isOpen ? "true" : "false"}
       className={cn(
-        "my-2 ml-2 flex shrink-0 flex-col overflow-hidden rounded-xl border border-border bg-card/30 transition-[width] duration-200 ease-in-out",
+        "my-2 ml-2 flex shrink-0 flex-col overflow-hidden rounded-xl border border-border bg-card/30 transition-[width] duration-[1ms] ease-out",
         isOpen ? "w-52 lg:w-54 xl:w-56" : "w-14",
       )}
     >
@@ -283,7 +283,7 @@ function AdultNavRail({
       aria-label="Unrestricted mode navigation"
       data-sidebar-open={isOpen ? "true" : "false"}
       className={cn(
-        "flex shrink-0 flex-col overflow-hidden border-r border-border bg-card/30 transition-[width] duration-200 ease-in-out",
+        "flex shrink-0 flex-col overflow-hidden border-r border-border bg-card/30 transition-[width] duration-[1ms] ease-out",
         isOpen ? "w-52 lg:w-54 xl:w-56" : "w-14",
       )}
     >
