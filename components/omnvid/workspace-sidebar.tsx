@@ -141,12 +141,12 @@ export function WorkspaceSidebar({
       )}
     >
       <ScrollArea className="min-h-0 flex-1">
-        <div className={cn("flex min-h-full flex-col gap-1 py-3", isOpen ? "px-3" : "px-1.5")}>
-          <div className={cn("flex h-11 items-center gap-2 rounded-lg border border-border bg-card/50", isOpen ? "px-2" : "justify-center px-0")}>
+        <div className={cn("flex min-h-full flex-col gap-1 py-3", "px-1.5")}>
+          <div className={cn("flex h-11 items-center gap-2 rounded-lg border border-border bg-card/50", "px-2")}>
             <span className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-primary/10">
               {activeChannel?.avatar ? <AvatarVisual value={activeChannel.avatar} className="size-full" /> : <Tv className="size-4 text-muted-foreground" />}
             </span>
-            {isOpen && <div className="min-w-0 flex-1"><p className="text-[10px] uppercase tracking-wider text-muted-foreground">Active channel</p><p className="truncate text-xs font-semibold">{activeChannel?.name ?? "No channel selected"}</p></div>}
+            <div className="min-w-0 flex-1 overflow-hidden transition-opacity duration-100" style={{ opacity: isOpen ? 1 : 0 }}><p className="text-[10px] uppercase tracking-wider text-muted-foreground whitespace-nowrap">Active channel</p><p className="truncate whitespace-nowrap text-xs font-semibold">{activeChannel?.name ?? "No channel selected"}</p></div>
             {isOpen && <DropdownMenu>
               <DropdownMenuTrigger asChild><button type="button" className="rounded p-1 text-muted-foreground hover:bg-accent" aria-label="Switch channel"><ChevronDown className="size-4" /></button></DropdownMenuTrigger>
               <DropdownMenuContent align="start" className="w-56">
@@ -166,7 +166,7 @@ export function WorkspaceSidebar({
               return (
                 <div key={item.value} className="contents">
                   {index === 0 && (
-                    <span className={cn("pb-1 font-semibold uppercase whitespace-nowrap text-muted-foreground", isOpen ? "px-2.5 text-[10px] tracking-wider" : "px-0.5 text-[8px] tracking-tight")}>Discover</span>
+                    <span className={cn("pb-1 font-semibold uppercase whitespace-nowrap text-muted-foreground", "px-2.5 text-[10px] tracking-wider")}>Discover</span>
                   )}
                   {index === 3 && (
                     <span className="mt-3 px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">You</span>
@@ -177,15 +177,14 @@ export function WorkspaceSidebar({
                   title={t(item.tKey)}
                   onClick={() => handleNav(item.value)}
                   className={cn(
-                    "flex h-10 w-full items-center gap-2.5 rounded-lg transition-colors",
-                    isOpen ? "px-2.5 text-sm font-medium" : "justify-center w-full px-0",
+                    "mx-0.5 flex h-10 w-[calc(100%-0.25rem)] items-center justify-start gap-2 rounded-lg px-2 text-sm font-medium transition-colors",
                     active
                       ? "bg-primary/20 text-foreground ring-1 ring-inset ring-primary/25"
                       : "text-muted-foreground hover:text-foreground hover:bg-primary/20 hover:ring-1 hover:ring-inset hover:ring-primary/25",
                   )}
                 >
-                  <Icon className="size-4 shrink-0" aria-hidden="true" />
-                  {isOpen && <span className="truncate">{t(item.tKey)}</span>}
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center"><Icon className="size-4 shrink-0" aria-hidden="true" /></span>
+                  <span className="min-w-0 flex-1 truncate whitespace-nowrap transition-opacity duration-100" style={{ opacity: isOpen ? 1 : 0 }}>{t(item.tKey)}</span>
                   </button>
                 </div>
               );
@@ -194,7 +193,7 @@ export function WorkspaceSidebar({
 
           {/* Manage */}
           <nav aria-label="Management" className="flex flex-col gap-0.5 pt-3">
-            <span className={cn("pb-1 font-semibold uppercase whitespace-nowrap text-muted-foreground", isOpen ? "px-2.5 text-[10px] tracking-wider" : "px-0.5 text-[8px] tracking-tight")}>Manage</span>
+            <span className={cn("pb-1 font-semibold uppercase whitespace-nowrap text-muted-foreground", "px-2.5 text-[10px] tracking-wider")}>Manage</span>
             {MANAGE_ITEMS.map((item) => {
               const Icon = item.icon;
               return (
@@ -204,23 +203,22 @@ export function WorkspaceSidebar({
                   title={t(item.tKey)}
                   onClick={() => handleNav(item.value)}
                   className={cn(
-                    "flex h-10 w-full items-center gap-2.5 rounded-lg transition-colors",
-                    isOpen ? "px-2.5 text-sm font-medium" : "justify-center w-full px-0",
+                    "mx-0.5 flex h-10 w-[calc(100%-0.25rem)] items-center justify-start gap-2 rounded-lg px-2 text-sm font-medium transition-colors",
                     "text-muted-foreground hover:text-foreground hover:bg-primary/20 hover:ring-1 hover:ring-inset hover:ring-primary/25",
                   )}
                 >
-                  <Icon className="size-4 shrink-0" aria-hidden="true" />
-                  {isOpen && <span className="truncate">{t(item.tKey)}</span>}
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center"><Icon className="size-4 shrink-0" aria-hidden="true" /></span>
+                  <span className="min-w-0 flex-1 truncate whitespace-nowrap transition-opacity duration-100" style={{ opacity: isOpen ? 1 : 0 }}>{t(item.tKey)}</span>
                 </button>
               );
             })}
           </nav>
           <div className={cn("mt-auto border-t border-border pt-3", isOpen ? "px-1" : "px-0")}>
-            <span className={cn("pb-1 font-semibold uppercase whitespace-nowrap text-muted-foreground", isOpen ? "px-2.5 text-[10px] tracking-wider" : "px-0.5 text-[8px] tracking-tight")}>Account</span>
+            <span className={cn("pb-1 font-semibold uppercase whitespace-nowrap text-muted-foreground", "px-2.5 text-[10px] tracking-wider")}>Account</span>
             <button type="button" title={activeProfile.name + " · Profiles & account"} onClick={() => handleNav("manage:profiles")}
-              className={cn("flex h-10 w-full items-center gap-2.5 rounded-lg transition-colors hover:bg-primary/15", isOpen ? "px-2.5 text-sm" : "justify-center", activeTab === "manage:profiles" ? "bg-primary/20 text-foreground ring-1 ring-inset ring-primary/25" : "text-muted-foreground")}>
-              <span className="flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-primary/10"><AvatarVisual value={activeProfile.avatar} className="size-full" /></span>
-              {isOpen && <span className="truncate">{activeProfile.name} · Profiles</span>}
+              className={cn("mx-0.5 flex h-10 w-[calc(100%-0.25rem)] items-center justify-start gap-2 rounded-lg px-2 text-sm transition-colors hover:bg-primary/20 hover:ring-1 hover:ring-inset hover:ring-primary/25", activeTab === "manage:profiles" ? "bg-primary/20 text-foreground ring-1 ring-inset ring-primary/25" : "text-muted-foreground")}>
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-primary/10"><AvatarVisual value={activeProfile.avatar} className="size-full" /></span>
+              <span className="min-w-0 flex-1 truncate whitespace-nowrap transition-opacity duration-100" style={{ opacity: isOpen ? 1 : 0 }}>{activeProfile.name} · Profiles</span>
             </button>
           </div>
         </div>
@@ -294,10 +292,10 @@ function AdultNavRail({
       )}
     >
       <ScrollArea className="min-h-0 flex-1">
-        <div className={cn("flex min-h-full flex-col gap-1 py-3", isOpen ? "px-3" : "px-1.5")}>
+        <div className={cn("flex min-h-full flex-col gap-1 py-3", "px-1.5")}>
           <div className={cn("flex h-11 items-center gap-2 rounded-lg border border-border bg-card/50", isOpen ? "px-2" : "justify-center px-0")}>
             <span className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-primary/10">{activeAdultChannel?.avatar ? <AvatarVisual value={activeAdultChannel.avatar} className="size-full" /> : <Tv className="size-4" />}</span>
-            {isOpen && <div className="min-w-0 flex-1"><p className="text-[10px] uppercase tracking-wider text-muted-foreground">Active channel</p><p className="truncate text-xs font-semibold">{activeAdultChannel?.name ?? "No channel selected"}</p></div>}
+            <div className="min-w-0 flex-1 overflow-hidden transition-opacity duration-100" style={{ opacity: isOpen ? 1 : 0 }}><p className="text-[10px] uppercase tracking-wider text-muted-foreground whitespace-nowrap">Active channel</p><p className="truncate whitespace-nowrap text-xs font-semibold">{activeAdultChannel?.name ?? "No channel selected"}</p></div>
             {isOpen && <DropdownMenu>
               <DropdownMenuTrigger asChild><button type="button" className="rounded p-1 text-muted-foreground hover:bg-accent" aria-label="Switch Unrestricted channel"><ChevronDown className="size-4" /></button></DropdownMenuTrigger>
               <DropdownMenuContent align="start" className="w-56">
@@ -315,7 +313,7 @@ function AdultNavRail({
               return (
                 <div key={item.value} className="contents">
                   {index === 0 && (
-                    <span className={cn("pb-1 font-semibold uppercase whitespace-nowrap text-muted-foreground", isOpen ? "px-2.5 text-[10px] tracking-wider" : "px-0.5 text-[8px] tracking-tight")}>Discover</span>
+                    <span className={cn("pb-1 font-semibold uppercase whitespace-nowrap text-muted-foreground", "px-2.5 text-[10px] tracking-wider")}>Discover</span>
                   )}
                   {index === 3 && (
                     <span className="mt-3 px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">You</span>
@@ -326,15 +324,14 @@ function AdultNavRail({
                   title={t(item.tKey)}
                   onClick={() => handleNav(item.value)}
                   className={cn(
-                    "flex h-10 w-full items-center gap-2.5 rounded-lg transition-colors",
-                    isOpen ? "px-2.5 text-sm font-medium" : "justify-center w-full px-0",
+                    "mx-0.5 flex h-10 w-[calc(100%-0.25rem)] items-center justify-start gap-2 rounded-lg px-2 text-sm font-medium transition-colors",
                     activeTabMatch
                       ? "bg-primary/20 text-foreground ring-1 ring-inset ring-primary/25"
                       : "text-muted-foreground hover:text-foreground hover:bg-primary/20 hover:ring-1 hover:ring-inset hover:ring-primary/25",
                   )}
                 >
-                  <Icon className="size-4 shrink-0" aria-hidden="true" />
-                  {isOpen && <span className="truncate">{t(item.tKey)}</span>}
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center"><Icon className="size-4 shrink-0" aria-hidden="true" /></span>
+                  <span className="min-w-0 flex-1 truncate whitespace-nowrap transition-opacity duration-100" style={{ opacity: isOpen ? 1 : 0 }}>{t(item.tKey)}</span>
                 </button>
                 </div>
               );
@@ -343,7 +340,7 @@ function AdultNavRail({
 
           {/* Manage */}
           <nav aria-label="Management" className="flex flex-col gap-0.5 pt-3">
-            <span className={cn("pb-1 font-semibold uppercase whitespace-nowrap text-muted-foreground", isOpen ? "px-2.5 text-[10px] tracking-wider" : "px-0.5 text-[8px] tracking-tight")}>Manage</span>
+            <span className={cn("pb-1 font-semibold uppercase whitespace-nowrap text-muted-foreground", "px-2.5 text-[10px] tracking-wider")}>Manage</span>
             {MANAGE_ITEMS.map((item) => {
               const Icon = item.icon;
               return (
@@ -353,13 +350,12 @@ function AdultNavRail({
                   title={t(item.tKey)}
                   onClick={() => handleNav(item.value)}
                   className={cn(
-                    "flex h-10 w-full items-center gap-2.5 rounded-lg transition-colors",
-                    isOpen ? "px-2.5 text-sm font-medium" : "justify-center w-full px-0",
+                    "mx-0.5 flex h-10 w-[calc(100%-0.25rem)] items-center justify-start gap-2 rounded-lg px-2 text-sm font-medium transition-colors",
                     "text-muted-foreground hover:text-foreground hover:bg-primary/20 hover:ring-1 hover:ring-inset hover:ring-primary/25",
                   )}
                 >
-                  <Icon className="size-4 shrink-0" aria-hidden="true" />
-                  {isOpen && <span className="truncate">{t(item.tKey)}</span>}
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center"><Icon className="size-4 shrink-0" aria-hidden="true" /></span>
+                  <span className="min-w-0 flex-1 truncate whitespace-nowrap transition-opacity duration-100" style={{ opacity: isOpen ? 1 : 0 }}>{t(item.tKey)}</span>
                 </button>
               );
             })}
