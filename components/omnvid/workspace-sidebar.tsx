@@ -177,8 +177,8 @@ export function WorkspaceSidebar({
                   title={t(item.tKey)}
                   onClick={() => handleNav(item.value)}
                   className={cn(
-                    "flex h-10 w-full items-center gap-2.5 transition-colors",
-                    isOpen ? "rounded-lg px-2.5 text-sm font-medium" : "w-full justify-center rounded-lg px-0",
+                    "flex h-10 items-center gap-2.5 transition-colors",
+                    isOpen ? "w-full rounded-lg px-2.5 text-sm font-medium" : "mx-auto size-10 justify-center rounded-lg px-0",
                     active
                       ? "bg-primary/20 text-foreground ring-1 ring-inset ring-primary/25"
                       : "text-muted-foreground hover:text-foreground hover:bg-primary/20 hover:ring-1 hover:ring-inset hover:ring-primary/25",
@@ -204,8 +204,8 @@ export function WorkspaceSidebar({
                   title={t(item.tKey)}
                   onClick={() => handleNav(item.value)}
                   className={cn(
-                    "flex h-10 w-full items-center gap-2.5 transition-colors",
-                    isOpen ? "rounded-lg px-2.5 text-sm font-medium" : "w-full justify-center rounded-lg px-0",
+                    "flex h-10 items-center gap-2.5 transition-colors",
+                    isOpen ? "w-full rounded-lg px-2.5 text-sm font-medium" : "mx-auto size-10 justify-center rounded-lg px-0",
                     "text-muted-foreground hover:text-foreground hover:bg-primary/20 hover:ring-1 hover:ring-inset hover:ring-primary/25",
                   )}
                 >
@@ -218,7 +218,7 @@ export function WorkspaceSidebar({
           <div className={cn("mt-auto border-t border-border pt-3", isOpen ? "px-1" : "px-0")}>
             <span className={cn("pb-1 font-semibold uppercase whitespace-nowrap text-muted-foreground", isOpen ? "px-2.5 text-[10px] tracking-wider" : "px-0.5 text-[9px] tracking-tight text-center")}>Account</span>
             <button type="button" title={activeProfile.name + " · Profiles & account"} onClick={() => handleNav("manage:profiles")}
-              className={cn("flex h-10 w-full items-center gap-2.5 transition-colors hover:bg-primary/15", isOpen ? "rounded-lg px-2.5 text-sm" : "justify-center rounded-lg px-0", activeTab === "manage:profiles" ? "bg-primary/20 text-foreground ring-1 ring-inset ring-primary/25" : "text-muted-foreground")}>
+              className={cn("flex h-10 items-center gap-2.5 transition-colors hover:bg-primary/15", isOpen ? "w-full rounded-lg px-2.5 text-sm" : "mx-auto size-10 justify-center rounded-lg px-0", activeTab === "manage:profiles" ? "bg-primary/20 text-foreground ring-1 ring-inset ring-primary/25" : "text-muted-foreground")}>
               <span className="flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-primary/10"><AvatarVisual value={activeProfile.avatar} className="size-full" /></span>
               {isOpen && <span className="truncate">{activeProfile.name} · Profiles</span>}
             </button>
