@@ -737,18 +737,6 @@ export function NativeVideoPlayer({ video, onOpenChange, sourceUrl, variant = "n
         <style>{".native-player-typography [class~=\"text-xs\"]{font-size:calc(.75rem * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-sm\"]{font-size:calc(.875rem * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-base\"]{font-size:calc(1rem * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-lg\"]{font-size:calc(1.125rem * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-xl\"]{font-size:calc(1.25rem * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-[10px]\"]{font-size:calc(10px * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-[11px]\"]{font-size:calc(11px * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-[10.5px]\"]{font-size:calc(10.5px * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-[11.5px]\"]{font-size:calc(11.5px * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-[12px]\"]{font-size:calc(12px * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-[13px]\"]{font-size:calc(13px * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-[13.5px]\"]{font-size:calc(13.5px * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-[14px]\"]{font-size:calc(14px * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-[14.5px]\"]{font-size:calc(14.5px * var(--player-text-scale,.86))!important}.native-player-typography [class~=\"text-[15px]\"]{font-size:calc(15px * var(--player-text-scale,.86))!important}.native-player-typography[data-player-text-size=small]{--player-text-scale:.78}.native-player-typography[data-player-text-size=normal]{--player-text-scale:.88}.native-player-typography[data-player-text-size=large]{--player-text-scale:1.05}.native-player-typography[data-player-text-size=xlarge]{--player-text-scale:1.18}.native-player-typography[data-player-text-size=xxlarge]{--player-text-scale:1.32}"}</style>
         {/* Left: title + video stage with custom controls */}
         <div className="flex min-w-0 flex-1 flex-col gap-3 p-1 sm:p-2 lg:gap-4 lg:p-2">
-          <div className="flex justify-end px-1">
-<Button
-              variant="ghost"
-              size="icon"
-              className="size-9 shrink-0 text-muted-foreground hover:text-foreground"
-              onClick={() => onOpenChange(false)}
-              aria-label="Close player"
-            >
-              <X className="size-5" />
-            </Button>
-          </div>
-
           {/* Video stage */}
           <div
             ref={stageRef}
