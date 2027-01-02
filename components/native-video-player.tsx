@@ -1,5 +1,6 @@
 "use client";
 
+import { createPortal } from "react-dom";
 import {
   useCallback,
   useEffect,
@@ -102,6 +103,7 @@ export function NativeVideoPlayer({ video, onOpenChange, sourceUrl, variant = "n
   const isMasterPlayer = variant === "master";
   const { activeProfile } = useOmnvid();
   const open = video !== null;
+  const [portalContainer, setPortalContainer] = useState<HTMLElement | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const objectUrlRef = useRef<string | null>(null);
@@ -263,6 +265,15 @@ export function NativeVideoPlayer({ video, onOpenChange, sourceUrl, variant = "n
     setDownloadCount(video.downloadCount ?? 0);
     setDonationClickCount(video.donationClickCount ?? 0);
   }, [video]);
+
+  /* Render the player inside the app content column, not the document body. */
+  useEffect(() => {
+    if (!open) {
+      setPortalContainer(null);
+      return;
+    }
+    setPortalContainer(document.getElementById("omnvid-main-content"));
+  }, [open]);
 
   /* ------------------------------ body scroll lock -------------------------- */
   useEffect(() => {
@@ -703,19 +714,19 @@ export function NativeVideoPlayer({ video, onOpenChange, sourceUrl, variant = "n
     togglePlay();
   };
 
-  if (!video || (isMasterPlayer && !sourceUrl)) return null;
+  if (!video || (isMasterPlayer && !sourceUrl) || !portalContainer) return null;
 
   const progress = (dragging && dragValue !== null ? dragValue : current) / (duration || 1);
   const bufferedPct = duration > 0 ? (buffered / duration) * 100 : 0;
   const VolumeIcon = muted || volume === 0 ? VolumeX : volume < 0.5 ? Volume1 : Volume2;
 
-  return (
+  return createPortal((
     <div
       role="dialog"
       aria-modal="true"
       aria-label={video.title}
       onClick={() => onOpenChange(false)}
-      className="native-video-player-overlay fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/95 p-3 sm:p-5 lg:p-7"
+      className="native-video-player-overlay absolute inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/95 p-3 sm:p-5 lg:p-7"
     >
       <div
         data-player-text-size={playerTextSize}
@@ -1282,7 +1293,7 @@ export function NativeVideoPlayer({ video, onOpenChange, sourceUrl, variant = "n
         </div>
       )}
     </div>
-  );
+  ), portalContainer);
 }
 
 function formatLabel(mimeType?: string): string {
