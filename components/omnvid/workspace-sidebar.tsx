@@ -169,7 +169,7 @@ export function WorkspaceSidebar({
                     <span className={cn("pb-1 font-semibold uppercase whitespace-nowrap text-muted-foreground", isOpen ? "px-2.5 text-[10px] tracking-wider" : "px-0.5 text-[8px] tracking-tight")}>Discover</span>
                   )}
                   {index === 3 && (
-                    <span className="mt-3 px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Your space</span>
+                    <span className="mt-3 px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">You</span>
                   )}
                   <button
                   type="button"
@@ -177,11 +177,11 @@ export function WorkspaceSidebar({
                   title={t(item.tKey)}
                   onClick={() => handleNav(item.value)}
                   className={cn(
-                    "flex h-10 items-center gap-2.5 rounded-lg transition-colors",
+                    "flex h-10 w-full items-center gap-2.5 rounded-lg transition-colors",
                     isOpen ? "px-2.5 text-sm font-medium" : "justify-center w-full px-0",
                     active
-                      ? "bg-primary/15 text-foreground"
-                      : "text-muted-foreground hover:text-foreground hover:bg-primary/15",
+                      ? "bg-primary/20 text-foreground ring-1 ring-inset ring-primary/25"
+                      : "text-muted-foreground hover:text-foreground hover:bg-primary/20 hover:ring-1 hover:ring-inset hover:ring-primary/25",
                   )}
                 >
                   <Icon className="size-4 shrink-0" aria-hidden="true" />
@@ -204,9 +204,9 @@ export function WorkspaceSidebar({
                   title={t(item.tKey)}
                   onClick={() => handleNav(item.value)}
                   className={cn(
-                    "flex h-10 items-center gap-2.5 rounded-lg transition-colors",
+                    "flex h-10 w-full items-center gap-2.5 rounded-lg transition-colors",
                     isOpen ? "px-2.5 text-sm font-medium" : "justify-center w-full px-0",
-                    "text-muted-foreground hover:text-foreground hover:bg-primary/15",
+                    "text-muted-foreground hover:text-foreground hover:bg-primary/20 hover:ring-1 hover:ring-inset hover:ring-primary/25",
                   )}
                 >
                   <Icon className="size-4 shrink-0" aria-hidden="true" />
@@ -218,7 +218,7 @@ export function WorkspaceSidebar({
           <div className={cn("mt-auto border-t border-border pt-3", isOpen ? "px-1" : "px-0")}>
             <span className={cn("pb-1 font-semibold uppercase whitespace-nowrap text-muted-foreground", isOpen ? "px-2.5 text-[10px] tracking-wider" : "px-0.5 text-[8px] tracking-tight")}>Account</span>
             <button type="button" title={activeProfile.name + " · Profiles & account"} onClick={() => handleNav("manage:profiles")}
-              className={cn("flex h-10 w-full items-center gap-2.5 rounded-lg transition-colors hover:bg-primary/15", isOpen ? "px-2.5 text-sm" : "justify-center", activeTab === "manage:profiles" ? "bg-primary/15 text-foreground" : "text-muted-foreground")}>
+              className={cn("flex h-10 w-full items-center gap-2.5 rounded-lg transition-colors hover:bg-primary/15", isOpen ? "px-2.5 text-sm" : "justify-center", activeTab === "manage:profiles" ? "bg-primary/20 text-foreground ring-1 ring-inset ring-primary/25" : "text-muted-foreground")}>
               <span className="flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-primary/10"><AvatarVisual value={activeProfile.avatar} className="size-full" /></span>
               {isOpen && <span className="truncate">{activeProfile.name} · Profiles</span>}
             </button>
@@ -318,7 +318,7 @@ function AdultNavRail({
                     <span className={cn("pb-1 font-semibold uppercase whitespace-nowrap text-muted-foreground", isOpen ? "px-2.5 text-[10px] tracking-wider" : "px-0.5 text-[8px] tracking-tight")}>Discover</span>
                   )}
                   {index === 3 && (
-                    <span className="mt-3 px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Your space</span>
+                    <span className="mt-3 px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">You</span>
                   )}
                 <button
                   type="button"
@@ -326,11 +326,11 @@ function AdultNavRail({
                   title={t(item.tKey)}
                   onClick={() => handleNav(item.value)}
                   className={cn(
-                    "flex h-10 items-center gap-2.5 rounded-lg transition-colors",
+                    "flex h-10 w-full items-center gap-2.5 rounded-lg transition-colors",
                     isOpen ? "px-2.5 text-sm font-medium" : "justify-center w-full px-0",
                     activeTabMatch
-                      ? "bg-primary/15 text-foreground"
-                      : "text-muted-foreground hover:text-foreground hover:bg-primary/15",
+                      ? "bg-primary/20 text-foreground ring-1 ring-inset ring-primary/25"
+                      : "text-muted-foreground hover:text-foreground hover:bg-primary/20 hover:ring-1 hover:ring-inset hover:ring-primary/25",
                   )}
                 >
                   <Icon className="size-4 shrink-0" aria-hidden="true" />
@@ -353,9 +353,9 @@ function AdultNavRail({
                   title={t(item.tKey)}
                   onClick={() => handleNav(item.value)}
                   className={cn(
-                    "flex h-10 items-center gap-2.5 rounded-lg transition-colors",
+                    "flex h-10 w-full items-center gap-2.5 rounded-lg transition-colors",
                     isOpen ? "px-2.5 text-sm font-medium" : "justify-center w-full px-0",
-                    "text-muted-foreground hover:text-foreground hover:bg-primary/15",
+                    "text-muted-foreground hover:text-foreground hover:bg-primary/20 hover:ring-1 hover:ring-inset hover:ring-primary/25",
                   )}
                 >
                   <Icon className="size-4 shrink-0" aria-hidden="true" />
