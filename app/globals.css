@@ -902,68 +902,119 @@
 }
 
 
-/* Sidebar navigation: keep the icon and label columns fixed. Only the rail
-   width and the active/hover surface change between expanded and collapsed. */
-#omnivid-navigation-sidebar[data-sidebar-open] {
-  transition: width 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+/* Sidebar navigation geometry is constant in both states.
+   The rail width and the highlight width change; the icon and label anchors do not. */
+#omnivid-navigation-sidebar {
+  transition: width 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
+
 #omnivid-navigation-sidebar .omnvid-sidebar-nav-item {
   position: relative;
   isolation: isolate;
   min-width: 0;
   color: var(--muted-foreground);
-  background: transparent;
-  transition: color 140ms ease;
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+  transition: color 160ms ease;
 }
+
+/* The active surface is separate from the button contents. Its centre aligns
+   with the fixed 20px icon slot (11px item padding + 10px icon radius). */
 #omnivid-navigation-sidebar .omnvid-sidebar-nav-item::before {
   content: "";
   position: absolute;
-  z-index: -1;
-  top: 2px;
-  left: 2px;
-  width: calc(100% - 4px);
-  height: 36px;
-  border-radius: 10px;
-  background: transparent;
-  transition: width 200ms cubic-bezier(0.2, 0.8, 0.2, 1), background-color 140ms ease;
-  pointer-events: none;
-}
-#omnivid-navigation-sidebar[data-sidebar-open="false"] .omnvid-sidebar-nav-item::before {
+  z-index: 0;
   top: 0;
+  left: 1px;
   width: 40px;
   height: 40px;
+  border-radius: 11px;
+  background: transparent;
+  box-shadow: none;
+  pointer-events: none;
+  transition:
+    width 220ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    background-color 160ms ease,
+    box-shadow 160ms ease;
 }
+
+/* Expanded highlight: same 40px height, widened only. The 1px row inset plus
+   the sidebar's fixed 6px inner gutter keeps it clear of the rail outline. */
+#omnivid-navigation-sidebar[data-sidebar-open="true"] .omnvid-sidebar-nav-item::before {
+  width: calc(100% - 2px);
+}
+
 #omnivid-navigation-sidebar .omnvid-sidebar-nav-item[data-sidebar-active="true"] {
   color: var(--foreground);
 }
+
 #omnivid-navigation-sidebar .omnvid-sidebar-nav-item[data-sidebar-active="true"]::before {
   background: color-mix(in oklch, var(--primary) 20%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--primary) 25%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--primary) 28%, transparent);
 }
+
 #omnivid-navigation-sidebar .omnvid-sidebar-nav-item:hover {
   color: var(--foreground);
 }
+
 #omnivid-navigation-sidebar .omnvid-sidebar-nav-item:hover::before {
-  background: color-mix(in oklch, var(--primary) 20%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--primary) 25%, transparent);
+  background: color-mix(in oklch, var(--primary) 12%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--primary) 18%, transparent);
 }
+
+/* The app-wide [aria-current] treatment must not paint a full-width button.
+   The sidebar's own inset pseudo-element is the sole active highlight. */
+#omnivid-navigation-sidebar .omnvid-sidebar-nav-item[aria-current="page"] {
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+}
+
 #omnivid-navigation-sidebar .omnvid-sidebar-icon-slot {
   position: relative;
   z-index: 1;
   flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
 }
+
 #omnivid-navigation-sidebar .omnvid-sidebar-nav-label {
   position: relative;
   z-index: 1;
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: nowrap;
   opacity: 1;
-  transition: opacity 120ms ease;
+  transition: opacity 180ms ease;
 }
+
 #omnivid-navigation-sidebar[data-sidebar-open="false"] .omnvid-sidebar-nav-label {
   opacity: 0;
   pointer-events: none;
 }
+
+/* Section titles remain visible, left-aligned, and the same size and position
+   in both states. They are not re-centred or reflowed during rail animation. */
+#omnivid-navigation-sidebar .omnvid-sidebar-section-label {
+  display: block;
+  flex: 0 0 16px;
+  box-sizing: border-box;
+  height: 16px;
+  padding-inline: 2px;
+  padding-bottom: 4px;
+  font-size: 9px;
+  line-height: 12px;
+  letter-spacing: -0.025em;
+  text-align: left;
+  white-space: nowrap;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  #omnivid-navigation-sidebar[data-sidebar-open] ,
+  #omnivid-navigation-sidebar,
+  #omnivid-navigation-sidebar .omnvid-sidebar-nav-item,
   #omnivid-navigation-sidebar .omnvid-sidebar-nav-item::before,
   #omnivid-navigation-sidebar .omnvid-sidebar-nav-label {
     transition: none;
