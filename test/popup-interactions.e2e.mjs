@@ -182,6 +182,28 @@ try {
   console.log("Dialog initial geometry:", geometry);
   const dragHandle = dialog.locator('[data-popup-drag-handle="true"]');
   const dialogBefore = await dialog.boundingBox();
+
+  // Hovering or pressing the drag affordance without moving must never re-anchor
+  // the dialog. This catches the first-interaction jump reported by the user.
+  await dragHandle.hover();
+  await dialogPage.waitForTimeout(250);
+  const dialogAfterHover = await dialog.boundingBox();
+  assert.ok(Math.abs(dialogAfterHover.x - dialogBefore.x) < 1 && Math.abs(dialogAfterHover.y - dialogBefore.y) < 1,
+    "Hovering the drag handle must not move the dialog");
+  const handleRect = await dragHandle.boundingBox();
+  const handleX = handleRect.x + handleRect.width / 2;
+  const handleY = handleRect.y + handleRect.height / 2;
+  await dialogPage.mouse.move(handleX, handleY);
+  await dialogPage.mouse.down();
+  await dialogPage.waitForTimeout(100);
+  const dialogAfterPress = await dialog.boundingBox();
+  assert.ok(Math.abs(dialogAfterPress.x - dialogBefore.x) < 1 && Math.abs(dialogAfterPress.y - dialogBefore.y) < 1,
+    "Pointer-down without movement must not re-anchor or jump the dialog");
+  await dialogPage.mouse.up();
+  const dialogAfterRelease = await dialog.boundingBox();
+  assert.ok(Math.abs(dialogAfterRelease.x - dialogBefore.x) < 1 && Math.abs(dialogAfterRelease.y - dialogBefore.y) < 1,
+    "A click without dragging must leave the dialog in its original position");
+
   await drag(dialogPage, dragHandle, 100, 75);
   const dialogAfter = await dialog.boundingBox();
   console.log("Dialog first drag bounds:", { before: dialogBefore, after: dialogAfter });
