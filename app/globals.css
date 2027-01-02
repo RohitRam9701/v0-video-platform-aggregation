@@ -489,7 +489,7 @@
 
 /* Keep the navigation rail responsive while it expands and collapses. */
 .omnvid-app-shell #omnvid-navigation-sidebar {
-  transition: width 1ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: width 0.5ms cubic-bezier(0.2, 0.8, 0.2, 1);
   contain: layout paint;
   -webkit-backdrop-filter: blur(12px) saturate(135%);
   backdrop-filter: blur(12px) saturate(135%);
@@ -905,7 +905,7 @@
 /* Sidebar navigation geometry is constant in both states.
    The rail width and the highlight width change; the icon and label anchors do not. */
 #omnivid-navigation-sidebar {
-  transition: width 1ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: width 0.5ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 /* Radix wraps scroll content in a display:table box that grows to fit the
@@ -948,7 +948,7 @@
   box-shadow: none;
   pointer-events: none;
   transition:
-    width 1ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    width 0.5ms cubic-bezier(0.2, 0.8, 0.2, 1),
     background-color 160ms ease,
     box-shadow 160ms ease;
 }
