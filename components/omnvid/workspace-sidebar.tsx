@@ -341,13 +341,12 @@ function AdultNavRail({
                   title={t(item.tKey)}
                   onClick={() => handleNav(item.value)}
                   className={cn(
-                    "flex h-10 items-center gap-2.5 rounded-lg transition-colors",
-                    isOpen ? "px-2.5 text-sm font-medium" : "justify-center w-full px-0",
+                    "relative flex h-10 w-full items-center rounded-lg pl-2 pr-2 text-sm font-medium transition-colors",
                     "text-muted-foreground hover:text-foreground hover:bg-primary/15",
                   )}
                 >
-                  <Icon className="size-4 shrink-0" aria-hidden="true" />
-                  {isOpen && <span className="truncate">{t(item.tKey)}</span>}
+                  <span className="absolute left-2 flex size-8 shrink-0 items-center justify-center" aria-hidden="true"><Icon className="size-4" /></span>
+                  <span className={cn("min-w-0 truncate pl-10", !isOpen && "invisible")} aria-hidden={!isOpen}>{t(item.tKey)}</span>
                 </button>
               );
             })}
