@@ -618,6 +618,7 @@ export function NativeVideoPlayer({ video, onOpenChange, sourceUrl, variant = "n
     setDownloadFormat("original");
     setDownloadQuality("source");
     setDownloadLanguage("original");
+    setDownloadDialogPosition(null);
     setDownloadDialogOpen(true);
   };
 
