@@ -715,7 +715,7 @@ export function NativeVideoPlayer({ video, onOpenChange, sourceUrl, variant = "n
       aria-modal="true"
       aria-label={video.title}
       onClick={() => onOpenChange(false)}
-      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/95 p-3 sm:p-5 lg:p-7"
+      className="native-video-player-overlay fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/95 p-3 sm:p-5 lg:p-7"
     >
       <div
         data-player-text-size={playerTextSize}
