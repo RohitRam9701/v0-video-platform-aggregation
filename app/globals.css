@@ -908,6 +908,19 @@
   transition: width 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
+/* Radix wraps scroll content in a display:table box that grows to fit the
+   longest nowrap label, which pushed the rows and highlight past the rail. */
+#omnivid-navigation-sidebar [data-slot="scroll-area-viewport"] > div {
+  display: flex !important;
+  flex-direction: column;
+  min-width: 0 !important;
+  min-height: 100%;
+}
+
+#omnivid-navigation-sidebar [data-slot="scroll-area-viewport"] > div > div {
+  flex: 1 0 auto;
+}
+
 #omnivid-navigation-sidebar .omnvid-sidebar-nav-item {
   position: relative;
   isolation: isolate;
@@ -921,7 +934,7 @@
 }
 
 /* The active surface is separate from the button contents. Its centre aligns
-   with the fixed 20px icon slot (11px item padding + 10px icon radius). */
+   with the fixed 20px icon slot (11px item padding + 10px half-slot). */
 #omnivid-navigation-sidebar .omnvid-sidebar-nav-item::before {
   content: "";
   position: absolute;
@@ -987,6 +1000,7 @@
   flex: 1 1 auto;
   min-width: 0;
   white-space: nowrap;
+  text-align: left;
   opacity: 1;
   transition: opacity 180ms ease;
 }
@@ -996,19 +1010,19 @@
   pointer-events: none;
 }
 
-/* Section titles remain visible, left-aligned, and the same size and position
-   in both states. They are not re-centred or reflowed during rail animation. */
+/* Section titles remain visible, centred on the icon column, and the same size
+   and position in both states. They are not re-centred or reflowed during rail animation. */
 #omnivid-navigation-sidebar .omnvid-sidebar-section-label {
   display: block;
   flex: 0 0 16px;
   box-sizing: border-box;
+  width: 42px;
   height: 16px;
-  padding-inline: 2px;
   padding-bottom: 4px;
   font-size: 8px;
   line-height: 12px;
   letter-spacing: -0.025em;
-  text-align: left;
+  text-align: center;
   white-space: nowrap;
 }
 
